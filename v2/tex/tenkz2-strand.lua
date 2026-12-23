@@ -4,7 +4,8 @@
 -- between.  It is made of pieces, one behind the other; neighbours that look the same are
 -- drawn in one stroke, so that a line has one arrow head and dashes run on.
 --
--- A strand begins at the tensor that was written first, unless a \wire says otherwise.
+-- A strand runs as one reads, from the tensor that was written first, or from an open end on
+-- the left or above, unless a \wire says otherwise.
 --
 --   leg     .line               its style
 --           .curve              the path of its wire
@@ -53,8 +54,10 @@ function Strand.style_all(net)
     if l.word and not l.string then
       local class = not n.string and (UPRIGHT[l.word] and 'site' or 'bond')
       local s = chain(class and sty[class], n.sty.wire, class and n.sty[class], n.sty[l.word], l.sty)
-      seen[s] = seen[s] or {}
-      if s ~= '' then Strand.style(l, s, seen[s]) end
+      if s then
+        seen[s] = seen[s] or {}
+        Strand.style(l, s, seen[s])
+      end
     end
   end end
   for _, n in ipairs(net.nodes) do for _, l in ipairs(n.legs) do
@@ -238,18 +241,25 @@ local function inside(pen, n, a, b)
 end
 
 -- ---------------------------------------------------------------- strands
--- the pieces from the leg l on, in order; against: a \wire was written the other way round
+-- does a wire begin at this open end?
+local function comes_in(l)
+  if l.begins ~= nil then return not l.begins end
+  return l.d[1] < -.01 or l.d[1] < .01 and l.d[2] > 0
+end
+
+-- the pieces from the leg l on, in order; against: the strand runs the other way round
 local function follow(pen, l, done)
   local pieces, against = {}, false
   local function add(p) if p and p.path then pieces[#pieces + 1] = p end end
   repeat
     local m = l.to
     done[l] = true
-    if l.begins == false or m and m.begins then against = true end
     if not m then
+      against = against or comes_in(l)
       add(open_end(pen, l))
       break
     end
+    if l.begins == false or m.begins then against = true end
     done[m] = true
     if not l.loop then add(between(pen, l, m)) end
     local next = across(m)
@@ -350,8 +360,9 @@ function Strand.draw(pen)
       local pieces = first and first.path and backwards { first } or {}
       local inner = inside(pen, n, l, next)
       if inner.path then pieces[#pieces + 1] = inner end
-      local rest = follow(pen, next, done)
-      draw(pen, table.move(rest, 1, #rest, #pieces + 1, pieces))
+      local rest, against = follow(pen, next, done)
+      table.move(rest, 1, #rest, #pieces + 1, pieces)
+      draw(pen, against and not comes_in(l) and backwards(pieces) or pieces)
     end
   end end
   begin_at(function() return true end)             -- and anywhere on closed ones

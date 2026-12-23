@@ -46,7 +46,7 @@ function Pen.chain(...)
     local x = select(i, ...)
     if x and x ~= '' then out[#out + 1] = x end
   end
-  return table.concat(out, ',')
+  return out[1] and table.concat(out, ',')
 end
 local chain = Pen.chain
 

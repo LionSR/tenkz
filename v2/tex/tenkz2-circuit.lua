@@ -17,7 +17,17 @@ local function gate_at(net, x, v)
   end
 end
 
+-- a state between the two ends of a control line stands on paper of its own, over the line
+local function lift(net, n, m)
+  local V = net.V
+  for v = math.min(n.hi[V], m.hi[V]) + 1, math.max(n.lo[V], m.lo[V]) - 1 do
+    local g = gate_at(net, n.lo[1], v)
+    if g and g.type and S.is_vector(g.text) then g.sty.label = W.chain('fill=paper', g.sty.label) end
+  end
+end
+
 local function draw_line(net, n, m)
+  lift(net, n, m)
   local d = { 0, 0, 0 }
   d[net.V] = m.lo[net.V] < n.lo[net.V] and -1 or 1
   local ends = {}
