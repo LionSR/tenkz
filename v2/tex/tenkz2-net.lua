@@ -2,6 +2,7 @@
 --
 --   net   .nodes .marks      tensors and wire cells; remarks and faces       (see cell)
 --         .strings .lines    strings across legs; lines only a module understands
+--         .traced            the axes along which the picture is closed by loops
 --         .opt .st           options of the picture; numbers and styles of its theme
 --         .V                 the axis of the rows: 3 seen from the side, 2 from above
 --         .names             tensors with a name of their own
@@ -56,6 +57,7 @@ local function new(world, options)
   set(given)
   for _, o in ipairs(all) do if o.style or net.st[o.key] then W.setting(world, net.st, o) end end
   net.V = net.opt.plane == 'xy' and 2 or 3
+  net.traced = {}
   net.type, net.scope = net.opt.type, net.opt.scope or ''
   if net.opt.let then net.env = Number.define(net.opt.let) end
   return net
@@ -185,10 +187,15 @@ local function ties(net)
   for name, l in pairs(seen) do if l ~= 'closed' then S.fail('the wire  %s  has only one end', name) end end
 end
 
-local AXIS = { x = 1, y = 2, z = 3 }
+-- trace, trace=y, periodic=xy:  the last tensors are joined to the first ones; y is the axis of
+-- the rows.  A trace is drawn as a loop, a periodic wire as two ends.
 local function periodic(net)
-  if net.opt.trace then Space.wrap(net, 1) end
-  for a in (net.opt.periodic or ''):gmatch('[xyz]') do Space.wrap(net, AXIS[a]) end
+  if #net.nodes == 0 then return end
+  local axis = { x = 1, y = net.V, z = 3 }
+  local trace = net.opt.trace
+  for a in (trace == true and 'x' or trace or ''):gmatch '[xyz]' do net.traced[axis[a]] = true end
+  for a in pairs(net.traced) do Space.wrap(net, a) end
+  for a in (net.opt.periodic or ''):gmatch '[xyz]' do Space.wrap(net, axis[a]) end
 end
 
 -- ---------------------------------------------------------------- open legs

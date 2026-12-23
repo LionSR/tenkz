@@ -1,46 +1,57 @@
--- tenkz2, export of networks as JSON.
+-- tenkz2, export: the networks of a document as JSON, for programs that know nothing of
+-- pictures.
+--
+--   network   .tensors   { label =, conjugate =, ports = }
+--             .wires     { a, b }: two ends, written as in graph
+--             .loops     the number of circles of bare wire
+--   chain     .line .pictures    the networks of a proof, from its first to its last picture
 local S = require_tenkz 'syntax'
-local N = require_tenkz 'net'
+local Source = require_tenkz 'source'
 local C = require_tenkz 'check'
 local X = {}
 
 -- ---------------------------------------------------------------- JSON
-local function quote(s) return '"' .. s:gsub('[%c"\\]', function(c) return ('\\u%04x'):format(c:byte()) end) .. '"' end
-local function json(v)
-  if type(v) == 'table' then
-    local out = {}
-    if v[1] ~= nil or next(v) == nil then for i, x in ipairs(v) do out[i] = json(x) end; return '[' .. table.concat(out, ',') .. ']' end
-    local keys = {}; for k in pairs(v) do keys[#keys + 1] = k end; table.sort(keys)
-    for i, k in ipairs(keys) do out[i] = quote(k) .. ':' .. json(v[k]) end
-    return '{' .. table.concat(out, ',') .. '}'
-  elseif type(v) == 'string' then return quote(v) end
-  return tostring(v)
-end
-X.json = json
-
--- tensors with ports; every wire joins two ends, an outer end is written  side.number
-function X.network(net)
-  local G = C.graph(net)
-  local t, wires = {}, {}
-  for v = 1, G.n do
-    local base, conj = S.star(G.label[v])
-    t[v] = { label = S.key(base), conjugate = conj, ports = G.ports[v] }
-  end
-  for a, b in pairs(G.mate) do if a < b then wires[#wires + 1] = { a, b } end end
-  table.sort(wires, function(p, q) return p[1] < q[1] end)
-  return { tensors = t, wires = wires, loops = G.loops }
+local function quote(s)
+  return '"' .. s:gsub('[%c"\\]', function(c) return ('\\u%04x'):format(c:byte()) end) .. '"'
 end
 
--- every picture of every chain
-function X.chains(T, src, copies)
-  local w = T.fresh(src)
+-- a table is a list if it has a first entry or none at all
+function X.json(v)
+  if type(v) == 'string' then return quote(v) elseif type(v) ~= 'table' then return tostring(v) end
   local out = {}
-  for _, p in ipairs(C.proofs(src)) do
-    local list = {}
-    local function add(side) for _, x in ipairs(side) do if type(x) == 'table' then list[#list + 1] = X.network(N.elaborate(w, x.opt, x.body, copies)) end end end
-    add(p.steps[1].before)
-    for _, s in ipairs(p.steps) do add(s.after) end
-    out[#out + 1] = { line = p.line, pictures = list }
+  if v[1] ~= nil or next(v) == nil then
+    for i, x in ipairs(v) do out[i] = X.json(x) end
+    return '[' .. table.concat(out, ',') .. ']'
+  end
+  local keys = {}
+  for k in pairs(v) do keys[#keys + 1] = k end
+  table.sort(keys)
+  for i, k in ipairs(keys) do out[i] = quote(k) .. ':' .. X.json(v[k]) end
+  return '{' .. table.concat(out, ',') .. '}'
+end
+
+-- ---------------------------------------------------------------- networks
+local function network(G)
+  local tensors = {}
+  for v = 1, G.n do
+    tensors[v] = { label = S.key(G.label[v]), conjugate = G.bar[v], ports = G.ports[v] }
+  end
+  return { tensors = tensors, wires = G:wires(), loops = G.loops }
+end
+
+-- every chain of a document, with some number of extra copies in place of the dots
+function X.chains(T, src, copies)
+  local w, out = T.fresh(src), {}
+  for i, proof in ipairs(Source.proofs(src)) do
+    local networks = {}
+    local function add(formula)
+      for _, picture in ipairs(Source.pictures_in(formula)) do
+        networks[#networks + 1] = network(C.build(w, picture, copies))
+      end
+    end
+    add(proof.steps[1].before)
+    for _, step in ipairs(proof.steps) do add(step.after) end
+    out[i] = { line = proof.line, pictures = networks }
   end
   return out
 end

@@ -1,0 +1,21 @@
+% Steps that hold and are easy to get wrong; tests/run.sh expects each to be verified.
+\documentclass{article}\usepackage{amsmath,tenkz2}
+\begin{document}
+\begin{align}
+  \tn{A^\dagger : left,right,up} &= \tn{B : left,right,up} \label{star} \\[2pt]
+  \tn[closed]{A & -} &= \tn[closed]{B} \label{end} \\% not a \% sign
+  \tn{V & V^\dagger \\ V & V^\dagger} &= \tn{- \\ -} \label{two} \\
+  \tn{\bar V & V^T} &= \tn{-} \label{bar}
+\end{align}
+% with three legs the dagger is a part of the name
+\begin{tnproof} \tn{\bar{A^\dagger} : left,right,up} \by{\eqref{star}} \tn{\bar B : left,right,up} \end{tnproof}
+% a wire that leads to nothing is not there
+\begin{tnproof} \tn[closed]{A} \by{\eqref{end}} \tn[closed]{B & -}, \end{tnproof}
+% two wires of the law on one wire of the picture
+\begin{tnproof} \tn{V & V^\dagger : right=@x \\ V : left=@x & V^\dagger} \by{\eqref{two},
+  twice in one step} \tn{- : right=@x \\ - : left=@x} \end{tnproof}
+% the conjugate of a law
+\begin{tnproof} \tn{V & V^\dagger} \by{\eqref{bar}} \tn{-} \end{tnproof}
+% and once more from right to left
+\begin{tnproof} \tn{-} \by{\eqref{bar}} \tn{V & V^\dagger} \end{tnproof}
+\end{document}

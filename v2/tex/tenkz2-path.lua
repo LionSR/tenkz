@@ -155,6 +155,11 @@ function Path:tangent(t)
   return unit { b[1] - a[1], b[2] - a[2] }
 end
 
+function Path:join(other)
+  local out = { table.unpack(self) }
+  return path(table.move(other, 1, #other, #out + 1, out))
+end
+
 function Path:first() return self[1][1] end
 function Path:last() local c = self[#self]; return c[#c] end
 

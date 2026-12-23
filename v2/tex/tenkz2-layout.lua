@@ -85,6 +85,11 @@ function L.layout(net, sizes)
     if n.def and not n.outline then shape(frame, n) end
   end
   Ends.find(net, frame)
+  for _, n in ipairs(net.nodes) do                 -- a matrix in a cup stands at the turn
+    if n.bend == 'left' or n.bend == 'right' then
+      n.x, n.w = n.legs[1].p[1] + (n.bend == 'left' and -n.arc or n.arc), n.lw
+    end
+  end
   net.axis = axis(net, frame)
   for _, n in ipairs(net.nodes) do if n.outline then
     local path, _, loops = L.contour(frame, n, 0)

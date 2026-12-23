@@ -39,15 +39,27 @@ function Ports.write(l, text)
   l.label = text ~= '' and text or nil
 end
 
+-- the legs of  up*3 , of  up*  with one for every column, or of  up*{1,4}  below the columns 1, 4
+local function counted(n, word, count)
+  local dir = Ports.vector(word, n.V)
+  if count:sub(1, 1) ~= '{' then return Space.face(n, word, dir, tonumber(count) or '*') end
+  local all, chosen = Space.face(n, word, dir, '*'), {}
+  for i, k in ipairs(S.list(S.unbrace(count))) do
+    chosen[i] = all[tonumber(k)] or S.fail('%s*%s: there is no column  %s', word, count, k)
+    chosen[i].index = i
+  end
+  return chosen
+end
+
 -- up=i names a leg, up adds one, up*3 makes it three, up=none removes it, and up=@x ties it
 -- to the other @x
 function Ports.ask(n)
   for _, q in ipairs(n.asked) do
-    local word, count = q.dir:match('^(.-)%s*%*%s*(%d*)$')
+    local word, count = q.dir:match('^(.-)%s*%*%s*(.*)$')
     if word then
       q.dir = word
       remove(n, word)
-      add(n, Space.face(n, word, Ports.vector(word, n.V), tonumber(count) or '*'), word)
+      add(n, counted(n, word, count), word)
     end
     if q.value == 'none' then remove(n, q.dir)
     else

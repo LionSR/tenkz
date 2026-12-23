@@ -38,8 +38,8 @@ local function look(net, n, step)
     local m = gate_at(net, n.lo[1], v)
     if m and m.type then
       if m.look.controls == n.look.controls then twin = twin or m
-      elseif not m.look.controls and #m.type.ports > 1 then return m, twin
-      else return nil, twin end
+      elseif m.look.controls then return nil, twin
+      elseif #m.type.ports > 1 then return m, twin end       -- else a vector, which it passes
     end
   end
   return nil, twin

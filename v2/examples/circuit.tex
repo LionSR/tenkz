@@ -3,8 +3,8 @@
 \usepackage{tnexample}
 \begin{document}
 \begin{example}{Teleportation: a wire is classical after its measurement}
-\tn[circuit]{ |\psi\rangle & \bullet & H & \meter & & \bullet \\
-  |0\rangle & \oplus & & \meter & \bullet & \\ |0\rangle & & & & X & Z & |\psi\rangle : end, left }
+\tn[circuit]{ |\psi\rangle & \bullet & H & \meter & & \bullet : right=none & \\
+  |0\rangle & \oplus & & \meter & \bullet : right=none & & \\ |0\rangle & & & & X & Z & |\psi\rangle }
 \end{example}
 \begin{example}{An identity of circuits}
 \tn[circuit]{ & \bullet & \\ & \bullet & \\
@@ -22,8 +22,8 @@
 \end{example}
 \begin{example}{Measuring a check of weight four}
 \tn[circuit]{ |+\rangle & \bullet & \bullet & \bullet & \bullet & H & \meter \\
-  d_1 : end & \oplus & & & & & \\ d_2 : end & & \oplus & & & & \\
-  d_3 : end & & & \oplus & & & \\ d_4 : end & & & & \oplus & & }
+  d_1 : qubit & \oplus & & & & & \\ d_2 : qubit & & \oplus & & & & \\
+  d_3 : qubit & & & \oplus & & & \\ d_4 : qubit & & & & \oplus & & }
 \end{example}
 \begin{example}{Magic state injection}
 \tn[circuit]{ |\psi\rangle & \oplus & \meter & \bullet \\ |T\rangle & \bullet & & S X & }

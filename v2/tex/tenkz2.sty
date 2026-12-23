@@ -77,10 +77,11 @@
     \node [ rounded~corners=.4em, minimum~size=.8em, inner~xsep=.16em, inner~ysep=0pt, outer~sep=0pt,
       fill=ink, text=paper, #1 ] at (#2,#3) { $ \scriptscriptstyle #4 $ } ;
   }
+% (within a picture TikZ takes  \matrix  for itself; it gives it back inside a \node)
 \cs_new_protected:Npn \tnlabel [#1] #2#3#4
   {
     \tl_if_empty:nTF {#1}
-      { \pgftext [ x=#2em, y=#3em, base ] { \color {label} $ \textstyle #4 $ } }
+      { \pgftext [ x=#2em, y=#3em, base ] { \use:c { tikz@uninstallcommands } \color {label} $ \textstyle #4 $ } }
       { \node [inner~sep=0pt, outer~sep=0pt, anchor=base, text=label, #1] at (#2,#3) { $ \textstyle #4 $ } ; }
   }
 \cs_new_protected:Npn \tnshapeat [#1] #2#3#4#5#6#7

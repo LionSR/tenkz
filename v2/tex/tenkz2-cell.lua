@@ -53,12 +53,16 @@ local function pairing(text)
 end
 
 local function wire_of(net, cell)
-  local sideways
-  for _, o in ipairs(cell.mods) do sideways = sideways or o.key == 'tall' end
+  local sideways, typed
+  for _, o in ipairs(cell.mods) do
+    sideways = sideways or o.key == 'tall'
+    typed = typed or not o.value and net.world.types[o.key]
+  end
   for _, o in ipairs(cell.mods) do
     if o.key == 'perm' then return permutation(o.value, sideways)
     elseif o.key == 'wires' then return pairing(o.value) end
   end
+  if typed then return end                         -- a tensor that is called  +
   if cell.text == '\\times' and net.scope == '' then return permutation('2,1', sideways) end
   return WIRE[cell.text]
 end

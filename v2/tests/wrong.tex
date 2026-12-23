@@ -18,6 +18,9 @@
 \begin{tnproof} \tn{A & A} \by{} \tn{A} \end{tnproof}
 % transposing a trace of three matrices reverses their order
 \begin{tnproof} \tn[trace]{X & Y & Z} \by{} \tn[trace]{X & Z & Y} \end{tnproof}
+% with three legs the dagger is a part of the name, and A is another tensor
+\begin{align} \tn{K^\dagger : left,right,up} &= \tn{L : left,right,up} \label{star} \end{align}
+\begin{tnproof} \tn{K : left,right,up} \by{\eqref{star}} \tn{\bar L : left,right,up} \end{tnproof}
 % true for the ring, false for the open chain
 \begin{align} \tn{B} &= \tn{X & A & X^{-1}} \label{gauge} \\ \tn{X^{-1} & X} &= \tn{-} \label{inverse} \end{align}
 \begin{tnproof} \tn{B & \cdots & B} \by{\eqref{gauge}, \eqref{inverse}} \tn{A & \cdots & A} \end{tnproof}

@@ -160,6 +160,7 @@ end
 local function thread(net, k)
   local s = net.strings[k]
   local path, m = s.path, #s.path
+  if m == 1 and path[1].node then S.fail('the string %s goes nowhere', s.text) end
   for i, c in ipairs(path) do
     local before = path[i > 1 and i - 1 or s.cyclic and m or 1]
     local after = path[i < m and i + 1 or s.cyclic and 1 or m]

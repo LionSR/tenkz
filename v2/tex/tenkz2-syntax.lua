@@ -1,7 +1,10 @@
 -- tenkz2, syntax: TeX source as tokens, lists, options and labels.  No meaning, no numbers.
 local S = {}
 
+-- A mistake of the user is an error of its own kind; any other error is a mistake in here and
+-- goes on.
 function S.fail(...) error({ tenkz = string.format(...) }, 0) end
+function S.reason(e) return type(e) == 'table' and e.tenkz or error(e, 0) end
 
 -- ---------------------------------------------------------------- scanning
 local function group(s, i)                         -- the end of the group that begins at i
@@ -17,12 +20,29 @@ local function group(s, i)                         -- the end of the group that 
   S.fail('unbalanced braces in  %s', s)
 end
 
+-- the end of the environment that begins at i with  \begin{name}
+local function environment(s, i)
+  local depth, name, j = 0, s:match('^\\begin%s*(%b{})', i), i
+  while name do
+    local _, stop, word, other = s:find('\\(%a+)%s*(%b{})', j)
+    if not stop then break end
+    if other == name then depth = depth + (word == 'begin' and 1 or word == 'end' and -1 or 0) end
+    if depth == 0 then return stop end
+    j = s:find('}', j, true) + 1
+  end
+  S.fail('an environment without end in  %s', s)
+end
+
 -- One token starting at i, and where the next one starts: a control word, an escaped sign,
--- a {group}, a "text" or a character.
+-- a {group}, an environment, a "text" or a character.
 local function token(s, i)
   local c = s:sub(i, i)
   if c == '\\' then
     local w = s:match('^\\%a+', i)
+    if w == '\\begin' then
+      local j = environment(s, i)
+      return s:sub(i, j), j + 1
+    end
     if w then return w, i + #w + #s:match('^%s*', i + #w) end
     return s:sub(i, i + 1), i + 2
   elseif c == '{' then
@@ -155,37 +175,35 @@ function S.key(l)
   return '{' .. table.concat(out, ' ') .. '}'
 end
 
--- A label as base, complex conjugation and transposition:  V^\dagger is conjugate and
--- transposed, \bar V is conjugate, V^T is transposed.  Dots and signs are real.
 local function set(words)
   local out = {}
   for w in words:gmatch '%S+' do out[w:gsub('_', ' ')] = true end
   return out
 end
-local TRANSPOSE = set [[{T} {t} {\top} {\mathsf_T} {\mathrm_T} {\intercal}]]
-local REAL = set [[\bullet \circ \oplus \times \otimes]]
-function S.star(l)
-  local base, conj, turned = {}, false, false
-  for i, x in ipairs(l) do base[i] = x end
-  if (base[1] == '\\bar' or base[1] == '\\overline') and #base >= 2 then
-    table.remove(base, 1); conj = true
-    if type(base[1]) == 'table' then             -- \overline{V_g}
-      local inner = table.remove(base, 1)
-      for i = #inner, 1, -1 do table.insert(base, 1, inner[i]) end
-    end
-  end
-  local n = #base
-  if n >= 3 and base[n - 1] == '^' then
-    local k = S.key(base[n])
-    if k == '{\\dagger}' then conj, turned = not conj, true
-    elseif TRANSPOSE[k] then turned = true end
-    if turned then base[n] = nil; base[n - 1] = nil end
-  end
-  if REAL[base[1]] then conj = false end
-  return base, conj, turned
+
+-- A label without the bar over all of it, and whether there was one:  \bar V , \overline{V_g}
+function S.bar(l)
+  if #l < 2 or l[1] ~= '\\bar' and l[1] ~= '\\overline' then return l, false end
+  if type(l[2]) ~= 'table' then return { table.unpack(l, 2) }, true end
+  local out = { table.unpack(l[2]) }
+  return table.move(l, 3, #l, #out + 1, out), true
 end
 
--- The nucleus of \bar{A}_i^{[k]} is A.
+-- A label without the sign of transposition at its end, whether there was one, and whether
+-- it conjugates too:  V^T , V^\dagger
+local TRANSPOSE = set [[{T} {t} {\top} {\mathsf_T} {\mathrm_T} {\intercal} {\dagger}]]
+function S.transposed(l)
+  local n = #l
+  local sign = n >= 3 and l[n - 1] == '^' and S.key(l[n])
+  if not TRANSPOSE[sign] then return l, false, false end
+  return { table.unpack(l, 1, n - 2) }, true, sign == '{\\dagger}'
+end
+
+-- dots and signs are real tensors: they have no conjugate
+local REAL = set [[\bullet \circ \oplus \times \otimes]]
+function S.is_real(l) return REAL[l[1]] == true end
+
+-- The nucleus of \bar{A}_i^{[k]} is A, that of \mathcal{E}_1 is \mathcal{E}.
 local ACCENT = set [[\bar \overline \tilde \widetilde \hat \widehat \check \breve \dot \ddot \vec
   \underline \mathring]]
 local FONT = set [[\mathcal \mathbb \mathbf \mathrm \mathsf \mathfrak \mathscr \boldsymbol \bm
@@ -199,6 +217,11 @@ function S.nucleus(s)
   if FONT[t] and i <= #s then
     local x = token(s, i)
     return t .. (x:sub(1, 1) == '{' and x or '{' .. x .. '}')
+  end
+  while t:sub(1, 1) == '\\' and s:sub(i, i) == '{' do        -- \frac{1}{2}
+    local x
+    x, i = token(s, i)
+    t = t .. x
   end
   return t
 end

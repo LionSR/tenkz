@@ -81,17 +81,17 @@ end
 
 -- a new world with the library and the declarations of the text
 function T.fresh(src)
-  local C = require_tenkz 'check'
+  local Source = require_tenkz 'source'
   local w = W.new()
   local function use(name)
     T.declare.tnuse(w, nil, name)
-    C.declare(T, w, vocabulary(name))
+    Source.declare(T, w, vocabulary(name))
   end
   for _, name in ipairs(MODULES) do use(name) end
   for list in src:gmatch '\\tnuse%s*{([^}]*)}' do
     for _, name in ipairs(S.list(list)) do use(name) end
   end
-  C.declare(T, w, src)
+  Source.declare(T, w, src)
   return w
 end
 

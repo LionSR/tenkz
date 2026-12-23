@@ -6,13 +6,16 @@ job() { name=$1; shift; ( "$@" >"$log/$name" 2>&1; echo $? >"$log/$name.code" ) 
 # wrong.tex holds derivations that must be refused
 refused() { texlua tex/tn.lua check tests/wrong.tex | tail -1 | tee /dev/stderr | grep -q '^0 verified'; }
 job layers  python3 tests/layers.py
+job style   python3 tests/style.py
 job readme  python3 tests/readme.py
 job examples tests/examples.sh
 job samples python3 samples/build.py
 job module  tests/module.sh
 job values  python3 tests/values.py
 job refused refused
-for f in blueprint symmetry; do job "check-$f" texlua tex/tn.lua check --strict "examples/$f.tex"; done
+for f in examples/blueprint examples/symmetry tests/right; do
+  job "check-${f#*/}" texlua tex/tn.lua check --strict "$f.tex"
+done
 wait
 bad=0
 for c in "$log"/*.code; do

@@ -1,7 +1,7 @@
 ## Bell pair | Preparation of a Bell pair
 \tn[circuit]{ |0\rangle & H & \bullet & \\ |0\rangle & & \oplus & }
 ## teleportation | Teleportation, corrections controlled by classical bits
-\tn[circuit]{ |\psi\rangle & \bullet & H & \meter & & \bullet & : text \\ |0\rangle & \oplus & & \meter & \bullet & & : text \\ |0\rangle & & & & X & Z & \langle\psi| }
+\tn[circuit]{ |\psi\rangle & \bullet & H & \meter & & \bullet : right=none & \\ |0\rangle & \oplus & & \meter & \bullet : right=none & & \\ |0\rangle & & & & X & Z & \langle\psi| }
 ## Fourier transform | Three qubits
 \tn[circuit]{ & H & R_2 & R_3 & & & & \times & \\ & & \bullet & & H & R_2 & & & \\ & & & \bullet & & \bullet & H & \times & }
 ## phase estimation | A register and controlled powers
@@ -11,9 +11,9 @@
 ## Toffoli | Toffoli gate from one- and two-qubit gates
 \tn[circuit]{ & \bullet & \\ & \bullet & \\ & \oplus & } = \tn[circuit]{ & & \bullet & & \bullet & \bullet & \\ & \bullet & \oplus & \bullet & \oplus & & \\ & V & & V^\dagger & & V & }
 ## syndrome extraction | Measuring one check of weight four
-\tn[circuit]{ |+\rangle & \bullet & \bullet & \bullet & \bullet & H & \meter \\ d_1 : end & \oplus & & & & & \\ d_2 : end & & \oplus & & & & \\ d_3 : end & & & \oplus & & & \\ d_4 : end & & & & \oplus & & }
+\tn[circuit]{ |+\rangle & \bullet & \bullet & \bullet & \bullet & H & \meter \\ d_1 : qubit & \oplus & & & & & \\ d_2 : qubit & & \oplus & & & & \\ d_3 : qubit & & & \oplus & & & \\ d_4 : qubit & & & & \oplus & & }
 ## repetition code | Two rounds of syndrome extraction
-\tn[circuit]{ d_1 : end & \bullet & & & \bullet & & & \\ a_1 : end & \oplus & \oplus & \meter & \oplus & \oplus & \meter \\ d_2 : end & & \bullet & \bullet & & \bullet & \bullet \\ a_2 : end & \oplus & & \oplus & \meter & & \oplus \\ d_3 : end & & & & & & }
+\tn[circuit]{ d_1 : qubit & \bullet & & & \bullet & & & \\ a_1 : qubit & \oplus & \oplus & \meter & \oplus & \oplus & \meter \\ d_2 : qubit & & \bullet & \bullet & & \bullet & \bullet \\ a_2 : qubit & \oplus & & \oplus & \meter & & \oplus \\ d_3 : qubit & & & & & & }
 ## Steane | Transversal gates on two code blocks
 \tn[circuit]{ |\bar\psi\rangle : left=/7 & \bar H & \bullet & \\ |\bar 0\rangle : left=/7 & & \oplus & \meter }
 ## magic states | Injection of a T gate
