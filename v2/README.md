@@ -297,7 +297,8 @@ equal height. `\by{reason}` is an equality sign with its reason above, `\by[\sim
 ```
 
 Every step is a line, its reason stands beside it. LuaLaTeX checks the step while it typesets it: the part of
-a picture that the next step replaces gets a coloured ground, and a step that does not follow gives a warning.
+a picture that the next step replaces gets a coloured ground, a tensor keeps its column from one line to the next,
+and a step that does not follow gives a warning.
 `\begin{tnproof}[gap=.5]` gives options to all pictures of a proof; `change=none` leaves the ground white,
 `change[fill=red!10]` colours it. The command line reads the same source:
 

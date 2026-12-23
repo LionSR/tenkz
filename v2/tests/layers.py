@@ -21,7 +21,7 @@ MAY = {
     "notes": "syntax number measure space geometry path layout pen leader",
     "weave": "measure way tube", "strand": "syntax measure space geometry path way course tube weave pen",
     "draw": "syntax measure space geometry layout pen strand notes",
-    "tex": "syntax net size draw source check change",
+    "rows": "", "tex": "syntax net size draw source check change rows",
     # modules: a step of the compiler each, by the hooks of net
     "onwire": "measure space way", "route": "syntax measure space path way refer line",
     "string": "syntax measure read world space cell refer line route onwire",

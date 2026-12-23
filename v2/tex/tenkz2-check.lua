@@ -132,19 +132,20 @@ function C.step(w, rules, step)
 end
 
 -- ---------------------------------------------------------------- a proof in the document
--- Check a proof that is being typeset.  Returns the results of its steps, and for each of its
--- pictures, in order, what the next step changes there; false if that is not known.
+-- Check a proof that is being typeset.  Returns the results of its steps, for each of its
+-- pictures, in order, what the next step changes there, and for each step the tensors that
+-- are found again; false if that is not known.
 function C.proof(w, rules, text)
   local proof = Source.proofs(w, text)[1]
-  local results, changes = {}, {}
+  local results, changes, kept = {}, {}, {}
   for k, step in ipairs(proof and proof.steps or {}) do
     local result = C.step(w, rules, step)
-    results[k] = result
+    results[k], kept[k] = result, result.status == 'ok' and Change.kept(result.paths[0])
     for _ in ipairs(Source.pictures_in(step.before)) do
       changes[#changes + 1] = result.status == 'ok' and Change.of { result.paths[0], result.paths[1] }
     end
   end
-  return results, changes
+  return results, changes, kept
 end
 
 -- ---------------------------------------------------------------- a document

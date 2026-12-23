@@ -13,6 +13,7 @@ local D = require_tenkz 'draw'
 local Source = require_tenkz 'source'
 local Check = require_tenkz 'check'
 local Change = require_tenkz 'change'
+local Rows = require_tenkz 'rows'
 local Tex = {}
 
 -- ---------------------------------------------------------------- handing code to TeX
@@ -57,8 +58,29 @@ end
 -- ---------------------------------------------------------------- proofs
 -- Proofs are checked while they are typeset, against the labelled equations of the whole
 -- document, which are read from its main file.
+--
+--   proof   .changes    what the next step changes in the pictures to come
+--           .kept       what every step leaves as it is                          (see change)
+--           .pictures   { net =, left = }  the pictures in the row under way, and how far they
+--                       begin to the left of their own origin
+--           .rows       what stands where in the rows above it                     (see rows)
+local MARK = luatexbase.registernumber 'tnmark'    -- of the box of a picture
+
+-- how far the picture stands behind the left end of a box; nothing if there is none
+local function find_picture(box)
+  for n in node.traverse(box.head) do
+    if n.list then
+      local inner = node.has_attribute(n, MARK) and 0 or find_picture(n)
+      if inner then
+        if box.id ~= node.id 'hlist' then return inner end
+        return inner + node.dimensions(box.glue_set, box.glue_sign, box.glue_order, box.head, n)
+      end
+    end
+  end
+end
+
 local function start_proofs(T)
-  local main, rules, changes
+  local main, rules, proof
   function T.main_file(path) main = path end
 
   local function known_rules()
@@ -69,15 +91,45 @@ local function start_proofs(T)
   end
 
   function T.proof(text)
-    local ok, results, list = pcall(Check.proof, T.world, known_rules(), text)
-    changes = ok and list or {}
+    local ok, results, changes, kept = pcall(Check.proof, T.world, known_rules(), text)
+    proof = { changes = ok and changes or {}, kept = ok and kept or {}, pictures = {}, rows = {} }
     for k, r in ipairs(ok and results or {}) do if r.status == 'wrong' then
       warn(('step %d of the proof, by  %s , does not follow: %s'):format(k, r.reason, r.why))
     end end
   end
 
   -- what the next step changes in the next picture, inside a proof
-  function T.next_change() return changes and table.remove(changes, 1) end
+  function T.next_change() return proof and table.remove(proof.changes, 1) end
+
+  -- a picture is typeset; it begins at x = left
+  function T.drawn(net) if proof then table.insert(proof.pictures, { net = net }) end end
+  function T.left(left)
+    local p = proof and proof.pictures[#proof.pictures]
+    if p then p.left = left / tex.dimen.tnem end
+  end
+
+  -- a row of the proof is typeset in a box
+  function T.row(box)
+    local row, p, start = {}, proof.pictures[1], find_picture(tex.box[box])
+    if start and #proof.pictures == 1 then
+      row.x = {}
+      for _, n in ipairs(p.net.nodes) do
+        if n.id then row.x[n.id] = start / tex.dimen.tnem - p.left + n.x end
+      end
+    end
+    table.insert(proof.rows, row)
+    proof.pictures = {}
+  end
+
+  -- all rows are typeset
+  function T.shifts(key)
+    local out = Rows.shifts(proof.rows, proof.kept)
+    for k, x in ipairs(out) do out[k] = ('%.3f'):format(x) end
+    local code = '\\tnshifts{' .. table.concat(out, ',') .. '}'
+    save(key, code)
+    put(code)
+    proof = nil
+  end
 end
 
 -- ---------------------------------------------------------------- what TeX calls
@@ -131,6 +183,7 @@ function Tex.start(T)
     if not ok then return report(code) end
     save(key, code)
     put(code)
+    if #stack == 0 then T.drawn(top.net) end
   end
 
   -- the open legs of the picture under way

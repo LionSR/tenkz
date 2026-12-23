@@ -47,22 +47,22 @@ local function follow(first, steps)
   return origin, cut, laid
 end
 
--- the tensors of src that change, and the wires on which something new will stand
-local function changed(derivation)
+-- the tensors of src that stay, each with the one of dst that it is, and the wires on which
+-- something new will stand
+local function compare(derivation)
   local M, N = derivation.meet[1], derivation.meet[2]
   local origin, wires = follow(derivation.src, derivation.there)
   local kept, _, laid = follow(derivation.dst, derivation.back)
-  local tensors, back = {}, {}
-  for v = 1, derivation.src.n do tensors[v] = true end
+  local stays, back = {}, {}
   M:key()
   N:key()
   for i, v in ipairs(M.order) do
     local w = N.order[i]
     back[w] = origin[v]
-    if origin[v] and kept[w] then tensors[origin[v]] = nil end
+    if origin[v] then stays[origin[v]] = kept[w] end
   end
   for _, w in ipairs(carry_wires(laid, back)) do wires[#wires + 1] = w end
-  return tensors, wires
+  return stays, wires
 end
 
 -- ---------------------------------------------------------------- cells
@@ -74,8 +74,10 @@ end
 function Change.of(derivations)
   local change = { tensors = {}, wires = {} }
   for _, d in pairs(derivations) do
-    local tensors, wires = changed(d)
-    for v in pairs(tensors) do change.tensors[d.src.node[v].id or ''] = true end
+    local stays, wires = compare(d)
+    for v = 1, d.src.n do
+      if not stays[v] then change.tensors[d.src.node[v].id or ''] = true end
+    end
     for _, w in ipairs(wires) do
       local l = d.src.leg[w[1]]
       local id = l and l.node.id
@@ -86,6 +88,42 @@ function Change.of(derivations)
     end
   end
   return change
+end
+
+-- the tensors of a graph by their names, without some, from left to right
+local function by_name(G, without)
+  local out = {}
+  for v = 1, G.n do if not without[v] and G.node[v] then
+    local name = G:tensor(v)
+    out[name] = out[name] or {}
+    table.insert(out[name], v)
+  end end
+  for _, list in pairs(out) do
+    table.sort(list, function(v, w) return G.node[v].lo[1] < G.node[w].lo[1] end)
+  end
+  return out
+end
+
+-- The tensors that a reader finds again after the step, as pairs of the ids of their cells:
+-- those that stay, and those that are replaced by as many with the same name.
+function Change.kept(derivation)
+  local out, src, dst = {}, derivation.src, derivation.dst
+  local function add(v, w)
+    local a, b = src.node[v].id, dst.node[w].id
+    if a and b then out[#out + 1] = { a, b } end
+  end
+  local stays, taken = compare(derivation), {}
+  for v, w in pairs(stays) do
+    add(v, w)
+    taken[w] = true
+  end
+  local after = by_name(dst, taken)
+  for name, list in pairs(by_name(src, stays)) do
+    if after[name] and #after[name] == #list then
+      for i, v in ipairs(list) do add(v, after[name][i]) end
+    end
+  end
+  return out
 end
 
 -- ---------------------------------------------------------------- showing it
