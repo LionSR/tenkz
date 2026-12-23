@@ -47,7 +47,8 @@ end
 local function at_point(net, item)
   local p = Space.site(item, net.V)
   local n = tensor_at(net, p)
-  return { node = n, name = ('(%g,%g)'):format(p[1], p[net.V]), site = p, middle = n and n.middle or p }
+  local name = ('(%g,%g)'):format(p[1], p[net.V])
+  return { node = n, name = name, site = p, middle = n and n.middle or p, is_point = true }
 end
 
 -- the first wire between two tensors, or else just the point between them
@@ -113,18 +114,64 @@ function Refer.toward(d, V)
 end
 
 -- ---------------------------------------------------------------- \face and \over
+-- after how many sites a periodic direction begins again
+local function periods(net)
+  local period = {}
+  for a in pairs(net.periodic) do
+    local values, seen, step = {}, {}, math.huge
+    for _, n in ipairs(net.nodes) do
+      local x = math.floor(n.middle[a] * 1000 + .5) / 1000
+      if not seen[x] then seen[x], values[#values + 1] = true, x end
+    end
+    table.sort(values)
+    for i = 2, #values do step = math.min(step, values[i] - values[i - 1]) end
+    if #values > 1 then period[a] = { first = values[1], length = values[#values] - values[1] + step } end
+  end
+  return period
+end
+
+-- the tensor with its middle at the point p, which may be beyond a periodic boundary
+local function stands_at(net, p, period)
+  p = Space.copy(p)
+  for a, k in pairs(period) do p[a] = k.first + (p[a] - k.first + Space.EPS) % k.length - Space.EPS end
+  for _, n in ipairs(net.nodes) do if n.type and Space.same(n.middle, p) then return n end end
+end
+
+-- the four corners of the rectangle from p to q, once around
+local function rectangle(p, q)
+  local a, b
+  for k = 1, 3 do if math.abs(p[k] - q[k]) > Space.EPS then a, b = a or k, a and k end end
+  if not b then S.fail('p..q  in a \\face are two opposite corners of a rectangle') end
+  local r, s = Space.copy(p), Space.copy(q)
+  r[a], s[a] = q[a], p[a]
+  return { p, r, q, s }
+end
+
+-- what a list of references means where a line goes from one to the next; a range is a way
+-- around a rectangle
+function Refer.stops(net, list)
+  local out = {}
+  for _, part in ipairs(list) do
+    local a, b = Refer.target(net, part[1]), part[2] and Refer.target(net, part[2])
+    if b then
+      for _, p in ipairs(rectangle(a.middle, b.middle)) do out[#out + 1] = at_point(net, p) end
+    else out[#out + 1] = a end
+  end
+  return out
+end
+
 -- the corners of a face, the tensors that stand there and the middle of them all
-local function corners(net, mark)
+local function corners(net, mark, period)
   mark.corners, mark.at, mark.aim = {}, {}, { 0, 0, 0 }
-  local list = mark.cell.corners
-  for i, item in ipairs(list) do
-    local t = Refer.target(net, item)
-    mark.corners[i] = type(item) == 'string' and t.middle or t.site
-    mark.at[i] = t.node and Space.same(t.node.middle, mark.corners[i]) and t.node or false
-    mark.aim = Space.add(mark.aim, mark.corners[i], 1 / #list)
+  for i, t in ipairs(Refer.stops(net, mark.cell.corners)) do
+    mark.corners[i] = t.is_point and t.site or t.middle
   end
   local boxes = {}
-  for i, p in ipairs(mark.corners) do boxes[i] = Space.box(p, p) end
+  for i, p in ipairs(mark.corners) do
+    mark.at[i] = stands_at(net, p, period) or false
+    mark.aim = Space.add(mark.aim, p, 1 / #mark.corners)
+    boxes[i] = Space.box(p, p)
+  end
   local all = Space.hull(boxes)
   mark.lo, mark.hi = all.lo, all.hi
 end
@@ -175,8 +222,9 @@ local function covered(net, mark)
 end
 
 function Refer.faces(net)
+  local period = periods(net)
   for _, mark in ipairs(net.marks) do
-    if mark.cell and mark.cell.corners then corners(net, mark) end
+    if mark.cell and mark.cell.corners then corners(net, mark, period) end
   end
 end
 

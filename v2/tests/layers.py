@@ -20,7 +20,7 @@ MAY = {
     "draw": "syntax space geometry layout pen strand notes",
     "tex": "syntax net size draw",
     # modules: a step of the compiler each, by the hooks of net
-    "tn": "syntax read world space cell refer net", "circuit": "syntax world space net", "code": "world net",
+    "tn": "syntax read world space cell refer net", "circuit": "syntax world space net", "code": "syntax world net",
     # what is read off a network
     "graph": "syntax", "match": "syntax graph", "source": "syntax",
     "check": "syntax net graph match source", "export": "syntax source check",

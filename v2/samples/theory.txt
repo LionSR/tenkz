@@ -8,7 +8,7 @@
 \newcommand\tree[2]{\tn[gap=.8]{ \wire (0,3), (1.5,1.5), (3,3) \\ \wire (1.5,1.5), (1.5,.5) \\ \wire #1 \\ \wire #2 }}
 \newcommand\bipyramid[1]{\tn[view={(1,0),(.35,.3),(0,1)}, gap=1.6]{ \wire (0,0,0), (3,0,0), (1.5,.5,2.2), (0,0,0), (1.5,.5,-2.2), (3,0,0) : orange \\ \wire (0,0,0), (1.9,1.6,0), (3,0,0) : orange, dashes \\ \wire (1.5,.5,2.2), (1.9,1.6,0), (1.5,.5,-2.2) : orange, dashes \\ #1 }}
 ## 1711.07982 | The tensor of a string net on a triangle: every line passes from one side to another
-\tn[gap=.8]{ : point, opacity=0 \at (3*cos(120*k+90), 3*sin(120*k+90)) \for k=0..2 \\ : check, gray, opacity=.6 \face (3*cos(90), 3*sin(90)), (3*cos(210), 3*sin(210)), (3*cos(330), 3*sin(330)) \\
+\tn[gap=.8]{ : point, opacity=0 \at (3*cos(120*k+90), 3*sin(120*k+90)) \for k=0..2 \\ : face, gray, opacity=.6 \face (3*cos(90), 3*sin(90)), (3*cos(210), 3*sin(210)), (3*cos(330), 3*sin(330)) \\
   \wire (3*cos(120*k+30)-.6*sin(120*k+30), 3*sin(120*k+30)+.6*cos(120*k+30)), (.69*cos(120*k+90), .69*sin(120*k+90)), (3*cos(120*k+150)+.6*sin(120*k+150), 3*sin(120*k+150)-.6*cos(120*k+150)) : rounded corners=9pt \for k=0..2 \\
   \wire (.6*cos(120*k+30), .6*sin(120*k+30)), (3*cos(120*k+30), 3*sin(120*k+30)) : red \for k=0..2 }
 ## 1711.07982 | An F move of doubled lines
@@ -60,9 +60,9 @@
   \wire (x+1,y), (x+2,y) : heavy, red \for x=-3..9..3, y=0..5 \where mod(x-y,3)=1 and abs(2*x+y-7)<7 \\ \wire (x,y+1), (x,y+2) : heavy, red \for x=-3..9..3, y=-1..3 \where mod(x-y,3)=1 and abs(2*x+y-8.5)<7 \\ \wire (x-1,y+1), (x-2,y+2) : heavy, red \for x=-3..9..3, y=-1..3 \where mod(x-y,3)=1 and abs(2*x+y-11.5)<7 }
 ## 1905.03268 | Pentagons in the hyperbolic plane: an arc of the boundary knows the red ones
 \tn[gap=1.4, dot=.2]{ : point \at (2*cos(72*k+54), 2*sin(72*k+54)) \for k=0..4 \\ : point \at (3.6*cos(72*k+90+s), 3.6*sin(72*k+90+s)) \for k=0..4, s=-18..18..36 \\ : point \at (3.9*cos(72*k+90), 3.9*sin(72*k+90)) \for k=0..4 \\ : point \at (4.2*cos(72*k+54+s), 4.2*sin(72*k+54+s)) \for k=0..4, s=-6..6..12 \\
-  : check, gray, opacity=.5 \face (2*cos(54), 2*sin(54)), (2*cos(126), 2*sin(126)), (2*cos(198), 2*sin(198)), (2*cos(270), 2*sin(270)), (2*cos(342), 2*sin(342)) \\
-  : check, tint=floor(k/4) \face (2*cos(72*k+54), 2*sin(72*k+54)), (3.6*cos(72*k+72), 3.6*sin(72*k+72)), (3.9*cos(72*k+90), 3.9*sin(72*k+90)), (3.6*cos(72*k+108), 3.6*sin(72*k+108)), (2*cos(72*k+126), 2*sin(72*k+126)) \for k=2..6 \\
-  : check, tint=floor(k/5) \face (2*cos(72*k+54), 2*sin(72*k+54)), (3.6*cos(72*k+36), 3.6*sin(72*k+36)), (4.2*cos(72*k+48), 4.2*sin(72*k+48)), (4.2*cos(72*k+60), 4.2*sin(72*k+60)), (3.6*cos(72*k+72), 3.6*sin(72*k+72)) \for k=2..6 \\
+  : face, gray, opacity=.5 \face (2*cos(54), 2*sin(54)), (2*cos(126), 2*sin(126)), (2*cos(198), 2*sin(198)), (2*cos(270), 2*sin(270)), (2*cos(342), 2*sin(342)) \\
+  : face, tint=floor(k/4) \face (2*cos(72*k+54), 2*sin(72*k+54)), (3.6*cos(72*k+72), 3.6*sin(72*k+72)), (3.9*cos(72*k+90), 3.9*sin(72*k+90)), (3.6*cos(72*k+108), 3.6*sin(72*k+108)), (2*cos(72*k+126), 2*sin(72*k+126)) \for k=2..6 \\
+  : face, tint=floor(k/5) \face (2*cos(72*k+54), 2*sin(72*k+54)), (3.6*cos(72*k+36), 3.6*sin(72*k+36)), (4.2*cos(72*k+48), 4.2*sin(72*k+48)), (4.2*cos(72*k+60), 4.2*sin(72*k+60)), (3.6*cos(72*k+72), 3.6*sin(72*k+72)) \for k=2..6 \\
   \wire (-3.6,0), (2*cos(198), 2*sin(198)), (2*cos(270), 2*sin(270)), (2*cos(342), 2*sin(342)), (3.6,0) : heavy \\ : region, ellipse, fill=none, gray, pad=0 \over (-3.4,-3.4)..(3.4,3.4) }
 ## 1905.03268 | The network of a pentagon code
 \tn[gap=.5, corner=.1]{ : node, penta, red \at (0,0) \\ : node, penta, rotate=36 \at (2.6*cos(72*k+90), 2.6*sin(72*k+90)) \for k=0..4 \\ : node, penta, green \at (3.7*cos(72*k+54), 3.7*sin(72*k+54)) \for k=0..4 \\ \wire (0,0), (2.6*cos(72*k+90), 2.6*sin(72*k+90)), (3.7*cos(72*k+54), 3.7*sin(72*k+54)) \for k=0..4 \\

@@ -8,7 +8,9 @@
 --          .on                     what it speaks about, see refer
 --          .lo .hi .boxes          the sites of all that
 --          .from .to               the two ends of the first range, as they were written
---          .corners .bulge .aim    of a face: its corners; two corners make a half disc toward .aim
+--          .corners .at .aim       of a face: its corners, the tensors there or false, its middle
+--          .bulge                  two corners make a half disc toward .aim
+--          .corner_texts           a text for each corner
 local S = require_tenkz 'syntax'
 local Number = require_tenkz 'number'
 local Space = require_tenkz 'space'
@@ -55,8 +57,19 @@ function write.path(pen, n)
   pen:text(path:at(.5), side, n.text, { style = wire.label_style })
 end
 
+-- the polygon through the corners of a region, moved outward by pad, and the rectangle around
+local function around_corners(pen, n, pad)
+  local q = {}
+  for i, p in ipairs(n.corners) do q[i] = pen.frame:point(p) end
+  q = G.grown(q, pad)
+  return G.polyline(q) .. '--cycle', G.bounds(q)
+end
+
 function write.region(pen, n)
-  local path, b = L.contour(pen.frame, n, tonumber(n.look.pad) or min(.28, .46 * pen.frame.gap))
+  local pad = tonumber(n.look.pad)
+  local path, b
+  if n.corners then path, b = around_corners(pen, n, pad or pen.frame.size / 2 + .28)
+  else path, b = L.contour(pen.frame, n, pad or min(.28, .46 * pen.frame.gap)) end
   local cx, cy, w, h = (b[1] + b[3]) / 2, (b[2] + b[4]) / 2, b[3] - b[1], b[4] - b[2]
   if n.look.shape == 'ellipse' then
     path = pt { cx, cy } .. ' ellipse[x radius=' .. num(w * .62) .. ',y radius=' .. num(h * .62) .. ']'
@@ -94,6 +107,16 @@ function write.face(pen, n)
   if #q == 2 then path, x, y = half_disc(q[1], q[2], n.bulge and pen.frame:point(n.aim)) end
   local fill = paled(Pen.colour(n.look.tint) or 'gray', min(100, 2 * pen.st.tint))
   pen:stroke(Pen.BACK, 'tnface', chain(pen.st.sty.mark, fill, n.sty.tensor), path .. '--cycle')
+  for i, t in ipairs(n.at) do                      -- on a torus the tensor may stand elsewhere
+    if t and not Space.same(t.middle, n.corners[i]) then
+      pen:stroke(Pen.NODE - .5, 'tnshapeat', 'draw=ink!50!paper', 'ring', q[i][1], q[i][2], t.w, t.h, '')
+    end
+  end
+  for i, text in ipairs(n.corner_texts or {}) do   -- inside the corners
+    local u = unit { x - q[i][1], y - q[i][2] }
+    local r = n.at[i].w / 2 + .5
+    pen:text({ q[i][1] + r * u[1], q[i][2] + r * u[2] }, SIDE.inside, text, { style = n.sty.letters })
+  end
   pen:text({ x, y }, Pen.side(n.look.label or 'inside'), n.text, { style = n.sty.label })
 end
 
@@ -236,7 +259,8 @@ function Notes.write(pen)
   local net, pointing = pen.net, {}
   for _, n in ipairs(net.marks) do
     if n.look.label == 'none' then n.text = '' end
-    if n.look.mark == 'note' then pointing[#pointing + 1] = n else write[n.look.mark](pen, n) end
+    if n.look.mark == 'note' then pointing[#pointing + 1] = n
+    elseif not n.look.hidden then write[n.look.mark](pen, n) end
   end
   for _, s in ipairs(net.strings) do string_name(pen, s) end
   for _, n in ipairs(net.nodes) do

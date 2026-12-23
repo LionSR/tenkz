@@ -1,62 +1,92 @@
 -- tenkz2, codes: faces are checks, tensors at their corners are qubits.
 -- The types are declared in tenkz2-code.tex.
+--
+--   mark    .paulis      for every check that the face stands for, a letter for each corner
+--   check   .mark        the face
+--           .x .z        the sets of qubits at which it has a factor X, a factor Z; Y is both
+local S = require_tenkz 'syntax'
 local W = require_tenkz 'world'
 local N = require_tenkz 'net'
 local Q = {}
-W.word('checks')
+W.word('checks', 'letters', 'least')
+
+-- checks={X,Z}  is two checks,  checks=XZZX  one with a letter for each corner
+local function read_paulis(mark)
+  local out, count = {}, #mark.corners
+  for i, word in ipairs(S.list(mark.look.checks)) do
+    if not word:match '^[IXYZ]+$' then S.fail('checks=%s has letters other than I, X, Y, Z', word) end
+    if #word == 1 then word = word:rep(count) end
+    if #word ~= count then S.fail('checks=%s on a face with %d corners', word, count) end
+    out[i] = word
+  end
+  return out
+end
+
+local function letters_at(words, k)
+  local out = {}
+  for i, word in ipairs(words) do out[i] = word:sub(k, k) end
+  return table.concat(out)
+end
 
 -- A check keeps only the corners at which there is a qubit, so it ends at the boundary of a
--- patch and at holes.
+-- patch and at holes; one with less than two corners, or  least=3 , is none.
+local function cut_off(mark)
+  local corners, qubits, texts, words = {}, {}, {}, read_paulis(mark)
+  mark.paulis = {}
+  for i in ipairs(words) do mark.paulis[i] = {} end
+  for k, p in ipairs(mark.corners) do if mark.at[k] then
+    corners[#corners + 1], qubits[#qubits + 1] = p, mark.at[k]
+    texts[#texts + 1] = letters_at(words, k)
+    for i, word in ipairs(words) do table.insert(mark.paulis[i], word:sub(k, k)) end
+  end end
+  mark.bulge = #corners < #mark.corners
+  mark.corners, mark.at = corners, qubits
+  if mark.look.letters then mark.corner_texts = texts end
+  return #corners >= (tonumber(mark.look.least) or 2)
+end
+
 N.hook('join', function(net)
-  for i = #net.marks, 1, -1 do
-    local m = net.marks[i]
-    if m.corners and m.look.checks then
-      local kept, qubits = {}, {}
-      for k, p in ipairs(m.corners) do if m.at[k] then
-        kept[#kept + 1], qubits[#qubits + 1] = p, m.at[k]
-      end end
-      m.bulge = #kept < #m.corners
-      m.corners, m.qubits = kept, qubits
-      if #kept < 2 then table.remove(net.marks, i) end
-    end
+  local kept = {}
+  for _, m in ipairs(net.marks) do
+    if not (m.corners and m.look.checks) or cut_off(m) then kept[#kept + 1] = m end
   end
+  net.marks = kept
 end)
 
 -- ---------------------------------------------------------------- the code of a picture
--- the number of qubits, and the checks as sets of qubits: { kind, mark, [q] = true }
+-- the number of qubits, and the checks
 local function checks_of(net)
   local index, n, checks = {}, 0, {}
-  for _, m in ipairs(net.marks) do
-    for kind in (m.look.checks or ''):gmatch '[XZ]' do
-      local c = { kind = kind, mark = m }
-      for _, q in ipairs(m.qubits) do
-        if not index[q] then n = n + 1; index[q] = n end
-        c[index[q]] = true
-      end
-      checks[#checks + 1] = c
+  for _, m in ipairs(net.marks) do for _, letters in ipairs(m.paulis or {}) do
+    local c = { mark = m, x = {}, z = {} }
+    for k, q in ipairs(m.at) do
+      if not index[q] then n = n + 1; index[q] = n end
+      c.x[index[q]] = letters[k] == 'X' or letters[k] == 'Y' or nil
+      c.z[index[q]] = letters[k] == 'Z' or letters[k] == 'Y' or nil
     end
-  end
+    checks[#checks + 1] = c
+  end end
   return n, checks
 end
 
-local function commute(a, b, n)
-  if a.kind == b.kind then return true end
-  local common = 0
-  for q = 1, n do if a[q] and b[q] then common = common + 1 end end
-  return common % 2 == 0
+local function commute(a, b)
+  local even = true
+  for q in pairs(a.x) do if b.z[q] then even = not even end end
+  for q in pairs(a.z) do if b.x[q] then even = not even end end
+  return even
 end
 
--- the rank of the checks of one kind over the field with two elements
-local function rank_of(checks, kind, n)
-  local rank, rows = 0, {}                         -- rows[q] has its first entry at q
-  for _, c in ipairs(checks) do if c.kind == kind then
+-- the rank of the checks as rows of zeros and ones, first the x and then the z
+local function rank_of(checks, n)
+  local rank, rows = 0, {}                         -- rows[k] has its first entry at k
+  for _, c in ipairs(checks) do
     local r = {}
-    for q = 1, n do r[q] = c[q] or false end
-    for q = 1, n do if r[q] then
-      if not rows[q] then rows[q], rank = r, rank + 1; break end
-      for k = q, n do r[k] = r[k] ~= rows[q][k] end
+    for q = 1, n do r[q], r[n + q] = c.x[q] or false, c.z[q] or false end
+    for k = 1, 2 * n do if r[k] then
+      if not rows[k] then rows[k], rank = r, rank + 1; break end
+      for j = k, 2 * n do r[j] = r[j] ~= rows[k][j] end
     end end
-  end end
+  end
   return rank
 end
 
@@ -67,9 +97,9 @@ function Q.parameters(net)
   if #checks == 0 then return nil end
   local bad = {}
   for i, a in ipairs(checks) do for j = 1, i - 1 do
-    if not commute(a, checks[j], n) then bad[#bad + 1] = { a.mark, checks[j].mark } end
+    if not commute(a, checks[j]) then bad[#bad + 1] = { a.mark, checks[j].mark } end
   end end
-  return n, n - rank_of(checks, 'X', n) - rank_of(checks, 'Z', n), bad
+  return n, n - rank_of(checks, n), bad
 end
 
 return Q

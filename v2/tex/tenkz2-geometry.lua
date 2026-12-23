@@ -52,6 +52,42 @@ function G.middle(q)
   return x / (3 * area), y / (3 * area)
 end
 
+-- twice the area, positive if the corners run against the clock
+local function turning(q)
+  local area, a = 0, q[#q]
+  for _, b in ipairs(q) do area, a = area + a[1] * b[2] - b[1] * a[2], b end
+  return area
+end
+
+-- the polygon with every side moved outward by some distance; sharp corners are cut
+function G.grown(q, by)
+  local out, n = {}, #q
+  if turning(q) < 0 then by = -by end
+  for i, p in ipairs(q) do
+    local a, b = q[(i - 2) % n + 1], q[i % n + 1]
+    local u, v = G.unit { p[1] - a[1], p[2] - a[2] }, G.unit { b[1] - p[1], b[2] - p[2] }
+    local straight = 1 + u[1] * v[1] + u[2] * v[2]
+    if straight > .5 then
+      local k = by / straight
+      out[#out + 1] = { p[1] + k * (u[2] + v[2]), p[2] - k * (u[1] + v[1]) }
+    else
+      local k = abs(by)
+      out[#out + 1] = { p[1] + by * u[2] + k * u[1], p[2] - by * u[1] + k * u[2] }
+      out[#out + 1] = { p[1] + by * v[2] - k * v[1], p[2] - by * v[1] - k * v[2] }
+    end
+  end
+  return out
+end
+
+-- the rectangle around some points:  { left, bottom, right, top }
+function G.bounds(q)
+  local b = { math.huge, math.huge, -math.huge, -math.huge }
+  for _, p in ipairs(q) do
+    b = { min(b[1], p[1]), min(b[2], p[2]), max(b[3], p[1]), max(b[4], p[2]) }
+  end
+  return b
+end
+
 -- ---------------------------------------------------------------- inside a tensor
 -- a rectangle with corners of radius r; two half circles if r is half its height
 local function in_box(n, x, y, corner)

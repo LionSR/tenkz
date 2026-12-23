@@ -134,7 +134,7 @@ local function tensors(pen)
   for _, n in ipairs(pen.net.nodes) do
     if n.dots then
       pen:stroke(Pen.NODE, 'tnlabel', '', n.x, n.y - (n.text == '\\vdots' and .45 or .25), n.text)
-    elseif n.kind ~= 'wire' then tensor(pen, n) end
+    elseif n.kind ~= 'wire' and not n.look.hidden then tensor(pen, n) end
   end
 end
 

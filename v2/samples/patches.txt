@@ -1,16 +1,16 @@
 ## 1208.0928 | Two smooth holes make one logical qubit: [[112,1]]; a loop around one hole, a string between both
-\tn[code]{ \for x=1..14, y=1..8 \\ : zcheck \face (x,y), (x+1,y), (x+1,y+1), (x,y+1) \for x=0..14, y=0..8 \where mod(x+y,2)=1 and not (y=4 and (x=3 or x=11)) \\
-  : xcheck \face (x,y), (x+1,y), (x+1,y+1), (x,y+1) \for x=1..13, y=1..7 \where mod(x+y,2)=0 \\
-  \wire (4,4), (11,4) : red, heavy \\ \wire (2,3), (5,3), (5,6), (2,6), (2,3) : blue, heavy \\ \bar X : text, red \at (7.5,3.5) \\ \bar Z : text, blue \at (3.5,6.5) }
+\tn[code]{ \for x=1..14, y=1..8 \\ : zcheck \face (x,y)..(x+1,y+1) \for x=0..14, y=0..8 \where mod(x+y,2)=1 and not (y=4 and (x=3 or x=11)) \\
+  : xcheck \face (x,y)..(x+1,y+1) \for x=1..13, y=1..7 \where mod(x+y,2)=0 \\
+  \wire (4,4), (11,4) : red, heavy \\ \wire (2,3)..(5,6) : blue, heavy \\ \bar X : text, red \at (7.5,3.5) \\ \bar Z : text, blue \at (3.5,6.5) }
 ## 1208.0928 | A smooth hole moves once around a rough hole, which entangles the two pairs: [[160,3]]
-\tn[code]{ \for x=1..16, y=1..10 \\ : zcheck \face (x,y), (x+1,y), (x+1,y+1), (x,y+1) \for x=0..16, y=0..10 \where mod(x+y,2)=1 and not ((x=3 or x=13) and y=8) \\
-  : xcheck \face (x,y), (x+1,y), (x+1,y+1), (x,y+1) \for x=1..15, y=1..9 \where mod(x+y,2)=0 and not (x=6 and (y=4 or y=8)) \\
+\tn[code]{ \for x=1..16, y=1..10 \\ : zcheck \face (x,y)..(x+1,y+1) \for x=0..16, y=0..10 \where mod(x+y,2)=1 and not ((x=3 or x=13) and y=8) \\
+  : xcheck \face (x,y)..(x+1,y+1) \for x=1..15, y=1..9 \where mod(x+y,2)=0 and not (x=6 and (y=4 or y=8)) \\
   \wire (3.3,8), (3.3,2.5), (9.5,2.5), (9.5,6.5), (3.7,6.5), (3.7,8) : green, heavy, -> \\
   Z : text, blue \at (x,8.5) \for x=3.5..13.5..10 \\ X : text, red \at (6.5,y) \for y=4.5..8.5..4 }
 ## 1208.0928 | A patch with six holes of the kind of its boundary: every hole adds a logical qubit, [[192,6]]
 \tn[code, gap=1, dot=.25]{ \for x=1..18, y=1..12 \where not (abs(mod(x,6)-3.5)<1 and abs(mod(y,6)-3.5)<1) \\
-  : zcheck \face (x,y), (x+1,y), (x+1,y+1), (x,y+1) \for x=0..18, y=0..12 \where mod(x+y,2)=1 \\
-  : xcheck \face (x,y), (x+1,y), (x+1,y+1), (x,y+1) \for x=1..17, y=1..11 \where mod(x+y,2)=0 and not (abs(mod(x,6)-3)<2 and abs(mod(y,6)-3)<2) }
+  : zcheck \face (x,y)..(x+1,y+1) \for x=0..18, y=0..12 \where mod(x+y,2)=1 \\
+  : xcheck \face (x,y)..(x+1,y+1) \for x=1..17, y=1..11 \where mod(x+y,2)=0 and not (abs(mod(x,6)-3)<2 and abs(mod(y,6)-3)<2) }
 ## 1208.0928 | A hole moves by two cells: it is stretched, then shortened; $[[50,2]]\to[[48,2]]\to[[50,2]]$
 \tn[code, gap=1, dot=.3]{ \at (x+.5,y) \for x=0..5, y=0..4 \\ \at (x,y+.5) \for x=1..5, y=0..3 \\ : xcheck \face (x+.5,y), (x,y+.5), (x-.5,y), (x,y-.5) \for x=1..5, y=0..4 \\ : zcheck \face (x+.5,y), (x+1,y+.5), (x+.5,y+1), (x,y+.5) \for x=0..5, y=0..3 \where not (x=1 and y=2) } \to 
 \tn[code, gap=1, dot=.3]{ \at (x+.5,y) \for x=0..5, y=0..4 \\ \at (x,y+.5) \for x=1..5, y=0..3 \where not (x>1 and x<4 and y=2) \\ : xcheck \face (x+.5,y), (x,y+.5), (x-.5,y), (x,y-.5) \for x=1..5, y=0..4 \\ : zcheck \face (x+.5,y), (x+1,y+.5), (x+.5,y+1), (x,y+.5) \for x=0..5, y=0..3 \where not (x>0 and x<4 and y=2) } \to 
@@ -22,37 +22,36 @@
   : zcheck \face (x+.5,y), (x+1,y+.5), (x+.5,y+1), (x,y+.5) \for x=0..7, y=0..5 \\ : xcheck \face (x+.5,y), (x,y+.5), (x-.5,y), (x,y-.5) \for x=1..7, y=0..6 \where abs(x-4)>1 or abs(y-3)>1 }
 ## 1208.0928 | The string between two smooth holes after one of them has gone around a rough hole: a string times a loop
 \tn[code, axis=c]{ : node, sharp, blue, name=a \at (0,0) \\ : node, sharp, blue, name=b \at (6,0) \\ : node, sharp, red, name=c \at (3,0) \\ : node, sharp, red, name=d \at (3,-2.5) \\ \wire (0,.4), (0,1.3), (1.6,1.3), (1.6,-1.3), (4.4,-1.3), (4.4,1.3), (6,1.3), (6,.4) : red, heavy } \quad=\quad
-\tn[code, axis=c]{ : node, sharp, blue, name=a \at (0,0) \\ : node, sharp, blue, name=b \at (6,0) \\ : node, sharp, red, name=c \at (3,0) \\ : node, sharp, red, name=d \at (3,-2.5) \\ \wire (0,.4), (0,1.7), (6,1.7), (6,.4) : red, heavy \\ \wire (1.6,-1.3), (4.4,-1.3), (4.4,1.3), (1.6,1.3), (1.6,-1.3) : red, heavy }
+\tn[code, axis=c]{ : node, sharp, blue, name=a \at (0,0) \\ : node, sharp, blue, name=b \at (6,0) \\ : node, sharp, red, name=c \at (3,0) \\ : node, sharp, red, name=d \at (3,-2.5) \\ \wire (0,.4), (0,1.7), (6,1.7), (6,.4) : red, heavy \\ \wire (1.6,-1.3)..(4.4,1.3) : red, heavy }
 ## 6.6.6 colour code | A hole in a colour code: one face is not measured; a loop around it, a string to the boundary; [[61,3]]
 \tn[code, view={(1,0),(.5,.866)}]{ \for x=0..12, y=0..12 \where x+y<=12 and mod(x-y,3)!=1 \\
   : check, tint=mod(x,3) \face (x+1,y), (x,y+1), (x-1,y+1), (x-1,y), (x,y-1), (x+1,y-1) \for x=0..13, y=0..13 \where mod(x-y,3)=1 and x+y<=12 and not (x=4 and y=3) \\
   \wire (5,3), (4,4), (3,4), (3,3), (4,2), (5,2), (5,3) : heavy, blue \\ \wire (5,3), (9,3) : heavy, red }
 ## 1808.02892 Fig. 37 | A patch, its four corners and its two kinds of boundary: [[35,1]]
-\tn[code]{ \for x=1..7, y=1..5 \\ : zcheck \face (x,y), (x+1,y), (x+1,y+1), (x,y+1) \for x=1..6, y=0..5 \where mod(x+y,2)=0 \\ : xcheck \face (x,y), (x+1,y), (x+1,y+1), (x,y+1) \for x=0..7, y=1..4 \where mod(x+y,2)=1 \\
+\tn[code]{ \for x=1..7, y=1..5 \\ : zcheck \face (x,y)..(x+1,y+1) \for x=1..6, y=0..5 \where mod(x+y,2)=0 \\ : xcheck \face (x,y)..(x+1,y+1) \for x=0..7, y=1..4 \where mod(x+y,2)=1 \\
   : point, size=.7 \at (x,y) \for x=1..7..6, y=1..5..4 \\
   \text{rough} : text, blue \at (4,6.4) \\ \text{rough} : text, blue \at (4,-.4) \\ \text{smooth} : text, red \at (-1.2,3) \\ \text{smooth} : text, red \at (9.2,3) \\ \wire (1,-1.2), (7,-1.2) : <->, label=d }
 ## 1808.02892 Fig. 43 | Six corners: the upper boundary changes its kind twice, [[60,2]]
-\tn[code]{ \for x=1..12, y=1..5 \\ : zcheck \face (x,y), (x+1,y), (x+1,y+1), (x,y+1) \for x=1..11, y=0..5 \where mod(x+y,2)=0 and not (y=5 and x>3 and x<10) \\ : xcheck \face (x,y), (x+1,y), (x+1,y+1), (x,y+1) \for x=0..12, y=1..5 \where mod(x+y,2)=1 and (y<5 or (x>4 and x<9)) }
+\tn[code]{ \for x=1..12, y=1..5 \\ : zcheck \face (x,y)..(x+1,y+1) \for x=1..11, y=0..5 \where mod(x+y,2)=0 and not (y=5 and x>3 and x<10) \\ : xcheck \face (x,y)..(x+1,y+1) \for x=0..12, y=1..5 \where mod(x+y,2)=1 and (y<5 or (x>4 and x<9)) }
 ## 1808.06709 Fig. 6 | Merge and split: new checks, whose product is $\bar Z_1\bar Z_2$, are measured in the seam; $[[50,2]]\to[[55,1]]$
-\tn[code]{ \for x=1..11, y=1..5 \where x!=6 \\ : zcheck \face (x,y), (x+1,y), (x+1,y+1), (x,y+1) \for x=1..10, y=0..5 \where mod(x+y,2)=0 and x!=5 and x!=6 \\ : xcheck \face (x,y), (x+1,y), (x+1,y+1), (x,y+1) \for x=0..11, y=1..4 \where mod(x+y,2)=1 \\ {+} : text, scale=.7 \at (6,y) \for y=1..5 } \;\to\;
-\tn[code]{ \for x=1..11, y=1..5 \\ : zcheck \face (x,y), (x+1,y), (x+1,y+1), (x,y+1) \for x=1..10, y=0..5 \where mod(x+y,2)=0 \\ : xcheck \face (x,y), (x+1,y), (x+1,y+1), (x,y+1) \for x=0..11, y=1..4 \where mod(x+y,2)=1 \\ : zcheck, fill=blue!75 \face (x,y), (x+1,y), (x+1,y+1), (x,y+1) \for x=5..6, y=0..5 \where mod(x+y,2)=0 }
+\tn[code]{ \for x=1..11, y=1..5 \where x!=6 \\ : zcheck \face (x,y)..(x+1,y+1) \for x=1..10, y=0..5 \where mod(x+y,2)=0 and x!=5 and x!=6 \\ : xcheck \face (x,y)..(x+1,y+1) \for x=0..11, y=1..4 \where mod(x+y,2)=1 \\ {+} : text, scale=.7 \at (6,y) \for y=1..5 } \;\to\;
+\tn[code]{ \for x=1..11, y=1..5 \\ : zcheck \face (x,y)..(x+1,y+1) \for x=1..10, y=0..5 \where mod(x+y,2)=0 \\ : xcheck \face (x,y)..(x+1,y+1) \for x=0..11, y=1..4 \where mod(x+y,2)=1 \\ : zcheck, fill=blue!75 \face (x,y)..(x+1,y+1) \for x=5..6, y=0..5 \where mod(x+y,2)=0 }
 ## 1111.4022 Fig. 18 | A logical controlled-not in two steps: $\bar X\bar X$ of $C$ and the patch in the corner, then $\bar Z\bar Z$ of the corner and $T$; $[[80,2]]\to[[80,2]]$
-\tn[code]{ \for x=1..11, y=1..11 \where (x<6 or y>6) and x!=6 \\ : zcheck \face (x,y), (x+1,y), (x+1,y+1), (x,y+1) \for x=1..10, y=0..11 \where mod(x+y,2)=0 and x!=5 and x!=6 \\ : xcheck \face (x,y), (x+1,y), (x+1,y+1), (x,y+1) \for x=0..11, y=1..10 \where mod(x+y,2)=1 and (y!=6 or x<6) \\
-  : xcheck, fill=red!70 \face (x,y), (x+1,y), (x+1,y+1), (x,y+1) \for x=0..5, y=5..6 \where mod(x+y,2)=1 \\ T : text \at (9,12.6) \\ C : text \at (6.7,3) } \;\to\;
-\tn[code]{ \for x=1..11, y=1..11 \where (x<6 or y>6) and y!=6 \\ : zcheck \face (x,y), (x+1,y), (x+1,y+1), (x,y+1) \for x=1..10, y=0..11 \where mod(x+y,2)=0 and y>5 \\ : xcheck \face (x,y), (x+1,y), (x+1,y+1), (x,y+1) \for x=0..11, y=1..10 \where mod(x+y,2)=1 and y!=5 and y!=6 \\
-  : zcheck, fill=blue!70 \face (x,y), (x+1,y), (x+1,y+1), (x,y+1) \for x=5..6, y=6..11 \where mod(x+y,2)=0 \\ : zcheck \face (x,y), (x+1,y), (x+1,y+1), (x,y+1) \for x=1..5, y=0..5 \where mod(x+y,2)=0 and x<5 \\ T : text \at (9,12.6) \\ C : text \at (6.7,3) }
+\tn[code]{ \for x=1..11, y=1..11 \where (x<6 or y>6) and x!=6 \\ : zcheck \face (x,y)..(x+1,y+1) \for x=1..10, y=0..11 \where mod(x+y,2)=0 and x!=5 and x!=6 \\ : xcheck \face (x,y)..(x+1,y+1) \for x=0..11, y=1..10 \where mod(x+y,2)=1 and (y!=6 or x<6) \\
+  : xcheck, fill=red!70 \face (x,y)..(x+1,y+1) \for x=0..5, y=5..6 \where mod(x+y,2)=1 \\ T : text \at (9,12.6) \\ C : text \at (6.7,3) } \;\to\;
+\tn[code]{ \for x=1..11, y=1..11 \where (x<6 or y>6) and y!=6 \\ : zcheck \face (x,y)..(x+1,y+1) \for x=1..10, y=0..11 \where mod(x+y,2)=0 and y>5 \\ : xcheck \face (x,y)..(x+1,y+1) \for x=0..11, y=1..10 \where mod(x+y,2)=1 and y!=5 and y!=6 \\
+  : zcheck, fill=blue!70 \face (x,y)..(x+1,y+1) \for x=5..6, y=6..11 \where mod(x+y,2)=0 \\ : zcheck \face (x,y)..(x+1,y+1) \for x=1..5, y=0..5 \where mod(x+y,2)=0 and x<5 \\ T : text \at (9,12.6) \\ C : text \at (6.7,3) }
 ## 1808.06709 Fig. 8 | The product $\bar X_1\bar X_2\bar X_3$ is measured by the dark checks of an ancilla that touches three patches: [[152,2]]
-\tn[code, gap=1.2, dot=.35]{ \for x=1..16, y=1..11 \where y<6 or mod(x-1,6)<4 \\ : zcheck \face (x,y), (x+1,y), (x+1,y+1), (x,y+1) \for x=1..15, y=1..11 \where mod(x+y,2)=0 and (y<5 or mod(x-1,6)<3) \\
-  : xcheck \face (x,y), (x+1,y), (x+1,y+1), (x,y+1) \for x=0..16, y=6..10 \where mod(x+y,2)=1 \\ : xcheck, fill=red!70 \face (x,y), (x+1,y), (x+1,y+1), (x,y+1) \for x=0..16, y=0..5 \where mod(x+y,2)=1 \\ {q_{k}} : text \at (6*k-3.5,12.7) \for k=1..3 }
+\tn[code, gap=1.2, dot=.35]{ \for x=1..16, y=1..11 \where y<6 or mod(x-1,6)<4 \\ : zcheck \face (x,y)..(x+1,y+1) \for x=1..15, y=1..11 \where mod(x+y,2)=0 and (y<5 or mod(x-1,6)<3) \\
+  : xcheck \face (x,y)..(x+1,y+1) \for x=0..16, y=6..10 \where mod(x+y,2)=1 \\ : xcheck, fill=red!70 \face (x,y)..(x+1,y+1) \for x=0..16, y=0..5 \where mod(x+y,2)=1 \\ {q_{k}} : text \at (6*k-3.5,12.7) \for k=1..3 }
 ## 2009.07851 | The XZZX code: every check is the same, X on two corners and Z on two; [[25,1]]
-\tn[code, gap=2.2, dot=.4]{ \for x=1..5, y=1..5 \\ : zcheck, orange \face (x,y), (x+1,y), (x+1,y+1), (x,y+1) \for x=1..4, y=0..5 \where mod(x+y,2)=0 \\ : xcheck, orange, opacity=.6 \face (x,y), (x+1,y), (x+1,y+1), (x,y+1) \for x=0..5, y=1..4 \where mod(x+y,2)=1 \\
+\tn[code, gap=2.2, dot=.4]{ \for x=1..5, y=1..5 \\ : zcheck, orange \face (x,y)..(x+1,y+1) \for x=1..4, y=0..5 \where mod(x+y,2)=0 \\ : xcheck, orange, opacity=.6 \face (x,y)..(x+1,y+1) \for x=0..5, y=1..4 \where mod(x+y,2)=1 \\
   X : text, red, scale=.6 \at (x+.24,y+.76) \for x=1..4, y=1..4 \\ X : text, red, scale=.6 \at (x+.76,y+.24) \for x=1..4, y=1..4 \\
   Z : text, blue, scale=.6 \at (x+.24,y+.24) \for x=1..4, y=1..4 \\ Z : text, blue, scale=.6 \at (x+.76,y+.76) \for x=1..4, y=1..4 }
-## 1612.04795 | A twist: a row of qubits ends in the bulk, the check at its end has five corners; [[46,1]] with checks XZZX
-\tn[code, gap=1.8, dot=.4]{ \for x=1..7, y=1..7 \where y!=4 or x<5 \\ : region, sharp, pad=-.2, orange \face (x,y), (x+1,y), (x+1,y+1), (x,y+1) \for x=1..6, y=1..6 \where x<4 or y<3 or y>4 \\
-  : region, sharp, pad=-.2, violet \face (x,3), (x+1,3), (x+1,5), (x,5) \for x=5..6 \\ : region, sharp, pad=-.2, red \face (4,3), (5,3), (5,5), (4,5), (4,4) \\
-  : region, sharp, pad=-.2, orange \face (x,1), (x+1,1), (x+.7,.6), (x+.3,.6) \for x=1..5..2 \\ : region, sharp, pad=-.2, orange \face (x,7), (x+1,7), (x+.7,7.4), (x+.3,7.4) \for x=2..6..2 \\
-  : region, sharp, pad=-.2, orange \face (1,y), (1,y+1), (.6,y+.7), (.6,y+.3) \for y=1..5..2 \\ : region, sharp, pad=-.2, orange \face (7,y), (7,y+1), (7.4,y+.7), (7.4,y+.3) \for y=1..6..5 \\ : region, sharp, pad=-.2, violet \face (7,3), (7,5), (7.4,4.5), (7.4,3.5) \\ Y : text \at (4.4,4) }
+## 1612.04795 | A twist: a row of qubits ends in the bulk, the check at its end has five corners; [[46,1]]
+\tn[code, gap=1.8, dot=.4]{ \for x=1..7, y=1..7 \where y!=4 or x<5 \\ : check, orange, checks=ZXZX \face (x,y)..(x+1,y+1) \for x=1..6, y=1..6 \where x<4 or y<3 or y>4 \\
+  : check, orange, checks=ZXZX \face (x,y)..(x+1,y+1) \for x=0..7, y=0..7 \where (y=0 and mod(x,2)=1 or y=7 and mod(x,2)=0) and x>0 and x<7 or (x=0 and mod(y,2)=1 or x=7 and (y=1 or y=6)) and y>0 and y<7 \\
+  : check, violet, checks=ZXZX \face (x,3)..(x+1,5) \for x=5..7 \\ : check, red, checks=ZXZXY, letters \face (4,3), (5,3), (5,5), (4,5), (4,4) }
 ## 1108.5738 | 4.8.8 colour code of distance five on a triangle: [[21,1]]
 \tn[code, gap=3, dot=.45]{ \at (x+.293*(-1)^k,y) \for x=-2..2, y=1..2, k=0..1 \where abs(x+.293*(-1)^k)+y<2.3 \\ \at (x,y+.293*(-1)^k) \for x=-2..2, y=0..2, k=0..1 \where y+.293*(-1)^k>0 and abs(x)+y+.293*(-1)^k<2.3 \\
   : check, green \face (x+.293,y), (x,y+.293), (x-.293,y), (x,y-.293) \for x=-1..1, y=1..2 \where abs(x)+y<3 \\ : check, tint=mod(x+y,2) \face (x+.293,y), (x+.707,y), (x+1,y+.293), (x+1,y+.707), (x+.707,y+1), (x+.293,y+1), (x,y+.707), (x,y+.293) \for x=-2..1, y=0..1 \where y=0 or abs(x+.5)<1 }
@@ -71,7 +70,8 @@
 \tn[code, gap=1.6]{ q_{a+2*b+4*c+8*d} : point, label=none \at ((9*b+6.4*c+4*d)/(a+b+c+d), (3*c+8*d)/(a+b+c+d)) \for a=0..1, b=0..1, c=0..1, d=0..1 \where a+b+c+d>0 \\
   : zcheck, red, opacity=.5 \face q_{3}, q_{7}, q_{15}, q_{11} \\ : zcheck, green, opacity=.5 \face q_{5}, q_{7}, q_{15}, q_{13} \\ : zcheck, blue, opacity=.5 \face q_{9}, q_{11}, q_{15}, q_{13} \\ : zcheck, blue, opacity=.5 \face q_{6}, q_{7}, q_{15}, q_{14} \\ : zcheck, green, opacity=.5 \face q_{10}, q_{11}, q_{15}, q_{14} \\ : zcheck, red, opacity=.5 \face q_{12}, q_{13}, q_{15}, q_{14} \\ : zcheck, fill=none \face q_{1}, q_{3}, q_{7}, q_{5} \\ : zcheck, fill=none \face q_{1}, q_{3}, q_{11}, q_{9} \\ : zcheck, fill=none \face q_{1}, q_{5}, q_{13}, q_{9} \\ : zcheck, fill=none \face q_{2}, q_{3}, q_{7}, q_{6} \\ : zcheck, fill=none \face q_{2}, q_{3}, q_{11}, q_{10} \\ : zcheck, fill=none \face q_{2}, q_{6}, q_{14}, q_{10} \\ : zcheck, fill=none \face q_{4}, q_{5}, q_{7}, q_{6} \\ : zcheck, fill=none \face q_{4}, q_{5}, q_{13}, q_{12} \\ : zcheck, fill=none \face q_{4}, q_{6}, q_{14}, q_{12} \\ : zcheck, fill=none \face q_{8}, q_{9}, q_{11}, q_{10} \\ : zcheck, fill=none \face q_{8}, q_{9}, q_{13}, q_{12} \\ : zcheck, fill=none \face q_{8}, q_{10}, q_{14}, q_{12} \\ : xcheck, fill=none, draw=none \face q_{1}, q_{3}, q_{5}, q_{9}, q_{7}, q_{11}, q_{13}, q_{15} \\ : xcheck, fill=none, draw=none \face q_{2}, q_{3}, q_{6}, q_{10}, q_{7}, q_{11}, q_{14}, q_{15} \\ : xcheck, fill=none, draw=none \face q_{4}, q_{5}, q_{6}, q_{12}, q_{7}, q_{13}, q_{14}, q_{15} \\ : xcheck, fill=none, draw=none \face q_{8}, q_{9}, q_{10}, q_{12}, q_{11}, q_{13}, q_{14}, q_{15} }
 ## quant-ph/0110143 Fig. 3 | The toric code, opposite sides identified: two strings along the lattice, two across it; [[72,2]]
-\tn[code, gap=1.6, dot=.3]{ \at (x+.5,y) \for x=0..5, y=0..5 \\ \at (x,y+.5) \for x=0..5, y=0..5 \\ \wire (0,y), (6,y) : gray \for y=0..6 \\ \wire (x,0), (x,6) : gray \for x=0..6 \\
+\tn[code, gap=1.6, dot=.3, periodic=xy]{ \at (x+.5,y) \for x=0..5, y=0..5 \\ \at (x,y+.5) \for x=0..5, y=0..5 \\
+  : xcheck, hidden \face (x+.5,y), (x,y+.5), (x-.5,y), (x,y-.5) \for x=0..5, y=0..5 \\ : zcheck, hidden \face (x+.5,y), (x+1,y+.5), (x+.5,y+1), (x,y+.5) \for x=0..5, y=0..5 \\ \wire (0,y), (6,y) : gray \for y=0..6 \\ \wire (x,0), (x,6) : gray \for x=0..6 \\
   \wire (1,0), (1,6) : blue, heavy \\ \wire (0,4), (6,4) : blue, heavy \\ \wire (3.5,0), (3.5,6) : red, heavy, dashes \\ \wire (0,2.5), (6,2.5) : red, heavy, dashes \\
   \bar Z_1 : text, blue \at (1,-.6) \\ \bar Z_2 : text, blue \at (-.7,4) \\ \bar X_2 : text, red \at (3.5,-.6) \\ \bar X_1 : text, red \at (-.7,2.5) }
 ## quant-ph/0110143 Fig. 2 | A loop that bounds a region is a product of plaquettes; a loop around the torus is not
@@ -108,7 +108,7 @@
   : check, violet \face (0,4), (1,4) \\ : check, violet \face (2,2), (2,3) \\ : check, violet \face (3,1), (4,1) \\ : check, violet \face (5,0), (6,0) \\ : check, violet \face (0,6), (1,5) \\ : check, violet \face (3,3), (4,2) } \;\to\;
 \tn[code, gap=1.5, view={(1,0),(.5,.866)}]{ \for x=0..6, y=0..6 \where x+y<=6 and mod(x-y,3)!=1 \\ : check, tint=mod(x,3) \face (x+1,y), (x,y+1), (x-1,y+1), (x-1,y), (x,y-1), (x+1,y-1) \for x=0..7, y=0..7 \where mod(x-y,3)=1 and x+y<=6 }
 ## 1808.02892 Fig. 1 | A patch as a tile: dashed and solid boundaries for the two kinds of strings; a patch with six corners holds two qubits
-\tn[code, gap=2.2, dot=.35]{ \at (x,y) \for x=0..1, y=0..1 \\ \at (x,y) \for x=3..6..(1.5), y=0..1 \\  : check, orange, draw=none \face (0,0), (1,0), (1,1), (0,1) \\ : check, orange, draw=none \face (3,0), (6,0), (6,1), (3,1) \\
+\tn[code, gap=2.2, dot=.35]{ \at (x,y) \for x=0..1, y=0..1 \\ \at (x,y) \for x=3..6..(1.5), y=0..1 \\  : check, orange, draw=none \face (0,0)..(1,1) \\ : check, orange, draw=none \face (3,0)..(6,1) \\
   \wire (0,y), (1,y) : heavy, dashes, blue \for y=0..1 \\ \wire (x,0), (x,1) : heavy, red \for x=0..1 \\
   \wire (3,0), (3,1) : heavy, red \\ \wire (3,0), (4.5,0) : heavy, dashes, blue \\ \wire (4.5,0), (6,0) : heavy, red \\ \wire (6,0), (6,1) : heavy, dashes, blue \\ \wire (6,1), (4.5,1) : heavy, red \\ \wire (4.5,1), (3,1) : heavy, dashes, blue \\
   X : text, red \at (1.3,.5) \\ Z : text, blue \at (.5,1.3) \\ X_1 : text, red \at (2.65,.5) \\ Z_1 : text, blue \at (3.75,-.3) \\ X_1X_2 : text, red \at (5.25,-.3) \\ Z_2 : text, blue \at (6.35,.5) \\ X_2 : text, red \at (5.25,1.3) \\ Z_1Z_2 : text, blue \at (3.75,1.3) }
@@ -122,11 +122,11 @@
 \tn[lattice, gap=0, size=.7]{ : node, sharp, orange \for x=9..20, y=2..14 \where mod(y,3)!=2 \\ : node, sharp, gray \for x=9..20, y=2..14..3 \\ : node, sharp, gray \for x=8..21..13, y=2..14 \\
   : node, sharp, green \for x=1..6, y=2..14 \where mod(y,4)!=2 \\ : node, sharp, green \for x=23..28, y=2..14 \where mod(y,4)!=2 \\ : node, sharp, red \at (x,y) \for x=7..22..15, y=4..12..4 }
 ## 1404.3747 | Order of the gates in one round: a path through the corners of every check, in the shape of Z and of N; [[9,1]]
-\tn[code, gap=3, dot=.45]{ \for x=1..3, y=1..3 \\ : zcheck \face (x,y), (x+1,y), (x+1,y+1), (x,y+1) \for x=1..2, y=0..3 \where mod(x+y,2)=0 \\ : xcheck \face (x,y), (x+1,y), (x+1,y+1), (x,y+1) \for x=0..3, y=1..2 \where mod(x+y,2)=1 \\
+\tn[code, gap=3, dot=.45]{ \for x=1..3, y=1..3 \\ : zcheck \face (x,y)..(x+1,y+1) \for x=1..2, y=0..3 \where mod(x+y,2)=0 \\ : xcheck \face (x,y)..(x+1,y+1) \for x=0..3, y=1..2 \where mod(x+y,2)=1 \\
   \wire (x+.2,y+.8), (x+.8,y+.8), (x+.2,y+.2), (x+.8,y+.2) : -> \for x=1..2, y=1..2 \where mod(x+y,2)=0 \\ \wire (x+.2,y+.8), (x+.2,y+.2), (x+.8,y+.8), (x+.8,y+.2) : -> \for x=1..2, y=1..2 \where mod(x+y,2)=1 }
 ## quant-ph/0110143 | Syndrome and matching: X errors flip two Z checks each; the lit checks are joined in pairs or to the boundary; [[49,1]]
-\tn[code, gap=1.5]{ \for x=1..7, y=1..7 \\ : zcheck, fill=blue!10 \face (x,y), (x+1,y), (x+1,y+1), (x,y+1) \for x=1..6, y=0..7 \where mod(x+y,2)=0 \\ : xcheck, fill=paper \face (x,y), (x+1,y), (x+1,y+1), (x,y+1) \for x=0..7, y=1..6 \where mod(x+y,2)=1 \\
-  : zcheck, fill=orange!70 \face (x,y), (x+1,y), (x+1,y+1), (x,y+1) \for x=1..5, y=1..5 \where (x=3 and y=5) or (x=5 and y=3) or (x=1 and y=1) \\ \wire (3.5,5.5), (5.5,3.5) : heavy, green \\ \wire (1.5,1.5), (.5,2.5) : heavy, green \\ X : node, round, red, size=.9, label[scale=.7] \at (4,5) \\ X : node, round, red, size=.9, label[scale=.7] \at (5,4) \\ X : node, round, red, size=.9, label[scale=.7] \at (1,2) }
+\tn[code, gap=1.5]{ \for x=1..7, y=1..7 \\ : zcheck, fill=blue!10 \face (x,y)..(x+1,y+1) \for x=1..6, y=0..7 \where mod(x+y,2)=0 \\ : xcheck, fill=paper \face (x,y)..(x+1,y+1) \for x=0..7, y=1..6 \where mod(x+y,2)=1 \\
+  : zcheck, fill=orange!70 \face (x,y)..(x+1,y+1) \for x=1..5, y=1..5 \where (x=3 and y=5) or (x=5 and y=3) or (x=1 and y=1) \\ \wire (3.5,5.5), (5.5,3.5) : heavy, green \\ \wire (1.5,1.5), (.5,2.5) : heavy, green \\ X : node, round, red, size=.9, label[scale=.7] \at (4,5) \\ X : node, round, red, size=.9, label[scale=.7] \at (5,4) \\ X : node, round, red, size=.9, label[scale=.7] \at (1,2) }
 ## 2009.14226 | Clusters around the lit checks grow until each holds an even number of them
 \tn[code, gap=1.2]{ \wire (x,1), (x,7) : gray \for x=1..11 \\ \wire (1,y), (11,y) : gray \for y=1..7 \\ : region, orange \over (2,2)..(4,3), (3,4) \\ : region, violet \over (7,4)..(9,6) \\ : point, size=.6 \at (2,3) \\ : point, size=.6 \at (3,3) \\ : point, size=.6 \at (3,4) \\ : point, size=.6 \at (4,2) \\ : point, size=.6 \at (7,5) \\ : point, size=.6 \at (9,5) }
 ## 1907.09528 | The heavy-hexagon lattice: data qubits (dark), flags on the edges, syndrome qubits between them
@@ -141,7 +141,8 @@
   \wire (x,y), (x+1,y) \for x=1..7, y=1..6 \\ \wire (x,y), (x,y+1) \for x=1..8, y=1..5 \\ \wire (1,y), (8,y) : dashes, gray, bend=8 \for y=1..6 \\
   : point \at (x,-.8) \for x=1..7..2 \\ : node, sharp, size=.8 \at (x,-.8) \for x=2..8..2 \\ \wire (x,-.8), (x+1,-.8) \for x=1..7 \\ \wire (1,-.8), (8,-.8) : dashes, gray, bend=8 \\ : point \at (-.8,y) \for y=1..5..2 \\ : node, sharp, size=.8 \at (-.8,y) \for y=2..6..2 \\ \wire (-.8,y), (-.8,y+1) \for y=1..5 }
 ## 2308.07915 | A bivariate bicycle code: four near and two far neighbours of a check; [[144,12]] on the torus
-\tn[code, gap=1, dot=.3]{ : point, size=.35 \at (x,y) \for x=0..15, y=0..11 \where mod(x+y,2)=1 \\ : node, sharp, size=.45, red \at (x,y) \for x=0..14..2, y=0..10..2 \\ : node, sharp, size=.45, blue \at (x,y) \for x=1..15..2, y=1..11..2 \\
+\tn[code, gap=1, dot=.3, periodic=xy]{ : point, size=.35 \at (x,y) \for x=0..23, y=0..11 \where mod(x+y,2)=1 \\ : node, sharp, size=.45, red \at (x,y) \for x=0..22..2, y=0..10..2 \\ : node, sharp, size=.45, blue \at (x,y) \for x=1..23..2, y=1..11..2 \\
+  : xcheck, hidden \face (x+1,y), (x,y+1), (x-1,y), (x,y-1), (x+6,y-3), (x-3,y+6) \for x=0..22..2, y=0..10..2 \\ : zcheck, hidden \face (x+1,y), (x,y+1), (x-1,y), (x,y-1), (x-6,y+3), (x+3,y-6) \for x=1..23..2, y=1..11..2 \\
   \wire (4,4), (4+a,4+b) : red, heavy \for a=-1..1, b=-1..1 \where abs(a)+abs(b)=1 \\ \wire (4,4), (10,1) : red, heavy, bend=20 \\ \wire (4,4), (1,10) : red, heavy, bend=-20 \\
   \wire (11,7), (11+a,7+b) : blue, heavy \for a=-1..1, b=-1..1 \where abs(a)+abs(b)=1 \\ \wire (11,7), (14,1) : blue, heavy, bend=20 \\ \wire (11,7), (5,10) : blue, heavy, bend=-20 }
 ## 2103.06309 Fig. 1 | Tanner graph of the Steane code: a qubit is in the checks given by its binary digits
@@ -157,8 +158,8 @@
 \tn[code, gap=1.3]{ \wire (0,y), (12,y) : gray \for y=1..7..2 \\ \wire (x,0), (x,8) : gray \for x=1..11..2 \\ \at (x,y) \for x=0..12, y=0..8 \where mod(x+y,2)=1 \\ : ring \at (x,y) \for x=1..11..2, y=1..7..2 \\
   \wire (3,5), (5,5), (5,7), (3,5) : blue, heavy \\ : region, ellipse, green, fill=none \over (4,5)..(5,6) \\ \wire (7,3), (7,1), (9,1), (9,3), (7,3) : blue, heavy \\ : region, ellipse, green, fill=none \over (7,2)..(9,2) }
 ## 1808.06709 Fig. 11 | A patch grows: new qubits start in product states, then the whole patch is measured; $[[9,1]]\to[[49,1]]$
-\tn[code]{ \for x=1..3, y=5..7 \\ : zcheck \face (x,y), (x+1,y), (x+1,y+1), (x,y+1) \for x=1..2, y=4..7 \where mod(x+y,2)=0 \\ : xcheck \face (x,y), (x+1,y), (x+1,y+1), (x,y+1) \for x=0..3, y=5..6 \where mod(x+y,2)=1 \\ {+} : text, red, scale=.8 \at (x,y) \for x=1..7, y=1..7 \where x>3 and x+y>7 \\ 0 : text, blue, scale=.8 \at (x,y) \for x=1..7, y=1..4 \where x+y<8 } \;\to\;
-\tn[code, axis=c]{ : point, name=c \at (4,6) \\ \for x=1..7, y=1..7 \where x!=4 or y!=6 \\ : zcheck \face (x,y), (x+1,y), (x+1,y+1), (x,y+1) \for x=1..6, y=0..7 \where mod(x+y,2)=0 \\ : xcheck \face (x,y), (x+1,y), (x+1,y+1), (x,y+1) \for x=0..7, y=1..6 \where mod(x+y,2)=1 }
+\tn[code]{ \for x=1..3, y=5..7 \\ : zcheck \face (x,y)..(x+1,y+1) \for x=1..2, y=4..7 \where mod(x+y,2)=0 \\ : xcheck \face (x,y)..(x+1,y+1) \for x=0..3, y=5..6 \where mod(x+y,2)=1 \\ {+} : text, red, scale=.8 \at (x,y) \for x=1..7, y=1..7 \where x>3 and x+y>7 \\ 0 : text, blue, scale=.8 \at (x,y) \for x=1..7, y=1..4 \where x+y<8 } \;\to\;
+\tn[code, axis=c]{ : point, name=c \at (4,6) \\ \for x=1..7, y=1..7 \where x!=4 or y!=6 \\ : zcheck \face (x,y)..(x+1,y+1) \for x=1..6, y=0..7 \where mod(x+y,2)=0 \\ : xcheck \face (x,y)..(x+1,y+1) \for x=0..7, y=1..6 \where mod(x+y,2)=1 }
 ## Shor | The code of Shor: Z checks on neighbours in a row, X checks on two whole rows; [[9,1]]
 \tn[code, gap=2.2]{ \for x=1..3, y=1..3 \\ : xcheck \face (1,y), (2,y), (3,y), (3,y+1), (2,y+1), (1,y+1) \for y=1..2 \\ : zcheck \face (x,y), (x+1,y) \for x=1..2, y=1..3 }
 ## space-time | A quantum memory in space-time: layers are rounds of checks, the sides are the two kinds of boundary

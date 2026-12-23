@@ -70,7 +70,7 @@ local LOOK, NUMBER = {}, { wide = true, tall = true }
 local SHORT = { mid = true, trace = true, above = true, below = true }
 function W.word(...) for _, k in ipairs { ... } do LOOK[k] = true end end   -- a module adds words of its own
 W.word('tint', 'shape', 'label', 'note', 'badge', 'name', 'pose', 'size', 'rotate', 'auto', 'fan')
-W.word('lying', 'mark', 'pad', 'extend', 'arrow', 'reach', 'passes')
+W.word('lying', 'mark', 'pad', 'extend', 'arrow', 'reach', 'passes', 'hidden')
 -- a colour, or a number that chooses one:  tint=mod(x-y,3) ;  red!50  is mixed with white
 local COLOURS = { 'red', 'blue', 'green', 'violet', 'orange' }
 function W.colour(t)

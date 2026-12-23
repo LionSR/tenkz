@@ -133,8 +133,8 @@ there is a qubit, so boundaries and holes need nothing but the condition that re
 
 ```tex
 \[ \tn[code]{ \for x=1..5, y=1..5 \\
-  : zcheck \face (x,y), (x+1,y), (x+1,y+1), (x,y+1) \for x=1..4, y=0..5 \where mod(x+y,2)=0 \\
-  : xcheck \face (x,y), (x+1,y), (x+1,y+1), (x,y+1) \for x=0..5, y=1..4 \where mod(x+y,2)=1 } \]
+  : zcheck \face (x,y)..(x+1,y+1) \for x=1..4, y=0..5 \where mod(x+y,2)=0 \\
+  : xcheck \face (x,y)..(x+1,y+1) \for x=0..5, y=1..4 \where mod(x+y,2)=1 } \]
 ```
 
 Types: `xcheck` (red), `zcheck` (blue), `check` (both kinds, for colour codes); `tint=mod(x,3)` colours by a

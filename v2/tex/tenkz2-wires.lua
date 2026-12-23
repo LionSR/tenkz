@@ -117,10 +117,13 @@ local function bare(net, wire, stops, closed)
 end
 
 local function draw_line(net, line, bundles)
-  local wire, stops, closed, tensors = options(net, line), {}, false, 0
-  for _, item in ipairs(line.path) do
-    if item == 'cycle' then closed = true else stops[#stops + 1] = Refer.target(net, item) end
+  local wire, path, tensors = options(net, line), line.path, 0
+  local closed = #path == 1 and path[1][2] ~= nil              -- a rectangle
+  if path[#path][1] == 'cycle' then
+    closed = true
+    path[#path] = nil
   end
+  local stops = Refer.stops(net, path)
   for _, t in ipairs(stops) do if t.node then tensors = tensors + 1 end end
   if #stops < 2 then S.fail('a wire needs two ends') end
   if tensors == 0 then return bare(net, wire, stops, closed) end

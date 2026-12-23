@@ -5,7 +5,7 @@
 --          .free                     a line of its own, with one of these:
 --          .site                       \at    a point
 --          .over                       \over  ranges { a, b } of references
---          .corners                    \face  references
+--          .corners                    \face  ranges too: the corners of a rectangle
 --          .on                         \at    the reference of a wire
 --
 -- A reference is a point or the name of something:  { 1, 2 } , 'A' , 'A.right' , 'A--B' .
@@ -200,29 +200,27 @@ local function reference(s, env)
   return Number.fill(s, env)
 end
 
--- A list of references;  { (45*k:2) \for k=0..7 }  stands for all that it makes.
-local function references(s, env)
+-- A..C  or  (1,2)..(3,2) ; B.right  alone is a range too
+local function range(s, env)
+  local ends = S.split(s, '..', 2)
+  return { reference(ends[1], env), ends[2] and reference(ends[2], env) }
+end
+
+-- A list of things that  read  can read;  { (45*k:2) \for k=0..7 }  stands for all it makes.
+local function list_of(read, s, env)
   local out = {}
   for _, x in ipairs(S.list(s)) do
     local c = x:sub(1, 1) == '{' and clauses(S.unbrace(x))
     if c and c.for_ then
       Number.each(c.for_, c.where, env, function(inner)
-        for _, y in ipairs(references(c.head, inner)) do out[#out + 1] = y end
+        for _, y in ipairs(list_of(read, c.head, inner)) do out[#out + 1] = y end
       end)
-    else out[#out + 1] = reference(S.unbrace(x), env) end
+    else out[#out + 1] = read(S.unbrace(x), env) end
   end
   return out
 end
-
--- A..C, (1,2)..(3,2), B.right
-local function ranges(s, env)
-  local out = {}
-  for i, part in ipairs(S.list(s)) do
-    local ends = S.split(part, '..', 2)
-    out[i] = { reference(ends[1], env), ends[2] and reference(ends[2], env) }
-  end
-  return out
-end
+local function references(s, env) return list_of(reference, s, env) end
+local function ranges(s, env) return list_of(range, s, env) end
 
 -- ---------------------------------------------------------------- free lines
 -- A free line for one choice of its variables.  It is added to the cells, the wires or, when a
@@ -231,7 +229,7 @@ local function add_line(out, c, env, vars)
   local cell = head(Number.fill(c.head .. ' ' .. c.options, env))
   cell.free = true
   if c.wire then                                   -- \wire A.right, B, (3,2) : options
-    cell.path = references(c.wire, env)
+    cell.path = ranges(c.wire, env)
     out.wires[#out.wires + 1] = cell
     return
   end
@@ -240,7 +238,7 @@ local function add_line(out, c, env, vars)
     out.lines[#out.lines + 1] = cell
     return
   end end
-  if c.face then cell.corners = references(c.face, env)
+  if c.face then cell.corners = ranges(c.face, env)
   elseif c.over then cell.over = ranges(c.over, env)
   elseif c.at then
     local place = reference(c.at, env)
