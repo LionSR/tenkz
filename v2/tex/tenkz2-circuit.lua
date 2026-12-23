@@ -1,6 +1,7 @@
 -- tenkz2, circuits: a control finds its gate.  The gates are declared in tenkz2-circuit.tex.
 local S = require_tenkz 'syntax'
 local W = require_tenkz 'world'
+local Space = require_tenkz 'space'
 local N = require_tenkz 'net'
 W.word('controls', 'target', 'link')
 
@@ -8,43 +9,62 @@ W.word('controls', 'target', 'link')
 -- A control joins the nearest gate of its column, a target first, else the one below it;
 -- two controls or two swaps with nothing else in the column join each other.  link=2 names
 -- the tensor two rows below, link=none none.
-local function controls(net)
+local function gate_at(net, x, v)
   local V = net.V
-  local function at(x, v)
-    for _, m in ipairs(net.nodes) do if m.lo[1] <= x and x <= m.hi[1] and m.lo[V] <= v and v <= m.hi[V] and (m.type or m.kind == 'wire') then return m end end
-  end
-  local low, high = math.huge, -math.huge
-  for _, n in ipairs(net.nodes) do low, high = math.min(low, n.lo[V]), math.max(high, n.hi[V]) end
-  local function line(n, m)
-    local d = { 0, 0, 0 }; d[V] = m.lo[V] < n.lo[V] and -1 or 1
-    local a, b = N.leg(n, 'link', 1, d, n.lo), N.leg(m, 'link', 1, N.neg(d), m.hi)
-    n.links = (n.links or 0) + 1; m.links = (m.links or 0) + 1
-    a.index, b.index = n.links, m.links; a.link, b.link = true, true
-    n.legs[#n.legs + 1] = a; m.legs[#m.legs + 1] = b; N.join(a, b)
-  end
-  local function first(n, step)            -- the first gate and the first equal on this side
-    local equal
-    for v = n.lo[V] + step, step < 0 and low or high, step do
-      local m = at(n.lo[1], v)
-      if m and m.type then
-        if m.look.controls == n.look.controls then equal = equal or m
-        elseif not m.look.controls and #m.type.ports > 1 then return m, equal
-        else return nil, equal end
-      end
-    end
-    return nil, equal
-  end
   for _, n in ipairs(net.nodes) do
-    local link = tonumber(n.look.link or '')
-    if link then line(n, at(n.lo[1], n.lo[V] - link) or S.fail('link=%d leads to no gate', link))
-    elseif n.look.controls and n.look.controls ~= 'none' and n.look.link ~= 'none' then
-      local below, twin = first(n, -1)
-      local above = first(n, 1)
-      if n.look.controls == 'equal' then if twin then line(n, twin) end
-      elseif below or above then line(n, (not below or above and above.look.target and not below.look.target) and above or below)
-      elseif twin then line(n, twin) end
-    end
+    local here = n.lo[1] <= x and x <= n.hi[1] and n.lo[V] <= v and v <= n.hi[V]
+    if here and (n.type or n.kind == 'wire') then return n end
   end
 end
 
-N.hook('join', controls)
+local function draw_line(net, n, m)
+  local d = { 0, 0, 0 }
+  d[net.V] = m.lo[net.V] < n.lo[net.V] and -1 or 1
+  local ends = {}
+  for i, g in ipairs { n, m } do
+    g.links = (g.links or 0) + 1
+    local l = Space.leg(g, 'link', g.links, i == 1 and d or Space.neg(d), i == 1 and g.lo or g.hi)
+    l.link = true
+    g.legs[#g.legs + 1], ends[i] = l, l
+  end
+  Space.join(ends[1], ends[2])
+end
+
+-- the first gate above (step 1) or below (step -1), and the first control of the same kind
+local function look(net, n, step)
+  local V, twin = net.V, nil
+  local last = net.span[step]
+  for v = n.lo[V] + step, last, step do
+    local m = gate_at(net, n.lo[1], v)
+    if m and m.type then
+      if m.look.controls == n.look.controls then twin = twin or m
+      elseif not m.look.controls and #m.type.ports > 1 then return m, twin
+      else return nil, twin end
+    end
+  end
+  return nil, twin
+end
+
+local function gate_of(net, n)
+  local below, twin = look(net, n, -1)
+  if n.look.controls == 'equal' then return twin end
+  local above = look(net, n, 1)
+  if below and above then return above.look.target and not below.look.target and above or below end
+  return below or above or twin
+end
+
+N.hook('join', function(net)
+  if #net.nodes == 0 then return end
+  local all, V = Space.hull(net.nodes), net.V
+  net.span = { [-1] = all.lo[V], [1] = all.hi[V] }
+  for _, n in ipairs(net.nodes) do
+    local link, controls = n.look.link, n.look.controls
+    if tonumber(link or '') then
+      local m = gate_at(net, n.lo[1], n.lo[V] - tonumber(link))
+      draw_line(net, n, m or S.fail('link=%s leads to no gate', link))
+    elseif controls and controls ~= 'none' and link ~= 'none' then
+      local m = gate_of(net, n)
+      if m then draw_line(net, n, m) end
+    end
+  end
+end)

@@ -1,0 +1,191 @@
+-- tenkz2, pen: the strokes of one picture.
+--
+-- A stroke is a command of tenkz2.sty with a depth; strokes are written from the back to the
+-- front, equal depths in the order of drawing.  The pen also knows the room that tensors,
+-- wires and texts take on paper, so a text can look for a free place.
+local S = require_tenkz 'syntax'
+local G = require_tenkz 'geometry'
+local max, min, abs, floor = math.max, math.min, math.abs, math.floor
+local num, pt = G.num, G.pt
+
+local Pen = { BACK = -1e6, WIRE = 0, STRING = 1, NODE = 2, FRONT = 1e6 }
+Pen.__index = Pen
+
+-- where a text stands, seen from the thing it belongs to
+Pen.SIDE = {
+  above = { 0, 1 }, below = { 0, -1 }, left = { -1, 0 }, right = { 1, 0 }, inside = { 0, 0 },
+  upright = { .72, .72 }, upleft = { -.72, .72 }, downright = { .72, -.72 }, downleft = { -.72, -.72 },
+}
+
+-- net has its layout; sizes[style .. text] are the measured texts
+function Pen.new(net, sizes)
+  local pen = { net = net, frame = net.frame, st = net.st, sizes = sizes, strokes = {}, texts = {} }
+  return setmetatable(pen, Pen)
+end
+
+-- styles from the general to the particular
+function Pen.chain(...)
+  local out = {}
+  for i = 1, select('#', ...) do
+    local x = select(i, ...)
+    if x and x ~= '' then out[#out + 1] = x end
+  end
+  return table.concat(out, ',')
+end
+local chain = Pen.chain
+
+function Pen:put(depth, code)
+  self.strokes[#self.strokes + 1] = { depth, #self.strokes, code }
+end
+
+function Pen:code()
+  table.sort(self.strokes, function(a, b)
+    if a[1] ~= b[1] then return a[1] < b[1] end
+    return a[2] < b[2]
+  end)
+  local out = {}
+  for i, s in ipairs(self.strokes) do out[i] = s[3] end
+  return table.concat(out, '%\n')
+end
+
+-- a colour, or a number that chooses one:  tint=mod(x-y,3)
+local COLOURS = { 'red', 'blue', 'green', 'violet', 'orange' }
+function Pen.colour(t)
+  if not t or not t:find('^%d') and not t:find('%(') then return t end
+  return COLOURS[floor(S.value(t, {})) % #COLOURS + 1]
+end
+
+-- ---------------------------------------------------------------- wires
+function Pen:wire(depth, path, style, over)
+  path = G.path_of(path)
+  if not path then return end
+  local command = over and '\\tnwireover[' or '\\tnwire['
+  self:put(depth, command .. chain(self.st.sty.wire, style) .. ']{' .. path .. '}')
+end
+
+-- mark is > or < (along d or against it) or / (a stroke)
+function Pen:arrow(depth, p, d, mark, style)
+  local at = '{' .. num(p[1]) .. '}{' .. num(p[2]) .. '}'
+  if mark == '/' then return self:put(depth, '\\tnslash[' .. (style or '') .. ']' .. at) end
+  local angle = math.deg(math.atan(d[2], d[1])) + (mark == '<' and 180 or 0)
+  self:put(depth, '\\tnarrow[' .. (style or '') .. ']' .. at .. '{' .. num(angle) .. '}')
+end
+
+-- ---------------------------------------------------------------- texts
+local NOTHING = { w = .5, h = .5, d = 0 }
+function Pen:size(body, style) return self.sizes[(style or 'S') .. body] or NOTHING end
+
+-- The place of a text of size m at the point p, moved by `off' further to the side d:
+-- the reference point, its anchor, and the rectangle the text takes.
+local function anchor_at(p, d, m, off)
+  local x, y, rise = p[1], p[2], (m.h - m.d) / 2
+  if d[1] == 0 and d[2] == 0 then y = y - rise
+  elseif abs(d[1]) < .01 then
+    y = d[2] > 0 and y + .15 + m.d + off or y - .17 - max(m.h, .46) - off
+  elseif abs(d[2]) < .01 then
+    x, y = x + d[1] * (.14 + off), y - rise
+    local x1 = d[1] > 0 and x or x - m.w
+    return x, y, d[1] > 0 and 'base west' or 'base east', { x1, y - m.d, x1 + m.w, y + m.h }
+  else
+    x = x + d[1] * (m.w / 2 + .16 + off)
+    y = y + d[2] * ((m.h + m.d) / 2 + .18 + off) - rise
+  end
+  return x, y, 'base', { x - m.w / 2, y - m.d, x + m.w / 2, y + m.h }
+end
+
+-- only the rectangle
+function Pen.spot(p, d, m, off)
+  local _, _, _, box = anchor_at(p, d, m, off)
+  return box
+end
+
+-- a direction close to an axis becomes the axis
+function Pen.straighten(d)
+  for _, e in ipairs { Pen.SIDE.above, Pen.SIDE.below, Pen.SIDE.left, Pen.SIDE.right } do
+    if d[1] * e[1] + d[2] * e[2] > .99 then return e end
+  end
+  return d
+end
+
+-- A text above or below may hang over the sides of the picture by 1em, so that it does not
+-- push the rest of the formula away.
+local function hang(pen, box)
+  local x1, x2 = box[1] + 1, box[3] - 1
+  if x1 > x2 then x1 = (x1 + x2) / 2; x2 = x1 end
+  pen:put(Pen.FRONT, '\\path' .. pt { x1, box[2] } .. pt { x2, box[4] } .. ';')
+end
+
+-- how.size  S small or T text size;  how.off  extra distance;  how.style  TikZ options;
+-- how.room  the size to place it by, when it is not its own;  how.hang  see above
+function Pen:text(p, d, body, how)
+  if not body or body == '' then return end
+  how = how or {}
+  local size = how.size or 'S'
+  local x, y, anchor, box = anchor_at(p, d, how.room or self:size(body, size), how.off or 0)
+  self.texts[#self.texts + 1] = box
+  if how.hang then hang(self, box) end
+  local style = chain('anchor=' .. anchor, how.hang and 'overlay', self.st.sty.note, how.style)
+  self:put(self.FRONT, '\\tntext[' .. style .. ']{'
+    .. num(x) .. '}{' .. num(y) .. '}{' .. (size == 'T' and '\\textstyle ' or '\\scriptstyle ') .. S.tex(body) .. '}')
+  return box
+end
+
+-- ---------------------------------------------------------------- room
+local function overlap(a, b, air)
+  return a[1] < b[3] + air and b[1] < a[3] + air and a[2] < b[4] + air and b[2] < a[4] + air
+end
+
+-- the straight pieces of all wires, with the legs they belong to
+function Pen:lines()
+  if self.pieces then return self.pieces end
+  self.pieces = {}
+  for _, n in ipairs(self.net.nodes) do for _, l in ipairs(n.legs) do
+    local far = l.to and l.to.p or not l.to and l.e
+    if far and not l.routed and not l.hidden then self.pieces[#self.pieces + 1] = { l.p, far, leg = l } end
+  end end
+  return self.pieces
+end
+
+function Pen.box(n) return { n.x - n.w / 2, n.y - n.h / 2, n.x + n.w / 2, n.y + n.h / 2 } end
+
+function Pen:is_free(box, air)
+  for _, t in ipairs(self.texts) do if overlap(box, t, air) then return false end end
+  for _, n in ipairs(self.net.nodes) do
+    if n.w > 0 and overlap(box, self.box(n), air) then return false end
+  end
+  for _, c in ipairs(self:lines()) do
+    if G.segment_meets(c[1], c[2], box[1] - air, box[2] - air, box[3] + air, box[4] + air) then return false end
+  end
+  return true
+end
+
+-- the least t, from `start', at which all rectangles of  boxes(t)  are free
+function Pen:slide(boxes, start, air)
+  for step = 0, 400 do
+    local t, free = start + step * .1, true
+    for _, box in ipairs((boxes(t))) do free = free and self:is_free(box, air) end
+    if free then return t end
+  end
+  return start
+end
+
+-- how much further a text at p must move to the side d until it meets nothing
+function Pen:clearance(p, d, body, size)
+  if d[1] == 0 and d[2] == 0 then return 0 end
+  local m = self:size(body, size)
+  return self:slide(function(t) return { Pen.spot(p, d, m, t) } end, 0, .08)
+end
+
+-- the rectangle around tensors, wires and texts
+function Pen:extent()
+  local b = { math.huge, math.huge, -math.huge, -math.huge }
+  local function add(x1, y1, x2, y2)
+    b = { min(b[1], x1, x2), min(b[2], y1, y2), max(b[3], x1, x2), max(b[4], y1, y2) }
+  end
+  for _, n in ipairs(self.net.nodes) do add(table.unpack(self.box(n))) end
+  for _, c in ipairs(self:lines()) do add(c[1][1], c[1][2], c[2][1], c[2][2]) end
+  for _, t in ipairs(self.texts) do add(table.unpack(t)) end
+  return b
+end
+
+return Pen

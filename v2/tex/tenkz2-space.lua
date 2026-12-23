@@ -1,0 +1,231 @@
+-- tenkz2, space: sites, boxes of sites, legs, and the one rule by which legs contract.
+--
+-- A picture lives in the lattice Z^3 with axes x (right), y (back), z (up).
+--
+--   site   { x, y, z }
+--   box    { lo = site, hi = site }          all sites in between, both ends included
+--   leg    .node .port .index    whose leg it is, and its place in the type
+--          .word                 its direction as it was written:  up, (1,2,0)
+--          .dir                  its direction as a vector
+--          .lo .hi               the sites of the face from which it may start
+--          .across .at           the axis along that face, and where the leg is drawn on it
+--          .reach                how far it looks for a partner, in units of .dir
+--          .to                   its partner
+--          .outer                true, or the side it counts for: an open end on purpose
+--          .routed               its partner was given, not found
+--          .label .arrow .sty    what is written on it
+local Space = {}
+local EPS = 1e-6
+local abs, min, max, floor, ceil = math.abs, math.min, math.max, math.floor, math.ceil
+Space.EPS = EPS
+
+-- ---------------------------------------------------------------- sites and boxes
+function Space.copy(p) return { p[1], p[2], p[3] } end
+function Space.neg(v) return { -v[1], -v[2], -v[3] } end
+function Space.add(p, q, t) t = t or 1; return { p[1] + t * q[1], p[2] + t * q[2], p[3] + t * q[3] } end
+function Space.sub(p, q) return Space.add(p, q, -1) end
+function Space.distance(p, q) return abs(p[1] - q[1]) + abs(p[2] - q[2]) + abs(p[3] - q[3]) end
+local copy, neg, add, distance = Space.copy, Space.neg, Space.add, Space.distance
+
+-- (x), (x, v) or (x, y, z);  v counts along the axis V of the rows of the picture
+function Space.site(p, V)
+  if #p == 3 then return copy(p) end
+  local q = { p[1], 0, 0 }
+  q[V] = p[2] or 1
+  return q
+end
+
+function Space.box(p, q)
+  local box = { lo = {}, hi = {} }
+  for a = 1, 3 do box.lo[a], box.hi[a] = min(p[a], q[a]), max(p[a], q[a]) end
+  return box
+end
+
+function Space.hull(boxes)
+  local box = { lo = copy(boxes[1].lo), hi = copy(boxes[1].hi) }
+  for _, b in ipairs(boxes) do for a = 1, 3 do
+    box.lo[a], box.hi[a] = min(box.lo[a], b.lo[a]), max(box.hi[a], b.hi[a])
+  end end
+  return box
+end
+
+function Space.middle(b)
+  return { (b.lo[1] + b.hi[1]) / 2, (b.lo[2] + b.hi[2]) / 2, (b.lo[3] + b.hi[3]) / 2 }
+end
+
+-- is the site p in one of the boxes of n?
+function Space.covers(n, p)
+  for _, b in ipairs(n.boxes or { n }) do
+    local inside = true
+    for a = 1, 3 do inside = inside and b.lo[a] - EPS <= p[a] and p[a] <= b.hi[a] + EPS end
+    if inside then return true end
+  end
+  return false
+end
+
+-- the only axis along which v points, if there is one
+function Space.axis(v)
+  local axis
+  for a = 1, 3 do if abs(v[a]) > EPS then
+    if axis then return nil end
+    axis = a
+  end end
+  return axis
+end
+
+local function norm(v) return math.sqrt(v[1] ^ 2 + v[2] ^ 2 + v[3] ^ 2) end
+
+-- equal for equal directions
+local function heading(v)
+  local n = norm(v)
+  local s = ('%.4f %.4f %.4f'):format(v[1] / n + 0.0, v[2] / n + 0.0, v[3] / n + 0.0)
+  return (s:gsub('%-0%.0000', '0.0000'))
+end
+
+-- ---------------------------------------------------------------- legs
+function Space.leg(node, port, index, dir, lo, hi)
+  return { node = node, port = port, index = index, dir = dir, lo = copy(lo), hi = copy(hi or lo), reach = 1 }
+end
+
+-- the point of the face at which a leg is drawn
+function Space.place(l)
+  local p = Space.middle(l)
+  if l.at then p[l.across] = l.at end
+  return p
+end
+local place = Space.place
+
+-- The legs of one port.  `count' legs, or * for one on every line, share the lines of the
+-- face evenly.  Rows are counted from the top, columns from the left.
+function Space.face(node, port, dir, count)
+  local a = Space.axis(dir)
+  if not a then return { Space.leg(node, port, 1, dir, Space.middle(node)) } end
+  local across = a == 1 and node.V or 1
+  local first, last = node.lo[across], node.hi[across]
+  local lines = floor(last - first + 1.5)
+  if count == '*' then count = node.centred and across == node.V and 1 or lines end
+  local legs = {}
+  for i = 1, count do
+    local l = Space.leg(node, port, i, dir, node.lo, node.hi)
+    l.lo[a] = dir[a] > 0 and node.hi[a] or node.lo[a]
+    l.hi[a] = l.lo[a]
+    if lines > 1 or count > 1 then
+      local u, v = floor((i - 1) * lines / count + EPS), ceil(i * lines / count - EPS) - 1
+      local t = (i - .5) * lines / count - .5
+      if across == node.V then l.lo[across], l.hi[across], l.at = last - v, last - u, last - t
+      else l.lo[across], l.hi[across], l.at = first + u, first + v, first + t end
+      l.across = across
+    end
+    legs[i] = l
+  end
+  return legs
+end
+
+-- the two legs of a side at its ends, the upper one first
+function Space.ends(node, port, dir)
+  local a, V = Space.axis(dir), node.V
+  local legs = {}
+  for i, v in ipairs { node.hi[V], node.lo[V] } do
+    local l = Space.leg(node, port, i, dir, node.lo, node.hi)
+    l.lo[a] = dir[a] > 0 and node.hi[a] or node.lo[a]
+    l.hi[a] = l.lo[a]
+    l.lo[V], l.hi[V], l.at, l.across = v, v, v, V
+    legs[i] = l
+  end
+  return legs
+end
+
+-- ---------------------------------------------------------------- contraction
+-- t with foot(M) = foot(L) + t dir(L), if the two legs face each other
+function Space.meets(L, M)
+  if L.node == M.node then return nil end
+  local t
+  for a = 1, 3 do
+    if abs(L.dir[a]) > EPS then
+      local s = (M.lo[a] - L.lo[a]) / L.dir[a]
+      if t and abs(s - t) > EPS then return nil end
+      t = s
+    else                                           -- one face lies within the other
+      local p, q, r, s = L.lo[a], L.hi[a], M.lo[a], M.hi[a]
+      if not (p <= r + EPS and s <= q + EPS or r <= p + EPS and q <= s + EPS) then return nil end
+    end
+  end
+  return t > EPS and t or nil
+end
+
+function Space.join(L, M) L.to, M.to = M, L end
+
+-- legs by direction;  .facing(l)  are the legs that could be partners of l
+function Space.compass()
+  local by = {}
+  local compass = {}
+  function compass.add(l, entry)
+    local h = heading(l.dir)
+    by[h] = by[h] or {}
+    table.insert(by[h], entry or l)
+  end
+  function compass.facing(l) return by[heading(neg(l.dir))] or {} end
+  return compass
+end
+
+-- how far apart the middles of two faces are, across the direction of the legs
+local function offset(L, M)
+  local a, b, sum = Space.middle(L), Space.middle(M), 0
+  for i = 1, 3 do if abs(L.dir[i]) < EPS then sum = sum + abs(a[i] - b[i]) end end
+  return sum
+end
+
+-- the first difference of two lists of numbers decides
+local function precedes(p, q)
+  for i = 1, #p do if abs(p[i] - q[i]) > EPS then return p[i] < q[i] end end
+  return false
+end
+Space.precedes = precedes
+
+-- Legs that reach each other along opposite directions contract, the nearest pair first.
+function Space.contract(net)
+  local free, candidates, compass = {}, {}, Space.compass()
+  for _, n in ipairs(net.nodes) do for _, l in ipairs(n.legs) do
+    free[#free + 1] = l
+    l.order = #free
+    if not l.to and not l.tie and not l.outer then compass.add(l) end
+  end end
+  for _, L in ipairs(free) do if not L.to and not L.tie and not L.outer then
+    for _, M in ipairs(compass.facing(L)) do
+      local t = Space.meets(L, M)
+      if t and t <= L.reach + EPS then
+        candidates[#candidates + 1] = { L = L, M = M, rank = { t * norm(L.dir), offset(L, M), L.order, M.order } }
+      end
+    end
+  end end
+  table.sort(candidates, function(p, q) return precedes(p.rank, q.rank) end)
+  for _, c in ipairs(candidates) do if not c.L.to and not c.M.to then Space.join(c.L, c.M) end end
+end
+
+-- the ends of a periodic direction are neighbours
+function Space.wrap(net, a)
+  local all = Space.hull(net.nodes)
+  local first, last = {}, {}
+  for _, n in ipairs(net.nodes) do for _, l in ipairs(n.legs) do
+    if not l.to and Space.axis(l.dir) == a then
+      if l.dir[a] < 0 and l.lo[a] < all.lo[a] + EPS then first[#first + 1] = l
+      elseif l.dir[a] > 0 and l.hi[a] > all.hi[a] - EPS then last[#last + 1] = l end
+    end
+  end end
+  for _, L in ipairs(last) do for _, M in ipairs(first) do
+    if not L.to and not M.to then
+      local shifted = Space.leg({}, M.port, M.index, M.dir, M.lo, M.hi)
+      shifted.lo[a], shifted.hi[a] = all.hi[a] + 1, all.hi[a] + 1
+      if Space.meets(L, shifted) then
+        Space.join(L, M)
+        L.wrap, M.wrap = a, a
+      end
+    end
+  end end
+end
+
+-- the site one step along a leg
+function Space.ahead(l) return add(place(l), l.dir) end
+function Space.same(p, q) return distance(p, q) < EPS end
+
+return Space

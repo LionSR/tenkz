@@ -12,7 +12,7 @@ function require_tenkz(name)
   return loaded[name]
 end
 local S, W, N = require_tenkz 'syntax', require_tenkz 'world', require_tenkz 'net'
-local L, D = require_tenkz 'layout', require_tenkz 'draw'
+local Size, D = require_tenkz 'size', require_tenkz 'draw'
 local T = { dir = here, world = W.new() }
 local MODULES = { 'core', 'tn', 'circuit', 'code' }
 
@@ -93,11 +93,11 @@ end
 function T.read(options, body)
   local ok, e = pcall(function()
     local net = N.elaborate(T.world, options, body)
-    current = { net = net, texts = L.texts(T.world, net), M = {} }
+    current = { net = net, texts = Size.texts(net), sizes = {} }
     T.signature = net.signature
     local out = {}
     for i, t in ipairs(current.texts) do
-      out[i] = '\\setbox\\tnbox\\hbox{$\\' .. (t.style == 'T' and 'textstyle' or 'scriptstyle') .. ' ' .. t.text .. '$}\\directlua{tenkz.size(' .. i .. ')}'
+      out[i] = '\\setbox\\tnbox\\hbox{$\\' .. (t.style == 'T' and 'textstyle' or 'scriptstyle') .. ' ' .. S.tex(t.text) .. '$}\\directlua{tenkz.size(' .. i .. ')}'
     end
     put(table.concat(out))
   end)
@@ -106,12 +106,12 @@ end
 function T.size(i)
   local b, t = tex.box['tnbox'], current.texts[i]
   local em = tex.dimen['tnem']
-  current.M[t.style .. t.text] = { w = b.width / em, h = b.height / em, d = b.depth / em }
+  current.sizes[t.style .. t.text] = { w = b.width / em, h = b.height / em, d = b.depth / em }
 end
 -- second half: lay out and draw
 function T.finish(key)
   if not current then return end
-  local ok, code = pcall(D.draw, T.world, current.net, current.M)
+  local ok, code = pcall(D.draw, current.net, current.sizes)
   if ok then save(key, code); put(code) else report(code) end
 end
 return T

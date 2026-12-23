@@ -1,0 +1,194 @@
+-- tenkz2, cells: one cell becomes one tensor, one piece of wire or one remark.
+--
+--   node   .kind             tensor, wire or mark
+--          .text .label      what is written, and the same as a list of tokens
+--          .type             its declaration, for tensors and marks
+--          .lo .hi .boxes    the sites it covers, and the parts of a union
+--          .wide .tall       how many columns and rows
+--          .legs             see space
+--          .pairs            of a wire: the legs that are the two ends of one line
+--          .look .sty        words and TikZ styles, see world
+--          .asked            legs named in the cell:  up=i  is  { dir = 'up', value = 'i' }
+local S = require_tenkz 'syntax'
+local W = require_tenkz 'world'
+local Space = require_tenkz 'space'
+local Cell = {}
+
+-- ---------------------------------------------------------------- wires
+-- A wire cell is a pairing of its own legs and has no other meaning.  above and below are
+-- directions of the rows, so the same signs serve side and top views.
+local WIRE = {
+  ['-'] = { { 'left', 'right' } },
+  ['|'] = { { 'above', 'below' } },
+  ['+'] = { { 'left', 'right' }, { 'above', 'below' } },
+  ['\\ulcorner'] = { { 'right', 'below' } },
+  ['\\urcorner'] = { { 'left', 'below' } },
+  ['\\llcorner'] = { { 'right', 'above' } },
+  ['\\lrcorner'] = { { 'left', 'above' } },
+  ['\\cap'] = { { 'below', 'below' }, wide = 2 },
+  ['\\cup'] = { { 'above', 'above' }, wide = 2 },
+  ['\\cdots'] = { { 'left', 'right' }, dots = true },
+  ['\\dots'] = { { 'left', 'right' }, dots = true },
+  ['\\vdots'] = { { 'above', 'below' }, dots = true },
+}
+local CROSSING = { perm = { 2, 1 }, wide = 2 }
+
+local function wire_of(net, cell)
+  for _, o in ipairs(cell.mods) do if o.key == 'perm' then
+    local perm = {}
+    for i, x in ipairs(S.list(o.value)) do perm[i] = tonumber(x) or S.fail('perm=%s is not a permutation', o.value) end
+    return { perm = perm, wide = #perm }
+  end end
+  if cell.text == '\\times' and net.scope == '' then return CROSSING end
+  return WIRE[cell.text]
+end
+
+-- ( without ) bends the wire on the left, ) without ( on the right; a matrix may stand there
+local function cup_of(text)
+  if text:sub(1, 1) == '(' and not text:find(')', 1, true) then return 'left', S.trim(text:sub(2)) end
+  if text:sub(-1) == ')' and not text:find('(', 1, true) then return 'right', S.trim(text:sub(1, -2)) end
+end
+
+-- ---------------------------------------------------------------- types
+-- the type of a cell and the options that belong to its name
+local function kind_of(net, cell)
+  local w, text = net.world, cell.text
+  local names = w.names[net.scope] or {}
+  local own = names[S.key(S.label(text))] or names[S.key(S.label(S.nucleus(text)))] or {}
+  local kind = net.type or 'matrix'
+  if S.is_vector(text) then own = w.names[''][S.key { 'end' }] or own; kind = 'end'
+  elseif S.is_words(text) then kind = cell.over and 'note' or 'text'
+  elseif cell.corners then kind = 'face' end
+  for _, list in ipairs { own, cell.mods } do for _, o in ipairs(list) do
+    if not o.value and not o.style and w.types[o.key] then kind = o.key end
+  end end
+  return kind, own
+end
+
+-- can the cell have a leg to the left (right)?
+local function has_side(net, cell, side)
+  local wire, found = WIRE[cell.text], false
+  if wire then
+    for _, p in ipairs(wire) do found = found or p[1] == side or p[2] == side end
+    return found
+  elseif cup_of(cell.text) then return cup_of(cell.text) ~= side end
+  local t = net.world.types[kind_of(net, cell)]
+  for _, p in ipairs(t and t.ports or {}) do for _, d in ipairs(p.alt) do found = found or d == side end end
+  for _, o in ipairs(cell.mods) do if o.key == side then found = o.value ~= 'none' end end
+  return found
+end
+
+-- a cup reaches down to the next row in which the cell beside it can have a leg to it
+local function depth_of_cup(net, cell, side)
+  local grid, beside = net.grid, cell.col + (side == 'left' and 1 or -1)
+  for row = cell.row + 1, #grid do
+    if grid[row][cell.col] and grid[row][cell.col].text ~= '' then break end
+    local c = grid[row][beside]
+    if c and c.text ~= '' and has_side(net, c, side) then return row - cell.row + 1 end
+  end
+  return 2
+end
+
+-- ---------------------------------------------------------------- reading
+local function read_wire(net, n, cell, wire, side)
+  local mods = {}
+  for _, o in ipairs(cell.mods) do if o.key ~= 'perm' then mods[#mods + 1] = o end end
+  n.kind, n.wire, n.cup = 'wire', wire, side
+  n.wide = wire and wire.wide or 1
+  if side then n.tall = cell.site and 2 or depth_of_cup(net, cell, side) end
+  W.apply(net.world, n, mods, true)
+  n.sty.wire = W.chain(W.chain(n.look.tint, n.sty.tensor), n.sty.wire)
+  n.sty.tensor = nil
+end
+
+-- options of the type, of the type in this theme, of the name, of the cell: the later wins
+local function read_tensor(net, n, cell)
+  local w = net.world
+  local kind, own = kind_of(net, cell)
+  n.type = w.types[kind] or S.fail('the type  %s  is not declared', kind)
+  W.apply(w, n, n.type.look)
+  local tint = n.look.tint
+  n.look.tint = nil
+  W.apply(w, n, net.st.of[kind] or {})
+  W.apply(w, n, own)
+  W.apply(w, n, cell.mods, true)
+  n.tinted = n.look.tint ~= nil                    -- was a colour asked for?
+  n.look.tint = n.look.tint or tint
+  if S.is_vector(n.text) then n.look.shape = n.look.shape or 'plain' end
+  if n.look.mark then n.kind = 'mark' end
+end
+
+-- what a cell says; its place is found by  Cell.place
+function Cell.read(net, cell)
+  local n = {
+    kind = 'tensor', text = cell.text, cell = cell, V = net.V, wide = 1, tall = 1,
+    legs = {}, asked = {}, look = {}, sty = {}, copied = cell.copied,
+  }
+  local wire, side, inner = wire_of(net, cell), cup_of(cell.text)
+  if wire or side then read_wire(net, n, cell, wire, side) else read_tensor(net, n, cell) end
+  if side and inner ~= '' then n.kind, n.text = 'tensor', inner end
+  if n.kind == 'tensor' then n.label = S.label(n.text) end
+  return n
+end
+
+-- ---------------------------------------------------------------- places
+-- rows count upwards from 1, like coordinates;  `rows' is their number
+function Cell.place(net, n, rows)
+  local cell, V = n.cell, net.V
+  if n.kind == 'mark' and (cell.over or cell.corners) then return end          -- see refer
+  if cell.over then
+    n.boxes = {}
+    for i, part in ipairs(cell.over) do
+      local p, q = part[1], part[2] or part[1]
+      if type(p) == 'string' or type(q) == 'string' then S.fail('a tensor stands over sites, not over  %s', S.key(p)) end
+      n.boxes[i] = Space.box(Space.site(p, V), Space.site(q, V))
+    end
+    local all = Space.hull(n.boxes)
+    n.lo, n.hi = all.lo, all.hi
+    return
+  end
+  if cell.site then n.lo = Space.site(cell.site, V)
+  else
+    n.lo = Space.site({ cell.col, rows + 2 - cell.row - n.tall }, V)
+    n.matrix = true
+  end
+  n.hi = Space.copy(n.lo)
+  n.hi[1], n.hi[V] = n.hi[1] + (n.wide - 1), n.hi[V] + (n.tall - 1)
+end
+
+-- ---------------------------------------------------------------- legs of wires
+local OPPOSITE = { left = 'right', right = 'left' }
+
+function Cell.wire_legs(net, n)
+  local word = { left = 'left', right = 'right',
+    above = net.V == 2 and 'back' or 'up', below = net.V == 2 and 'front' or 'down' }
+  local function legs(name)
+    local side = word[name]
+    local list = (n.cup and Space.ends or Space.face)(n, name, W.DIR[side], '*')
+    for _, l in ipairs(list) do l.word = side; n.legs[#n.legs + 1] = l end
+    return list
+  end
+  n.pairs = {}
+  if n.cup then
+    n.bend = n.cup
+    local side = OPPOSITE[n.cup]
+    local l = legs(side)
+    if n.kind == 'wire' then n.pairs[1] = { l[1], l[2] }; return end
+    l[1].index, l[2].index = 1, 1                  -- a matrix is read along the upper row
+    l[1].port, l[2].port = side, n.cup
+  elseif n.wire.perm then
+    local a, b = legs 'above', legs 'below'
+    n.perm = true
+    for i, j in ipairs(n.wire.perm) do n.pairs[i] = { a[i], b[j] } end
+  else
+    n.dots = n.wire.dots
+    for _, p in ipairs(n.wire) do
+      local a = legs(p[1])
+      if p[1] == p[2] then n.pairs[1], n.bend = { a[1], a[2] }, p[1]
+      else for i, l in ipairs(legs(p[2])) do n.pairs[#n.pairs + 1] = { a[i], l } end end
+    end
+    n.crossing_wires = #n.pairs > 1 and n.text == '+'
+  end
+end
+
+return Cell

@@ -104,7 +104,18 @@ function G.path_of(c)
   elseif #c == 2 then return pt(c[1]) .. '--' .. pt(c[2]) end
   return pt(c[1]) .. '..controls' .. pt(c[2]) .. 'and' .. pt(c[3]) .. '..' .. pt(c[4])
 end
+function G.polyline(points)
+  local out = {}
+  for i, p in ipairs(points) do out[i] = pt(p) end
+  return table.concat(out, '--')
+end
 function G.tangent(c) local a, b = G.curve_at(c, .49), G.curve_at(c, .51); return unit { b[1] - a[1], b[2] - a[2] } end
+
+-- do the segments ab and cd cross?
+function G.segments_cross(a, b, c, d)
+  local function turn(p, q, r) return (q[1] - p[1]) * (r[2] - p[2]) - (q[2] - p[2]) * (r[1] - p[1]) end
+  return turn(a, b, c) * turn(a, b, d) < -1e-9 and turn(c, d, a) * turn(c, d, b) < -1e-9
+end
 
 -- does the segment from a to b meet the rectangle?
 function G.segment_meets(a, b, x1, y1, x2, y2)

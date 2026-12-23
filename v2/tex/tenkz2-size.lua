@@ -1,0 +1,138 @@
+-- tenkz2, sizes: which texts TeX must measure, and the room of every tensor in em.
+local S = require_tenkz 'syntax'
+local Space = require_tenkz 'space'
+local G = require_tenkz 'geometry'
+local Size = {}
+local max, min, abs = math.max, math.min, math.abs
+
+-- ---------------------------------------------------------------- shapes
+local function default_shape(net, n)
+  if n.string then return 'bead' end
+  if n.bend or n.look.fan then return 'round' end
+  if type(net.opt.shape) == 'string' then return net.opt.shape end
+  for _, l in ipairs(n.legs) do                    -- a tensor on a line is round, others are boxes
+    if l.word and (l.word:match '^up' or l.word:match '^down') then return 'box' end
+  end
+  return 'round'
+end
+
+-- .shape .def .class  of a tensor;  .beside  is the side of a label that stands outside
+local function choose_shape(net, n)
+  n.shape = n.look.shape or net.st.shape or default_shape(net, n)
+  n.def = net.world.shapes[n.shape] or S.fail('the shape  %s  is not declared', n.shape)
+  n.class = n.def.class
+  if n.string then return end
+  local where = n.look.label
+  if n.class == 'label' then
+    if where == 'none' then n.text = '' end
+    if where and where ~= 'none' and where ~= 'inside' then n.beside = where end
+  elseif n.text ~= '' and where ~= 'none' then n.beside = where or 'auto' end
+end
+
+-- ---------------------------------------------------------------- texts to measure
+-- A list of { style, text }: T is the size of labels, S the smaller size of everything else.
+-- Measured sizes are kept as  sizes[style .. text] = { w, h, d }.
+function Size.texts(net)
+  local list, seen = {}, {}
+  local function add(style, text)
+    if not text or text == '' or seen[style .. text] then return end
+    seen[style .. text] = true
+    list[#list + 1] = { style = style, text = text }
+  end
+  for _, n in ipairs(net.nodes) do
+    if n.kind == 'tensor' then
+      choose_shape(net, n)
+      if n.class == 'label' or n.beside then add('T', n.text) end
+      if n.class == 'label' and not n.beside then add('T', S.nucleus(n.text)) end
+    elseif n.dots then add('T', n.text) end
+    add('S', n.look.note)
+    for _, l in ipairs(n.legs) do add('S', l.label) end
+  end
+  for _, s in ipairs(net.strings) do add('S', s.text) end
+  for _, m in ipairs(net.marks) do add(m.look.mark == 'text' and 'T' or 'S', m.text) end
+  for _, c in ipairs(S.list(net.opt.cut or '')) do add('S', S.trim(S.split(c, ':', 2)[2] or '')) end
+  add('S', net.opt.title)
+  add('S', net.opt.caption)
+  return list
+end
+
+-- ---------------------------------------------------------------- the room of a tensor
+-- A line of labels stands on one height, which is that of their nuclei; returns the size a
+-- cell needs for this label.
+local function raise_label(n, sizes)
+  local m, k = sizes['T' .. n.text], sizes['T' .. S.nucleus(n.text)]
+  if not (m and k) then return 0 end
+  local nucleus, whole = (k.h - k.d) / 2, (m.h - m.d) / 2
+  n.rise = nucleus + .4 * (whole - nucleus)
+  return 2 * (max(m.h - n.rise, m.d + n.rise) + .1)
+end
+
+-- a polygon grows until its label fits; the corners of a text are mostly empty
+local function grow_polygon(n, m, size)
+  if n.wide > 1 or n.tall > 1 then return size, size end
+  local a, b = .42 * m.w, .3 * (m.h + m.d)
+  for step = 0, 56 do
+    local w, h = (1.2 + .05 * step) * size, min(1.2 + .05 * step, 1.35) * size
+    local q = G.polygon(n.def, w, h)
+    local x, y = G.middle(q)
+    local fits = true
+    for _, c in ipairs { { a, b }, { -a, b }, { a, -b }, { -a, -b } } do
+      fits = fits and G.inside_polygon(q, x + c[1], y + c[2])
+    end
+    if fits then return w, h end
+  end
+  return 4 * size, 1.35 * size
+end
+
+local function room_of_label(n, sizes, size)
+  if n.beside then return size, size end
+  local m = sizes['T' .. n.text] or { w = 0, h = 0, d = 0 }
+  if n.def.points then return grow_polygon(n, m, size) end
+  if n.shape == 'plain' then return m.w + .3, size end
+  return m.w + .72 < 1.2 * size and size or m.w + .72, size
+end
+
+-- a permutation of wires: the further a wire goes, the higher the cell
+local function room_of_permutation(n, size)
+  local far = 0
+  for _, p in ipairs(n.pairs) do far = max(far, abs(Space.middle(p[1])[1] - Space.middle(p[2])[1])) end
+  return 1, size * (.55 + .4 * far)
+end
+
+local function room(n, sizes, st)
+  local size = st.size
+  if n.class == 'label' then return room_of_label(n, sizes, size)
+  elseif n.class == 'dot' then return st.dot, st.dot
+  elseif n.class then                              -- AxB, where * is as large as the cells
+    local a, b = n.class:match '^(.-)x(.*)$'
+    return (tonumber(a) or 1.5) * size / 1.5, (tonumber(b) or 1.5) * size / 1.5
+  elseif n.dots then
+    local m = sizes['T' .. n.text] or { w = 1 }
+    return m.w + .2, n.text == '\\vdots' and 1.2 or .45
+  elseif n.perm then return room_of_permutation(n, size) end
+  return 0, 0
+end
+
+-- size=2  is the height of a tensor with a label and the width of every other one
+local function given_size(n)
+  local k = tonumber(n.look.size) or S.fail('size=%s is not a number', n.look.size)
+  if n.class == 'label' and not n.beside and not n.def.points then n.w, n.h = n.w - n.h + k, k
+  else n.w, n.h = k, k * n.h / n.w end
+end
+
+-- .w .h .rise  of every tensor; the cells become large enough for all labels
+function Size.tensors(net, sizes)
+  local st = net.st
+  local size = st.size
+  for _, n in ipairs(net.nodes) do
+    n.rise = 0
+    if n.class == 'label' and not n.beside then size = max(size, raise_label(n, sizes)) end
+  end
+  st.size = size
+  for _, n in ipairs(net.nodes) do
+    n.w, n.h = room(n, sizes, st)
+    if n.look.size and n.class then given_size(n) end
+  end
+end
+
+return Size
