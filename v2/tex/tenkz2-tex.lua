@@ -109,7 +109,8 @@ function Tex.start(T)
       stack[#stack + 1] = { net = net, texts = Size.texts(net), sizes = {} }
       for i, t in ipairs(stack[#stack].texts) do
         local style = t.style == 'T' and '\\textstyle ' or '\\scriptstyle '
-        put('\\setbox\\tnbox\\hbox{$' .. style .. S.tex(t.text) .. '$}\\directlua{tenkz.size(' .. i .. ')}')
+        put('\\setbox\\tnbox\\hbox{\\tnlabels$' .. style .. S.tex(t.text) .. '$}')
+        put('\\directlua{tenkz.size(' .. i .. ')}')
       end
     end)
     if ok then return end

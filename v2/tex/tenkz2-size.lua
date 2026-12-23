@@ -50,20 +50,19 @@ function Size.texts(net)
   end
   for _, line in ipairs(net.drawn) do add('S', line.text) end
   for _, m in ipairs(net.remarks) do add(m.look.remark == 'text' and 'T' or 'S', m.text) end
-  for _, c in ipairs(S.list(net.opt.cut or '')) do add('S', S.trim(S.split(c, ':', 2)[2] or '')) end
   add('S', net.opt.title)
   add('S', net.opt.caption)
   return list
 end
 
 -- ---------------------------------------------------------------- the room of a tensor
--- A line of labels stands on one height, which is that of their nuclei; returns the size a
+-- A line of labels stands on one height, which is that of their nuclei, or on the axis; returns the size a
 -- cell needs for this label.
 local function raise_label(n, sizes)
   local m, k = sizes['T' .. n.text], sizes['T' .. S.nucleus(n.text)]
   if not (m and k) then return 0 end
   local nucleus, whole = (k.h - k.d) / 2, (m.h - m.d) / 2
-  n.rise = nucleus + M.cell.raise * (whole - nucleus)
+  n.rise = n.def.axis and M.axis or nucleus + M.cell.raise * (whole - nucleus)
   return 2 * (max(m.h - n.rise, m.d + n.rise) + M.cell.lid)
 end
 
@@ -102,7 +101,7 @@ local function room_of_label(n, sizes, size)
   if n.kind == 'text' then return m.w + M.cell.text, max(size, m.h + m.d + M.cell.line) end
   if n.def.points then return grow_polygon(n, m, size) end
   local high = S.is_words(n.text) and max(size, m.h + m.d + M.cell.words) or size
-  if n.shape == 'plain' then return m.w + M.cell.text, high end
+  if n.shape == 'plain' or n.def.axis then return m.w + M.cell.text, high end
   local wide = m.w + air_beside(n, m, high)
   if n.single then return room_of_block(n, max(size, wide / math.sqrt(n.grain[1])), high) end
   return wide < M.cell.usual * size and size or wide, high

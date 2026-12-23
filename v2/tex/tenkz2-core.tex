@@ -49,11 +49,13 @@
 %   dot      small, the label stands beside      AxB   the size in em, * as large as the cells
 %   round    the ends are half circles           ellipse
 %   lying    it lies in the plane of the picture, also in perspective
+%   axis     its label stands on the axis, like the signs of a formula
 \tnshape{box}    {\path[tnshape] (-.5*\tnw,-.5*\tnh) rectangle (.5*\tnw,.5*\tnh);}
 \tnshape{sharp}  {\path[tnshape,sharp corners] (-.5*\tnw,-.5*\tnh) rectangle (.5*\tnw,.5*\tnh);}
 \tnshape[round]{round}{\path[tnshape,rounded corners={.499em*min(\tnw,\tnh)}] (-.5*\tnw,-.5*\tnh) rectangle (.5*\tnw,.5*\tnh);}
 \tnshape[ellipse]{ellipse}{\path[tnshape] ellipse[x radius=.5*\tnw,y radius=.5*\tnh];}
 \tnshape{plain}  {\path (-.5*\tnw,-.5*\tnh) rectangle (.5*\tnw,.5*\tnh);}      % nothing, but it takes its room
+\tnshape[axis]{formula}{\path (-.5*\tnw,-.5*\tnh) rectangle (.5*\tnw,.5*\tnh);}
 \tnshape{diamond}  {(-w/2,0), (0,h/2), (w/2,0), (0,-h/2)}
 \tnshape{tri-right}{(-w/2,h/2), (w/2,0), (-w/2,-h/2)}
 \tnshape{tri-left} {(w/2,h/2), (-w/2,0), (w/2,-h/2)}

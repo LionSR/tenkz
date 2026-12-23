@@ -113,7 +113,7 @@ S_{ab} = \tn[dot=.02]{ : point, name=a \at (0,0) \\ : point, name=b \at (3,0) \\
 ## 1606.00608 | A canonical form: copies of the labels of the blocks
 \tn{ X : mps, orange, wide=2, down*2 & & A_j : mps, down & X^{-1} : mps, orange, wide=2, down*2 & \\ \bullet & + & \bullet & \bullet & + \\ - & \bullet & - & - & \bullet }
 ## 1606.00608 | Coarse and fine: two channels between the double layers of one and of two sites
-\tn[peps]{ T : peps \at (1,1,1) \\ \bar T : peps \at (1,1,0) } \underset{\mathcal S}{\overset{\mathcal T}{\rightleftarrows}} \tn[peps]{ T : peps \at (x,1,1) \for x=1..2 \\ \bar T : peps \at (x,1,0) \for x=1..2 }
+\diagram[gap=4.6]{ \tn[peps]{ T : peps \at (1,1,1) \\ \bar T : peps \at (1,1,0) } & \tn[peps]{ T : peps \at (x,1,1) \for x=1..2 \\ \bar T : peps \at (x,1,0) \for x=1..2 } \\ \mathcal T \wire (1,1), (2,1) \\ \mathcal S \wire (2,1), (1,1) }
 ## 1703.09188 | A matrix product unitary is cut along a diagonal
 \tn{ U \\ \wire (.3,1.7), (1.7,.3) : dashes } = \tn{ r : matrix, wedgeup, up, right, down[heavy], left=none \\ l : matrix, wedgedown, gray, left, down, up, right=none }
 ## 1703.09188 | A circuit is cut in two

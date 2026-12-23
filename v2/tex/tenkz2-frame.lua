@@ -167,10 +167,12 @@ function Frame:step(needed)
 end
 
 -- The width a tensor wants of each of its columns, and the height of its rows.  One over
--- several columns takes what is there, but in a plane a block of sites is as wide as the sites.
+-- several columns takes what is there, but in a plane a block of sites is as wide as the sites,
+-- which look like the one that stands for them.
 function Frame:claim(n)
   if n.lo[1] == n.hi[1] then return n.w end
-  return self.V == 2 and n.grain and n.grain[1] > 1 and self.size or 0
+  local block = self.V == 2 and n.grain and n.grain[1] > 1
+  return block and (n.class == 'dot' and n.w or self.size) or 0
 end
 local function height(frame, n) return n.single and n.hi[frame.V] > n.lo[frame.V] and frame.size or n.h end
 

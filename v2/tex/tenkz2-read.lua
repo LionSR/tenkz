@@ -274,7 +274,7 @@ local function ranges(s, env) return list_of(range, s, env) end
 -- ---------------------------------------------------------------- free lines
 -- A free line for one choice of its variables.  It is added to the cells, the wires or, when a
 -- module has to place it, the lines.
-local function add_line(out, c, env, vars, how)
+local function add_cell(out, c, env, vars, how, at, repeated)
   local cell = head(Number.fill(c.head .. ' ' .. c.options, env))
   local grain = Read.grain(c.coarse or how.coarse, how.plane, env)
   local function places(text)
@@ -285,7 +285,7 @@ local function add_line(out, c, env, vars, how)
     return list
   end
   out.free = out.free + 1
-  cell.free, cell.id, cell.grain, cell.repeated = true, 'free ' .. out.free, grain, #vars > 0
+  cell.free, cell.id, cell.grain, cell.repeated = true, 'free ' .. out.free, grain, repeated
   if c.wire then                                   -- \wire A.right, B, (3,2) : options
     cell.path = places(c.wire)
     out.wires[#out.wires + 1] = cell
@@ -298,20 +298,26 @@ local function add_line(out, c, env, vars, how)
   end end
   if c.face then cell.corners = places(c.face)
   elseif c.area then cell.area = places(c.area)
-  elseif c.at then
-    local place = reference(c.at, env)
-    if type(place) == 'string' then
-      cell.on = place
+  elseif at then
+    if type(at) == 'string' then
+      cell.on = at
       out.lines[#out.lines + 1] = cell
       return
     end
-    cell.site = place
+    cell.site = at
   else
     cell.site = {}
     for k, v in ipairs(vars) do cell.site[k] = env[v.key] end
   end
   if cell.site then cell.site.grain = grain end
   out[#out + 1] = cell
+end
+
+-- one tensor for every place behind \at
+local function add_line(out, c, env, vars, how)
+  local places = c.at and list_of(reference, c.at, env) or {}
+  for _, at in ipairs(places) do add_cell(out, c, env, vars, how, at, #vars > 0 or #places > 1) end
+  if not c.at then add_cell(out, c, env, vars, how, nil, #vars > 0) end
 end
 
 -- Every cell of a picture.  how.copies puts that many copies of a block in place of the dots;

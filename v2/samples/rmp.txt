@@ -19,7 +19,7 @@ A^i_{\alpha\beta} = \tn{ A : left=\alpha, right=\beta, up=i }
 ## 2011.12127 | A correlation function
 \langle O_1 O_2 \rangle = \tn[closed]{ (l & A & A & \cdots & A & A & r) \\ & O_1 : gate & | & & | & O_2 : gate & \\ & \bar A & \bar A & \cdots & \bar A & \bar A & }
 ## 2011.12127 | Blocking
-\tn{ \{ A & A & \cdots & A \}_{L} } = \tn{ B }
+\tn{ \{ A & A & \cdots & A \}_{L} } = \tn{ \coarse{4} B }
 ## 2011.12127 | Gauge transformation
 \tn{ B } = \tn{ X & A & X^{-1} }
 ## 2011.12127 | A symmetry acts on the bonds
@@ -29,7 +29,7 @@ A^i_{\alpha\beta} = \tn{ A : left=\alpha, right=\beta, up=i }
 ## 2011.12127 | Injectivity
 \tn{ A^{-1} : mps, orange, down \\ A } = \tn{ ) & ( \\ & }
 ## 2011.12127 | Renormalization fixed point
-\tn{ A & A } = \tn{ U : isometry, blue, wide=2, left, right & }
+\tn{ A & A } = \tn{ U : isometry & \\ \coarse{2} A }
 ## 2011.12127 | Matrix product density operator, purification
 \tn{ M & M & M } = \tn{ A & A & A \\ \bar A & \bar A & \bar A }
 ## 2011.12127 | PEPS and its boundary

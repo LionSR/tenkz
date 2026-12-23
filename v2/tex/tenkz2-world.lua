@@ -51,7 +51,7 @@ function W.declare_shape(w, name, opt, code)
   local s = { class = 'label' }
   for _, o in ipairs(S.options(opt or '')) do
     if o.key == 'dot' then s.class = 'dot'; s.outline = 'round'
-    elseif o.key == 'lying' then s.lying = true
+    elseif o.key == 'lying' or o.key == 'axis' then s[o.key] = true
     elseif o.key:match('^[%d.*]+x[%d.*]+$') then s.class = o.key
     elseif o.key == 'round' or o.key == 'ellipse' then s.outline = o.key
     else S.fail('a shape has no option  %s', o.key) end

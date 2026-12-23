@@ -18,4 +18,8 @@
 \begin{tnproof} \tn{V & V^\dagger} \by{\eqref{bar}} \tn{-} \end{tnproof}
 % and once more from right to left
 \begin{tnproof} \tn{-} \by{\eqref{bar}} \tn{V & V^\dagger} \end{tnproof}
+% the conjugate of a law, drawn upside down
+\tndeclare{W}{isometry}\tndeclare{\bar W}{coisometry}
+\begin{align} \tn{ B : mps & B : mps } &= \tn{ W & \\ \coarse{2} B : mps } \label{fixed} \end{align}
+\begin{tnproof} \tn{ \bar B : mps, down & \bar B : mps, down } \by{\eqref{fixed}} \tn{ \coarse{2} \bar B : mps, down \\ \bar W & } \end{tnproof}
 \end{document}

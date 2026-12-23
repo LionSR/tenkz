@@ -31,13 +31,13 @@ E = \tn[closed]{ \bar A & \bar A & \bar A & \bar A & \bar A \\ W & W & W & W & W
 ## variational compression | Overlap with one tensor removed
 \tn[closed]{ \tilde A & \tilde A & & \tilde A & \tilde A \\ A & A & A & A & A }
 ## CTMRG | A corner grows, then is truncated
-\tn[lattice]{ C & E \\ E & T } \to \tn[lattice]{ C' : corner, size=2 }
+\tn[lattice]{ C & E \\ E & T } \to \tn[lattice]{ \coarse{2} C' : corner }
 ## CTMRG | Projectors on the grown corner
-\tn[lattice]{ C & E & P : fuse \\ E & T & }
+\tn[lattice]{ C & E \\ E & T \\ P : isometry & } = \tn[lattice]{ C' : corner }
 ## TRG | A tensor splits along a diagonal
-\tn[lattice]{ T } = \tn[lattice]{ S_1 : node, left, front \at (1,1) \\ S_2 : node, right, back \at (2,2) \\ \wire S_1, S_2 }
+\tn[lattice]{ T } = \tn[lattice]{ & S_2 \\ S_1 & }
 ## TRG | Four parts around a plaquette become one tensor
-\tn[lattice]{ S_1 : node, (-1,-1) \at (1,1) \\ S_2 : node, (1,-1) \at (2,1) \\ S_3 : node, (1,1) \at (2,2) \\ S_4 : node, (-1,1) \at (1,2) \\ \wire S_1, S_2, S_3, S_4, S_1 } = \tn[lattice]{ T' : node, (1,1), (-1,1), (1,-1), (-1,-1) }
+\tn[lattice]{ S_4 & S_3 \\ S_1 & S_2 } = \tn[lattice]{ T' : node, (1,1), (-1,1), (1,-1), (-1,-1) }
 ## 1412.0732 | A disentangler between four tensors
 \tn{ T : mpo & T : mpo \\ T : mpo & T : mpo } = \tn{ T : mpo & T : mpo \\ u : gate, wide=2 & \\ u^\dagger : gate, wide=2 & \\ T : mpo & T : mpo }
 ## 0707.1454 Fig. 4 | Isometries and disentanglers cancel

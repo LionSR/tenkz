@@ -4,8 +4,6 @@
 \tndeclare{F_L,F_R,L_1,R_4}{block, tall=3, gray}
 \tntype{v}{}[round, blue, size=.55]
 \tntype{r}{}[round, red, size=.55]
-\tntype{in}{front, back!}[tri-up, red]
-\tntype{out}{front!, back}[tri-down, red]
 \tnshape{and}{(-w/2,h/2), (0,h/2), (.35*w,.35*h), (w/2,0), (.35*w,-.35*h), (0,-h/2), (-w/2,-h/2)}
 \tntype{lc}{left, right, up|down}[tri-right, red]
 \tntype{rc}{left, right, up|down}[tri-left, green]
@@ -49,22 +47,21 @@ w = \tn{ | & & & & | \\ \bullet & - & - & - & \bullet \\ | & \ulcorner & H : mat
 ## 0707.1454 Fig. 11 | Duality: the same closed network, read as an ascending or as a descending map
 \tn[gap=.4]{ \ulcorner & - & \urcorner & & & \ulcorner & - & \urcorner \\ | & \rho : block, orange, wide=6 & & & & & & | \\ | & w : coisometry, wide=3 & & & w : coisometry, wide=3 & & & | \\ | & | & | & u : gate, wide=2, green & & | & | & | \\ | & | & | & o : gate, wide=2 & & | & | & | \\ | & | & | & u^\dagger : gate, wide=2, green & & | & | & | \\ | & w^\dagger : isometry, wide=3, up*3 & & & w^\dagger : isometry, wide=3, up*3 & & & | \\ \llcorner & - & \lrcorner & & & \llcorner & - & \lrcorner \\ \mathcal A(o) : region, label=below \on (2,2)..(7,6) }
 ## 0707.1454 Fig. 7 | A square lattice: disentanglers on the corners of the blocks, isometries on the blocks
-\code[gap=.45]{ \for x=1..8, y=1..8 } \to \code[gap=.45]{ \for x=1..8, y=1..8 \\ : region, green \on (x,y)..(x+1,y+1) \for x=2..6..2, y=2..6..2 } \to \code[gap=.45]{ \for x=1..8, y=1..8 \\ : region, red \on (x,y)..(x+1,y+1) \for x=1..7..2, y=1..7..2 } \to \code[gap=.9]{ \for x=1..4, y=1..4 }
+\code[gap=.45]{ \for x=1..8, y=1..8 } \to \code[gap=.45]{ \for x=1..8, y=1..8 \\ : region, green \on (x,y)..(x+1,y+1) \for x=2..6..2, y=2..6..2 } \to \code[gap=.45]{ \for x=1..8, y=1..8 \\ \coarse{2} : region, red \on (x,y) \for x=1..4, y=1..4 } \to \code[gap=.45]{ \coarse{2} \for x=1..4, y=1..4 }
 ## 1412.0732 Fig. 1 | Tensor network renormalization: disentanglers and isometries enter a plaquette
 \tn[gap=.4]{ A : mpo & A : mpo \\ A : mpo & A : mpo } \approx \tn[gap=.4]{ \ulcorner & A : mpo & A : mpo & \urcorner \\ | & u^\dagger : gate, wide=2, green & & | \\ w : isometry & & v : isometry, violet & \\ w^\dagger : coisometry & & v^\dagger : coisometry, violet & \\ \lrcorner & | & | & \llcorner \\ \urcorner & | & | & \ulcorner \\ w : isometry & & v : isometry, violet & \\ w^\dagger : coisometry & & v^\dagger : coisometry, violet & \\ | & u : gate, wide=2, green & & | \\ \llcorner & A : mpo & A : mpo & \lrcorner }
 ## 1412.0732 Fig. 2 | Renormalization of a lattice: two kinds of tensors, then a coarser lattice
-\tn[lattice, gap=.8]{ : dot \for x=1..6, y=1..6 } \to \tn[lattice, view={(.7,.7),(-.7,.7)}]{ B : node, blue \for x=1..4, y=1..4 \where mod(x+y,2)=0 \\ C : node, orange \for x=1..4, y=1..4 \where mod(x+y,2)=1 \\ \wire (x,y), (x+1,y) \for x=0..4, y=1..4 \\ \wire (x,y), (x,y+1) \for x=1..4, y=0..4 } \to \tn[lattice]{ A' : site, size=2 \for x=1..3, y=1..3 }
+\tn[lattice, gap=.8]{ : site, dot \for x=1..6, y=1..6 } \to \tn[lattice, view={(.7,.7),(-.7,.7)}]{ B : site, blue \for x=1..4, y=1..4 \where mod(x+y,2)=0 \\ C : site, orange \for x=1..4, y=1..4 \where mod(x+y,2)=1 } \to \tn[lattice]{ \coarse{2} A' : site \for x=1..3, y=1..3 }
 ## 1412.0732 Fig. 7 | Corner double lines: a tensor of wires, and loops that no blocking removes
 A = \tn{ : node, dashes, fill=none, size=1.6 \at (0,0) \\ \wire (s,.2*t), (.2*s,.2*t), (.2*s,t) : red, rounded corners \for s=-1..1..2, t=-1..1..2 } \qquad \tn[gap=1.2]{ \wire (x+.5,y+.15), (x+.85,y+.15), (x+.85,y+.85), (x+.15,y+.85), (x+.15,y+.15), (x+.5,y+.15) : red, rounded corners \for x=0..3, y=0..3 \\ : node, dashes, fill=none, size=1.4 \at (x,y) \for x=1..3, y=1..3 }
 ## TRG | The whole lattice: every tensor is cut along a diagonal, small squares become the new tensors
-\tn[lattice, gap=1.3]{ : dot \for x=1..4, y=1..4 } \to \tn[gap=1.3]{ : point \at (x-.2,y-.2) \for x=1..4, y=1..4 \where mod(x+y,2)=0 \\ : point \at (x+.2,y+.2) \for x=1..4, y=1..4 \where mod(x+y,2)=0 \\ : point \at (x-.2,y+.2) \for x=1..4, y=1..4 \where mod(x+y,2)=1 \\ : point \at (x+.2,y-.2) \for x=1..4, y=1..4 \where mod(x+y,2)=1 \\ \wire (x-.2,y-.2), (x+.2,y+.2) : red, heavy \for x=1..4, y=1..4 \where mod(x+y,2)=0 \\ \wire (x-.2,y+.2), (x+.2,y-.2) : red, heavy \for x=1..4, y=1..4 \where mod(x+y,2)=1 \\ \wire (x+.2,y+.2), (x+.8,y+.2) \for x=1..3, y=1..4 \where mod(x+y,2)=0 \\ \wire (x+.2,y-.2), (x+.8,y-.2) \for x=1..3, y=1..4 \where mod(x+y,2)=1 \\ \wire (x+.2,y+.2), (x+.2,y+.8) \for x=1..4, y=1..3 \where mod(x+y,2)=0 \\ \wire (x-.2,y+.2), (x-.2,y+.8) \for x=1..4, y=1..3 \where mod(x+y,2)=1 }
+\tn[lattice, gap=1.1]{ : site, dot \for x=1..4, y=1..4 } \to \tn[lattice, gap=.55, rowgap=.55]{ : half, dot \at (2*x-1,2*y-1), (2*x,2*y) \for x=1..4, y=1..4 \where mod(x+y,2)=0 \\ : half, dot \at (2*x-1,2*y), (2*x,2*y-1) \for x=1..4, y=1..4 \where mod(x+y,2)=1 }
 ## 1903.09650 Fig. 6 | One step of TRG as a diagram whose nodes are networks
-\diagram{ & \tn[lattice, gap=.6]{ S_1 : node, left, front \at (1,1) \\ S_2 : node, right, back \at (2,2) \\ \wire S_1, S_2 } & \\ \tn[lattice]{ T } & & \tn[lattice]{ S_2 : node, (-1,-1) \at (1,1) \\ S_4 : node, (1,-1) \at (2,1) \\ S_1 : node, (1,1) \at (2,2) \\ S_3 : node, (-1,1) \at (1,2) \\ \wire S_1, S_3, S_2, S_4, S_1 } \\
-  & \tn[lattice, gap=.6]{ S_3 : node, right, front \at (2,1) \\ S_4 : node, left, back \at (1,2) \\ \wire S_3, S_4 } & \\ \wire (1,2), (2,3), (3,2) \\ \wire (1,2), (2,1), (3,2) }
+\diagram{ & \tn[lattice, gap=.6]{ & S_2 \\ S_1 & } & \\ \tn[lattice]{ T } & & \tn[lattice]{ S_3 & S_1 \\ S_2 & S_4 } \\ & \tn[lattice, gap=.6]{ S_4 & \\ & S_3 } & \\ \wire (1,2), (2,3), (3,2) \\ \wire (1,2), (2,1), (3,2) }
 ## HOTRG | Two tensors are joined by a pair of isometries
-\tn{ U : split & W & U^\dagger : fuse \\ & W & } = \tn{ W' : mpo } \qquad \tn{ W & W & W & W \\ W & W & W & W } \to \tn{ W' : mpo & W' : mpo & W' : mpo & W' : mpo }
+\tn{ U : split & W & U^\dagger : fuse \\ & W & } = \tn{ \coarse{1x2} W' : mpo } \qquad \tn{ W & W & W & W \\ W & W & W & W } \to \tn{ \coarse{1x2} W' : mpo & W' : mpo & W' : mpo & W' : mpo }
 ## 1711.05881 CTMRG | A move to the left: a column is absorbed, projectors truncate the bonds
-\tn[lattice]{ C & E & E & C \\ E & T & T & E \\ C & E & E & C \\ : region \on (1,1)..(2,3) } \to \tn[lattice]{ C & E \\ P' : out, wide=2 & \\ P : in, wide=2 & \\ E & T \\ P' : out, wide=2 & \\ P : in, wide=2 & \\ C & E } = \tn[lattice]{ C' : corner, right \\ E' : edge, right \\ C' : corner, right }
+\tn[lattice]{ : region \on (1,1)..(2,3) \\ C & E & E & C \\ E & T & T & E \\ C & E & E & C } \to \tn[lattice]{ C & E \\ P : isometry & \\ \bar P : coisometry & \\ E & T \\ P : isometry & \\ \bar P : coisometry & \\ C & E } = \tn[lattice]{ C' : corner, right \\ E' : edge, right \\ C' : corner, right }
 ## CTMRG projectors | The projectors come from two halves of the plane
 \tn[lattice]{ C & E & E & C \\ E & T & T & E \\ E & T & T & E \\ C & E & E & C \\ : region, blue \on (1,3)..(4,4) \\ : region, green \on (1,1)..(4,2) } \quad \tn[lattice]{ C & E & E & C \\ E & T & T & E } = \tn{ Q : gate, wide=2, blue, up=none, right & & R : gate, wide=2, blue, up=none, left & }, \quad R\,\tilde R^{T} = U\Sigma V^\dagger
 ## 1903.09650 Fig. 3 | Two layers of a projected entangled pair state in an environment of corners and edges

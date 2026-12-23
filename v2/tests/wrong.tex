@@ -36,4 +36,9 @@
   \tn{ \wire (0,4), v, (4,4) \\ : point, name=v \at (2,2) \\ \wire v, (2,0) \\ \wire (0,3.2), (4,3.2) : under } \end{tnproof}
 % what a line over a tensor does is not said by any equation
 \begin{tnproof} \tn{ A & B \\ a : over \along (.5,1), (2.5,1) } \by{isotopy} \tn{ A & B } \end{tnproof}
+% an isometry has an inverse on one side only, whichever of the two is drawn on top
+\tndeclare{W}{isometry}\tndeclare{\bar W}{coisometry}
+\begin{align} \tn{ \bar W & \\ W & } &= \tn{ | } \label{isometry} \end{align}
+\begin{tnproof} \tn{ W & \\ \bar W & } \by{\eqref{isometry}} \tn{ | & | } \end{tnproof}
+\begin{tnproof} \tn{ \bar W : isometry & \\ W : coisometry & } \by{\eqref{isometry}} \tn{ | } \end{tnproof}
 \end{document}

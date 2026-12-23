@@ -2,17 +2,17 @@
 
 %   flow  an operator: between a ket and a bra it acts from the ket to the bra
 \tntype{mps}        {left, right, up|down}          [tint=blue]
-\tntype{mpo}        {left, right, up, down}         [tint=green, flow]
-\tntype{gate}       {up, down}                      [tint=orange, shape=box, flow]
+\tntype{mpo}        {left, right, up|back, down|front}[tint=green, flow]
+\tntype{gate}       {up|back, down|front}           [tint=orange, shape=box, flow]
 \tntype{state}      {up|down}                       [tint=blue, shape=box]
 %   maps between several sites and one site of a coarser lattice: a leg for every column, or row,
 %   that it covers, and one on the other side
-\tntype{isometry}   {up, down!}                     [tint=red, shape=funnel, wide=2]
-\tntype{coisometry} {up!, down}                     [tint=red, shape=flare, wide=2]
+\tntype{isometry}   {up|back, down|front!}          [tint=red, shape=funnel, wide=2, flow]
+\tntype{coisometry} {up|back!, down|front}          [tint=red, shape=flare, wide=2, flow]
 \tntype{fuse}       {left, right!}                  [tint=violet, shape=box, tall=2]
 \tntype{split}      {left!, right}                  [tint=violet, shape=box, tall=2]
-\tntype{vertex}     {up, down!}                     [tint=gray, fan, wide=2]
-\tntype{covertex}   {up!, down}                     [tint=gray, fan, wide=2]
+\tntype{vertex}     {up, down!}                     [tint=gray, fan, wide=2, flow]
+\tntype{covertex}   {up!, down}                     [tint=gray, fan, wide=2, flow]
 %   what stands on the wires that a string crosses
 \tntype{bead}       {}                              [shape=bead]
 % in the plane, seen from above or in perspective
@@ -21,6 +21,8 @@
 \tntype{pepo}       {left, right, back, front, up, down}[tint=green]
 %   the environment of a plane, turned to where their neighbours are
 \tntype{corner}{right|left|left|right, front|front|back|back}[tint=orange, shape=round]
+%   a site that is cut along a diagonal, turned to where its neighbours are
+\tntype{half}  {left|right|left|right, front|back|back|front, (1,1)|(-1,-1)|(1,-1)|(-1,1)}[tint=violet, shape=round]
 \tntype{edge}  {left|back|left|back, right|front|right|front, front|right|back|left}[tint=green, shape=box]
 
 \tnlayout{lattice}{plane=xy, type=site, shape=round}

@@ -32,8 +32,8 @@ P = \sum_a w_a\; \tn[trace]{ O_a & O_a & O_a & O_a }
 \tn{ B & B & B \\ & h : gate, wide=2 & \\ B & B & B }
 ## 2112.09091 | An intertwiner
 \tn{ h_1 : gate, wide=2 & & | \\ W & W & W } = \tn{ W & W & W \\ h_2 : gate, wide=2 & & | }
-## 2112.09091 | Fusion trees and a move
-\tn{ \circ : vertex, up={\alpha,\beta} & & | \\ \circ : vertex, wide=2 \at (1.5,1) } 
+## 2112.09091 | Two lines fuse and split again
+\tn{ | & | } = \sum_{\gamma,\mu} \tn{ \mu : vertex, up={\alpha,\beta}, down=\gamma & \\ \mu : covertex, down={\alpha,\beta} & }
 ## 2112.09091 | Small and coloured
 \tn[size=1, gap=.6]{ O : mpo, violet, sharp, up*2={a,b}, down=a+b, left=a, right=b }
 ## 2112.09091 | Matrices on the legs of a tensor

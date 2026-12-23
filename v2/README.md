@@ -76,8 +76,8 @@ turn to where its neighbour is, `up!` is one leg however wide the tensor, `up*2`
 | `matrix` (default) | left, right, or turned | | `fuse` `split` | left for every row, 1 right / the reverse; two rows high |
 | `mps` | left, right, up or down | | `isometry` `coisometry` | up for every column, 1 down / the reverse; two columns wide |
 | `mpo` | left, right, up, down | | `vertex` `covertex` | the same, drawn as a tree |
-| `gate` | up, down under every column | | `site` `peps` `pepo` | plane; with one / two physical legs |
-| `state` | up or down | | `corner` `edge` | the environment of a plane |
+| `gate` | up, down under every column; in a plane also back, front | | `site` `peps` `pepo` | plane; with one / two physical legs |
+| `state` | up or down | | `corner` `edge` `half` | the environment of a plane; a site cut along a diagonal |
 | `end` | one | | `block` | wherever a neighbour points at it |
 | `op` (default in circuits) | left, right | | `node` `point` | only those of `\wire` |
 | `copy` | left, right, or turned, and wherever a neighbour points at it | | | |
@@ -224,7 +224,7 @@ right, y up (back in space) and z up. Loops, conditions and arithmetic are ordin
 
 | | |
 |---|---|
-| `T : mods \at (x,y) \for x=1..4, y=1..3 \where x<y` | tensors; `\at` may be left out when the variables are the site |
+| `T : mods \at (x,y) \for x=1..4, y=1..3 \where x<y` | tensors; `\at` may be left out when the variables are the site, or have a list of places |
 | `T : mods \on (1,1)..(2,2), (3,1)` | one tensor over a union of boxes |
 | `: red \face (0,0), (1,0), (1,1)`, `\face (0,0)..(2,1)` | a polygon, a rectangle |
 | `(x+1/2,y)`, `(45*k:2)`, `A_{k+1}` | arithmetic in points, polar points, in names |
@@ -247,7 +247,8 @@ tensor of the fine lattice has two. The same text is then the next layer:
 ```
 
 `coarse=2` says it of one tensor or of a whole picture, `coarse=2x1` of columns and rows. A point on such a line is
-a block, for tensors, regions and wires alike.
+a block, for tensors, regions and wires alike. More in `examples/renormalization.tex`: a fixed point, MERA, and one
+step of TRG, HOTRG and CTMRG.
 
 ## 7. Remarks
 
@@ -312,8 +313,10 @@ Moving lines needs no equation: `\by{isotopy}`. Two lines may be pulled apart if
 both crossings, and a line may be pulled across a tensor or a crossing if it is above, or below, all its legs. A
 curl is not removed, since it may twist the line (`examples/braiding.tex`).
 
-`V^\dagger` is the conjugate of `V` with its two ends exchanged, `\bar V` the conjugate, `V^T` the transpose. For
-a tensor with three legs or more `^\dagger` is a part of its name.
+`V^\dagger` is the conjugate of `V` with its two ends exchanged, `\bar V` the conjugate, `V^T` the transpose. A
+tensor with legs both sideways and up or down has no two ends; there `^\dagger` is a part of its name.
+Operators and isometries act from the ket to the bra, whichever of the two is on top: `\bar U` below `\bar A` is
+the mirror image of `U` above `A`.
 
 ## 10. Circuits
 

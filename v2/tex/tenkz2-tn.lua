@@ -75,6 +75,29 @@ local function agreement(n, turns, fixed, through)
   return sum
 end
 
+-- read the operators next to those that are fixed; false if there are none
+local function read_along(free, fixed, through)
+  local found = false
+  for i = #free, 1, -1 do
+    local n, turns = free[i].n, free[i].turns
+    local sum = agreement(n, turns, fixed, through)
+    if sum < 0 then
+      for _, l in ipairs(n.legs) do if turns[l.port] then l.port = TURN[l.port] end end
+    end
+    if sum ~= 0 then
+      fixed[n], found = true, true
+      table.remove(free, i)
+    end
+  end
+  return found
+end
+
+-- operators alone:  one that is not conjugated is read as it is drawn
+local function first(free)
+  for i, f in ipairs(free) do if sign(f.n) > 0 then return i end end
+  return 1
+end
+
 local SIDEWAYS, UPRIGHT = { left = true, right = true }, { up = true, down = true }
 N.hook('done', function(net)
   local free, fixed, through = {}, {}, {}
@@ -85,19 +108,7 @@ N.hook('done', function(net)
       if turns then free[#free + 1] = { n = n, turns = turns } else fixed[n] = true end
     end
   end
-  local again = true
-  while again do
-    again = false
-    for i = #free, 1, -1 do
-      local n, turns = free[i].n, free[i].turns
-      local sum = agreement(n, turns, fixed, through)
-      if sum < 0 then
-        for _, l in ipairs(n.legs) do if turns[l.port] then l.port = TURN[l.port] end end
-      end
-      if sum ~= 0 then
-        fixed[n], again = true, true
-        table.remove(free, i)
-      end
-    end
+  while #free > 0 do
+    if not read_along(free, fixed, through) then fixed[table.remove(free, first(free)).n] = true end
   end
 end)

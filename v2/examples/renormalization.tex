@@ -1,0 +1,73 @@
+% Renormalization with tenkz2: blocking, fixed points, trees and MERA, and the algorithms that
+% make a plane coarser.  A line with \coarse{2} is written on the lattice of the blocks, so a layer
+% looks the same at every scale.  The proofs are checked while the document is typeset.
+\documentclass{article}
+\usepackage{tnexample}
+\tndeclare{A,B}{mps}\tndeclare{M}{mpo}
+\tndeclare{U,w}{isometry}\tndeclare{\bar U,\bar w}{coisometry}
+\tndeclare{u,\bar u}{gate, wide=2, green}
+\tndeclare{T}{site}\tndeclare{C}{corner}\tndeclare{E}{edge}
+\tndeclare{S_1,S_2,S_3,S_4}{half}
+\begin{document}
+\begin{example}{Blocking: one tensor for several sites}
+\tn{ A & A & A & A } = \tn{ \coarse{4} B }
+\end{example}
+
+\textbf{A fixed point: two sites are one site and an isometry}
+\begin{align}
+  \tn{ A & A } &= \tn{ U & \\ \coarse{2} A } \label{eq:fix} \\
+  \tn{ \bar U & \\ U & } &= \tn{ | } \label{eq:iso}
+\end{align}
+Its transfer matrix is a projector:
+\begin{tnproof}
+  \tn{ \bar A & \bar A \\ A & A }
+  \by{\eqref{eq:fix}, twice} \tn{ \coarse{2} \bar A \\ \bar U & \\ U & \\ \coarse{2} A }
+  \by{\eqref{eq:iso}}        \tn{ \bar A \\ A }
+\end{tnproof}
+\hrule\vskip 7pt
+\begin{example}{The same as a flow, for states and for density operators}
+\diagram{ \tn{ A } & \tn{ A & A } \\ U \wire (1,1), (2,1) \\ U^\dagger \wire (2,1), (1,1) } \qquad
+\diagram{ \tn{ M } & \tn{ M & M } \\ \mathcal T \wire (1,1), (2,1) \\ \mathcal S \wire (2,1), (1,1) }
+\end{example}
+\begin{example}{A tree: the same tensor at every scale}
+\tn[gap=.4]{ \coarse{2^k} : isometry \at (2*x-1,-k) \for k=0..3, x=1..2^(3-k) }
+\end{example}
+\begin{example}{MERA: two layers above a state, and the past of two sites}
+\tn[gap=.4]{ | & u & & u & & u & & | \\ w & & w & & w & & w & \\
+  \coarse{2} | & u & & | \\ \coarse{2} w & & w & \\ \coarse{4} \rho : state, wide=2 & \\
+  : region \on (4,5)..(5,5), (3,4)..(6,4), (3,3)..(6,3), (1,1)..(8,2) }
+\end{example}
+
+\textbf{A layer of a MERA is an isometry}
+\begin{align}
+  \tn{ \bar u & \\ u & } &= \tn{ | & | } \label{eq:u} \\
+  \tn{ \bar w & \\ w & } &= \tn{ | } \label{eq:w}
+\end{align}
+\begin{tnproof}
+  \tn[gap=.6]{ \bar w & & \bar w & \\ | & \bar u & & | \\ | & u & & | \\ w & & w & }
+  \by{\eqref{eq:u}} \tn[gap=.6]{ \bar w & & \bar w & \\ w & & w & }
+  \by{\eqref{eq:w}} \tn{ | & | }
+\end{tnproof}
+\hrule\vskip 7pt
+\begin{example}{A plane: blocks of two by two sites}
+\tn[lattice]{ \coarse{2} : region \on (x,y) \for x=1..2, y=1..2 \\ T \for x=1..4, y=1..4 } \to
+\tn[lattice]{ \coarse{2} T' : site \for x=1..2, y=1..2 }
+\end{example}
+\begin{example}{TRG: a tensor is cut along a diagonal, four halves around a plaquette are one tensor}
+\tn[lattice]{ T } = \tn[lattice]{ & S_2 \\ S_1 & } = \tn[lattice]{ S_3 & \\ & S_4 } \qquad
+\tn[lattice]{ S_4 & S_1 \\ S_2 & S_3 } = \tn[lattice]{ T' : node, (1,1), (-1,1), (1,-1), (-1,-1) }
+\end{example}
+\begin{example}{TRG: the whole plane}
+\tn[lattice, gap=1.1]{ : site, dot \for x=1..4, y=1..4 } \to \tn[lattice, gap=.55, rowgap=.55]{
+  : half, dot \at (2*x-1,2*y-1), (2*x,2*y) \for x=1..4, y=1..4 \where mod(x+y,2)=0 \\
+  : half, dot \at (2*x-1,2*y), (2*x,2*y-1) \for x=1..4, y=1..4 \where mod(x+y,2)=1 }
+\end{example}
+\begin{example}{HOTRG: two rows become one}
+\tn{ V : split & M & \bar V : fuse \\ & M & } = \tn{ \coarse{1x2} M' }
+\end{example}
+\begin{example}{CTMRG: the environment absorbs a column, projectors truncate its bonds}
+\tn[lattice]{ : region \on (1,1)..(2,3) \\ C & E & E & C \\ E & T & T & E \\ C & E & E & C } \to
+\tn[lattice]{ C & E \\ w & \\ \bar w & \\ E & T \\ w & \\ \bar w & \\ C & E }
+= \tn[lattice]{ C' : corner, right \\ E' : edge, right \\ C' : corner, right }
+\end{example}
+\end{document}

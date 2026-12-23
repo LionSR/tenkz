@@ -1,6 +1,7 @@
 -- tenkz2, measures: the proportions of a picture that no theme changes, in em unless it says
 -- otherwise.  A number that is not here follows from these, from the theme or from the network.
 return {
+  axis = .25,                  -- the height of the axis of a formula above its line
   unit = 1.6,                  -- the least step of coordinates, if no gap is given
   -- lines
   cross = .55, further = .4,   -- the length of a cell in which wires change their columns, and what

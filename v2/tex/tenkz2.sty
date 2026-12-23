@@ -39,7 +39,7 @@
   {
     \cs_set:Npn \tnstroke {#1} \cs_set:Npn \tncorner {#2}
     \dim_set:Nn \l_tmpa_dim { \tex_fontdimen:D 22 \tex_textfont:D 2 }
-    \setbox \tnbox \hbox \bgroup
+    \setbox \tnbox \hbox \bgroup \tnlabels
     \tncolors #4
     \tikzpicture [ x=1em, y=1em, baseline={(0,{#3em-\dim_use:N \l_tmpa_dim})} ]
   }
@@ -53,6 +53,8 @@
         \mkern 2mu
       }
   }
+% a picture in a label has the size it would have in a display, wherever the whole picture stands
+\cs_new_protected:Npn \tnlabels { \legacy_if_set_true:n { @display } }
 \cs_new_protected:Npn \__tnz_full:
   {
     \box_set_eq:NN \l_tmpa_box \tnbox
