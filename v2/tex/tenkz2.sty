@@ -5,41 +5,56 @@
 \NeedsTeXFormat{LaTeX2e}[2022-06-01]
 \ProvidesExplPackage {tenkz2} {2026-12-23} {0.3} {Tensor networks as a language}
 \RequirePackage{amsmath,tikz}
+\ExplSyntaxOff
+\usetikzlibrary{decorations.pathmorphing}
+\ExplSyntaxOn
 \newdimen\tnem \newbox\tnbox
 
 % ------------------------------------------------------------------ strokes
-\cs_new:Npn \__tnz_color:n #1 { \cs_if_exist:cTF { \c_backslash_str color@tn#1 } { tn#1 } { #1 } }
+% The compiler writes these commands.  Their first argument is a list of TikZ options, put
+% together from the styles of theme, picture, type, name and cell.  Inside a picture red,
+% blue, ... are the colours of the theme.
+\cs_new_protected:Npn \tncolors { }
 \tikzset{
-  tnink/.style = { draw=tnink, line~width=\tnstroke em, line~cap=round, line~join=round },
+  tnink/.style = { color=ink, line~width=\tnstroke em, line~cap=round, line~join=round },
+  tnround/.style = { rounded~corners=.55em },
+  tnshape/.style = { },
+  tnhalo/.style = { preaction={fill=paper, fill~opacity=.85}, inner~sep=.08em },
 }
 \NewDocumentEnvironment { tnpicture } { m m m }
   {
     \cs_set:Npn \tnstroke {#1} \cs_set:Npn \tncorner {#2}
     \dim_set:Nn \l_tmpa_dim { \tex_fontdimen:D 22 \tex_textfont:D 2 }
     \mathord \bgroup \mkern 2mu \hbox \bgroup
+    \tncolors #3
     \tikzpicture [ x=1em, y=1em, baseline=-\dim_use:N \l_tmpa_dim ]
   }
   { \endtikzpicture \egroup \mkern 2mu \egroup }
-\cs_new_protected:Npn \tnwire   #1#2 { \draw [tnink] #2 ; }
-\cs_new_protected:Npn \tnwireH  #1#2 { \draw [tnink, draw=tnwhite, line~width=.21em, line~cap=butt] #2 ; \draw [tnink] #2 ; }
-\cs_new_protected:Npn \tnwireR  #1#2 { \draw [tnink, draw=#1, rounded~corners=.55em] #2 ; }
-\cs_new_protected:Npn \tnwireD  #1#2 { \draw [tnink, line~cap=butt, double=tnwhite, double~distance=.14em] #2 ; }
-\cs_new_protected:Npn \tnwireS  #1#2 { \draw [tnink, draw=#1, line~width=1.4*\tnstroke em] #2 ; }
-\cs_new_protected:Npn \tnwireHS #1#2 { \draw [tnink, draw=tnwhite, line~width=.24em, line~cap=butt] #2 ; \tnwireS {#1} {#2} }
-\cs_new_protected:Npn \tnregion #1 { \path [fill=tnmark, draw=tnmarkline, line~width=.035em, rounded~corners=.35em] #1 ; }
-\cs_new_protected:Npn \tncut    #1 { \draw [draw=tnstring1, line~width=\tnstroke em, dash~pattern=on~.28em~off~.2em] #1 ; }
-\cs_new_protected:Npn \tnstub #1#2 { \begin{scope}[shift={#1},rotate=#2] \draw [tnink] (0,-.16)--(0,.16) ; \end{scope} }
-\cs_new_protected:Npn \tnarrow #1#2#3
-  { \fill [tnink, draw=none, fill=tnink, shift={(#1,#2)}, rotate=#3] (.22,0) -- (-.17,.16) -- (-.08,0) -- (-.17,-.16) -- cycle ; }
-\cs_new_protected:Npn \tnlabel #1#2#3#4 { \pgftext [ x=#1em, y=#2em, base ] { \color {#3} $ \textstyle #4 $ } }
-\cs_new_protected:Npn \tnnote  #1#2#3#4
-  { \pgftext [ x=#1em, y=#2em, base, \str_case:nn {#3} { {l}{left} {r}{right} } ] { \color {tnnote} $ \scriptstyle #4 $ } }
-\cs_new_protected:Npn \tnshapeat #1#2#3#4#5#6#7
+\cs_new_protected:Npn \tnwire     [#1] #2 { \draw [tnink, #1] #2 ; }
+\cs_new_protected:Npn \tnwireover [#1] #2
+  { \draw [line~width=.21em, line~cap=butt, color=paper] #2 ; \draw [tnink, #1] #2 ; }
+\cs_new_protected:Npn \tnoutline  [#1] #2
+  { \path [draw=ink, line~width=\tnstroke em, line~join=round, rounded~corners=1.3*\tncorner em, even~odd~rule, #1] #2 ; }
+\cs_new_protected:Npn \tnregion   [#1] #2
+  { \path [fill=mark, draw=markline, line~width=.035em, rounded~corners=.35em, even~odd~rule, #1] #2 ; }
+\cs_new_protected:Npn \tnline     [#1] #2 { \draw [tnink, line~width=.8*\tnstroke em, #1] #2 ; }
+\cs_new_protected:Npn \tnstub [#1] #2#3 { \begin{scope}[shift={#2},rotate=#3] \draw [tnink, #1] (0,-.16)--(0,.16) ; \end{scope} }
+\cs_new_protected:Npn \tnarrow [#1] #2#3#4
+  { \fill [tnink, #1, draw=none, shift={(#2,#3)}, rotate=#4] (.22,0) -- (-.17,.16) -- (-.08,0) -- (-.17,-.16) -- cycle ; }
+\cs_new_protected:Npn \tnslash [#1] #2#3 { \draw [tnink, #1] (#2-.12,#3-.24) -- (#2+.12,#3+.24) ; }
+\cs_new_protected:Npn \tntext  [#1] #2#3#4 { \node [inner~sep=0pt, outer~sep=0pt, text=note, #1] at (#2,#3) { $ #4 $ } ; }
+\cs_new_protected:Npn \tnlabel [#1] #2#3#4
   {
-    \begin{scope} [shift={(#2,#3)}, rotate=#7,
-      tnshape/.style = { fill=\__tnz_color:n {#6}, draw=tnink, line~width=\tnstroke em, line~join=round, line~cap=round, rounded~corners=\tncorner em } ]
-      \cs_set:Npn \tnw {#4} \cs_set:Npn \tnh {#5}
-      \use:c { tnshape@#1 }
+    \tl_if_empty:nTF {#1}
+      { \pgftext [ x=#2em, y=#3em, base ] { \color {label} $ \textstyle #4 $ } }
+      { \node [inner~sep=0pt, outer~sep=0pt, anchor=base, text=label, #1] at (#2,#3) { $ \textstyle #4 $ } ; }
+  }
+\cs_new_protected:Npn \tnshapeat [#1] #2#3#4#5#6#7
+  {
+    \begin{scope} [ shift={(#3,#4)}, #7,
+      tnshape/.style = { draw=ink, line~width=\tnstroke em, line~join=round, line~cap=round, rounded~corners=\tncorner em, #1 } ]
+      \cs_set:Npn \tnw {#5} \cs_set:Npn \tnh {#6}
+      \use:c { tnshape@#2 }
     \end{scope}
   }
 
@@ -81,7 +96,7 @@
 \NewDocumentCommand \tnlayout  { o m +m o }   { \__tnz_declare:nnnnn { tnlayout }  {#1} {#2} {#3} {#4} }
 \NewDocumentCommand \tntheme   { o m +m o }   { \__tnz_declare:nnnnn { tntheme }   {#1} {#2} {#3} {#4} }
 \NewDocumentCommand \tnshape   { o m +m }
-  { \__tnz_declare:nnnnn { tnshape } {#1} {#2} { } { } \cs_gset_protected:cpn { tnshape@#2 } {#3} }
+  { \__tnz_declare:nnnnn { tnshape } {#1} {#2} {#3} { } \cs_gset_protected:cpn { tnshape@#2 } {#3} }
 \NewDocumentCommand \tnvar { o +m } { \__tnz_declare:nnnnn { tnvar } {#1} {#2} { } { } }
 \NewDocumentCommand \tnset { o +m } { \__tnz_declare:nnnnn { tnset } {#1} {#2} { } { } \__tnz_palette: }
 \NewDocumentCommand \tn { O{} +m }
@@ -113,7 +128,7 @@
 \NewDocumentCommand \by { O{=} m }
   {
     \bool_gset_true:N \g__tnz_step_bool
-    \mathrel { \mathop { #1 } \limits \tl_if_empty:nF {#2} { \c_math_superscript_token { \text { \scriptsize \color {tnreason} #2 } } } }
+    \mathrel { \mathop { #1 } \limits \tl_if_empty:nF {#2} { \c_math_superscript_token { \text { \scriptsize \color {reason} #2 } } } }
   }
 \NewDocumentEnvironment { tnproof } { +b }
   {
@@ -129,7 +144,7 @@
     \tex_halign:D
       {
         \hfil $ \displaystyle ##  $ & $ \displaystyle ## $ \hfil
-        & \skip_horizontal:n {2em} \hbox:n { \small \color {tnreason} ## } \hfil \cr
+        & \skip_horizontal:n {2em} \hbox:n { \small \color {reason} ## } \hfil \cr
         #1
       }
   }

@@ -13,9 +13,12 @@ local T = { S = S, N = N, V = V, dir = here, world = N.world() }
 T.declare = {
   tntype = function(w, opt, name, legs, look) N.declare_type(w, S.trim(name), legs, look) end,
   tndeclare = function(w, opt, names, how) N.declare_names(w, S.trim(opt or ''), names, how) end,
-  tnshape = function(w, opt, name) w.shapes[S.trim(name)] = opt and S.trim(opt) or 'label' end,
+  tnshape = function(w, opt, name, code) V.declare_shape(w, S.trim(name), opt, code) end,
   tnlayout = function(w, opt, name, how) w.layouts[S.trim(name)] = S.options(how) end,
-  tntheme = function(w, opt, name, how) w.themes[S.trim(name)] = S.options(how) end,
+  tntheme = function(w, opt, name, how)
+    w.themes[S.trim(name)] = S.options(how)
+    for _, o in ipairs(w.themes[S.trim(name)]) do if o.key == 'palette' then for _, c in ipairs(S.options(o.value)) do w.colours[c.key] = true end end end
+  end,
   tnset = function(w, opt, how)
     for _, o in ipairs(S.options(how)) do
       if o.key == 'theme' then w.theme = o.value else w.options[#w.options + 1] = o end
@@ -60,17 +63,10 @@ function T.run(command, ...)
   local ok, e = pcall(T.declare[command], T.world, ...)
   if not ok then report(e) end
 end
-function T.palette(key)                    -- colours of the theme, as TeX code
-  local out, th = {}, V.theme(T.world, T.world.theme)
-  local function read(name)
-    for _, o in ipairs(T.world.themes[name]) do
-      if o.key == 'theme' then read(o.value)
-      elseif o.key == 'palette' then
-        for _, c in ipairs(S.options(o.value)) do out[#out + 1] = '\\definecolor{tn' .. c.key .. '}{HTML}{' .. c.value .. '}' end
-      end
-    end
-  end
-  read(T.world.theme); local code = table.concat(out); save(key, code); put(code)
+function T.palette(key)                    -- colours of the theme; only `reason' is used outside pictures
+  local c = V.palette(T.world, T.world.theme)
+  local code = '\\gdef\\tncolors{' .. c .. '}' .. (c:match('\\definecolor{reason}%b{}%b{}') or '')
+  save(key, code); put(code)
 end
 -- first half: read the picture and ask TeX to set its labels in boxes
 function T.read(options, body)

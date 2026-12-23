@@ -1,0 +1,46 @@
+## 1810.07006 (4) | Fixed points of the transfer matrix
+\tn{ (l & A \\ & \bar A } = \tn{ (l \\ & } \qquad \tn{ A & r) \\ \bar A & } = \tn{ r) \\ & }
+## 1810.07006 (5) | A normalization
+\tn{ (l & r) \\ & } = 1
+## 1810.07006 (6) | The norm of an infinite state
+\langle\bar\Psi|\Psi\rangle = \cdots \tn{ A & A & A & A & A \\ \bar A & \bar A & \bar A & \bar A & \bar A } \cdots
+## 1810.07006 (7) | A projector on the fixed points
+\lim_{N\to\infty} E^N = \tn{ r) & (l \\ & }
+## 1810.07006 (11) | The left orthonormal form
+\tn{ ( & A_L \\ & \bar A_L } = \tn{ ( & L & A & L^{-1} \\ & \bar L & \bar A & \bar L^{-1} } = \tn{ (l & A & L^{-1} \\ & \bar A & \bar L^{-1} } = \tn{ ( \\ & }
+## 1810.07006 (33) | One operator between fixed points
+\tn{ (l & A & r) \\ & O : gate, round & \\ & \bar A & }
+## 1810.07006 (35) | A two-site operator
+\tn{ (l & A & A & r) \\ & h : gate, wide=2 & & \\ & \bar A & \bar A & } = \tn{ (l & A_L & A_C & ) \\ & h : gate, wide=2 & & \\ & \bar A_L & \bar A_C & }
+## 1810.07006 (38) | A power of the transfer matrix
+\left(\tn{ A \\ \bar A }\right)^n = \tn{ r) & (l \\ & } + \sum_i \lambda_i^n\; \tn{ \lambda_i) & (\lambda_i \\ & }
+## 1810.07006 (45) | A long block between two operators
+\tn{ (l & A & (1-E)^P : block, gray, tall=3, wide=2 & & A & r) \\ & O^\alpha : gate, round & & & O^\beta : gate, round & \\ & \bar A & & & \bar A & }
+## 1810.07006 (63) | A tangent vector is defined up to a gauge
+\tn{ B } \to \tn{ B } + \tn{ X & A } - \tn{ A & X }
+## 1810.07006 | Null space of the left tensor
+\tn{ ( & A_L \\ & \bar V_L } = 0
+## 1810.07006 | Projector on the tangent space
+P = \sum_n\; \tn{ A_L & A_L & ) & | & ( & A_R \\ \bar A_L : down & \bar A_L : down & & | & & \bar A_R : down }
+## 1810.07006 | Effective Hamiltonian of one site
+\tn{ L : block, tall=3, gray & A_L & & A_R & R : block, tall=3, gray \\ & W & W & W & \\ & \bar A_L & & \bar A_R & }
+## DMRG | Environments of a site
+\tn{ L : block, tall=3, gray, right* & A_C & R : block, tall=3, gray, left* \\ & W & \\ & & } = E\; \tn{ A_C }
+## TEBD | A step of time evolution
+\tn{ U : gate, wide=2 & & U : gate, wide=2 & \\ A & B & A & B } \to \tn{ \theta : state, wide=2, left, right & } = \tn{ \tilde A & \lambda & \tilde B }
+## 2512.11968 | A canonical form: a tensor on top of a simple state
+\tn{ A & A & \cdots & A \\ |L_N\rangle : state, red, wide=4 & & & }
+## 2512.11968 (3) | An inverse for every block
+\tn{ B_\ell^{-1} : mpo, left=\alpha', right=\beta', up=k \\ B_\ell : mpo, left=\alpha, right=\beta, down=j } = \delta_{jk}\delta_{\alpha\alpha'}\delta_{\beta\beta'}
+## 2512.11968 | A blocked tensor and its sites
+\tn{ B_\ell : mps, up*4, size=1.8 } := \tn{ \{ A & A & \cdots & A \}^{\ell\text{ sites}} \\ j : matrix, red, up & j : matrix, red, up & & j : matrix, red, up }
+## 2410.19541 (4) | An inverse on the physical leg
+\tn{ A^{-1} : mps, yellow!50!orange \\ A } = \tn{ ) & ( \\ & }
+## 2410.19541 (7) | A cut of bounded rank
+\tn{ A_1 & A_2 & \cdots & A_N \\ \le D : cut \over (2.5,1) }
+## 2410.19541 (8) | Sites that are permuted
+\tn[gap=.4]{ | & | & | & | & | & | \\ : gate, wide=6, perm={1,4,2,5,3,6} & & & & & \\ A & A & A & A & A & A }
+## 2203.12563 (3) | Decomposition of a product by thin bars
+\tn{ O_a \\ O_b } = \sum_{c,\mu}\; \tn{ V_{ab}^{c\mu} : fuse, bar & O_c : mid & W_{ab}^{c\mu} : split, bar \\ & & }
+## 2203.12563 (7) | A symmetry of a state with a boundary
+\tn[trace]{ Y : bond[red] & O_a & O_a & \cdots & O_a \\ X & A & A & \cdots & A } = \tn[trace]{ Z : round & A & A & \cdots & A }

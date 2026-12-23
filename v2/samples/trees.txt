@@ -1,0 +1,24 @@
+## 2112.09091 | Two fusion trees and the move between them
+\tn{ | & | & | \\ i : vertex, blue, size=1 & & | \\ j : vertex, blue, wide=3, size=1 & & } = \sum F\; \tn{ | & | & | \\ | & k : vertex, blue, size=1 & \\ l : vertex, blue, wide=3, size=1 & & }
+## 2112.09091 | Trees with labels and arrows
+\tn{ : vertex, up={<\alpha,<\beta}, down=>\gamma & } 
+## 2112.09091 | A tree with free sites
+\tn[gap=.5]{ i : point, round, gray, size=1, label=inside \at (2,2) \\ l : point, round, gray, size=1, label=inside \at (3,1) \\ \wire (1,3), i, l, (5,3) \\ \wire (3,3), i \\ \wire l, (3,0) \\ \alpha : text \at (.8,3.4) \\ \beta : text \at (3,3.4) \\ \gamma : text \at (5.1,3.4) \\ \delta : text \at (3,-.5) }
+## MERA | Three layers of a scale invariant network
+\tn[gap=.5]{ | & u : gate, wide=2 & & u : gate, wide=2 & & u : gate, wide=2 & & | \\ w : isometry & & w : isometry & & w : isometry & & w : isometry & \\ v : isometry, wide=4 & & & & v : isometry, wide=4 & & & }
+## tree tensor network | A binary tree without labels
+\tn[gap=.35]{ : isometry & & : isometry & & : isometry & & : isometry & \\ : isometry, wide=4 & & & & : isometry, wide=4 & & & \\ : isometry, wide=8 & & & & & & & }
+## 1511.08090 | A line with a loop
+\tn{ : split & - & : fuse \\ & - & } = \tn{ - : wide=3 }
+## category | Three-leg vertices around a ring
+\tn[ring]{ \mu : mps \for x=1..6 }
+## Yang--Baxter | Three lines cross in two ways
+\tn{ R : gate, wide=2 & & | \\ | & R : gate, wide=2 & \\ R : gate, wide=2 & & | } = \tn{ | & R : gate, wide=2 & \\ R : gate, wide=2 & & | \\ | & R : gate, wide=2 & }
+## braid | A braid relation
+\tn[gap=.5]{ \times & & | \\ | & \times & \\ \times & & | } = \tn[gap=.5]{ | & \times & \\ \times & & | \\ | & \times & }
+## snake | The snake identity
+\tn{ (  & \\ & ) } = \tn{ - }
+## swap | A permutation of tensor factors
+\tn{ : gate, perm={2,3,1} & & \\ A : gate & B : gate & C : gate } = \tn{ B : gate & C : gate & A : gate }
+## partial trace | Reduced state of two parties
+\rho_A = \tn{ \rho_{AB} : gate, wide=2, right=none & }

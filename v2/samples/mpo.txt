@@ -1,0 +1,44 @@
+## 1409.2150 | A matrix product operator algebra
+\tn[trace]{ O_a & O_a & \cdots & O_a \\ O_b & O_b & \cdots & O_b } = \sum_c N_{ab}^c\; \tn[trace]{ O_c & O_c & \cdots & O_c }
+## 1409.2150 | Fusion tensors
+\tn{ O_a \\ O_b } = \sum_{c,\mu}\; \tn{ X_{ab}^{c\mu} : fuse & O_c : mid & X_{ab}^{c\mu+} : split \\ & & }
+## 1409.2150 | Zipper
+\tn{ X_\mu^+ : split & O_a & O_a \\ & O_b & O_b } = \tn{ O_c : mid & O_c : mid & X_\mu^+ : split \\ & & }
+## 1409.2150 | Pentagon in pieces: the F move
+\tn{ X : fuse & X : fuse, tall=3 \\ & \\ - & } = \sum F\; \tn{ - & X : fuse, tall=3 \\ X : fuse & \\ & }
+## 1409.2150 | Pulling a string through a tensor
+\tn[lattice]{ T \\ O_a \along (1,1).left, (1,1).up } = \tn[lattice]{ T \\ O_a \along (1,1).down, (1,1).right }
+## 1409.2150 | A closed string around one tensor and around two
+\tn[lattice]{ T \\ O_a \around (1,1) } \qquad \tn[lattice]{ T \for x=1..2 \\ O_a \around (1,1)..(2,1) }
+## 1511.08090 | A projected entangled pair state with a projector on its boundary
+\tn[lattice]{ T \for x=1..3, y=1..3 \\ P : mpo, bond[red] \around (1,1)..(3,3) }
+## 1511.08090 | Two strings and an anyon where they end
+\tn[lattice]{ T \for x=1..5, y=1..3 \\ E : site, blue, sharp \at (3,2) \\ O_a \along (1,2).up, (2,2).up, (3,2) }
+## 1511.08090 | Inner and outer loop on a ring
+\tn[ring]{ O_a : mpo \at (x,1) \for x=1..6 \\ O_b : mpo \at (x,2) \for x=1..6 }
+## 1511.08090 | Tubes: a string through a ring
+\tn[ring]{ O_a : mpo \at (x,1) \for x=1..5 \\ \sigma : matrix \at (6,1) }
+## 1511.08090 | Projector from strings
+P = \sum_a w_a\; \tn[trace]{ O_a & O_a & O_a & O_a }
+## 1511.08090 | Idempotent on a ladder
+\tn{ - & O_a & - & X : fuse \\ X : split & - & O_b & \\ & | & | & }
+## 1511.08090 | Orientation of strings
+\tn[bond[red]]{ O_a : mpo, left=>, right=> & O_a : mpo, right=> }
+## 1511.08090 | Labels at the ends of legs
+\tn{ T : point, sharp, left=\alpha, right=\beta, up=i, down=j, (1,1)=\mu }
+## 2204.05940 | Associators of a module category
+\tn[theme=dots]{ A : left[blue]=a, right[blue]=b, up[red]=\alpha, down=i }
+## 2112.09091 | A duality acts on a local operator
+\tn{ B & B & B \\ & h : gate, wide=2 & \\ B & B & B }
+## 2112.09091 | An intertwiner
+\tn{ h_1 : gate, wide=2 & & | \\ W & W & W } = \tn{ W & W & W \\ h_2 : gate, wide=2 & & | }
+## 2112.09091 | Fusion trees and a move
+\tn{ \circ : vertex, up={\alpha,\beta} & & | \\ \circ : vertex, wide=2 \at (1.5,1) } 
+## 2112.09091 | Small and coloured
+\tn[size=1, gap=.6]{ O : mpo, violet, sharp, up*2={a,b}, down=a+b, left=a, right=b }
+## 2112.09091 | Matrices on the legs of a tensor
+\tn{ & Z & \\ - & A : mpo, violet, label=none & - \\ & & } = \tn{ Z : up & Z : up \\ A & A }
+## 2112.09091 | Controlled gates as tensors
+\tn{ \bullet : point, up, down, right & \oplus : point, ring, left, up, down }
+## 2410.19541 | Non-invertible symmetry of a matrix product state
+\tn{ D & D & D \\ A & A & A } = \tn{ L & A & A & A & L^{-1} } 

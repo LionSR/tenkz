@@ -6,14 +6,14 @@
 %   a|b   the tensor may stand in several poses; it takes the one that contracts most
 %   flow  an operator: between a ket and a bra it acts from the ket to the bra
 %   up    one leg for every column the tensor covers;  up! one leg;  up*3 three legs
-\tntype{matrix}     {left|up|back, right|down|front}[tint=sand]
+\tntype{matrix}     {left|up|back, right|down|front}[tint=orange]
 \tntype{mps}        {left, right, up|down}          [tint=blue]
 \tntype{mpo}        {left, right, up, down}         [tint=green, flow]
-\tntype{gate}       {up, down}                      [tint=sand, shape=box, flow]
+\tntype{gate}       {up, down}                      [tint=orange, shape=box, flow]
 \tntype{state}      {up|down}                       [tint=blue, shape=box]
-\tntype{end}        {right|left|up|down}            [tint=sand]
-\tntype{isometry}   {up*2, down!}                   [tint=rose, shape=funnel, wide=2]
-\tntype{coisometry} {up!, down*2}                   [tint=rose, shape=flare, wide=2]
+\tntype{end}        {right|left|up|down}            [tint=orange]
+\tntype{isometry}   {up*2, down!}                   [tint=red, shape=funnel, wide=2]
+\tntype{coisometry} {up!, down*2}                   [tint=red, shape=flare, wide=2]
 \tntype{fuse}       {left*2, right!}                [tint=violet, shape=box, tall=2]
 \tntype{split}      {left!, right*2}                [tint=violet, shape=box, tall=2]
 \tntype{vertex}     {up*2, down!}                   [tint=gray, fan, wide=2]
@@ -21,24 +21,57 @@
 \tntype{site}       {left, right, back, front}      [tint=blue]
 \tntype{peps}       {left, right, back, front, up|down} [tint=blue]
 \tntype{pepo}       {left, right, back, front, up, down}[tint=green]
+%   auto  a block has a leg wherever a neighbour points at it; with \over it may have any form
+\tntype{block}      {}                              [tint=blue, shape=box, auto]
+%   node, point   legs come from \wire only; a point is small, its label stands beside
+%   corner, edge   the environment of a plane, turned to where their neighbours are
+\tntype{corner}{right|left|left|right, front|front|back|back}[tint=orange, shape=round]
+\tntype{edge}  {left|back|left|back, right|front|right|front, front|right|back|left}[tint=green, shape=box]
+\tntype{node}       {}                              [tint=blue, shape=round]
+\tntype{point}      {}                              [shape=dot]
+
+% ------------------------------------------------------------------ remarks
+% Types without legs that are drawn behind or in front of the network.
+\tntype{text}  {}[mark=text]
+\tntype{region}{}[mark=region]
+\tntype{brace} {}[mark=brace]
+\tntype{span}  {}[mark=span, <->, >=stealth]
+\tntype{cut}   {}[mark=line, red, dashes]
+\tntype{arrow} {}[mark=line, arrow, ->, >=stealth]
+\tikzset{
+  dashes/.style = {dash pattern=on .28em off .2em},
+  wavy/.style = {decorate, decoration={snake, amplitude=.09em, segment length=.62em}},
+  classical/.style = {line cap=butt, double=paper, double distance=.14em},
+  heavy/.style = {line width=2.4*\tnstroke em},
+}
 
 % ------------------------------------------------------------------ shapes
-% Drawn in a box of \tnw by \tnh em around the origin; [dot] is small and has no label.
+% A list of points is a polygon; w and h are the width and height of the tensor.  Its label
+% stands in the middle and it grows until the label fits.  Anything else is TikZ code for a
+% box of \tnw by \tnh em around the origin.  Options say what a wire needs to know:
+%   dot      small, the label stands beside      AxB   the size in em, * as large as the cells
+%   round    the ends are half circles           ellipse
 \tnshape{box}    {\path[tnshape] (-.5*\tnw,-.5*\tnh) rectangle (.5*\tnw,.5*\tnh);}
 \tnshape{sharp}  {\path[tnshape,sharp corners] (-.5*\tnw,-.5*\tnh) rectangle (.5*\tnw,.5*\tnh);}
-\tnshape{round}  {\path[tnshape,rounded corners=.499*\tnh em] (-.5*\tnw,-.5*\tnh) rectangle (.5*\tnw,.5*\tnh);}
+\tnshape[round]{round}{\path[tnshape,rounded corners={.499em*min(\tnw,\tnh)}] (-.5*\tnw,-.5*\tnh) rectangle (.5*\tnw,.5*\tnh);}
+\tnshape[ellipse]{ellipse}{\path[tnshape] ellipse[x radius=.5*\tnw,y radius=.5*\tnh];}
 \tnshape{plain}  {}
-\tnshape{diamond}{\path[tnshape] (-.62*\tnw,0) -- (0,.62*\tnh) -- (.62*\tnw,0) -- (0,-.62*\tnh) -- cycle;}
-\tnshape{funnel} {\path[tnshape] (-.5*\tnw,.5*\tnh) -- (.5*\tnw,.5*\tnh) -- (.5*\tnw-.5,-.5*\tnh) -- (-.5*\tnw+.5,-.5*\tnh) -- cycle;}
-\tnshape{flare}  {\path[tnshape] (-.5*\tnw,-.5*\tnh) -- (.5*\tnw,-.5*\tnh) -- (.5*\tnw-.5,.5*\tnh) -- (-.5*\tnw+.5,.5*\tnh) -- cycle;}
+\tnshape{diamond}  {(-w/2,0), (0,h/2), (w/2,0), (0,-h/2)}
+\tnshape{tri-right}{(-w/2,h/2), (w/2,0), (-w/2,-h/2)}
+\tnshape{tri-left} {(w/2,h/2), (-w/2,0), (w/2,-h/2)}
+\tnshape{tri-up}   {(-w/2,-h/2), (0,h/2), (w/2,-h/2)}
+\tnshape{tri-down} {(-w/2,h/2), (0,-h/2), (w/2,h/2)}
+\tnshape{funnel}   {(-w/2,h/2), (w/2,h/2), (w/2-.5,-h/2), (.5-w/2,-h/2)}
+\tnshape{flare}    {(-w/2,-h/2), (w/2,-h/2), (w/2-.5,h/2), (.5-w/2,h/2)}
 \tnshape{leftnormal} {\path[tnshape] (-.5*\tnw,-.5*\tnh) -- (.5*\tnw-.5*\tnh,-.5*\tnh)
   {[sharp corners] arc[start angle=-90,end angle=90,radius=.5*\tnh]} -- (-.5*\tnw,.5*\tnh) -- cycle;}
 \tnshape{rightnormal}{\path[tnshape] (.5*\tnw,.5*\tnh) -- (-.5*\tnw+.5*\tnh,.5*\tnh)
   {[sharp corners] arc[start angle=90,end angle=270,radius=.5*\tnh]} -- (.5*\tnw,-.5*\tnh) -- cycle;}
-\tnshape[dot]{dot}   {\path[tnshape,sharp corners,fill=tnink] circle[radius=.5*\tnw];}
+\tnshape[.3x*]{bar}  {\path[tnshape,rounded corners=.06em,fill=ink] (-.5*\tnw,-.5*\tnh) rectangle (.5*\tnw,.5*\tnh);}
+\tnshape[dot]{dot}   {\path[tnshape,sharp corners,fill=ink] circle[radius=.5*\tnw];}
 \tnshape[dot]{bead}  {\path[tnshape,sharp corners,draw=none] circle[radius=.5*\tnw];}
-\tnshape[dot]{ring}  {\path[tnshape,sharp corners,fill=tnwhite] circle[radius=.5*\tnw];}
-\tnshape[dot]{square}{\path[tnshape,sharp corners,fill=tnink] (-.5*\tnw,-.5*\tnh) rectangle (.5*\tnw,.5*\tnh);}
+\tnshape[dot]{ring}  {\path[tnshape,sharp corners,fill=paper] circle[radius=.5*\tnw];}
+\tnshape[dot]{square}{\path[tnshape,sharp corners,fill=ink] (-.5*\tnw,-.5*\tnh) rectangle (.5*\tnw,.5*\tnh);}
 \tndeclare{\bullet}{dot}
 \tndeclare{\circ}{ring}
 
@@ -49,7 +82,7 @@
 \tnlayout{circuit}{scope=circuit, type=op, empty=-, gap=.65, rowgap=.42}
 
 % ------------------------------------------------------------------ circuits
-\tntype{op}         {left, right}[shape=box, tint=sand]
+\tntype{op}         {left, right}[shape=box, tint=orange]
 \tntype{control}    {left, right}[shape=dot]
 \tntype{opencontrol}{left, right}[shape=ring]
 \tntype{not}        {left, right}[shape=target]
@@ -61,21 +94,20 @@
 \tndeclare[circuit]{\times}{exchange}
 \tndeclare[circuit]{\meter}{measurement}
 \providecommand\meter{\mathrm{M}}
-\tnshape[.85x.85]{target}{\path[tnshape,sharp corners,fill=tnwhite] circle[radius=.5*\tnw]; \draw[tnink] (-.5*\tnw,0)--(.5*\tnw,0) (0,-.5*\tnh)--(0,.5*\tnh);}
+\tnshape[.85x.85, round]{target}{\path[tnshape,sharp corners,fill=paper] circle[radius=.5*\tnw]; \draw[tnink] (-.5*\tnw,0)--(.5*\tnw,0) (0,-.5*\tnh)--(0,.5*\tnh);}
 \tnshape[.5x.5]{swap}{\draw[tnink] (-.5*\tnw,-.5*\tnh)--(.5*\tnw,.5*\tnh) (-.5*\tnw,.5*\tnh)--(.5*\tnw,-.5*\tnh);}
 \tnshape[2x1.5]{meter}{\path[tnshape] (-.5*\tnw,-.5*\tnh) rectangle (.5*\tnw,.5*\tnh);
   \draw[tnink] (-.32*\tnw,-.22*\tnh) arc[start angle=165,end angle=15,radius=.33*\tnw] (0,-.27*\tnh)--(.24*\tnw,.3*\tnh);}
 
 % ------------------------------------------------------------------ themes
-\tntheme{soft}{size=1.5, gap=.8, leg=.6, dot=.45, stroke=.05, corner=.22,
-  palette={ink=1F2933, label=1F2933, white=FFFFFF, note=1F2933,
-           blue=DCE7F3, sand=F5E9D6, green=DDEDE0, rose=F6DFDD, violet=E6E0F1, gray=ECEEF0,
-           mark=FFF0B8, markline=E3C35A, reason=5B6673,
-           string1=B8413A, string2=2C6FB0, string3=3B8552, string4=7A55A8}}
-\tntheme{ink}{theme=soft, stroke=.055, corner=0,
-  palette={blue=FFFFFF, sand=FFFFFF, green=FFFFFF, rose=FFFFFF, violet=FFFFFF, gray=FFFFFF,
-           mark=EDEDED, markline=A0A0A0, ink=000000, label=000000, note=000000}}
-\tntheme{slides}{theme=soft, size=1.6, stroke=.07, corner=.3,
-  palette={label=FFFFFF, blue=2C6FB0, sand=C9822B, green=3B8552, rose=B8413A, violet=7A55A8, gray=5B6673}}
+% Lengths are in em.  A tint is a percentage of a colour; type, name and cell choose which.
+\tntheme{soft}{size=1.5, gap=.8, leg=.6, dot=.45, stroke=.05, corner=.22, tint=17,
+  palette={ink=1F2933, label=1F2933, note=1F2933, paper=FFFFFF, reason=5B6673, mark=FFF0B8, markline=E3C35A,
+           red=B8413A, blue=2C6FB0, green=3B8552, violet=7A55A8, orange=C9822B, gray=5B6673}}
+\tntheme{ink}{theme=soft, stroke=.055, corner=0, tint=0,
+  palette={ink=000000, label=000000, note=000000, mark=EDEDED, markline=A0A0A0}}
+\tntheme{slides}{theme=soft, size=1.6, stroke=.07, corner=.3, tint=100, palette={label=FFFFFF}}
 \tntheme{compact}{theme=soft, size=1.25, gap=.55, leg=.42}
+% small dots with the labels beside them, as in many papers
+\tntheme{dots}{theme=soft, size=.9, gap=.75, leg=.65, dot=.5, stroke=.06, tint=100, shape=dot}
 \tnset{theme=soft}

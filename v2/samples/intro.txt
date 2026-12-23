@@ -1,0 +1,38 @@
+## 1603.03039 vector, matrix, tensor | One, two and three indices
+\tn{v : point, (0,1)=j, label=left} \quad \tn{M : point, label=below, left=i, right=j}\quad \tn{R : round, right=j, (1,1), (-1,1), down=\alpha}
+## 1603.03039 HandWaving 1 | Tensors with several legs and names on the legs
+\tn{ A : matrix, right=i, down=j, left=none } \quad \tn{ B : point, box, up=i, (1,1)=j, right=k }\quad \tn{ D : point, round, left=i, (-1,-1)=j, down=k }
+## 1603.03039 tensor network | A contraction of four tensors in the plane
+\tn{ B : point, round, label=inside & C : point, round \\ A : point, round & D : point, round \\ E : point, round \at (3,1.5) \\ \wire B, C : label=\gamma \\ \wire A, B : label=\alpha \\ \wire A, D : label=\beta \\ \wire C, D : label=\delta \\ \wire C, E : label=\epsilon }
+## 1603.03039 trace | Trace, transpose, product
+\operatorname{tr} M = \tn[trace]{ M : matrix } \qquad M^T = \tn{ (M & \\ & )}
+## 1603.03039 cyclic | Cyclicity of the trace
+\tn[trace]{ A : matrix & B : matrix } = \tn[trace]{ B : matrix & A : matrix }
+## 1603.03039 svd | Splitting a tensor
+\tn{ T : block, tall=2, left*, right* \\ & } = \tn{ U : fuse & S & V^\dagger : split \\ & & }
+## 1603.03039 MPS from a state | A state becomes a matrix product state
+\tn{ \psi : state, wide=4 & & & } = \tn[closed]{ A^{[1]} & A^{[2]} & A^{[3]} & A^{[4]} }
+## 1603.03039 AKLT | Projected entangled pairs
+\tn[gap=.5]{ P : isometry & & P : isometry & & P:isometry & }
+## 1603.03039 canonical form | Left and right canonical tensors with weights
+\tn{ \Lambda & \Gamma & \Lambda & \Gamma & \Lambda }
+## 1603.03039 expectation value | An operator between two layers
+\tn[closed]{ A & A & A & A \\ & h : gate, wide=2 & & \\ \bar A & \bar A & \bar A & \bar A }
+## 1603.03039 contraction order | Order of contraction, bubbles around the network
+\tn[closed]{ A & A & A \\ \bar A & \bar A & \bar A \\ : region, fill=none, dashes \over (1,1)..(1,2) }\quad
+\tn[closed]{ A & A & A \\ \bar A & \bar A & \bar A \\ : region, fill=none, dashes \over (1,1)..(2,2), (3,2) }
+## 1603.03039 hexagon | A graph of small tensors
+\tn{ : point \at (1,1) \\ : point \at (2,2.2) \\ : point \at (3.5,2) \\ : point \at (3.2,.6) \\ \wire (1,1), (2,2.2), (3.5,2), (3.2,.6), (1,1) \\ \wire (2,2.2), (3.2,.6)}
+## 1603.03039 tree | Tree tensor network and MERA
+\tn{ w : isometry & & w : isometry & \\ v : isometry, wide=4 & & & } \quad
+\tn{ | & u : gate, wide=2 & & | \\ w : isometry & & w : isometry & \\ v : isometry, wide=4 & & & }
+## 1603.03039 MERA causal cone | The past of a site
+\tn{ | & u : gate, wide=2 & & | \\ w : isometry & & w : isometry & \\ v : isometry, wide=4 & & & \\ : region \over (2,3)..(3,3), (1,1)..(4,2) }
+## 1306.2164 PEPS | A PEPS and its norm
+\tn[peps]{ T : peps \for x=1..4, y=1..3 } \quad \tn[peps]{ T : peps \at (x,y,1) \for x=1..3, y=1..3 \\ \bar T : peps \at (x,y,0) \for x=1..3, y=1..3}
+## 1306.2164 effective tensor | A double tensor
+\tn[peps]{ T : peps \at (1,1,1) \\ \bar T : peps \at (1,1,0) } = \tn[lattice]{ E : heavy }
+## 1306.2164 boundary MPS | Contracting an infinite lattice from the boundary
+\tn[lattice]{ T \for x=1..4, y=2..4 \\ A \for x=1..4, y=1..1 }
+## 1306.2164 corner transfer matrices | Corners and edges
+\tn[lattice]{ C_1 : point, box \at (1,3) \\ T_1 : point, box \at (2,3) \\ C_2 : point,box \at (3,3) \\ T_4 : point,box \at (1,2) \\ T \at (2,2) \\ T_2 : point,box \at (3,2) \\ C_4 : point,box \at (1,1) \\ T_3 : point,box \at (2,1) \\ C_3 : point,box \at (3,1) \\ \wire C_1, T_1, C_2, T_2, C_3, T_3, C_4, T_4, C_1 \\ \wire T_1, T \\ \wire T_2, T \\ \wire T_3, T \\ \wire T_4, T}

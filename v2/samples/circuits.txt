@@ -1,0 +1,36 @@
+## Bell pair | Preparation of a Bell pair
+\tn[circuit]{ |0\rangle & H & \bullet : link & \\ |0\rangle & & \oplus & }
+## teleportation | Teleportation, corrections controlled by classical bits
+\tn[circuit]{ |\psi\rangle & \bullet : link & H & \meter & = & \bullet : link=2, classical \\ |0\rangle & \oplus & \bullet & \meter & \bullet : link, classical & \\ |0\rangle & \oplus : link=-1 & & & X & Z }
+## Fourier transform | Three qubits
+\tn[circuit]{ & H & R_2 : link & R_3 : link=2 & & & & \times : link=2 & \\ & & \bullet & & H & R_2 : link & & & \\ & & & \bullet & & \bullet & H & \times & }
+## phase estimation | A register and controlled powers
+\tn[circuit]{ |0\rangle & H & & & \bullet : link=3 & \mathrm{QFT}^\dagger : tall=3 & \meter \\ |0\rangle & H & & \bullet : link=2 & & & \meter \\ |0\rangle & H & \bullet : link & & & & \meter \\ |u\rangle : left=/n & & U & U^2 & U^4 & & }
+## block encoding | Prepare, select, unprepare
+\tn[circuit]{ |0\rangle & P & \bullet : link & P^\dagger & \langle 0| \\ |\psi\rangle & & U & & }
+## Toffoli | Toffoli gate from one- and two-qubit gates
+\tn[circuit]{ & \bullet : link & \\ & \bullet : link & \\ & \oplus & } = \tn[circuit]{ & & \bullet : link & & \bullet : link & \bullet : link=2 & \\ & \bullet : link & \oplus & \bullet : link & \oplus & & \\ & V & & V^\dagger & & V & }
+## syndrome extraction | Measuring one check of weight four
+\tn[circuit]{ |+\rangle & \bullet : link & \bullet : link=2 & \bullet : link=3 & \bullet : link=4 & H & \meter \\ d_1 : end & \oplus & & & & & \\ d_2 : end & & \oplus & & & & \\ d_3 : end & & & \oplus & & & \\ d_4 : end & & & & \oplus & & }
+## repetition code | Two rounds of syndrome extraction
+\tn[circuit]{ d_1 : end & \bullet : link & & & \bullet : link & & & \\ a_1 : end & \oplus & \oplus & \meter & \oplus & \oplus & \meter \\ d_2 : end & & \bullet : link=-1 & \bullet : link & & \bullet : link=-1 & \bullet : link \\ a_2 : end & \oplus & & \oplus & \meter & & \oplus \\ d_3 : end & & & & & & }
+## Steane | Transversal gates on two code blocks
+\tn[circuit]{ |\bar\psi\rangle : left=/7 & \bar H & \bullet : link & \\ |\bar 0\rangle : left=/7 & & \oplus & \meter }
+## magic states | Injection of a T gate
+\tn[circuit]{ |\psi\rangle & \oplus & \meter & \bullet : link, classical \\ |T\rangle & \bullet : link=-1 & & S X }
+## brickwork | A brickwork circuit
+\tn{ U : gate, wide=2 & & U : gate, wide=2 & & U : gate, wide=2 & \\ | & U : gate, wide=2 & & U : gate, wide=2 & & | \\ U : gate, wide=2 & & U : gate, wide=2 & & U : gate, wide=2 & }
+## light cone | The past of one qubit
+\tn{ U : gate, wide=2, gray & & U : gate, wide=2 & & U : gate, wide=2, gray & \\ | & U : gate, wide=2 & & U : gate, wide=2 & & | \\ U : gate, wide=2 & & U : gate, wide=2 & & U : gate, wide=2 & \\ : region \over (3,3)..(4,3), (2,2)..(5,2), (1,1)..(6,1) }
+## fault propagation | An error spreads through two gates
+\tn[circuit]{ & \bullet : link & X : point, plain, label=inside & \bullet : link & X : red, note=\text{error} \\ & \oplus & & \oplus & X : red }
+## circuit identity | A gate moves through a control
+\tn[circuit]{ X & \bullet : link & \\ & \oplus & } = \tn[circuit]{ \bullet : link & X & \\ \oplus & X & }
+## surface code | A patch with two kinds of checks
+\tn[gap=.9, dot=.35]{ : region, red, sharp, pad=0, label=none \over (x,y)..(x+1,y+1) \for x=1..4, y=1..4 \where mod(x+y,2)=0 \\ : region, blue, sharp, pad=0 \over (x,y)..(x+1,y+1) \for x=1..4, y=1..4 \where mod(x+y,2)=1 \\ : point \for x=1..5, y=1..5 }
+## surface code | Logical operators
+\tn[gap=.9, dot=.35]{ : point \for x=1..5, y=1..5 \\ \wire (x,3), (x+1,3) : red, heavy, label={} \for x=1..4 \\ \wire (3,y), (3,y+1) : blue, heavy \for y=1..4 \\ \bar X : text, red \at (6,3) \\ \bar Z : text, blue \at (3,6) }
+## ZX calculus | Fusion of spiders
+\tn[tint=45]{ \alpha : point, round, green, label=inside \at (1,1) \\ \beta : point, round, green, label=inside \at (2,2) \\ \wire (1,1), (2,2) \\ \wire (0,.5), (1,1), (0,1.5) \\ \wire (3,1.5), (2,2), (3,2.5) } = \tn[tint=45]{ \alpha+\beta : point, round, green, label=inside \at (1,1) \\ \wire (-.4,.5), (1,1), (-.4,1.5) \\ \wire (2.4,.5), (1,1), (2.4,1.5) }
+## detectors | A graph of detectors in space and time
+\tn[peps, gap=.7, layer=2]{ : point \at (x,y,z) \for x=1..3, y=1..3, z=1..3 \\ \wire (x,y,z), (x+1,y,z) \for x=1..2, y=1..3, z=1..3 \\ \wire (x,y,z), (x,y+1,z) \for x=1..3, y=1..2, z=1..3 \\ \wire (x,y,z), (x,y,z+1) \for x=1..3, y=1..3, z=1..2 }

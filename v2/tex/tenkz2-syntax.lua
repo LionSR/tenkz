@@ -52,27 +52,36 @@ function S.split(s, sep, limit)
   return out
 end
 
--- key, key=value, ...  as a list, so that the order is kept
-function S.options(s)
-  local out = {}
-  for _, part in ipairs(S.split(s or '', ',')) do
-    part = S.trim(part)
-    if part ~= '' then
-      local kv = S.split(part, '=', 2)
-      out[#out + 1] = { key = S.trim(kv[1]), value = kv[2] and S.unbrace(kv[2]) }
-    end
+-- commas inside (...) and [...] do not separate
+function S.list(s)
+  local out, item = {}, nil
+  local function balanced(x)
+    return select(2, x:gsub('[%(%[]', '')) <= select(2, x:gsub('[%)%]]', ''))
   end
-  return out
-end
-function S.list(s)                 -- commas inside (...) do not separate
-  local out, item, depth = {}, nil, 0
   for _, x in ipairs(S.split(s or '', ',')) do
     item = item and item .. ',' .. x or x
-    depth = select(2, item:gsub('%(', '')) - select(2, item:gsub('%)', ''))
-    if depth <= 0 then out[#out + 1] = S.trim(item); item = nil end
+    if balanced(item) then out[#out + 1] = S.trim(item); item = nil end
   end
   if item then for _, x in ipairs(S.split(item, ',')) do out[#out + 1] = S.trim(x) end end
   if #out == 1 and out[1] == '' then return {} end
+  return out
+end
+-- word, word=value, word[style], word[style]=value  as a list, so that the order is kept
+function S.options(s)
+  local out = {}
+  for _, part in ipairs(S.list(s)) do
+    if part ~= '' then
+      local kv = S.split(part, '=', 2)
+      local key, value, style = S.trim(kv[1]), kv[2] and S.unbrace(kv[2]), nil
+      local word, inside = part:match('^([%a%d ]-)%s*(%b[])')
+      if word and word ~= '' then
+        key, style = word, inside:sub(2, -2)
+        local rest = S.trim(part:sub(#part:match('^[%a%d ]-%s*%b[]') + 1))
+        value = rest:sub(1, 1) == '=' and S.unbrace(rest:sub(2)) or nil
+      end
+      out[#out + 1] = { key = key, value = value, style = style }
+    end
+  end
   return out
 end
 
@@ -145,7 +154,7 @@ function S.nucleus(s)
   local t, i = token(s, 1)
   if t:sub(1, 1) == '{' then return S.nucleus(t:sub(2, -2)) end
   if ACCENT[t] then return S.nucleus(s:sub(i)) end
-  if FONT[t] and i <= #s then return t .. (token(s, i)) end
+  if FONT[t] and i <= #s then local x = token(s, i); return t .. (x:sub(1, 1) == '{' and x or '{' .. x .. '}') end
   return t
 end
 
@@ -160,8 +169,8 @@ local compiled = {}
 function S.value(expr, env)
   local f = compiled[expr]
   if not f then
-    local e = expr:gsub('\\le%s*', '<='):gsub('\\ge%s*', '>='):gsub('\\ne%s*', '~='):gsub('\\cdot%s*', '*')
-      :gsub('\\(%a+)', '%1'):gsub('[{}]', { ['{'] = '(', ['}'] = ')' }):gsub('(%d)%s*([%a(])', '%1*%2')
+    local e = expr:gsub('\\le%s*', '<='):gsub('\\ge%s*', '>='):gsub('\\ne%s*', '~='):gsub('!=', '~='):gsub('\\cdot%s*', '*')
+      :gsub('\\(%a+)', '%1'):gsub('[{}]', { ['{'] = '(', ['}'] = ')' }):gsub('(%d)%s*([%a(])', '%1*%2'):gsub('%*(and%A)', ' %1'):gsub('%*(or%A)', ' %1')
     if e:find('["\'%[;]') or e:find('function') then S.fail('cannot read the expression  %s', expr) end
     f = load('local _ENV = ... ; return ' .. e, '=expression', 't')
     if not f then S.fail('cannot read the expression  %s', expr) end
@@ -181,7 +190,8 @@ function S.point(s, env)
 end
 
 -- ---------------------------------------------------------------- cells
-local CLAUSE = { ['\\at'] = 'at', ['\\for'] = 'for_', ['\\where'] = 'where', ['\\along'] = 'along', ['\\around'] = 'around' }
+local CLAUSE = { ['\\at'] = 'at', ['\\for'] = 'for_', ['\\where'] = 'where', ['\\along'] = 'along', ['\\around'] = 'around',
+  ['\\over'] = 'over', ['\\wire'] = 'wire' }
 local function clauses(s)          -- the text before the first keyword, then every clause
   local out, i, from, key = {}, 1, 1, 'head'
   while i <= #s do
@@ -216,7 +226,9 @@ function instantiate(s, env)
         parts[k] = ok and type(v) == 'number' and string.format('%.14g', v) or instantiate(part, env)
       end
       t = '{' .. table.concat(parts, ',') .. '}'
-    elseif env[t] ~= nil then t = string.format('%.14g', env[t])
+    elseif t:match('^%a$') then            -- a whole word is a variable or is left alone
+      local word = s:match('^%a+', i); j = i + #word
+      t = env[word] ~= nil and string.format('%.14g', env[word]) or word
     elseif t:match('^\\%a') then t = t .. ' ' end
     out[#out + 1] = t; i = j
   end
@@ -229,7 +241,7 @@ local function each(bindings, where, visit)
   local env = {}
   local function go(k)
     if k > #vars then
-      if not where or S.value((where:gsub('([^<>~=])=([^=])', '%1==%2')), env) then visit(env, vars) end
+      if not where or S.value((where:gsub('([^<>~!=])=([^=])', '%1==%2')), env) then visit(env, vars) end
       return
     end
     local name, range = vars[k].key, vars[k].value or S.fail('\\for needs a range:  %s', bindings)
@@ -250,17 +262,19 @@ function S.rows(body)
   for _, line in ipairs(S.split(body, '\\\\')) do
     if S.trim(line) ~= '' then
       local c = clauses(line)
-      if c.at or c.for_ or c.along or c.around then
+      if c.at or c.for_ or c.along or c.around or c.over or c.wire then
         for _, part in ipairs(S.split(line, '&')) do free[#free + 1] = clauses(part) end
       else
-        local row, open = {}, nil
+        local row, open, kind = {}, nil, nil
         for j, raw in ipairs(S.split(line, '&')) do
           raw = S.trim(raw)
           local cell = { mods = {} }
-          if raw:sub(1, 1) == '[' then open = j; raw = S.trim(raw:sub(2)) end
+          -- [ ... ]_{text} marks a region and \{ ... \}_{text} a brace
+          if raw:sub(1, 1) == '[' then open, kind = j, 'region'; raw = S.trim(raw:sub(2))
+          elseif raw:sub(1, 2) == '\\{' then open, kind = j, 'brace'; raw = S.trim(raw:sub(3)) end
           if open then
-            cell.region = open
-            local cut = S.split(raw, ']', 2)
+            cell.region, cell.mark = open, kind
+            local cut = S.split(raw, kind == 'brace' and '\\}' or ']', 2)
             if cut[2] then          -- the options may stand before or after the bracket
               local after = S.split(cut[2], ':', 2)
               raw = cut[1] .. (after[2] and (' : ' .. after[2]) or '')
@@ -330,7 +344,7 @@ end
 function S.cells(body, copies)
   local matrix, free = S.rows(body)
   if copies then S.expand(matrix, copies) end
-  local out = { rows = #matrix, cols = 0, strings = {} }
+  local out = { rows = #matrix, cols = 0, strings = {}, wires = {} }
   for i, row in ipairs(matrix) do
     out.cols = math.max(out.cols, #row)
     for j, cell in ipairs(row) do cell.row, cell.col = i, j; out[#out + 1] = cell end
@@ -343,7 +357,22 @@ function S.cells(body, copies)
         cell.around = c.around and (env and instantiate(c.around, env) or c.around)
         out.strings[#out.strings + 1] = cell; return
       end
-      if c.at then cell.site = S.point(c.at, env)
+      if c.wire then                       -- \wire A.right, B, (3,2) : options
+        local w = S.split(env and instantiate(c.wire, env) or c.wire, ':', 2)
+        out.wires[#out.wires + 1] = { path = S.list(w[1]), options = S.options(w[2] or '') }; return
+      end
+      if c.over then                       -- \over (1,1)..(4,1), (4,2)
+        cell.boxes = {}
+        for i, part in ipairs(S.list(c.over)) do
+          local a, b = part:match('^(.-)%.%.%s*(%(.*)$')
+          a, b = S.point(a or part, env), S.point(b or a or part, env)
+          if #a == 1 then a[2], b[2] = 1, 1 end
+          cell.back = a[1] > b[1] + 1e-6 or math.abs(a[1] - b[1]) < 1e-6 and a[2] > b[2]
+          for k = 1, #a do if a[k] > b[k] then a[k], b[k] = b[k], a[k] end end
+          cell.boxes[i] = { a, b }
+        end
+        cell.site = cell.boxes[1][1]
+      elseif c.at then cell.site = S.point(c.at, env)
       else cell.site = {}; for k, v in ipairs(vars) do cell.site[k] = env[v.key] end end
       if #cell.site == 1 then cell.site[2] = 1 end
       out[#out + 1] = cell

@@ -17,7 +17,7 @@ N.DIR = DIR
 -- ---------------------------------------------------------------- declarations
 -- A world holds everything a document declares; layouts may have names of their own.
 function N.world()
-  return { types = {}, names = { [''] = {} }, shapes = {}, layouts = {}, themes = {}, variables = {}, options = {} }
+  return { types = {}, names = { [''] = {} }, shapes = {}, layouts = {}, themes = {}, colours = {}, variables = {}, options = {} }
 end
 
 -- legs:  left|up, right|down, up*2, up!, out>  -- alternatives (poses) and multiplicity
@@ -45,6 +45,58 @@ function N.declare_names(w, scope, names, options)
   for _, x in ipairs(S.list(names)) do w.names[scope][S.key(S.label(x))] = S.options(options) end
 end
 
+-- ---------------------------------------------------------------- options
+-- One reading of options for tensors, wires, strings and remarks, at every level:
+--   a type, a shape or a colour of the theme           mpo, round, red
+--   a word of the list below, or a direction, with a value    wide=2, right=i
+--   a part with a style                                bond[red], label[scale=.8]=below
+--   everything else is an option of TikZ               dashed, opacity=.5
+local PART = { tensor = true, label = true, note = true, wire = true, bond = true, site = true, string = true, mark = true }
+local LOOK = { tint = true, shape = true, label = true, note = true, name = true, pose = true, size = true, rotate = true, auto = true, fan = true,
+  lying = true, mark = true, pad = true, extend = true, arrow = true, classical = true, reach = true, flow = true }
+local NUMBER = { wide = true, tall = true, link = true }
+local function chain(a, b) return a and a ~= '' and (b and b ~= '' and a .. ',' .. b or a) or b end
+N.chain = chain
+local function apply(w, n, list, own)
+  for _, o in ipairs(list) do
+    local k, v = o.key, o.value
+    local word = k:match('^(%a+)')
+    local way = DIR[word] or DIAGONAL[word] or k:sub(1, 1) == '('
+    if o.style then n.sty[k] = chain(n.sty[k], o.style) end
+    if way and (own or not o.style) then n.asked[#n.asked + 1] = { dir = k, value = v }
+    elseif way then -- the style of a leg the tensor may have
+    elseif NUMBER[k] then n[k] = tonumber(v or 1) or S.fail('%s=%s is not a number', k, v)
+    elseif k == 'mid' then n.tall = 2; n.centred = true
+    elseif k == 'trace' then n.trace = true
+    elseif k == 'loop' then n.loop = v
+    elseif LOOK[k] then if v or not o.style then n.look[k] = v or true end
+    elseif PART[k] then if v then n.sty[k] = chain(n.sty[k], v) end
+    elseif not v and w.types[k] then -- read before
+    elseif not v and w.shapes[k] then n.look.shape = k
+    elseif not v and (w.colours[k] or k:find('!')) then n.look.tint = k
+    else n.sty.tensor = chain(n.sty.tensor, k .. (v and '={' .. v .. '}' or '')) end
+  end
+end
+
+-- ---------------------------------------------------------------- themes
+-- numbers and texts, styles of parts, and options of types
+function N.theme(w, name, into)
+  into = into or { sty = {}, of = {} }
+  for _, o in ipairs(w.themes[name] or S.fail('the theme  %s  is not declared', name)) do
+    if o.key == 'theme' then N.theme(w, o.value, into) else N.setting(w, into, o) end
+  end
+  return into
+end
+function N.setting(w, st, o)
+  if o.style and w.types[o.key] then
+    local list = {}
+    for _, x in ipairs(st.of[o.key] or {}) do list[#list + 1] = x end
+    for _, x in ipairs(S.options(o.style)) do list[#list + 1] = x end
+    st.of[o.key] = list
+  elseif o.style then st.sty[o.key] = chain(st.sty[o.key], o.style)
+  else st[o.key] = tonumber(o.value or '') or o.value or true end
+end
+
 -- ---------------------------------------------------------------- wire cells
 -- A wire cell is a pairing of its own legs; it has no meaning besides.  `rows' is the
 -- direction of the rows of the picture, so the same signs serve side and top views.
@@ -52,6 +104,8 @@ local WIRE = {
   ['-']     = { { 'left', 'right' } },
   ['|']     = { { 'above', 'below' } },
   ['+']     = { { 'left', 'right' }, { 'above', 'below' } },
+  ['\\ulcorner'] = { { 'right', 'below' }, corner = true }, ['\\urcorner'] = { { 'left', 'below' }, corner = true },
+  ['\\llcorner'] = { { 'right', 'above' }, corner = true }, ['\\lrcorner'] = { { 'left', 'above' }, corner = true },
   ['\\cap'] = { { 'below', 'below' }, wide = 2 },
   ['\\cup'] = { { 'above', 'above' }, wide = 2 },
   ['\\cdots'] = { { 'left', 'right' }, dots = true }, ['\\dots'] = { { 'left', 'right' }, dots = true },
@@ -129,7 +183,17 @@ local function site_box(node, cell, V)
     local q = { p[1], 0, 0 }
     if #p == 3 then q[2], q[3] = p[2], p[3] else q[V] = p[2] end
     node.lo = q; node.hi = { q[1], q[2], q[3] }
-    node.hi[1] = q[1] + w - 1; node.hi[V] = q[V] + h - 1
+    node.hi[1] = q[1] + (w - 1); node.hi[V] = q[V] + (h - 1)
+    if cell.boxes then                     -- the least box around all boxes; .boxes has the parts
+      node.boxes = {}
+      for i, b in ipairs(cell.boxes) do
+        local lo, hi = { b[1][1], 0, 0 }, { b[2][1], 0, 0 }
+        if #b[1] == 3 then lo[2], lo[3], hi[2], hi[3] = b[1][2], b[1][3], b[2][2], b[2][3] else lo[V], hi[V] = b[1][2], b[2][2] end
+        node.boxes[i] = { lo = lo, hi = hi }
+        if i == 1 then node.lo, node.hi = { lo[1], lo[2], lo[3] }, { hi[1], hi[2], hi[3] }
+        else for a = 1, 3 do node.lo[a] = math.min(node.lo[a], lo[a]); node.hi[a] = math.max(node.hi[a], hi[a]) end end
+      end
+    end
   else
     node.lo, node.hi = { cell.col, 0, 0 }, { cell.col + w - 1, 0, 0 }
     node.lo[V], node.hi[V] = -(cell.row + h - 1), -cell.row
@@ -144,30 +208,48 @@ local function cup(text)           -- ( without ) opens, ) without ( closes
   if closes and #t == 1 then return 'right', S.trim(text:sub(1, -2)) end
 end
 
-local function resolve(w, net, node, cell)
+-- the type of a cell and the options of its name
+local function kind_of(w, net, cell)
   local text = cell.text
   local names = w.names[net.scope] or {}
   local own = names[S.key(S.label(text))] or names[S.key(S.label(S.nucleus(text)))] or {}
   local kind = net.type or 'matrix'
-  if text:sub(1, 1) == '|' or text:match('^\\langle') then own = w.names[''][S.key({ 'end' })] or own; kind = 'end' end
+  if text:sub(1, 1) == '|' or text:match('^\\langle') then own = w.names[''][S.key({ 'end' })] or own; kind = 'end'
+  elseif text:match('^\\text%s*{') then kind = 'text' end
   for _, list in ipairs { own, cell.mods } do
-    for _, o in ipairs(list) do if not o.value and w.types[o.key] then kind = o.key end end
+    for _, o in ipairs(list) do if not o.value and not o.style and w.types[o.key] then kind = o.key end end
   end
-  local t = w.types[kind] or S.fail('the type  %s  is not declared', kind)
-  node.type = t
-  -- options of the type, of the name, of the cell: the later wins
-  for _, list in ipairs { t.look, own, cell.mods } do
-    for _, o in ipairs(list) do
-      local k, v = o.key, o.value
-      if DIR[k] or DIAGONAL[k] or k:sub(1, 1) == '(' then node.asked[#node.asked + 1] = { dir = k, value = v }
-      elseif k == 'wide' or k == 'tall' or k == 'link' then node[k] = tonumber(v or 1) or S.fail('%s=%s is not a number', k, v)
-      elseif k == 'mid' then node.tall = 2; node.centred = true
-      elseif k == 'loop' then net.around[#net.around + 1] = { text = v, node = node }
-      elseif w.types[k] and not v then -- done
-      elseif w.shapes[k] and not v then node.look.shape = k
-      else node.look[k] = v or true end
+  return kind, own
+end
+
+-- ( and ) reach down to the next row in which the cell beside them can have a leg to them
+local function span(w, net, grid, row, col, side)
+  local toward, beside = side == 'left' and 'left' or 'right', col + (side == 'left' and 1 or -1)
+  for k = row + 1, #grid do
+    if grid[k][col] and grid[k][col].text ~= '' then break end
+    local cell = grid[k][beside]
+    if cell and cell.text ~= '' then
+      local found
+      if WIRE[cell.text] then for _, p in ipairs(WIRE[cell.text]) do found = found or p[1] == toward or p[2] == toward end
+      elseif cup(cell.text) then found = cup(cell.text) ~= side
+      else
+        local t = w.types[kind_of(w, net, cell)]
+        for _, p in ipairs(t and t.ports or {}) do for _, d in ipairs(p.alt) do found = found or d == toward end end
+        for _, o in ipairs(cell.mods) do if o.key == toward then found = o.value ~= 'none' end end
+      end
+      if found then return k - row + 1 end
     end
   end
+  return 2
+end
+
+local function resolve(w, net, node, cell)
+  local kind, own = kind_of(w, net, cell)
+  local t = w.types[kind] or S.fail('the type  %s  is not declared', kind)
+  node.type = t
+  -- options of the type, of the type in this theme, of the name, of the cell: the later wins
+  apply(w, node, t.look); apply(w, node, net.st.of[kind] or {}); apply(w, node, own); apply(w, node, cell.mods, true)
+  if node.loop then net.around[#net.around + 1] = { text = node.loop, node = node } end
 end
 
 local function vector(net, name)
@@ -187,9 +269,16 @@ local function legs_of(net, node, pose)
   return out
 end
 
--- up=i names a leg, up adds one, up=none removes it, up=@x ties it to the other @x
+-- up=i names a leg, up adds one, up*3 makes it three, up=none removes it, up=@x ties it to
+-- the other @x
 local function ask(net, node)
   for _, q in ipairs(node.asked) do
+    local dir, count = q.dir:match('^(.-)%s*%*%s*(%d*)$')
+    if dir then
+      for i = #node.legs, 1, -1 do if node.legs[i].word == dir then table.remove(node.legs, i) end end
+      for _, l in ipairs(face(node, dir, vector(net, dir), tonumber(count) or '*')) do l.word = dir; node.legs[#node.legs + 1] = l end
+      q.dir = dir
+    end
     local found = {}
     for _, l in ipairs(node.legs) do if l.word == q.dir then found[#found + 1] = l end end
     if q.value == 'none' then
@@ -204,7 +293,7 @@ local function ask(net, node)
         if l then
           if name:sub(1, 1) == '@' then l.tie = name
           else
-            local mark, rest = name:match('^([<>])%s*(.*)$')
+            local mark, rest = name:match('^([<>/])%s*(.*)$')
             if mark then l.arrow, name = mark, rest end
             l.label = name ~= '' and name or nil
           end
@@ -226,7 +315,7 @@ local function choose_poses(net)
       local forced                         -- up=i on a tensor that can point up or down
       for p = 1, n.type.poses do
         local ok = false
-        for _, q in ipairs(n.asked) do for _, l in ipairs(n.poses[p]) do ok = ok or (l.word == q.dir and q.value ~= 'none') end end
+        for _, q in ipairs(n.asked) do for _, l in ipairs(n.poses[p]) do ok = ok or (l.word == q.dir:match('^[^*]*') and q.value ~= 'none') end end
         if ok and not forced then forced = p end
       end
       if n.look.pose then forced = tonumber(n.look.pose) end
@@ -330,6 +419,8 @@ local function wrap(net, a)
     end
   end end
 end
+
+local touch, wires, brackets
 
 -- ---------------------------------------------------------------- strings
 -- A string is a wire with a tensor on every leg it crosses.  The tensors sit between the
@@ -438,7 +529,7 @@ local function add_strings(net)
         local len = math.sqrt(vx * vx + vy * vy)
         local sign = (-vy * dx + vx * dy >= 0) and 1 or -1       -- along the left normal of the leg?
         local tau = { 0, 0, 0 }; tau[1] = -vy / len * sign; tau[V] = vx / len * sign
-        local n = { kind = 'tensor', label = s.label, text = s.text, string = k, look = { tint = s.look.tint }, lo = c.p, hi = c.p, legs = {},
+        local n = { kind = 'tensor', label = s.label, text = s.text, string = k, look = s.look, sty = s.sty, lo = c.p, hi = c.p, legs = {},
           crossing = { leg = c.leg, far = not c.leg.wrap and c.leg.to, t = c.count / (c.total + 1) }, asked = {} }
         local function leg(port, dir, word) local l = new_leg(n, port, 1, dir, c.p); l.word = word; n.legs[#n.legs + 1] = l; return l end
         leg(sign > 0 and 'down' or 'up', c.v, c.leg.word); leg(sign > 0 and 'up' or 'down', neg(c.v), 'inner')
@@ -463,6 +554,128 @@ local function add_strings(net)
       local a, b = pts[1], pts[#pts]
       if a.enter and a.leg and not a.enter.to then a.enter.outer = 'start' end
       if b.leave and b.leg and not b.leave.to then b.leave.outer = 'end' end
+    end
+  end
+end
+
+-- ---------------------------------------------------------------- remarks of matrix rows
+-- [ ... ] in consecutive rows and equal columns is one region
+function brackets(w, net, shift)
+  local list, merged = net.brackets, {}
+  table.sort(list, function(a, b) return a.x1 < b.x1 or a.x1 == b.x1 and (a.x2 < b.x2 or a.x2 == b.x2 and a.v2 > b.v2) end)
+  for _, r in ipairs(list) do
+    local m = merged[#merged]
+    if m and m.type == r.type and m.x1 == r.x1 and m.x2 == r.x2 and m.v1 == r.v2 + 1 then m.v1 = r.v1; if r.note ~= '' then m.note = r.note end
+    else merged[#merged + 1] = r end
+  end
+  for _, r in ipairs(merged) do
+    local up = r.note:sub(1, 1) == '^'
+    local n = { kind = 'mark', text = S.unbrace(r.note:sub(2)), look = {}, sty = {}, asked = {}, lo = { r.x1, 0, 0 }, hi = { r.x2, 0, 0 }, legs = {} }
+    n.lo[net.V], n.hi[net.V] = r.v1 + shift, r.v2 + shift
+    local t = w.types[r.type] or S.fail('the type  %s  is not declared', r.type)
+    apply(w, n, t.look); apply(w, n, net.st.of[r.type] or {})
+    n.look.label = up and 'above' or 'below'
+    net.marks[#net.marks + 1] = n
+  end
+end
+
+-- ---------------------------------------------------------------- blocks and drawn wires
+-- A block has a leg wherever a neighbour points at it.
+local WORD = { [1] = { [-1] = 'left', [1] = 'right' }, [2] = { [-1] = 'front', [1] = 'back' }, [3] = { [-1] = 'down', [1] = 'up' } }
+local function covers(n, p)
+  for _, b in ipairs(n.boxes or { n }) do
+    local ok = true
+    for a = 1, 3 do ok = ok and b.lo[a] - EPS <= p[a] and p[a] <= b.hi[a] + EPS end
+    if ok then return true end
+  end
+end
+N.covers = covers
+function touch(net)
+  local auto = {}
+  for _, n in ipairs(net.nodes) do if n.look.auto then auto[#auto + 1] = n end end
+  for _, b in ipairs(auto) do
+    if b.boxes and #b.boxes > 1 then       -- a side of a union is where it is outermost
+      for i = #b.legs, 1, -1 do
+        local c = centre(b.legs[i]); if b.legs[i].at then c[b.legs[i].across] = b.legs[i].at end
+        if not covers(b, c) then table.remove(b.legs, i) end
+      end
+    end
+    local found = {}
+    for _, n in ipairs(net.nodes) do if n ~= b then for _, l in ipairs(n.legs) do
+      local a, c = axis(l.dir), centre(l)
+      if a and not (l.across and l.hi[l.across] - l.lo[l.across] > EPS) then
+        local p = { c[1], c[2], c[3] }; p[a] = p[a] + (l.dir[a] > 0 and 1 or -1)
+        if covers(b, p) then
+          local there
+          for _, m in ipairs(b.legs) do
+            local q = centre(m); if m.at then q[m.across] = m.at end
+            there = there or m.dir[a] * l.dir[a] < 0 and math.abs(q[1] - p[1]) + math.abs(q[2] - p[2]) + math.abs(q[3] - p[3]) < EPS
+          end
+          if not there then found[#found + 1] = { p = p, dir = neg(l.dir), word = WORD[a][l.dir[a] > 0 and -1 or 1] } end
+        end
+      end
+    end end end
+    for _, f in ipairs(found) do
+      local l = new_leg(b, f.word, 1, f.dir, f.p); l.word = f.word; b.legs[#b.legs + 1] = l
+    end
+    local V, number = net.V, {}
+    table.sort(b.legs, function(x, y)
+      if x.word ~= y.word then return x.word < y.word end
+      local p, q = centre(x), centre(y); if x.at then p[x.across] = x.at end; if y.at then q[y.across] = y.at end
+      if math.abs(p[1] - q[1]) > EPS then return p[1] < q[1] end
+      return p[V] > q[V] + EPS
+    end)
+    for _, l in ipairs(b.legs) do number[l.word] = (number[l.word] or 0) + 1; l.port, l.index = l.word, number[l.word] end
+  end
+end
+
+-- \wire A, B.left, (3,2)  draws wires between tensors wherever they are
+function wires(net, list)
+  if #list == 0 then return end
+  for _, n in ipairs(net.nodes) do local k = S.key(n.label or {}); if n.kind == 'tensor' and not net.named[k] then net.named[k] = n end end
+  local count = {}
+  local function stop(item)
+    local who, word = item:match('^(.-)%.(%a+)$')
+    if not who or tonumber(word) then who, word = item, nil end
+    who = S.trim(who)
+    local n = net.named[who] or net.named[S.key(S.label(who))]
+    local p
+    if not n then
+      if who:sub(1, 1) ~= '(' then S.fail('there is no tensor  %s  for the wire', who) end
+      local q = S.point(who); p = { q[1], 0, 0 }
+      if #q == 3 then p[2], p[3] = q[2], q[3] else p[net.V] = q[2] end
+      for _, m in ipairs(net.nodes) do if m.type and covers(m, p) then n = m end end
+    end
+    return { node = n, word = word, p = n and n.mid_site or p }
+  end
+  for _, w in ipairs(list) do
+    local sty, name, label = {}, nil, nil
+    for _, o in ipairs(w.options) do
+      if o.key == 'label' then name = o.value; label = o.style else sty[#sty + 1] = o.key .. (o.value and '={' .. o.value .. '}' or '') end
+    end
+    sty = #sty > 0 and table.concat(sty, ',') or nil
+    local ends = {}
+    for i, x in ipairs(w.path) do ends[i] = stop(x) end
+    for i = 1, #ends - 1 do
+      local A, B = ends[i], ends[i + 1]
+      local function leg(P, Q)
+        if not P.node then return end
+        local l
+        if P.word then
+          for _, m in ipairs(P.node.legs) do if not l and m.word == P.word and not m.to then l = m end end
+          if not l then l = face(P.node, P.word, vector(net, P.word), 1)[1]; l.word = P.word; P.node.legs[#P.node.legs + 1] = l end
+        else
+          count[P.node] = (count[P.node] or 0) + 1
+          l = new_leg(P.node, 'wire', count[P.node], { Q.p[1] - P.p[1], Q.p[2] - P.p[2], Q.p[3] - P.p[3] }, P.node.mid_site); l.word = 'wire'
+          P.node.legs[#P.node.legs + 1] = l
+        end
+        l.sty = sty; l.label = name or l.label; l.label_style = label
+        return l
+      end
+      local a, b = leg(A, B), leg(B, A)
+      if a and b then join(a, b); a.routed, b.routed = true, true
+      elseif a or b then local l, e = a or b, a and B or A; l.outer = l.word; l.end_at = e.p
+      else S.fail('a wire needs a tensor at one of its ends') end
     end
   end
 end
@@ -513,23 +726,36 @@ local function flow(net)
 end
 
 -- ---------------------------------------------------------------- the network
+local PICTURE = { plane = true, type = true, shape = true, scope = true, empty = true, trace = true, periodic = true, closed = true, flat = true,
+  rowgap = true, shear = true, layer = true, view = true, map = true, turn = true, cut = true, draw = true, theme = true, reach = true }
 local SIDE = { left = 1, right = 2, up = 3, down = 4, back = 5, front = 6, start = 7, ['end'] = 8 }
 function N.elaborate(w, options, body, copies)
-  local net = { nodes = {}, regions = {}, strings = {}, around = {}, named = {}, opt = {}, scope = '', V = 3 }
+  local net = { nodes = {}, marks = {}, brackets = {}, strings = {}, around = {}, named = {}, opt = {}, scope = '', V = 3 }
+  local all = {}
   local function set(list)
     for _, o in ipairs(list) do
       local L = not o.value and w.layouts[o.key]
-      if L then net.layout = o.key; set(L) else net.opt[o.key] = o.value or true end
+      if L then net.layout = o.key; set(L)
+      elseif o.style then all[#all + 1] = o
+      elseif not (PICTURE[o.key] or net.theme[o.key] or DIR[o.key]) then S.fail('a picture has no option  %s', o.key)
+      else net.opt[o.key] = o.value or true; all[#all + 1] = o end
     end
   end
-  set(w.options); set(S.options(options))
+  local given = S.options(options)
+  for _, o in ipairs(given) do if o.key == 'theme' then net.opt.theme = o.value end end
+  net.theme = N.theme(w, net.opt.theme or w.theme or 'soft')
+  set(w.options); set(given)
+  net.st = net.theme                       -- a picture may change every number and style of the theme
+  for _, o in ipairs(all) do if o.style or net.st[o.key] then N.setting(w, net.st, o) end end
   local opt = net.opt
   if opt.plane == 'xy' then net.V = 2 end
   net.type = opt.type; net.scope = opt.scope or ''
   local cells = S.cells(body, copies)
   local V = net.V
   local above, below = V == 2 and 'back' or 'up', V == 2 and 'front' or 'down'
-  local taken, bottom = {}, 0
+  local taken, bottom, grid = {}, 0, {}
+  for r = 1, cells.rows do grid[r] = {} end
+  for _, c in ipairs(cells) do if not c.site then grid[c.row][c.col] = c end end
   local function cover(n)
     if n.matrix then
       for x = n.lo[1], n.hi[1] do for y = n.lo[V], n.hi[V] do
@@ -541,15 +767,15 @@ function N.elaborate(w, options, body, copies)
     end
   end
   local function add(cell)
-    if cell.region then
-      if cell.close then net.regions[#net.regions + 1] = { x1 = cell.region, x2 = cell.col, v1 = -cell.row, v2 = -cell.row, note = cell.close } end
+    if cell.region and cell.close then
+      net.brackets[#net.brackets + 1] = { x1 = cell.region, x2 = cell.col, v1 = -cell.row, v2 = -cell.row, note = cell.close, type = cell.mark }
     end
     local text = cell.text
-    if text == '' then
+    if text == '' and not cell.site and #cell.mods == 0 then
       if not opt.empty or taken[cell.col .. ',' .. -cell.row] then return end
       text = opt.empty; cell = { text = text, mods = {}, row = cell.row, col = cell.col }
     end
-    local n = { kind = 'tensor', text = text, legs = {}, asked = {}, look = {}, wide = 1, tall = 1, V = V, copied = cell.copied }
+    local n = { kind = 'tensor', text = text, legs = {}, asked = {}, look = {}, sty = {}, wide = 1, tall = 1, V = V, copied = cell.copied }
     local wire = WIRE[text]
     if text == '\\times' and net.scope == '' then wire = { perm = { 2, 1 }, wide = 2 } end
     for _, o in ipairs(cell.mods) do
@@ -558,12 +784,11 @@ function N.elaborate(w, options, body, copies)
     local side, inner = cup(text)
     if wire or side then
       n.kind, n.wide = 'wire', wire and wire.wide or 1
-      if side then n.tall = 2 end
-      for _, o in ipairs(cell.mods) do
-        if o.key == 'wide' or o.key == 'tall' then n[o.key] = tonumber(o.value)
-        elseif DIR[o.key] then n.asked[#n.asked + 1] = { dir = o.key, value = o.value }
-        else n.look[o.key] = o.value or true end
-      end
+      if side then n.tall = not cell.site and span(w, net, grid, cell.row, cell.col, side) or 2 end
+      local mods = {}
+      for _, o in ipairs(cell.mods) do if o.key ~= 'perm' then mods[#mods + 1] = o end end
+      apply(w, n, mods, true)
+      n.sty.wire = chain(chain(n.look.tint, n.sty.tensor), n.sty.wire); n.sty.tensor = nil
       site_box(n, cell, V)
       local word = { left = 'left', right = 'right', above = above, below = below }
       local function legs(name, count, ends)
@@ -596,6 +821,11 @@ function N.elaborate(w, options, body, copies)
     else
       resolve(w, net, n, cell)
       site_box(n, cell, V)
+      if n.look.mark then                  -- a remark: it has a place and a text but no legs
+        n.kind = 'mark'; n.back = cell.back; net.marks[#net.marks + 1] = n
+        if n.matrix then n.rowed = true end
+        return
+      end
       if text:sub(1, 1) == '|' or text:match('^\\langle') then n.look.shape = n.look.shape or 'plain' end
     end
     n.mid_site = { (n.lo[1] + n.hi[1]) / 2, (n.lo[2] + n.hi[2]) / 2, (n.lo[3] + n.hi[3]) / 2 }
@@ -603,7 +833,7 @@ function N.elaborate(w, options, body, copies)
     cover(n)
     net.nodes[#net.nodes + 1] = n
   end
-  for _, c in ipairs(cells) do if c.text ~= '' or c.region then add(c) end end
+  for _, c in ipairs(cells) do if c.text ~= '' or c.region or c.site or #c.mods > 0 then add(c) end end
   if opt.empty then                        -- cells that say nothing carry the empty cell
     local rows = math.max(cells.rows, -bottom)
     for r = 1, rows do for c = 1, cells.cols do
@@ -621,9 +851,11 @@ function N.elaborate(w, options, body, copies)
       end
     end
   end
-  for _, r in ipairs(net.regions) do r.v1 = r.v1 + rows + 1; r.v2 = r.v2 + rows + 1 end
+  for _, m in ipairs(net.marks) do if m.rowed then m.lo[V] = m.lo[V] + rows + 1; m.hi[V] = m.hi[V] + rows + 1 end end
+  brackets(w, net, rows + 1)
   for _, n in ipairs(net.nodes) do if n.look.name then net.named[n.look.name] = n end end
   choose_poses(net)
+  touch(net); wires(net, cells.wires)
   for _, n in ipairs(net.nodes) do          -- a control line joins a cell with one below it
     if n.link then
       local target
@@ -631,7 +863,7 @@ function N.elaborate(w, options, body, copies)
         if m.lo[1] <= n.lo[1] and n.lo[1] <= m.hi[1] and m.lo[V] <= n.lo[V] - n.link and n.lo[V] - n.link <= m.hi[V] and m.type then target = m end
       end
       if not target then S.fail('link=%d leads to no gate', n.link) end
-      local d = { 0, 0, 0 }; d[V] = -1
+      local d = { 0, 0, 0 }; d[V] = n.link > 0 and -1 or 1
       local a, b = new_leg(n, 'link', 1, d, n.lo), new_leg(target, 'link', 1, neg(d), target.hi)
       n.links = (n.links or 0) + 1; target.links = (target.links or 0) + 1
       a.index, b.index = n.links, target.links; a.link, b.link = true, true
@@ -639,17 +871,23 @@ function N.elaborate(w, options, body, copies)
     end
   end
   for _, s in ipairs(cells.strings) do
-    s.label = S.label(s.text); s.look = {}
-    for _, o in ipairs(s.mods) do s.look[o.key] = o.value or true end
+    s.label = S.label(s.text); s.look, s.sty = {}, {}
+    s.asked = {}
+    apply(w, s, (w.names[net.scope] or {})[S.key(s.label)] or {}); apply(w, s, s.mods)
     net.strings[#net.strings + 1] = s
   end
   for _, s in ipairs(net.around) do
-    net.strings[#net.strings + 1] = { text = s.text, label = S.label(s.text), look = {}, around = '', box = s.node }
+    net.strings[#net.strings + 1] = { text = s.text, label = S.label(s.text), look = {}, sty = {}, around = '', box = s.node }
   end
   if #net.strings > 0 then
     contract(net); add_strings(net)
     for _, n in ipairs(net.nodes) do for _, l in ipairs(n.legs) do if l.to and not l.routed and not l.link then l.to = nil end end end
   end
+  for _, n in ipairs(net.nodes) do if n.trace then
+    local by = {}; for _, l in ipairs(n.legs) do by[l.word] = by[l.word] or l end
+    local a, b = by.up, by.down; if not (a and b) then a, b = by.left, by.right end
+    if a and b then join(a, b); a.routed, b.routed = true, true end
+  end end
   ties(net); contract(net)
   if opt.trace then wrap(net, 1) end
   if opt.periodic then
@@ -662,9 +900,17 @@ end
 
 -- Open legs are numbered side by side, from top to bottom and from left to right.
 function N.boundary(net)
-  local open, count = {}, {}
+  local open, count, dots = {}, {}, {}
+  for _, n in ipairs(net.nodes) do if n.dots then dots[#dots + 1] = n end end
+  local function toward_dots(l)            -- what continues at the dots is not an end
+    local c = centre(l); if l.at then c[l.across] = l.at end
+    for a = 1, 3 do c[a] = c[a] + l.dir[a] end
+    for _, n in ipairs(dots) do if N.covers(n, c) then return true end end
+  end
   for _, n in ipairs(net.nodes) do if not n.dots then for _, l in ipairs(n.legs) do
-    if not l.to and l.outer ~= true then open[#open + 1] = l end
+    if not l.to and l.outer ~= true then
+      if #dots > 0 and toward_dots(l) then l.hidden = true else open[#open + 1] = l end
+    end
   end end end
   local V = net.V
   for _, l in ipairs(open) do
@@ -690,7 +936,7 @@ function N.boundary(net)
       if not l.label and type(net.opt[l.side]) == 'string' then
         local name = S.list(net.opt[l.side])[l.number]
         if name then
-          local mark, rest = name:match('^([<>])%s*(.*)$')
+          local mark, rest = name:match('^([<>/])%s*(.*)$')
           if mark then l.arrow, name = mark, rest end
           l.label = name ~= '' and name or nil
         end
