@@ -3,6 +3,7 @@
 -- A tensor is called by its name, its label or a site it covers; a leg by the tensor and the
 -- word or the direction of the leg; the wire between two tensors by both:
 --   A   (2,1)   A.right   (2,1).up   A.(1,-1)   A--B
+-- or by the name that  \wire ... : name=e  gave it.
 --
 --   target  .name .node .word       what was called, the tensor and the word for the leg
 --           .leg                    the leg, if a wire was called
@@ -51,11 +52,16 @@ local function at_point(net, item)
   return { node = n, name = name, site = p, middle = n and n.middle or p, is_point = true }
 end
 
--- the first wire between two tensors, or else just the point between them
+-- the wire at the leg l between two tensors, or without it the point between them
+local function wire(name, a, b, l)
+  local p = Space.middle { lo = a, hi = b }
+  return { name = name, site = p, middle = p, leg = l }
+end
+
+-- the first wire between two tensors
 local function between(net, who, other)
   local a, b = Refer.target(net, who), Refer.target(net, other)
-  local t = { name = who .. '--' .. other, site = Space.middle { lo = a.middle, hi = b.middle } }
-  t.middle = t.site
+  local t = wire(who .. '--' .. other, a.middle, b.middle)
   for _, l in ipairs(a.node and b.node and a.node.legs or {}) do
     if l.to and l.to.node == b.node then t.leg = t.leg or l end
   end
@@ -64,6 +70,8 @@ end
 
 function Refer.target(net, item)
   if type(item) == 'table' then return at_point(net, item) end
+  local l = net.wires[Refer.key(item)]
+  if l then return wire(item, l.node.middle, l.to.node.middle, l) end
   local a, b = item:match '^(.-)%-%-(.*)$'
   if a then return between(net, S.trim(a), S.trim(b)) end
   local who, word = item:match '^(.-)%.(%a+)$'

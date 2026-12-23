@@ -13,6 +13,8 @@
 --          .to                   its partner
 --          .outer                true, or the side it counts for: an open end on purpose
 --          .routed               its partner was given, not found
+--          .on                   its wire, if tensors stand on it;  .along  if it looks along it
+--          .beyond               the leg on the other side of a tensor on a wire
 --          .label .arrow .sty    what is written on it
 local Space = {}
 local EPS = 1e-6
@@ -208,14 +210,17 @@ function Space.contract(net)
   for _, c in ipairs(candidates) do if not c.L.to and not c.M.to then Space.join(c.L, c.M) end end
 end
 
--- the ends of a periodic direction are neighbours
+-- the ends of a periodic direction are neighbours, also with tensors on the wire between them
 function Space.wrap(net, a)
-  local all = Space.hull(net.nodes)
+  local sites = {}
+  for _, n in ipairs(net.nodes) do if not n.crossing then sites[#sites + 1] = n end end
+  local all = Space.hull(sites)
   local first, last = {}, {}
   for _, n in ipairs(net.nodes) do for _, l in ipairs(n.legs) do
     if not l.to and Space.axis(l.dir) == a then
-      if l.dir[a] < 0 and l.lo[a] < all.lo[a] + EPS then first[#first + 1] = l
-      elseif l.dir[a] > 0 and l.hi[a] > all.hi[a] - EPS then last[#last + 1] = l end
+      local from = l.on and l.on.from or l
+      if l.dir[a] < 0 and from.lo[a] < all.lo[a] + EPS then first[#first + 1] = l
+      elseif l.dir[a] > 0 and from.hi[a] > all.hi[a] - EPS then last[#last + 1] = l end
     end
   end end
   for _, L in ipairs(last) do for _, M in ipairs(first) do

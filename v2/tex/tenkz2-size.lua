@@ -85,13 +85,22 @@ local function grow_polygon(n, m, size)
   return 4 * size, 1.35 * size
 end
 
+-- the air beside a label; between half circles the corners of a high one need more
+local function air_beside(n, m, high)
+  local r, q = high / 2, (m.h + m.d) / 2
+  if n.class ~= 'label' or n.shape ~= 'round' or q >= r then return .72 end
+  return max(.72, 2 * (r - math.sqrt(r * r - q * q)) + .3)
+end
+
 local function room_of_label(n, sizes, size)
   if n.beside then return size, size end
   local m = sizes['T' .. n.text] or { w = 0, h = 0, d = 0 }
   if n.kind == 'text' then return m.w + .3, max(size, m.h + m.d + .2) end
   if n.def.points then return grow_polygon(n, m, size) end
-  if n.shape == 'plain' then return m.w + .3, size end
-  return m.w + .72 < 1.2 * size and size or m.w + .72, size
+  local high = S.is_words(n.text) and max(size, m.h + m.d + .7) or size
+  if n.shape == 'plain' then return m.w + .3, high end
+  local wide = m.w + air_beside(n, m, high)
+  return wide < 1.2 * size and size or wide, high
 end
 
 -- a permutation of wires: the further a wire goes, the longer the cell
@@ -128,13 +137,14 @@ local function given_size(n)
   else n.w, n.h = k, k * n.h / n.w end
 end
 
--- .w .h .rise  of every tensor; the cells become large enough for all labels
+-- .w .h .rise  of every tensor.  The cells become large enough for all labels; words make only
+-- their own cell larger.
 function Size.tensors(net, sizes)
   local st = net.st
   local size = st.size
   for _, n in ipairs(net.nodes) do
     n.rise = 0
-    local words = n.kind == 'text' and sizes['T' .. n.text]
+    local words = S.is_words(n.text) and sizes['T' .. n.text]
     if words then n.rise = (words.h - words.d) / 2
     elseif n.class == 'label' and not n.beside then size = max(size, raise_label(n, sizes)) end
   end

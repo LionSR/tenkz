@@ -35,7 +35,6 @@ end
 function Pen.new(net, sizes)
   local pen = { net = net, frame = net.frame, st = net.st, sizes = sizes }
   pen.strokes, pen.texts = {}, {}
-  pen.looped = {}                                  -- the axes along which there are loops
   return setmetatable(pen, Pen)
 end
 

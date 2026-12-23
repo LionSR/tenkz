@@ -37,6 +37,9 @@ local function beginning(c, t)
   return { c[1], a, d, mix(d, e, t) }
 end
 
+-- the part from t to 1
+local function ending(c, t) return turned(beginning(turned(c), 1 - t)) end
+
 local function distance(p, q) return sqrt((p[1] - q[1]) ^ 2 + (p[2] - q[2]) ^ 2) end
 local function length(c)
   local sum = 0
@@ -127,32 +130,49 @@ function Path:leave(n, corner)
   for i, c in ipairs(self) do
     local t = last_inside(c, n, corner)
     if not t then return i == 1 and self or path { table.unpack(self, i) } end
-    if t < 1 then return path { turned(beginning(turned(c), 1 - t)), table.unpack(self, i + 1) } end
+    if t < 1 then return path { ending(c, t), table.unpack(self, i + 1) } end
   end
   return self
 end
 
 -- ---------------------------------------------------------------- places on a path
--- the piece at the fraction t of the length, and the parameter there
-local function locate(self, t)
-  if #self == 1 then return self[1], t end
+function Path:length()
   local total = 0
   for _, c in ipairs(self) do total = total + length(c) end
-  local left = t * total
-  for _, c in ipairs(self) do
-    local l = length(c)
-    if left <= l and l > 0 then return c, left / l end
-    left = left - l
-  end
-  return self[#self], 1
+  return total
 end
 
-function Path:at(t) return piece_at(locate(self, t)) end
+-- the number of the piece at the fraction t of the length, and the parameter there
+local function locate(self, t)
+  if #self == 1 then return 1, t end
+  local left = t * self:length()
+  for i, c in ipairs(self) do
+    local l = length(c)
+    if left <= l and l > 0 then return i, left / l end
+    left = left - l
+  end
+  return #self, 1
+end
+
+function Path:at(t)
+  local i, s = locate(self, t)
+  return piece_at(self[i], s)
+end
 
 function Path:tangent(t)
-  local c, s = locate(self, t)
-  local a, b = piece_at(c, max(0, s - .01)), piece_at(c, min(1, s + .01))
+  local i, s = locate(self, t)
+  local a, b = piece_at(self[i], max(0, s - .01)), piece_at(self[i], min(1, s + .01))
   return unit { b[1] - a[1], b[2] - a[2] }
+end
+
+-- the part between two fractions of the length
+function Path:part(from, to)
+  local i, s = locate(self, from)
+  local j, t = locate(self, to)
+  if i == j then return path { ending(beginning(self[i], t), t > 0 and s / t or 0) } end
+  local out = { ending(self[i], s), table.unpack(self, i + 1, j - 1) }
+  out[#out + 1] = beginning(self[j], t)
+  return path(out)
 end
 
 function Path:join(other)

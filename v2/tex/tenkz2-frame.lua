@@ -12,6 +12,7 @@
 --          .flat               columns and rows are parallel to the edges of the paper
 --          .solid              wires have a depth, the near ones are drawn over the far ones
 --          .map                a function instead of rulers and axes
+--          .looped[a]          wires along a are closed by loops
 local S = require_tenkz 'syntax'
 local Number = require_tenkz 'number'
 local Space = require_tenkz 'space'
@@ -54,28 +55,40 @@ function Frame:is_metric()
   return true
 end
 
--- the length of a wire with everything that stands on it
+-- The length of a wire with everything that stands on it.  A tensor of the usual size has the
+-- usual gaps beside it, a small one smaller ones.
 function Frame:room_on(wire)
-  local sum = max(self.net.st.gap, .65)
-  for _, c in ipairs(wire) do sum = sum + c.tensor.w + .3 end
+  local st = self.net.st
+  local gap = max(st.gap, .65)
+  local sum = gap
+  for _, c in ipairs(wire) do
+    local w = c.tensor.w
+    sum = sum + w + max(.3, gap * min(1, 2 * w / st.size - 1))
+  end
   return sum
 end
 
--- the length of the longest such wire along the axis a
-function Frame:crossed_wires(a)
-  local long = 0
-  for _, n in ipairs(self.net.nodes) do
-    local wire = n.crossing and n.crossing.wire
-    if wire and wire.from.to and abs(wire.from.dir[a]) > EPS then long = max(long, self:room_on(wire)) end
-  end
-  return long
+-- The room for tensors on the wires along the axis a: the gaps they need behind the lines of a
+-- table, and the largest one.
+function Frame:room_on_wires(a)
+  local gaps, most = {}, 0
+  for _, w in ipairs(self.net.divided) do if w.to and abs(w.from.dir[a]) > EPS then
+    local room, n, k = self:room_on(w), w.from.node, w.to.node
+    local first, last = round(min(n.hi[a], k.hi[a])), round(max(n.lo[a], k.lo[a]))
+    gaps[first] = max(gaps[first] or 0, room - (last - first - 1) * (self.net.st.gap + .7))
+    most = max(most, room)
+  end end
+  return gaps, most
 end
 
 -- With several layers the rows are staggered, so that no vertical wire crosses a tensor.
 function Frame:spacing()
   local net, st = self.net, self.net.st
   local opt = net.opt
-  self.size, self.gap = st.size, max(st.gap, self:crossed_wires(1))
+  local _, across = self:room_on_wires(1)
+  local _, along = self:room_on_wires(self.V)
+  local table_like = self.V == 3 and not opt.map   -- a lattice has equal gaps
+  self.size, self.gap = st.size, max(st.gap, table_like and 0 or across)
   local rows = self.hi[2] - self.lo[2] + 1
   local stagger = self.layered and self.V == 2 and not opt.flat and max(2, min(4, rows))
   self.shear = tonumber(opt.shear or '') or 0
@@ -84,10 +97,10 @@ function Frame:spacing()
     self.shear = (self.size + self.gap) / stagger
     self.rowgap = .1 * self.size
   else
-    self.rowgap = max(tonumber(opt.rowgap or '') or .95 * st.gap, self:crossed_wires(self.V))
+    self.rowgap = max(tonumber(opt.rowgap or '') or .95 * st.gap, table_like and 0 or along)
   end
   if (self.free[1] or self.free[self.V]) and not opt.rowgap or self:is_metric() then
-    self.gap = max(self.gap, self:crossed_wires(self.V))
+    self.gap = max(self.gap, across, along)
     self.free[1], self.free[self.V], self.rowgap = true, true, self.gap
   end
 end
@@ -159,7 +172,9 @@ function Frame:rows()
     local whole = n.lo[V] ~= n.hi[V] or is_level(n)
     room[v] = max(room[v] or 0, n.h, whole and self.size or 0)
   end end
-  self.R[V] = ruler(round(self.lo[V]), round(self.hi[V]), room, {}, self.rowgap)
+  local gaps = self:room_on_wires(V)
+  for v, gap in pairs(gaps) do gaps[v] = max(gap, self.rowgap) end
+  self.R[V] = ruler(round(self.lo[V]), round(self.hi[V]), room, gaps, self.rowgap)
 end
 
 -- a cup is a half circle beside its rows, with room for a matrix at the turn
@@ -175,7 +190,8 @@ end
 
 -- the gaps behind columns: a cup needs little, the label of a wire its width
 function Frame:column_gaps(sizes)
-  local gaps = {}
+  local gaps = self:room_on_wires(1)
+  for x, gap in pairs(gaps) do gaps[x] = max(gap, self.gap) end
   for _, n in ipairs(self.nodes) do
     if n.bend == 'left' then gaps[n.hi[1]] = .3 elseif n.bend == 'right' then gaps[n.lo[1] - 1] = .3 end
     for _, l in ipairs(n.legs) do if l.word == 'right' and l.to and not l.wrap then
@@ -262,6 +278,25 @@ end
 -- are columns and rows lines of a table?
 function Frame:is_table() return self.flat and not self.free[1] and not self.free[self.V] end
 
+-- ---------------------------------------------------------------- loops
+function Frame:loops()
+  self.looped = {}
+  if not self.flat then return end
+  for a in pairs(self.net.traced) do
+    for _, n in ipairs(self.net.nodes) do for _, l in ipairs(n.legs) do
+      if l.wrap == a then self.looped[a] = true end
+    end end
+  end
+end
+
+-- does the wire at the leg l cross the loops of a trace?
+function Frame:crosses_loops(l)
+  if abs(l.d[2]) > .9 then return self.looped[1] end
+  return abs(l.d[1]) > .9 and self.looped[self.V]
+end
+
+function Frame:several_rows() return self.R[self.V].last > self.R[self.V].first end
+
 function Frame.new(net, sizes)
   local frame = setmetatable({ net = net, V = net.V, O = 5 - net.V, R = {}, nodes = placed(net) }, Frame)
   frame:survey()
@@ -271,6 +306,7 @@ function Frame.new(net, sizes)
   frame:columns(sizes)
   frame:layers()
   frame:axes()
+  frame:loops()
   return frame
 end
 

@@ -14,6 +14,7 @@ local S = require_tenkz 'syntax'
 local Space = require_tenkz 'space'
 local G = require_tenkz 'geometry'
 local Path = require_tenkz 'path'
+local Course = require_tenkz 'course'
 local Pen = require_tenkz 'pen'
 local Strand = {}
 local max, min, abs, floor = math.max, math.min, math.abs, math.floor
@@ -33,6 +34,7 @@ end
 -- what a tensor says about its leg holds along the whole wire, also through gates it passes
 function Strand.style(l, style, seen)
   local function passed()
+    if l.beyond then return l.beyond end           -- a tensor stands on the wire
     if not l.node.look.passes then return across(l) end
     for _, m in ipairs(l.node.legs) do if m.word == 'right' then return m end end
   end
@@ -52,7 +54,8 @@ function Strand.style_all(net)
   local sty, seen = net.st.sty, {}                 -- a style goes over a wire once
   for _, n in ipairs(net.nodes) do for _, l in ipairs(n.legs) do
     if l.word and not l.string then
-      local class = not n.string and (UPRIGHT[l.word] and 'site' or 'bond')
+      local word = l.on and l.on.from.word or l.word
+      local class = not n.string and (UPRIGHT[word] and 'site' or 'bond')
       local s = chain(class and sty[class], n.sty.wire, class and n.sty[class], n.sty[l.word], l.sty)
       if s then
         seen[s] = seen[s] or {}
@@ -71,73 +74,6 @@ local function depth_of(pen, l)
   if l.over then return Pen.OVER end
   if pen.rank then return min(pen.rank[l.node], pen.rank[l.to and l.to.node or l.node]) - .5 end
   return l.string and Pen.STRING or Pen.WIRE
-end
-
--- does the wire cross the loops of a trace?
-local function crosses_loops(pen, l)
-  if abs(l.d[2]) > .9 then return pen.looped[1] end
-  return abs(l.d[1]) > .9 and pen.looped[pen.frame.V]
-end
-
-local function several_rows(pen)
-  local rows = pen.frame.R[pen.frame.V]
-  return rows.last > rows.first
-end
-
--- ---------------------------------------------------------------- curves between two legs
--- the part of a curve between the outlines of its two tensors
-local function clip(pen, c, l, m)
-  if not c then return nil end
-  local corner = pen.st.corner
-  c = c:leave(l.node, corner)
-  return m and c:reversed():leave(m.node, corner):reversed() or c
-end
-
-local function facing_away(l, m)
-  local x, y = m.p[1] - l.p[1], m.p[2] - l.p[2]
-  return l.d[1] * m.d[1] + l.d[2] * m.d[2] < -.99 and l.d[1] * x + l.d[2] * y < 0
-    and abs(l.d[1] * y - l.d[2] * x) < .02
-end
-
--- the wire goes once around the tensors in between
-local function around(l, m)
-  local a, b, out = l.node, m.node, .32
-  local upright = abs(l.d[2]) > .5
-  local s = upright and { 1, 0 } or { 0, -1 }
-  local off = upright and max(a.w, b.w) / 2 + .42 or max(a.h, b.h) / 2 + .42
-  local function at(x, along, beside)
-    return { x.p[1] + x.d[1] * along + s[1] * beside, x.p[2] + x.d[2] * along + s[2] * beside }
-  end
-  return Path.line { l.p, at(l, out, 0), at(l, out, off), at(m, out, off), at(m, out, 0), m.p }
-end
-
--- both ends turn away from the straight line by an angle
-local function bent(l, m, angle)
-  local u = unit { m.p[1] - l.p[1], m.p[2] - l.p[2] }
-  local c, s = math.cos(math.rad(angle)), math.sin(math.rad(angle))
-  return { c * u[1] - s * u[2], s * u[1] + c * u[2] }, { -c * u[1] - s * u[2], s * u[1] - c * u[2] }
-end
-
--- a wire through the corners that were given
-local function routed(pen, l, last)
-  local points = { l.p }
-  for _, p in ipairs(l.via) do points[#points + 1] = pen.frame:point(p) end
-  points[#points + 1] = last
-  return l.smooth and Path.smooth(points) or Path.line(points)
-end
-
-local function curve(pen, l, m)
-  if l.via then return routed(pen, l, m.p) end
-  if m.via then return routed(pen, m, l.p):reversed() end
-  local d, e = l.d, m.d
-  local plain = l.fan or m.fan or l.link or (pen.frame.solid and not l.string and not l.routed)
-  local bend = l.bend or m.bend and -m.bend
-  if bend and bend ~= 0 then
-    d, e = bent(l, m, bend)
-    plain = false
-  end
-  if l.node == m.node then plain, e = false, { e[1], e[2], loop = true } end
-  return Path.connect(l.p, d, m.p, e, plain)
 end
 
 -- ---------------------------------------------------------------- texts on a wire
@@ -171,11 +107,10 @@ local function between(pen, l, m)
   local frame = pen.frame
   local style = chain(l.line, m.line ~= l.line and m.line or nil)
   if l.wrap and not frame.map then return stubs(pen, l, m, style) end
-  local detour = not l.link and not l.via and not m.via and facing_away(l, m)
-  local path = clip(pen, detour and around(l, m) or curve(pen, l, m), l, m)
+  local path, detour = Course.between(frame, l, m)
   l.curve, m.curve = path, path
   write_on(pen, l, m, path, style)
-  local over = crosses_loops(pen, l) and (abs(l.d[2]) < .9 or several_rows(pen))
+  local over = frame:crosses_loops(l) and (abs(l.d[2]) < .9 or frame:several_rows())
   return {
     path = path, style = chain(style, detour and 'rounded corners=.32em'),
     depth = depth_of(pen, l), over = l.over or frame.solid or over,
@@ -192,21 +127,16 @@ end
 
 local function open_end(pen, l)
   if l.hidden or l.tie or l.node.dots or not l.e then return end
-  local e, loops = l.e, crosses_loops(pen, l)
-  if loops and (l.d[2] <= .9 or several_rows(pen)) then
-    e = { e[1] + l.d[1] * .35, e[2] + l.d[2] * .35 }
-  end
-  local plain = l.fan or l.port == 'wire'
-  local path = l.via and routed(pen, l, e) or Path.connect(l.p, l.d, e, { -l.d[1], -l.d[2] }, plain)
-  path = clip(pen, path, l)
+  local path = Course.open(pen.frame, l)
   l.curve = path
   local depth = depth_of(pen, l)
   if path and l.arrow then
     local way = l.begins == false and path:reversed() or path
     pen:arrow(depth, way:at(.5), way:tangent(.5), l.arrow, l.line)
   end
-  pen:text(e, side_of_end(l), l.label, { style = l.label_style })
-  return { path = path, style = l.line, depth = depth, over = l.over or pen.frame.solid or loops }
+  pen:text(l.e, side_of_end(l), l.label, { style = l.label_style })
+  local over = l.over or pen.frame.solid or pen.frame:crosses_loops(l)
+  return { path = path, style = l.line, depth = depth, over = over }
 end
 
 -- a wire bent from one row to another: two quarter circles and a straight piece
@@ -244,18 +174,28 @@ end
 -- does a wire begin at this open end?
 local function comes_in(l)
   if l.begins ~= nil then return not l.begins end
+  l = l.on and l.on.from or l
   return l.d[1] < -.01 or l.d[1] < .01 and l.d[2] > 0
+end
+
+-- does a wire with tensors on it run from its first tensor to the other end?
+local function runs_along(wire)
+  local l, m = wire.from, wire.to
+  if l.begins ~= nil then return l.begins end
+  if m then return not m.begins end
+  return not comes_in(l)
 end
 
 -- the pieces from the leg l on, in order; against: the strand runs the other way round
 local function follow(pen, l, done)
   local pieces, against = {}, false
+  if l.on then against = l.along ~= runs_along(l.on) end
   local function add(p) if p and p.path then pieces[#pieces + 1] = p end end
   repeat
     local m = l.to
     done[l] = true
     if not m then
-      against = against or comes_in(l)
+      against = against or not l.on and comes_in(l)
       add(open_end(pen, l))
       break
     end
@@ -306,6 +246,13 @@ local function draw(pen, pieces)
 end
 
 -- ---------------------------------------------------------------- traces
+-- how far a leg reaches beyond the table, if tensors stand between them
+local function beyond(l, axis)
+  local n = l.node
+  if not l.on then return 0 end
+  return axis == 1 and abs(n.x) + n.w / 2 or abs(n.y) + n.h / 2
+end
+
 -- a rounded loop around one row, or around one column if the axis is that of the rows
 local function trace(pen, l, axis)
   local frame, level = pen.frame, axis == 1
@@ -316,8 +263,8 @@ local function trace(pen, l, axis)
   local side = (not level or several and i == lines.last) and 1 or -1
   local outer = i == lines.last or i == lines.first
   local u = lines.at(i) + side * ((lines.room(i) or frame.size) / 2 + (outer and .55 or .38))
-  local stop = along.at(along.last) + (along.room(along.last) or 0) / 2 + .75
-  local start = along.at(along.first) - (along.room(along.first) or 0) / 2 - .75
+  local stop = max(along.at(along.last) + (along.room(along.last) or 0) / 2, beyond(l, axis)) + .75
+  local start = min(along.at(along.first) - (along.room(along.first) or 0) / 2, -beyond(l.to, axis)) - .75
   local a, b = l.p, l.to.p
   local corners
   if level then corners = { a, { stop, a[2] }, { stop, u }, { start, u }, { start, b[2] }, b }
@@ -331,7 +278,6 @@ local function traces(pen)
     for _, n in ipairs(pen.net.nodes) do for _, l in ipairs(n.legs) do
       if l.wrap == axis and l.dir[axis] > 0 then
         l.loop, l.to.loop = true, true
-        pen.looped[axis] = true
         trace(pen, l, axis)
       end
     end end

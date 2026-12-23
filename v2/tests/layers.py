@@ -13,10 +13,10 @@ MAY = {
     # core: network -> paper
     "geometry": "number", "path": "geometry", "outline": "",
     "size": "syntax spell space geometry", "frame": "syntax number space geometry",
-    "ends": "space geometry path", "layout": "syntax space geometry outline size frame ends refer",
+    "course": "geometry path", "ends": "space geometry path course", "layout": "syntax space geometry outline size frame ends refer",
     "pen": "syntax spell geometry world", "leader": "syntax geometry path pen",
     "notes": "syntax number space geometry path layout pen leader",
-    "strand": "syntax space geometry path pen",
+    "strand": "syntax space geometry path course pen",
     "draw": "syntax space geometry layout pen strand notes",
     "tex": "syntax net size draw",
     # modules: a step of the compiler each, by the hooks of net

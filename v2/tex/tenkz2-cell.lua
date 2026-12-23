@@ -143,9 +143,12 @@ local function read_tensor(net, n, cell)
   n.tinted = n.look.tint ~= nil                    -- was a colour asked for?
   n.look.tint = n.look.tint or tint
   if S.is_vector(n.text) then n.look.shape = n.look.shape or 'plain' end
-  -- words in a cell of the matrix, or with a name, take room like a tensor without legs
-  local thing = n.look.mark == 'text' and #n.asked == 0 and (not cell.free or n.look.name)
-  if thing then n.kind, n.look.shape = 'text', 'plain'
+  -- Words in a cell of the matrix, or with a name, take room like a tensor; with legs or a
+  -- shape they are one.
+  local words = n.look.mark == 'text' and (not cell.free or n.look.name)
+  if words then
+    if #n.asked == 0 and not n.look.shape then n.kind = 'text' end
+    n.look.mark, n.look.shape = nil, n.look.shape or 'plain'
   elseif n.look.mark then                          -- a remark has no legs, so left is a side
     n.kind = 'mark'
     for _, q in ipairs(n.asked) do n.look.label = q.dir end

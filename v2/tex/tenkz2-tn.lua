@@ -11,6 +11,8 @@
 --           .along .around                what was written
 --           .path  .cyclic                stops; is the last one joined to the first?
 --   stop    .leg .wire .count             it crosses a leg, as the count-th thing on that wire
+--           .near .far .ahead .back       the legs of its tensor on the wire: toward the first
+--                                         tensor and the last; away from .leg and toward it
 --           .tensor                       what stands there
 --           .node  or  .point             it ends at a tensor, or anywhere
 --           .p .v                         its place, and the whole wire as a vector
@@ -71,24 +73,25 @@ local function find_stops(net, s)
   return stops_around(net, Space.hull(boxes))
 end
 
--- Everything on one wire, in order from the leg .from .  A wire can be crossed on both of its
--- legs; each of them counts from its own tensor.
-local function put_on_wires(stops)
-  local wires, all = {}, {}
+-- The stops of every wire, in order from the leg of the tensor that was written first.  A wire
+-- can be crossed on both of its legs; each of them counts from its own tensor.
+local function divide(net, stops)
+  local order, of = {}, {}
+  for i, n in ipairs(net.nodes) do order[n] = i end
   for _, c in ipairs(stops) do if c.leg then
-    local l = c.leg
-    local w = wires[l]
+    local l, m = c.leg, c.leg.to
+    local first = m and (of[m] or order[m.node] < order[l.node]) and m or l
+    local w = of[first]
     if not w then
-      w = { from = l, near = {}, far = {} }
-      wires[l], all[#all + 1] = w, w
-      if l.to then wires[l.to] = w end
+      w = { from = first, to = first.to, back = {} }
+      of[first], net.divided[#net.divided + 1] = w, w
     end
+    table.insert(l == first and w or w.back, c)
     c.wire = w
-    table.insert(l == w.from and w.near or w.far, c)
   end end
-  for _, w in ipairs(all) do
-    for _, c in ipairs(Space.backwards(w.far)) do w.near[#w.near + 1] = c end
-    for i, c in ipairs(w.near) do w[i], c.count = c, c.leg == w.from and i or #w.near + 1 - i end
+  for _, w in ipairs(net.divided) do
+    for _, c in ipairs(Space.backwards(w.back)) do w[#w + 1] = c end
+    for i, c in ipairs(w) do c.count = i end
   end
 end
 
@@ -97,11 +100,36 @@ local function place_stop(c)
     c.p = c.point or c.node.middle
     return
   end
-  local l = c.leg
+  local l, m = c.wire.from, c.wire.to
   local a = Space.place(l)
-  local b = l.to and not l.wrap and Space.place(l.to) or Space.add(a, l.dir)
-  c.v = Space.sub(b, a)
-  c.p = Space.add(a, c.v, c.count / (#c.wire + 1))
+  local v = Space.sub(m and not m.wrap and Space.place(m) or Space.add(a, l.dir), a)
+  c.p = Space.add(a, v, c.count / (#c.wire + 1))
+  c.v = c.leg == l and v or Space.neg(v)
+end
+
+-- The tensors on a wire cut it into pieces that are joined on purpose.
+local MOVES = { 'label', 'label_style', 'label_side', 'arrow' }
+local function cut(w)
+  local l, m = w.from, w.to
+  local before, over = l, l.over or m and m.over
+  local function piece(a, b)
+    Space.join(a, b)
+    a.on, b.on, a.along, b.along = w, w, true, false
+  end
+  for _, c in ipairs(w) do
+    c.near, c.far = c.back, c.ahead
+    if c.leg ~= l then c.near, c.far = c.ahead, c.back end
+    c.near.beyond, c.far.beyond, c.near.over, c.far.over = c.far, c.near, over, over
+    piece(before, c.near)
+    before = c.far
+  end
+  if m then
+    piece(before, m)
+    if l.routed then m.label = nil end             -- it was written on both legs
+    return
+  end
+  before.on, before.along, before.outer, before.end_at = w, true, l.outer, l.end_at
+  for _, key in ipairs(MOVES) do before[key], l[key] = l[key], nil end
 end
 
 -- ---------------------------------------------------------------- beads
@@ -118,16 +146,15 @@ end
 -- puts the tensor n on the wire of c; ahead and back are its ports along the wire
 local function stand(net, n, c, ahead, back)
   n.lo, n.hi, n.middle, n.legs = c.p, c.p, c.p, {}
-  n.crossing = { leg = c.leg, far = not c.leg.wrap and c.leg.to, wire = c.wire, count = c.count }
-  c.tensor = n
+  n.crossing, c.tensor = c, n
   local function leg(port, dir, word)
     local l = Space.leg(n, port, 1, dir, c.p)
     l.word = word
     n.legs[#n.legs + 1] = l
     return l
   end
-  leg(ahead, c.v, c.leg.word)
-  leg(back, Space.neg(c.v), 'inner')
+  c.ahead = leg(ahead, c.v, c.leg.word)
+  c.back = leg(back, Space.neg(c.v), 'inner')
   net.nodes[#net.nodes + 1] = n
   return leg
 end
@@ -214,12 +241,13 @@ N.hook('cross', function(net)
     s.path = find_stops(net, s)
     table.move(s.path, 1, #s.path, #stops + 1, stops)
   end
-  put_on_wires(stops)
+  divide(net, stops)
   for _, c in ipairs(stops) do place_stop(c) end
   for _, c in ipairs(alone) do stand_alone(net, c) end
   for k in ipairs(net.strings) do thread(net, k) end
+  for _, w in ipairs(net.divided) do cut(w) end
   for _, n in ipairs(net.nodes) do for _, l in ipairs(n.legs) do
-    if l.to and not l.routed and not l.link then l.to = nil end
+    if l.to and not (l.routed or l.link or l.on) then l.to = nil end
   end end
 end)
 

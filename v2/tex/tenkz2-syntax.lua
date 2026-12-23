@@ -208,6 +208,7 @@ local ACCENT = set [[\bar \overline \tilde \widetilde \hat \widehat \check \brev
   \underline \mathring]]
 local FONT = set [[\mathcal \mathbb \mathbf \mathrm \mathsf \mathfrak \mathscr \boldsymbol \bm
   \operatorname \mathit \text]]
+local BARE = { ['\\frac'] = 2, ['\\tfrac'] = 2, ['\\dfrac'] = 2, ['\\binom'] = 2, ['\\sqrt'] = 1 }
 function S.nucleus(s)
   s = S.trim(s)
   if s == '' then return '' end
@@ -218,10 +219,11 @@ function S.nucleus(s)
     local x = token(s, i)
     return t .. (x:sub(1, 1) == '{' and x or '{' .. x .. '}')
   end
-  while t:sub(1, 1) == '\\' and s:sub(i, i) == '{' do        -- \frac{1}{2}
+  local bare = BARE[t] or 0                        -- \frac{1}{2} , \frac12 , \sqrt2
+  while t:sub(1, 1) == '\\' and i <= #s and (s:sub(i, i) == '{' or bare > 0) do
     local x
     x, i = token(s, i)
-    t = t .. x
+    t, bare = t .. (x:sub(1, 1) == '{' and x or '{' .. x .. '}'), bare - 1
   end
   return t
 end

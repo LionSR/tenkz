@@ -12,7 +12,13 @@ which pdfLaTeX and XeLaTeX read.
 ```
 
 Start by copying from `examples/`: `tn.tex`, `algorithms.tex` (DMRG, TEBD, TDVP, CTMRG, TRG, MERA),
-`circuit.tex`, `code.tex` (stabilizer codes), `equations.tex`, `style.tex`, and `blueprint.tex`, `symmetry.tex` (proofs).
+`circuit.tex`, `code.tex` (stabilizer codes), `equations.tex`, `annotate.tex`, `style.tex`, and
+`blueprint.tex`, `symmetry.tex` (proofs).
+
+[1 Cells](#1-cells) · [2 Types](#2-types-say-which-legs-a-tensor-has) · [3 Options](#3-one-rule-for-options) ·
+[4 Pictures](#4-options-of-a-picture) · [5 Wires](#5-wires) · [6 Programs](#6-programs) ·
+[7 Remarks](#7-remarks) · [8 Equations](#8-a-picture-is-a-symbol) · [9 Proofs](#9-proofs) ·
+[10 Circuits](#10-circuits) · [11 Codes](#11-stabilizer-codes) · [12 Inside](#12-who-does-what)
 
 ## 1. Cells
 
@@ -30,103 +36,214 @@ leg toward the other; the other legs are open. Nothing is said about coordinates
 | `\ulcorner \urcorner \llcorner \lrcorner` | a wire around a corner |
 | `(` `)` | a wire bent from this row down to the next one that can take it; `(l`, `r)` put a matrix on it |
 | `\cap` `\cup` | a wire bent over two columns, open below / above |
-| `\times`, `: perm={2,3,1}` | crossing of two wires, permutation |
+| `\times`, `: perm={2,3,1}` | crossing of two wires, permutation; `: tall=2` lets them cross sideways |
+| `: wires={left-up, right-down}` | the wires inside a cell, side by side |
 | `\cdots` `\vdots` | dots; wires that reach them count as continued |
 | `\|0\rangle` `\langle 0\|` | the end of a wire |
 | `\bullet` `\circ` | copy tensor, small ring |
-| `\text{...}` | a remark without legs |
+| `"any text"` | words, which take the room of a tensor; `: box, left` gives them a shape and legs |
 
 `U : gate, wide=2 &` covers two columns, `L : block, tall=3` three rows.
 
 ## 2. Types say which legs a tensor has
 
-`\tntype{name}{legs}[look]` and `\tndeclare{A, B_1, \rho}{type, options}` for names; a declared
-name keeps its type under indices and `\bar`, `\tilde`, `^\dagger`. In a cell, `A : mpo` says it on
-the spot. Legs are directions; `a|b` lets the tensor turn to where its neighbour is, `up!` is one
-leg however wide the tensor, `up*2` two.
+`\tntype{name}{legs}[look]` declares a type and `\tndeclare{A, B_1, \rho}{type, options}` gives it to
+names; a declared name keeps its type under indices and `\bar`, `\tilde`, `^\dagger`. In a cell, `A : mpo`
+says it on the spot. Legs are directions; `a|b` lets the tensor turn to where its neighbour is, `up!` is
+one leg however wide the tensor, `up*2` two.
 
 | type | legs | | type | legs |
 |---|---|---|---|---|
 | `matrix` (default) | left, right, or turned | | `fuse` `split` | 2 left 1 right / 1 left 2 right |
-| `mps` | left, right, up or down | | `isometry` `coisometry` | 2 up 1 down / 1 up 2 down |
+| `mps` | left, right, up or down | | `isometry` `coisometry` | 2 up 1 down / 1 up 2 down; two columns wide |
 | `mpo` | left, right, up, down | | `vertex` `covertex` | the same, drawn as a tree |
 | `gate` | up, down under every column | | `site` `peps` `pepo` | plane; with one / two physical legs |
 | `state` | up or down | | `corner` `edge` | the environment of a plane |
 | `end` | one | | `block` | wherever a neighbour points at it |
 | `op` (default in circuits) | left, right | | `node` `point` | only those of `\wire` |
 
-Modifiers on legs: `up` adds a leg, `up=i` labels it, `up=none` removes it, `up*3` makes three,
-`left={i,j}` labels two, `right=>j` draws an arrow out of the tensor (`<` into it, `/` a stroke),
-`(1,1)=\mu` is a leg in any direction, `left=@x ... right=@x` ties two legs together.
+Modifiers on legs:
+
+| | |
+|---|---|
+| `up`, `up=none` | add a leg, remove it |
+| `up=i`, `left={i,j}` | label a leg, several legs |
+| `up*3`, `down*{1,4}={i,j}` | three legs; legs under the columns 1 and 4 |
+| `right=>j` | an arrow out of the tensor (`<` into it, `/` a stroke) |
+| `(1,1)=\mu` | a leg in any direction |
+| `left=@x ... right=@x` | ties two legs together |
+
 `trace` joins the up and down legs of one tensor, `mid` centres it between two rows.
 
 ## 3. One rule for options
 
-Everywhere (theme, picture, type, name, cell, wire) an option is
+Everywhere (theme, picture, type, name, cell, wire, remark) an option is
 
     word      word=value      word[style]      word[style]=value
 
 * a **type**, a **shape**, a **colour**: `mpo`, `round`, `red`, `blue!50!green`
 * a word about the look: `label=above` (`below left right upright ... inside none`), `note=x` (small,
-  above), `size=2`, `rotate=30`, `name=q`, `wide tall link`
+  above), `badge=1` (a small number), `size=2`, `rotate=30`, `name=q`, `hidden`, `wide tall link`
 * a **part with a style**: `bond[red]` (left and right legs), `site[wavy]` (up and down legs),
   `up[blue]=i`, `label[scale=.8]`, `tensor[...]`, `wire[...]`
 * **anything else goes to TikZ**: `dashes`, `heavy`, `wavy`, `fill=none`, `opacity=.4`, `<->`
 
 The later wins: theme, picture, type, name, cell, leg. `\tn[mps[red], bond[heavy]]{...}` changes one
-picture, `\tnset{...}` the rest of the document.
+picture, `\tnset{...}` the rest of the document. A word that neither tenkz nor TikZ knows is an error that
+names the nearest one it knows.
 
 Colours: `red blue green violet orange gray ink paper`. Shapes: `box sharp round ellipse plain diamond
 tri-right tri-left tri-up tri-down funnel flare leftnormal rightnormal bar dot ring square`. A shape is a
 list of points or TikZ code: `\tnshape{kite}{(-w/2,0), (0,h/2), (w/2,0), (0,-h)}`.
 
 Themes: `soft` (default), `ink`, `slides`, `compact`, `dots` (small dots, labels beside). Numbers of a
-theme, in em, are also picture options: `size gap leg dot stroke corner tint rowgap`.
+theme, in em, are also picture options: `size` of a tensor (1.5), `gap` between two (.8), `rowgap`, `leg`
+(.6), `dot` (.45), `stroke`, `corner`, and `tint` in percent. `\tntheme{mine}{theme=soft, gap=1}` makes one.
 
 ## 4. Options of a picture
 
-`trace` (close the rows), `closed` (hide open side legs), `periodic=xy`, `left={i,j}` `up={...}` (labels of
-the open legs in order), `cut=2.5:D`, `gap=.5`, and the layouts
+| option | meaning |
+|---|---|
+| `trace`, `trace=y`, `trace=xy` | close the rows, the columns, both |
+| `periodic=xy` | the ends are neighbours too, drawn as stubs |
+| `closed` | hide the open legs at the sides |
+| `left={i,j}`, `up={...}` | labels of the open legs, in order |
+| `cut=2.5:D` | a cut between the columns 2 and 3 with its label |
+| `title="..."`, `caption="..."` | a text above, below |
+| `axis=A`, `axis=middle` | what stands on the axis of the formula |
+| `let={r=1.6, a=30}` | constants for the coordinates |
+| `draw={...}` | TikZ code on top; `1-2` is the tensor in column 1 of line 2, `q` one with `name=q` |
+
+and the layouts
 
 * `lattice`: the plane seen from above, legs left, right, back, front;
 * `peps`: the plane seen from the side, with physical legs up or down; `\at (x,y,z)` stacks layers;
 * `ring`: rows become circles;
-* `circuit`: rows are wires, a cell is a gate.
+* `circuit`, `code`: see below.
 
-## 5. Two and three dimensions: programs
+`view={(1,0),(.5,.866)}` gives the plane other axes, `shear` leans it, `layer` is the height of a layer.
+`\tnlayout{mine}{lattice, gap=1}` gives a list of options a name.
 
-After the rows (or instead of them) a line may place tensors by coordinates, x to the right, y up
-(back in space), z up. Loops, conditions and arithmetic are ordinary:
+## 5. Wires
+
+After the rows a line may say what the cells cannot:
 
 ```tex
-\[ \tn[peps]{ T \at (x,y,1) \for x=1..3, y=1..3 \where x!=2 or y!=2 \\ \bar T \at (x,y,0) \for x=1..3, y=1..3 }
- \quad \tn[lattice]{ C & E & C \\ E & T & E \\ C & E & C } \]
+\[ \tn{ A & B & V \\ \wire A.up, (1,2), (3,2), V.up : red, > \\ \rho \at A--B }
+ \qquad \tn{ P : node & & Q : node \\ \wire P, Q : bend=30 \\ \wire P, Q : bend=-30, dashes, name=e \\ X : dot, label=below \at e } \]
 ```
 
 | line | meaning |
 |---|---|
-| `T : mods \at (x,y) \for x=1..4, y=1..3 \where cond` | tensors; `\at` may be left out when the variables are the site; `1..9..2` steps by 2 |
-| `T : mods \over (1,1)..(2,2), (3,1)` | one tensor over a union of boxes |
-| `O_a \around (2,2)`, `\around (1,1)..(2,1)` | a string around a tensor or a box: one operator on every leg it crosses |
-| `O_a \along (1,1).up, (2,1).up` | a string across the legs named, `, cycle` closes it |
-| `\wire A, B.left, (3,2) : label=k, red` | a wire between tensors (label, `name=` or site), or to a free point |
-| `\wire A.up, A.left`, `: bend=30` | a loop at one tensor, a bent wire; parallel wires part by themselves |
-| `: red \face (0,0), (1,0), (1,1)` | a polygon through points or tensors |
-| `\Lambda : region, red \over (1,1)..(2,3)` | remarks without legs: `region brace span cut arrow text`; `label=` places the text, which moves outward until it is free |
+| `\wire A, B` | a wire between two tensors; several of them part by themselves |
+| `\wire A.up, (1,2), (3,2), C.up` | from leg to leg through corners, rounded with `: smooth` |
+| `\wire (0,0), (2,1)`, `\wire (0,0)..(2,1)` | a line that meets no tensor, a rectangle; `, cycle` closes a line |
+| `X \at A--B`, `X \at A.right`, `X \at e` | a tensor on a wire: between two tensors, at a leg, on the one with `name=e` |
+| `: label=k`, `: >`, `: bend=30`, `: over`, `: red` | its label, an arrow in the middle, a bow, over the others, a style |
 
-In rows, `[ A & B ]_{\Lambda}` marks a region and `\{ A & B \}^{n}` a brace.
+A thing is called by its label, its `name=` or its place: `A`, `q`, `(2,1)`; a leg by the tensor and a
+direction: `A.right`, `(2,1).up`, `A.(1,-1)`; the wire between two tensors is `A--B`.
 
-## 6. Circuits
+A style with an arrow, `bond[->]`, follows the wire from end to end. Wires run as one reads, from left to
+right and from above, and a `\wire` as it is written.
+
+**Strings.** `O_a \around (2,2)` or `\around (1,1)..(2,1)` puts an operator on every leg around a tensor or a
+box and joins them; `O_a \along (1,1).up, (2,1).up` does it for the legs named, `, cycle` closes the string.
+
+## 6. Programs
+
+Tensors may be placed by coordinates: column and row, where the last row of the matrix is 1, or x to the
+right, y up (back in space) and z up. Loops, conditions and arithmetic are ordinary:
 
 ```tex
-\[ \tn[circuit]{ |\psi\rangle & \bullet & H & \meter & & \bullet \\ |0\rangle & \oplus & & \meter & \bullet & \\ |0\rangle & & & & X & Z } \]
+\[ \tn[peps]{ T \at (x,y,1) \for x=1..3, y=1..3 \where x!=2 or y!=2 \\ \bar T \at (x,y,0) \for x=1..3, y=1..3 }
+ \quad \tn[lattice]{ C & E & C \\ E & T & E \\ C & E & C }
+ \quad \tn[let={n=6, r=1.7}]{ A_{k} : node \at (90-360/n*k:r) \for k=1..n \\ \wire A_{k}, A_{mod(k,n)+1} \for k=1..n } \]
 ```
 
-`\bullet` and `\circ` join the nearest gate of their column, `\oplus` first; `\times` joins the other
-`\times`; two `\bullet` join each other. `link=2` names a gate two rows below, `link=none` none. A wire
-after `\meter` is classical. `U : tall=2` covers two wires, `left=/n` draws a bundle, `cut=3.5` a slice.
+| | |
+|---|---|
+| `T : mods \at (x,y) \for x=1..4, y=1..3 \where x<y` | tensors; `\at` may be left out when the variables are the site |
+| `T : mods \over (1,1)..(2,2), (3,1)` | one tensor over a union of boxes |
+| `: red \face (0,0), (1,0), (1,1)`, `\face (0,0)..(2,1)` | a polygon, a rectangle |
+| `(x+1/2,y)`, `(45*k:2)`, `A_{k+1}` | arithmetic in points, polar points, in names |
+| `1..9..2`, `(0,0),(1,2)`, `{(45*k:2) \for k=0..7}` | ranges with a step, lists, a list made by a loop |
 
-## 7. Stabilizer codes
+`\tndefine{\row}[2]{A : up=#1 & B : up=#2}` gives a piece of a picture a name; `\row{i}{j}` puts it in.
+
+## 7. Remarks
+
+A remark is a text, the thing it is about, and perhaps a side. The compiler finds a free place for it.
+
+```tex
+\[ \tn[title="one step"]{ A & \Lambda & B & B \\ "orthogonality\\ center" \over \Lambda \\ "bond $D$" : red \over B.right \\
+  "right block" : brace, below \over (3,1)..(4,1) \\ : region \over A..\Lambda } \]
+```
+
+| remark | meaning |
+|---|---|
+| `"text" \over A` | a note outside, with a thin line to the tensor if that is needed |
+| `"text" \over A, B.right, A--B` | one note about several things |
+| `"text" : region \over A..C` | a coloured background; also `\face A, B, C` for a polygon |
+| `"text" : brace \over A..C`, `: span` | a brace, a double arrow |
+| `: cut \over A.right`, `: arrow \over (1,2)..(4,2)` | a line across the wires, an arrow |
+| `1 : badge \over A` | a small number |
+| `: paint, red \over A..C`, `: band, blue \over A..C` | other colours for what is there, a wide line behind it |
+| `"text" \at (2,3)` | a text at a place |
+
+The side is a word: `"text" : below`. In rows, `[ A & B ]_{\Lambda}` marks a region and `\{ A & B \}^{n}` a
+brace. A text is what stands in quotes, with `\\` for a new line and `$...$` for mathematics.
+
+## 8. A picture is a symbol
+
+Use it with `=`, `\sum`, `\Bigl( \Bigr)`, `\frac`, in `align` and `cases`. It has the size of its place, so it is
+smaller in an exponent, and it may stand in the label of a tensor:
+
+```tex
+\[ \rho_{\tn{A & B}} = \sum_i \Bigl( \tn{ A : up=i } \Bigr)^{\! n} \qquad
+   \tn{ \begin{matrix} a & b \\ c & d \end{matrix} & \frac12 } \qquad \tn{ "$\tn{A & B}$" : box, left, right & V } \]
+```
+
+Two sides of an equation have the same open legs, so a picture sits on the axis of the formula with its
+open legs to the left and right, and with its middle if it has none. Pictures side by side have rows of
+equal height. `\by{reason}` is an equality sign with its reason above, `\by[\simeq]{...}` another relation.
+
+## 9. Proofs
+
+```tex
+\begin{align} \tn{ V & V^\dagger } &= \tn{ - } \label{unitary} \end{align}
+\begin{tnproof}
+\tn{ A & V & V^\dagger } \by{\eqref{unitary}} \tn{ A }
+\end{tnproof}
+```
+
+Every step is a line, its reason stands beside it. The command line reads the same source:
+
+| `texlua tex/tn.lua` | |
+|---|---|
+| `check FILE.tex` | does every step follow from the labelled equations it cites? A column of dots is checked with 0, 1 and 2 more copies |
+| `lean FILE.tex` | the proofs as theorems of Lean |
+| `json FILE.tex` | their networks |
+| `show 'A & B'` | the network of one picture |
+| `code FILE.tex` | the parameters of the stabilizer codes |
+
+`V^\dagger` is the conjugate of `V` with its two ends exchanged, `\bar V` the conjugate, `V^T` the transpose. For
+a tensor with three legs or more `^\dagger` is a part of its name.
+
+## 10. Circuits
+
+```tex
+\[ \tn[circuit]{ |\psi\rangle & \bullet & H & \meter & & \bullet : right=none & \\
+  |0\rangle & \oplus & & \meter & \bullet : right=none & & \\ |0\rangle & & & & X & Z & |\psi\rangle } \]
+```
+
+A wire runs from the first cell to the last, starts at a ket and ends at a bra or a `right=none`; after a
+`\meter` it is classical. `\bullet` and `\circ` join the nearest gate of their column, `\oplus` first;
+`\times` joins the other `\times`; two `\bullet` join each other. `link=2` names a gate two rows below,
+`link=none` none. `U : tall=2` covers two wires, `left=/n` draws a bundle, `cut=3.5` a slice, `q_1 : qubit`
+names a wire.
+
+## 11. Stabilizer codes
 
 Points are qubits, faces are checks, wires are logical operators. A check keeps only the corners at which
 there is a qubit, so boundaries and holes need nothing but the condition that removes the qubits:
@@ -134,44 +251,46 @@ there is a qubit, so boundaries and holes need nothing but the condition that re
 ```tex
 \[ \tn[code]{ \for x=1..5, y=1..5 \\
   : zcheck \face (x,y)..(x+1,y+1) \for x=1..4, y=0..5 \where mod(x+y,2)=0 \\
-  : xcheck \face (x,y)..(x+1,y+1) \for x=0..5, y=1..4 \where mod(x+y,2)=1 } \]
+  : xcheck \face (x,y)..(x+1,y+1) \for x=0..5, y=1..4 \where mod(x+y,2)=1 } \quad
+ \tn[code, periodic=xy]{ \for x=1..4, y=1..4 \\
+  : check, checks=ZXZX, tint=mod(x+y,2) \face (x,y)..(x+1,y+1) \for x=1..4, y=1..4 } \]
 ```
 
-Types: `xcheck` (red), `zcheck` (blue), `check` (both kinds, for colour codes); `tint=mod(x,3)` colours by a
-number. Layouts: `code`, `triangular`. `texlua tex/tn.lua code FILE.tex` prints `[[n,k]]` of every patch and
-fails if two checks do not commute.
+| | |
+|---|---|
+| `xcheck` `zcheck` `check` | an X check (red), a Z check (blue), both on the same qubits (green), as in colour codes |
+| `checks=ZXZX`, `letters` | one check with a letter for each corner; write the letters |
+| `tint=mod(x,3)` | a colour by a number |
+| `least=3`, `hidden` | no check with fewer corners; count it but do not draw it |
+| `periodic=xy` | a torus; qubits that are met again are drawn as rings |
 
-## 8. Equations
+Layouts: `code`, `triangular`. `texlua tex/tn.lua code FILE.tex` prints `[[n,k]]` of every patch and fails if two
+checks do not commute.
 
-A picture is one symbol: use it with `=`, `\sum`, `\Bigl( \Bigr)`, `\frac`, in `align`, `cases`. Two sides of an
-equation have the same open legs, so a picture sits on the axis of the formula with its open legs to the
-left and right, and with its middle if it has none. `axis=A` puts the tensor `A` there, `axis=middle` the
-middle. `\by{reason}` is an equality sign with its reason above, `\by[\simeq]{...}` another relation.
-
-## 9. Proofs
-
-```tex
-\begin{tnproof}
-\tn{ A & V^\dagger } \by{definition} \tn{ A & V^\dagger }
-\end{tnproof}
-```
-
-Every step is a line, its reason stands beside it. `texlua tex/tn.lua check FILE.tex` verifies the steps
-from the labelled equations of the document, `lean` writes Lean statements and proofs, `json` the graph.
-
-## 10. Who does what
+## 12. Who does what
 
 The core knows tensors, legs, contraction and drawing, and no physics. A module is a vocabulary, a file of
 declarations made with the public commands, and at most one step of the compiler. `tests/layers.py` keeps
-this true.
+this true, and the order of the files too: each uses only those before it.
 
 | | declares (`tenkz2-*.tex`) | computes (`tenkz2-*.lua`) |
 |---|---|---|
-| **core** | `matrix block node point end`, remarks, shapes, themes | `syntax` text to cells; `world` declarations and options; `net` cells to a contracted network; `geometry`, `layout`, `draw` |
+| **core** | `matrix block node point end`, remarks, shapes, themes | the four steps below |
 | **tn** | `mps mpo gate isometry peps corner ...`, layouts `lattice peps ring` | strings of operators across legs; which layer is the conjugate one |
-| **circuit** | `op`, controls, `\meter`, `\times`, layout `circuit` | a control finds its gate; wires after a measurement are classical |
+| **circuit** | `op`, controls, `\meter`, `\times`, layout `circuit` | a control finds its gate |
 | **code** | `xcheck zcheck check`, layouts `code triangular` | checks end at boundaries and holes; `[[n,k]]`, commutation |
-| read off a network | | `check` proofs, `lean` statements and proofs, `export` JSON |
+
+A picture goes through these files in this order:
+
+| step | files | result |
+|---|---|---|
+| **read** | `syntax` `number` `read` | the source as cells and lines, all loops carried out |
+| **contract** | `world` `cell` `ports` `refer` `wires` `space` `net` | tensors with legs, and which leg meets which |
+| **lay out** | `size` `frame` `ends` `outline` `layout` | places and sizes on paper |
+| **draw** | `pen` `strand` `leader` `notes` `draw` | strokes, written as TikZ code |
+
+`tex` connects this with LuaLaTeX. Programs that want the network and no picture stop after the second step:
+`graph` `match` `source` `check` (proofs), `formula` `calc` `lean`, `export` (JSON), and `tn`, the command line.
 
 Your own module is a file `tenkz2-NAME.tex` beside your paper (and `tenkz2-NAME.lua` if it computes),
 loaded with `\tnuse{NAME}`. The compiler calls it at three stages: `N.hook('join', f)` before contraction,
@@ -179,4 +298,4 @@ loaded with `\tnuse{NAME}`. The compiler calls it at three stages: `N.hook('join
 
 `examples/` is for users. `samples/` is for us: redrawn pictures of the literature, which decide what is a
 primitive and guard against regressions; `samples/build.py FILE.txt` typesets them. `tests/run.sh` runs
-every check.
+every check, `tests/lean.sh PROJECT` lets Lean check the proofs that `tn lean` writes.

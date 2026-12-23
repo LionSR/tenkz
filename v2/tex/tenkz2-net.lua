@@ -2,11 +2,12 @@
 --
 --   net   .nodes .marks      tensors and wire cells; remarks and faces       (see cell)
 --         .strings .lines    strings across legs; lines only a module understands
+--         .divided           wires with tensors on them, { .from .to and stops .tensor .near .far }
 --         .traced            the axes along which the picture is closed by loops
 --         .periodic          the axes along which its ends are neighbours, these and others
 --         .opt .st           options of the picture; numbers and styles of its theme
 --         .V                 the axis of the rows: 3 seen from the side, 2 from above
---         .names             tensors with a name of their own
+--         .names .wires      tensors, and legs of wires, with a name of their own
 --         .open .signature   the open legs in order, and what a proof compares
 --
 -- Modules take part at three stages, through  N.hook(stage, f)  with  f(net) :
@@ -39,7 +40,8 @@ for word in ([[plane type shape scope empty trace periodic closed flat rowgap sh
   view map turn cut draw theme title caption let]]):gmatch('%a+') do PICTURE[word] = true end
 
 local function new(world, options)
-  local net = { world = world, nodes = {}, marks = {}, strings = {}, names = {}, opt = {} }
+  local net = { world = world, opt = {}, nodes = {}, marks = {}, strings = {}, divided = {} }
+  net.names, net.wires = {}, {}
   local given, all = S.options(options), {}
   for _, o in ipairs(given) do if o.key == 'theme' then net.opt.theme = o.value end end
   net.st = W.theme(world, net.opt.theme or world.theme or 'soft')

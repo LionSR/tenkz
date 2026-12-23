@@ -4,9 +4,11 @@
 --          .e                its end, if it is open
 --          .inside           the foot is the middle of the tensor; the wire is cut at the outline
 --          .fan .at_line     it leaves the middle of a small tensor for its own column
+--          .course           the way of its piece of a wire with tensors on it
 local Space = require_tenkz 'space'
 local G = require_tenkz 'geometry'
 local Path = require_tenkz 'path'
+local Course = require_tenkz 'course'
 local Ends = {}
 local EPS = Space.EPS
 local max, abs, sqrt = math.max, math.abs, math.sqrt
@@ -122,40 +124,47 @@ end
 
 local function open_end(frame, l)
   local n, len = l.node, frame.net.st.leg
-  if l.crossed then len = max(len, frame:room_on(l.crossed)) end
+  if l.on then len = max(len, frame:room_on(l.on)) end
   if l.fan then end_of_fan(frame, l, len)
   elseif l.inside or n.crossing or frame.map then
     l.e = moved(l.p, l.d, (n.string and 0 or reach(frame, n, l.d)) + len)
   else end_beside(frame, l, len) end
 end
 
--- ---------------------------------------------------------------- beads on wires
--- the part of the visible wire at which a tensor stands, with equal gaps between all on it
-local function part(crossing, length)
-  local w, i = crossing.wire, crossing.count
-  if crossing.leg ~= w.from then i = #w + 1 - i end
-  local taken, before = 0, 0
-  for k, c in ipairs(w) do
-    taken = taken + c.tensor.w
-    if k < i then before = before + c.tensor.w end
-  end
-  local gap = (length - taken) / (#w + 1)
-  local t = (before + i * gap + w[i].tensor.w / 2) / length
-  return crossing.leg == w.from and t or 1 - t
+-- Where an open leg ends; beyond the loops of a trace, if it crosses them.
+local function find_end(frame, l)
+  if type(l.outer) == 'string' then
+    l.e = l.end_at and frame:point(l.end_at) or moved(l.p, l.d, .8)
+  else open_end(frame, l) end
+  if frame:crosses_loops(l) and (l.d[2] <= .9 or frame:several_rows()) then l.e = moved(l.e, l.d, .35) end
 end
 
-local function bead(frame, n)
-  local l, m = n.crossing.leg, n.crossing.far
-  if not m then open_end(frame, l) end
-  local function visible(k) return k.inside and moved(k.p, k.d, reach(frame, k.node, k.d)) or k.p end
-  local a = visible(l)
-  local b = m and (l.inside and visible(m) or m.p) or l.e
-  local t = part(n.crossing, math.sqrt((b[1] - a[1]) ^ 2 + (b[2] - a[2]) ^ 2))
-  n.x, n.y = a[1] + t * (b[1] - a[1]), a[2] + t * (b[2] - a[2])
-  for _, k in ipairs(n.legs) do
-    foot(frame, k)
-    if k.word == l.word and not k.to then k.e = l.e end
+-- ---------------------------------------------------------------- tensors on wires
+-- They stand on the way of the wire with equal gaps in between and divide it into pieces.
+local function divide(frame, wire)
+  local l, m = wire.from, wire.to
+  if not m then find_end(frame, l) end
+  local path = m and Course.between(frame, l, m) or Course.open(frame, l)
+  local first, last, length = path:first(), path:last(), path:length()
+  local level = abs(first[1] - last[1]) > abs(first[2] - last[2]) and 'w' or 'h'
+  local gap = length
+  for _, c in ipairs(wire) do gap = gap - c.tensor[level] end
+  gap = gap / (#wire + 1)
+  local done, place, before = 0, 0, l
+  for _, c in ipairs(wire) do
+    local n = c.tensor
+    place = place + gap + n[level] / 2
+    local t = place / length
+    local u = path:tangent(t)
+    n.x, n.y = table.unpack(path:at(t))
+    for _, k in ipairs(n.legs) do foot(frame, k) end
+    c.near.d, c.far.d = { -u[1], -u[2] }, u
+    before.course = path:part(done, t)
+    c.near.course = before.course:reversed()
+    place, done, before = place + n[level] / 2, t, c.far
   end
+  before.course = path:part(done, 1)
+  if m then m.course = before.course:reversed() else before.e = l.e end
 end
 
 local function each_leg(net, visit)
@@ -164,18 +173,9 @@ end
 
 function Ends.find(net, frame)
   each_leg(net, slide)
-  for _, n in ipairs(net.nodes) do if n.crossing then
-    n.crossing.leg.crossed = n.crossing.wire
-    if n.crossing.far then n.crossing.far.crossed = n.crossing.wire end
-  end end
   each_leg(net, function(l, n) if not n.crossing then foot(frame, l) end end)
-  for _, n in ipairs(net.nodes) do if n.crossing then bead(frame, n) end end
-  each_leg(net, function(l)
-    if l.to or l.e then return
-    elseif type(l.outer) == 'string' then
-      l.e = l.end_at and frame:point(l.end_at) or moved(l.p, l.d, .8)
-    else open_end(frame, l) end
-  end)
+  for _, wire in ipairs(net.divided) do divide(frame, wire) end
+  each_leg(net, function(l) if not (l.to or l.e) then find_end(frame, l) end end)
 end
 
 return Ends

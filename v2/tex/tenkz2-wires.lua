@@ -3,7 +3,8 @@
 --   \wire A, (1,2), (2,2), B.left, C : options
 --
 -- joins A to B and B to C.  Points between two tensors are corners of the wire, points at the
--- ends of the line are open ends.  A line without tensors is a wire that joins nothing.
+-- ends of the line are open ends.  A line without tensors is a wire that joins nothing.  With
+-- name=e  the wire, or the first piece of the line, is called  e .
 --
 --   leg    .via .smooth         the corners, in order from this leg, and whether to round them
 --          .begins              the wire was written from this leg to the other
@@ -20,7 +21,7 @@ local Wires = {}
 -- The options of a wire are those of a tensor, only its label is a text.  Returns
 --   wire   .text .label_style .side      the label and where it stands
 --          .style .tint .arrow           of the line
---          .bend .smooth .over
+--          .bend .smooth .over .name
 local FLAG = { smooth = true, over = true }
 local WORDS = { smooth = true, over = true, bend = true }
 local ARROW = { ['>'] = true, ['<'] = true, ['/'] = true }
@@ -37,7 +38,7 @@ local function options(net, line)
   end
   local look = { look = {}, sty = {}, asked = {}, words = WORDS }
   W.apply(net.world, look, rest)
-  wire.side = look.look.label
+  wire.side, wire.name = look.look.label, look.look.name
   for _, q in ipairs(look.asked) do wire.side = q.dir end
   wire.style = W.chain(look.look.tint and W.colour(look.look.tint), W.chain(look.sty.wire, look.sty.tensor))
   return wire
@@ -133,6 +134,9 @@ local function draw_line(net, line, bundles)
     local to = stops[i]
     if to.node or i == #stops then
       local l = connect(net, wire, from, via, to)
+      if l and wire.name then
+        net.wires[Refer.key(wire.name)], wire.name = l, nil
+      end
       local straight = l and #via == 0 and not from.word and not to.word
       if straight then table.insert(bundle(bundles, from.node, to.node), l) end
       from, via = to, {}

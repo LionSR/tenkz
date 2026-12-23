@@ -123,3 +123,5 @@ S_{ab} = \tn[dot=.02]{ : point, name=a \at (0,0) \\ : point, name=b \at (3,0) \\
 \tn[code, view={(1,0),(.5,.866)}]{ \for x=0..7, y=0..3 \\ : zcheck, opacity=.5 \face (x,1), (x+1,1), (x,2) \for x=1..5 \\ : xcheck, opacity=.5 \face (x+1,1), (x+1,2), (x,2) \for x=1..5 \\ \wire (x,y), (x+1,y) \for x=0..6, y=0..3 \\ \wire (x,y), (x,y+1) \for x=0..7, y=0..2 \\ \wire (x+1,y), (x,y+1) \for x=0..6, y=0..2 \\ \wire (1.15,1.5), (6.15,1.5) : violet, heavy, -> }
 ## 1711.07982 | A symmetry acts inside a region: a domain wall
 \tn[lattice]{ T_g : site, green \for x=3..5, y=2..4 \\ T \for x=1..7, y=1..5 \where x<3 or x>5 or y<2 or y>4 \\ O_g \around (3,2)..(5,4) }
+## general | A tensor on a bent wire, on one with corners, and on the wire that closes a trace; an arrow runs through all of them
+\tn{ A : node & & B : node \\ \wire A, B : bend=40 \\ \wire A, B : bend=-40, dashes, name=e \\ X : dot, label=above \at A--B \\ Y : dot, label=below \at e } \quad \tn{ A : mps & B : mps & C : mps \\ \wire A.up, (1,2), (3,2), C.up : red, name=e \\ X : gate, red \at e \\ \rho \at B--C } \quad \tn[trace, bond[->]]{ A : mps & A : mps \\ X \at (2,1).right }
