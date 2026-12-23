@@ -22,6 +22,7 @@ local Wires = {}
 --          .style .tint .arrow           of the line
 --          .bend .smooth .over
 local FLAG = { smooth = true, over = true }
+local WORDS = { smooth = true, over = true, bend = true }
 local ARROW = { ['>'] = true, ['<'] = true, ['/'] = true }
 local function options(net, line)
   local wire = { text = line.text ~= '' and line.text or nil }
@@ -34,7 +35,7 @@ local function options(net, line)
     elseif ARROW[o.key] then wire.arrow = o.key
     else rest[#rest + 1] = o end
   end
-  local look = { look = {}, sty = {}, asked = {} }
+  local look = { look = {}, sty = {}, asked = {}, words = WORDS }
   W.apply(net.world, look, rest)
   wire.side = look.look.label
   for _, q in ipairs(look.asked) do wire.side = q.dir end

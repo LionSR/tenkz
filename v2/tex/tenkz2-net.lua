@@ -16,6 +16,7 @@ local S = require_tenkz 'syntax'
 local Number = require_tenkz 'number'
 local Read = require_tenkz 'read'
 local W = require_tenkz 'world'
+local Spell = require_tenkz 'spell'
 local Space = require_tenkz 'space'
 local Cell = require_tenkz 'cell'
 local Ports = require_tenkz 'ports'
@@ -47,7 +48,7 @@ local function new(world, options)
       if layout then set(layout)
       else
         local known = o.style or PICTURE[o.key] or net.st[o.key] or W.DIR[o.key]
-        if not known then S.fail('a picture has no option  %s', o.key) end
+        if not known then Spell.fail('option of a picture', o.key, world.layouts, PICTURE, net.st, W.DIR) end
         if not o.style then net.opt[o.key] = o.value or true end
         all[#all + 1] = o
       end

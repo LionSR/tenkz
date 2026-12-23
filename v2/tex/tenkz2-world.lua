@@ -2,6 +2,7 @@
 -- Types, names, shapes, layouts and themes are data; nothing here knows what they mean.
 local S = require_tenkz 'syntax'
 local Number = require_tenkz 'number'
+local Spell = require_tenkz 'spell'
 local W = {}
 
 W.DIR = {
@@ -13,9 +14,10 @@ local DIR, DIAGONAL = W.DIR, W.DIAGONAL
 
 -- ---------------------------------------------------------------- declarations
 -- A world holds everything a document declares; layouts may have names of their own.
+--   .is_tikz(key)   does TikZ know this option?  Set where TikZ is at hand.
 function W.new()
   return { types = {}, names = { [''] = {} }, shapes = {}, layouts = {}, themes = {}, colours = {},
-    variables = {}, options = {}, words = {} }
+    variables = {}, options = {}, words = {}, is_tikz = function() return true end }
 end
 
 -- legs:  left|up, right|down, up*2, up!, out>  -- alternatives (poses) and multiplicity
@@ -65,23 +67,34 @@ end
 local PART = {}
 for word in ('tensor label note wire bond site string mark'):gmatch '%a+' do PART[word] = true end
 local LOOK, NUMBER = {}, { wide = true, tall = true }
+local SHORT = { mid = true, trace = true, above = true, below = true }
 function W.word(...) for _, k in ipairs { ... } do LOOK[k] = true end end   -- a module adds words of its own
 W.word('tint', 'shape', 'label', 'note', 'badge', 'name', 'pose', 'size', 'rotate', 'auto', 'fan')
 W.word('lying', 'mark', 'pad', 'extend', 'arrow', 'reach', 'passes')
--- a colour, or a number that chooses one:  tint=mod(x-y,3)
+-- a colour, or a number that chooses one:  tint=mod(x-y,3) ;  red!50  is mixed with white
 local COLOURS = { 'red', 'blue', 'green', 'violet', 'orange' }
 function W.colour(t)
-  if not t or not t:find '^%-?%d' and not t:find '%(' then return t end
+  if not t then return nil end
+  if t:find '!%d+$' then return t .. '!white' end
+  if not t:find '^%-?%d' and not t:find '%(' then return t end
   return COLOURS[math.floor(Number.value(t)) % #COLOURS + 1]
 end
 
 local function chain(a, b) return a and a ~= '' and (b and b ~= '' and a .. ',' .. b or a) or b end
 W.chain = chain
+-- .words of what the options are for: those that were read before
+local function unknown(w, n, o)
+  if o.style then Spell.fail('part', o.key, PART, LOOK, DIR, DIAGONAL) end
+  Spell.fail('option', o.key, w.types, w.shapes, w.colours, PART, LOOK, NUMBER, SHORT, DIR, DIAGONAL,
+    n.words or {})
+end
+
 function W.apply(w, n, list, own)
   for _, o in ipairs(list) do
     local k, v = o.key, o.value
     local word = k:match('^(%a+)')
     local way = DIR[word] or DIAGONAL[word] or k:sub(1, 1) == '('
+    if o.style and not (way or PART[k] or LOOK[k]) then unknown(w, n, o) end
     if o.style then n.sty[k] = chain(n.sty[k], o.style) end
     if way and (own or not o.style) then n.asked[#n.asked + 1] = { dir = k, value = v }
     elseif way then -- the style of a leg the tensor may have, kept in n.sty
@@ -94,6 +107,7 @@ function W.apply(w, n, list, own)
     elseif not v and w.types[k] then -- read before
     elseif not v and w.shapes[k] then n.look.shape = k
     elseif not v and (w.colours[k] or k:find('!')) then n.look.tint = k
+    elseif not w.is_tikz(k) then unknown(w, n, o)
     else n.sty.tensor = chain(n.sty.tensor, k .. (v and '={' .. v .. '}' or '')) end
   end
 end
@@ -102,7 +116,7 @@ end
 -- numbers and texts, styles of parts, and options of types
 function W.theme(w, name, into)
   into = into or { sty = {}, of = {} }
-  for _, o in ipairs(w.themes[name] or S.fail('the theme  %s  is not declared', name)) do
+  for _, o in ipairs(w.themes[name] or Spell.fail('theme', name, w.themes)) do
     if o.key == 'theme' then W.theme(w, o.value, into) else W.setting(w, into, o) end
   end
   return into

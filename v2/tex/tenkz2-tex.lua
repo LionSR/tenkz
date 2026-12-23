@@ -37,9 +37,23 @@ local function write_saved(job)
   f:close()
 end
 
+-- ---------------------------------------------------------------- what TikZ knows
+-- An option of TikZ is a key, or something it takes for one: an arrow, a mixed colour, a
+-- colour, a node shape.
+local MACROS = { 'pgfk@/tikz/%s/.@cmd', 'pgfk@/tikz/%s', 'pgfk@/pgf/%s/.@cmd', 'pgfk@/pgf/%s',
+                 'pgf@sh@s@%s', '\\color@%s' }
+local function is_tikz(key)
+  if key:find '[-<>!/]' then return true end
+  for _, macro in ipairs(MACROS) do
+    if token.is_defined(macro:format(key)) then return true end
+  end
+  return false
+end
+
 -- ---------------------------------------------------------------- what TeX calls
 -- T is the compiler with the world of this document
 function Tex.start(T)
+  T.world.is_tikz = is_tikz
   function T.run(command, ...)
     local ok, e = pcall(T.declare[command], T.world, ...)
     if not ok then report(e) end

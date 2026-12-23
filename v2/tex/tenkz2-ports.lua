@@ -3,6 +3,7 @@ local S = require_tenkz 'syntax'
 local Number = require_tenkz 'number'
 local W = require_tenkz 'world'
 local Space = require_tenkz 'space'
+local Spell = require_tenkz 'spell'
 local Ports = {}
 local EPS, place = Space.EPS, Space.place
 
@@ -10,6 +11,7 @@ function Ports.is_direction(word) return W.DIR[word] or W.DIAGONAL[word] or word
 -- a direction by its word or as a vector
 function Ports.vector(name, V)
   if W.DIR[name] then return W.DIR[name] end
+  if name:match '^%a' and not W.DIAGONAL[name] then Spell.fail('direction', name, W.DIR, W.DIAGONAL) end
   return Space.site(W.DIAGONAL[name] or Number.point(name), V)
 end
 

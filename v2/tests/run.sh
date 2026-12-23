@@ -6,6 +6,7 @@ job() { name=$1; shift; ( "$@" >"$log/$name" 2>&1; echo $? >"$log/$name.code" ) 
 # wrong.tex holds derivations that must be refused
 refused() { texlua tex/tn.lua check tests/wrong.tex | tail -1 | tee /dev/stderr | grep -q '^0 verified'; }
 job layers  python3 tests/layers.py
+job errors  python3 tests/errors.py
 job style   python3 tests/style.py
 job readme  python3 tests/readme.py
 job examples tests/examples.sh

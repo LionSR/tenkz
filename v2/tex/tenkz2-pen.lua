@@ -4,6 +4,7 @@
 -- front, equal depths in the order of drawing.  The pen also knows the room that tensors,
 -- wires and texts take on paper, so a text can look for a free place.
 local S = require_tenkz 'syntax'
+local Spell = require_tenkz 'spell'
 local G = require_tenkz 'geometry'
 local W = require_tenkz 'world'
 local max, min, abs, floor = math.max, math.min, math.abs, math.floor
@@ -21,7 +22,7 @@ local TIKZ = { ['above right'] = 'upright', ['above left'] = 'upleft',
   ['below right'] = 'downright', ['below left'] = 'downleft' }
 function Pen.side(name)
   return Pen.SIDE[TIKZ[name] or name]
-    or S.fail('there is no side  %s : above, below, left, right, below left, ..., inside', name)
+    or Spell.fail('side', name, Pen.SIDE, TIKZ)
 end
 
 -- the side of a text beside a line: above, or to the right of an upright one

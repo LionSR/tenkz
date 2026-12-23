@@ -9,6 +9,7 @@
 --           .site                   the point or the middle of the tensor or of the wire
 --           .middle                 the middle of the tensor, or the point
 local S = require_tenkz 'syntax'
+local Spell = require_tenkz 'spell'
 local Number = require_tenkz 'number'
 local Space = require_tenkz 'space'
 local Ports = require_tenkz 'ports'
@@ -25,6 +26,12 @@ function Refer.named(net, who)
   for _, n in ipairs(net.nodes) do
     if n.kind == 'tensor' and S.key(n.label) == key then return n end
   end
+end
+
+local function called(net)
+  local names = {}
+  for _, n in ipairs(net.nodes) do if n.kind == 'tensor' then names[n.look.name or n.text] = true end end
+  return names
 end
 
 -- the tensor with its middle at a site, or else the last one that covers it
@@ -64,7 +71,7 @@ function Refer.target(net, item)
   local t
   if Number.is_point(who) then t = at_point(net, Number.point(who))
   else
-    local n = Refer.named(net, who) or S.fail('there is no tensor  %s', who)
+    local n = Refer.named(net, who) or Spell.fail('tensor', who, called(net))
     t = { node = n, name = who, site = n.middle, middle = n.middle }
   end
   t.word = word

@@ -1,0 +1,23 @@
+% What a mistake is told: tests/errors.py expects on every line the error behind its last  %
+\documentclass{article}\usepackage{tenkz2}\tnuse{circuit}
+\begin{document}
+\tn{A : gatee}                       % there is no option gatee , but there is gate
+\tn{A : foo=3}                       % there is no option foo
+\tn{A : bnd[red]}                    % there is no part bnd , but there is bond
+\tn{A : label=blow}                  % there is no side blow , but there is below
+\tn{A : shape=dimond}                % there is no shape dimond , but there is diamond
+\tn{A : wide=x}                      % wide=x is not a number
+\tn[circut]{A}                       % there is no option of a picture circut , but there is circuit
+\tn[theme=sofft]{A}                  % there is no theme sofft , but there is soft
+\tn{Abc & B \\ \wire Abd, B}         % there is no tensor Abd , but there is Abc
+\tn{A & B \\ \wire A, B : smoth}     % there is no option smoth , but there is smooth
+\tn{A & B \\ \wire A.up, B.dwn}      % there is no direction dwn , but there is down
+\tn{A \\ \wire A}                    % a wire needs two ends
+\tn{A : left=@x}                     % the wire @x has only one end
+\tn{A : wide=2 & B}                  % cell (row 1, column 2) is covered twice
+\tn{A \\ O \along (1,1)}             % the string O goes nowhere
+\tn{A \\ X \at (1,2;3)}              % cannot read the expression 2;3
+\tn{A & (  : foo}                    % there is no option foo
+\tn{A : dashed, line width=1pt, draw=teal, opacity=.5, rounded corners, red!50}
+\tn{A : red!50 & \bullet : red!50 & B : bond[->, teal], label[scale=.8]=below}
+\end{document}

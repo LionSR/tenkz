@@ -5,16 +5,16 @@ import pathlib, re, sys
 TEX = pathlib.Path(__file__).resolve().parent.parent / "tex"
 MAY = {
     # core: text -> cells -> network
-    "syntax": "", "number": "syntax", "space": "",
-    "read": "syntax number", "world": "syntax number",
-    "cell": "syntax world space", "ports": "syntax number world space",
-    "refer": "syntax number space ports", "wires": "syntax world space ports refer",
-    "net": "syntax number read world space cell ports refer wires",
+    "syntax": "", "spell": "syntax", "number": "syntax", "space": "",
+    "read": "syntax number", "world": "syntax spell number",
+    "cell": "syntax spell world space", "ports": "syntax spell number world space",
+    "refer": "syntax spell number space ports", "wires": "syntax world space ports refer",
+    "net": "syntax spell number read world space cell ports refer wires",
     # core: network -> paper
     "geometry": "number", "path": "geometry", "outline": "",
-    "size": "syntax space geometry", "frame": "syntax number space geometry",
+    "size": "syntax spell space geometry", "frame": "syntax number space geometry",
     "ends": "space geometry path", "layout": "syntax space geometry outline size frame ends refer",
-    "pen": "syntax geometry world", "leader": "syntax geometry path pen",
+    "pen": "syntax spell geometry world", "leader": "syntax geometry path pen",
     "notes": "syntax number space geometry path layout pen leader",
     "strand": "syntax space geometry path pen",
     "draw": "syntax space geometry layout pen strand notes",

@@ -11,6 +11,7 @@
 --          .asked            legs named in the cell:  up=i  is  { dir = 'up', value = 'i' }
 local S = require_tenkz 'syntax'
 local W = require_tenkz 'world'
+local Spell = require_tenkz 'spell'
 local Space = require_tenkz 'space'
 local Cell = {}
 
@@ -132,7 +133,7 @@ end
 local function read_tensor(net, n, cell)
   local w = net.world
   local kind, own = kind_of(net, cell)
-  n.type = w.types[kind] or S.fail('the type  %s  is not declared', kind)
+  n.type = w.types[kind] or Spell.fail('type', kind, w.types)
   W.apply(w, n, n.type.look)
   local tint = n.look.tint
   n.look.tint = nil
