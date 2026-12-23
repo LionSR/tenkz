@@ -20,6 +20,8 @@
   tnround/.style = { rounded~corners=.55em },
   tnshape/.style = { },
   tnhalo/.style = { preaction={fill=paper, fill~opacity=.85}, inner~sep=.08em },
+  tnleader/.style = { color=note!55!paper, line~width=.035em },
+  tnpoint/.style = { tnleader, {Circle[length=.26em]}- },
 }
 % \begin{tnpicture}{stroke}{corner}{height of the axis}{colours}: an ordinary symbol that sits on
 % the axis of the formula, with a little air above and below, so that lines of an  align  do
@@ -52,6 +54,14 @@
   { \fill [tnink, #1, draw=none, shift={(#2,#3)}, rotate=#4] (.22,0) -- (-.17,.16) -- (-.08,0) -- (-.17,-.16) -- cycle ; }
 \cs_new_protected:Npn \tnslash [#1] #2#3 { \draw [tnink, #1] (#2-.12,#3-.24) -- (#2+.12,#3+.24) ; }
 \cs_new_protected:Npn \tntext  [#1] #2#3#4 { \node [inner~sep=0pt, outer~sep=0pt, text=note, #1] at (#2,#3) { $ #4 $ } ; }
+% words in a formula; \\ breaks the line
+\NewDocumentCommand \tnwords { m }
+  { \text { \normalfont \tl_if_in:nnTF {#1} { \\ } { \shortstack {#1} } {#1} } }
+\cs_new_protected:Npn \tnbadge [#1] #2#3#4
+  {
+    \node [ rounded~corners=.4em, minimum~size=.8em, inner~xsep=.16em, inner~ysep=0pt, outer~sep=0pt,
+      fill=ink, text=paper, #1 ] at (#2,#3) { $ \scriptscriptstyle #4 $ } ;
+  }
 \cs_new_protected:Npn \tnlabel [#1] #2#3#4
   {
     \tl_if_empty:nTF {#1}

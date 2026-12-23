@@ -15,13 +15,17 @@
 \tntype{end}   {right|left|up|down}[tint=orange]
 
 % ------------------------------------------------------------------ remarks
-% Types without legs that are drawn behind or in front of the network.
+% Types without legs that are drawn behind or in front of the network.  A "text" in quotes is
+% a text by itself, and a note when it says what it is \over.
 \tntype{text}  {}[mark=text]
 \tntype{region}{}[mark=region]
 \tntype{brace} {}[mark=brace]
 \tntype{span}  {}[mark=span, <->]
 \tntype{cut}   {}[mark=line, red, dashes]
 \tntype{face}  {}[mark=face, gray]
+%   a note stands outside and points at tensors and wires; a badge is a small number on them
+\tntype{note}  {}[mark=note]
+\tntype{badge} {}[mark=badge]
 \tikzset{
   dashes/.style = {dash pattern=on .28em off .2em},
   wavy/.style = {decorate, decoration={snake, amplitude=.09em, segment length=.62em}},

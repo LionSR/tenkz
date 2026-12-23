@@ -11,7 +11,8 @@ MAY = {
     # core: network -> paper
     "geometry": "syntax", "size": "syntax space geometry", "frame": "syntax space geometry",
     "ends": "space geometry", "layout": "syntax space geometry size frame ends refer",
-    "pen": "syntax geometry", "notes": "syntax space geometry layout pen",
+    "pen": "syntax geometry", "leader": "syntax geometry pen",
+    "notes": "syntax space geometry layout pen leader",
     "draw": "syntax space geometry layout pen notes",
     # modules: a step of the compiler each, by the hooks of net
     "tn": "syntax world space refer net", "circuit": "syntax world space net", "code": "world net",

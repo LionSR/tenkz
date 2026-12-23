@@ -60,10 +60,10 @@ end
 --   a part with a style                                bond[red], label[scale=.8]=below
 --   everything else is an option of TikZ               dashed, opacity=.5
 local PART = { tensor = true, label = true, note = true, wire = true, bond = true, site = true, string = true, mark = true }
-local LOOK = { tint = true, shape = true, label = true, note = true, name = true, pose = true, size = true, rotate = true, auto = true, fan = true,
-  lying = true, mark = true, pad = true, extend = true, arrow = true, reach = true, passes = true }
-local NUMBER = { wide = true, tall = true }
+local LOOK, NUMBER = {}, { wide = true, tall = true }
 function W.word(...) for _, k in ipairs { ... } do LOOK[k] = true end end   -- a module adds words of its own
+W.word('tint', 'shape', 'label', 'note', 'badge', 'name', 'pose', 'size', 'rotate', 'auto', 'fan')
+W.word('lying', 'mark', 'pad', 'extend', 'arrow', 'reach', 'passes')
 local function chain(a, b) return a and a ~= '' and (b and b ~= '' and a .. ',' .. b or a) or b end
 W.chain = chain
 function W.apply(w, n, list, own)
@@ -73,10 +73,11 @@ function W.apply(w, n, list, own)
     local way = DIR[word] or DIAGONAL[word] or k:sub(1, 1) == '('
     if o.style then n.sty[k] = chain(n.sty[k], o.style) end
     if way and (own or not o.style) then n.asked[#n.asked + 1] = { dir = k, value = v }
-    elseif way then -- the style of a leg the tensor may have
+    elseif way then -- the style of a leg the tensor may have, kept in n.sty
     elseif NUMBER[k] then n[k] = tonumber(v or 1) or S.fail('%s=%s is not a number', k, v)
     elseif k == 'mid' then n.tall = 2; n.centred = true
     elseif k == 'trace' then n.trace = true
+    elseif not v and (k == 'above' or k == 'below') then n.look.label = k       -- short for label=above
     elseif LOOK[k] then if v or not o.style then n.look[k] = v or true end
     elseif PART[k] then if v then n.sty[k] = chain(n.sty[k], v) end
     elseif not v and w.types[k] then -- read before

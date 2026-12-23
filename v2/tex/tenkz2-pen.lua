@@ -16,6 +16,12 @@ Pen.SIDE = {
   above = { 0, 1 }, below = { 0, -1 }, left = { -1, 0 }, right = { 1, 0 }, inside = { 0, 0 },
   upright = { .72, .72 }, upleft = { -.72, .72 }, downright = { .72, -.72 }, downleft = { -.72, -.72 },
 }
+local TIKZ = { ['above right'] = 'upright', ['above left'] = 'upleft',
+  ['below right'] = 'downright', ['below left'] = 'downleft' }
+function Pen.side(name)
+  return Pen.SIDE[TIKZ[name] or name]
+    or S.fail('there is no side  %s : above, below, left, right, below left, ..., inside', name)
+end
 
 -- net has its layout; sizes[style .. text] are the measured texts
 function Pen.new(net, sizes)
@@ -61,6 +67,11 @@ function Pen:wire(depth, path, style, over)
   if not path then return end
   local command = over and '\\tnwireover[' or '\\tnwire['
   self:put(depth, command .. chain(self.st.sty.wire, style) .. ']{' .. path .. '}')
+end
+
+-- a line of a remark, in front of everything
+function Pen:line(style, path)
+  self:put(Pen.FRONT, '\\tnline[' .. style .. ']{' .. path .. '}')
 end
 
 -- mark is > or < (along d or against it) or / (a stroke)

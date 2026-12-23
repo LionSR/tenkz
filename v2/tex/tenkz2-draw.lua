@@ -322,7 +322,7 @@ local function empty_side(n)
 end
 
 local function label_beside(pen, n, style)
-  local side = SIDE[n.beside == 'auto' and empty_side(n) or n.beside] or SIDE.inside
+  local side = Pen.side(n.beside == 'auto' and empty_side(n) or n.beside)
   local toward = { side[1] == 0 and 0 or side[1] / abs(side[1]), side[2] == 0 and 0 or side[2] / abs(side[2]) }
   if side[1] ~= 0 and side[2] ~= 0 then toward = { .7 * toward[1], .7 * toward[2] } end
   local p = { n.x + toward[1] * n.w / 2, n.y + toward[2] * n.h / 2 }

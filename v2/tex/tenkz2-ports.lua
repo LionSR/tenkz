@@ -5,6 +5,7 @@ local Space = require_tenkz 'space'
 local Ports = {}
 local EPS, place = Space.EPS, Space.place
 
+function Ports.is_direction(word) return W.DIR[word] or W.DIAGONAL[word] or word:sub(1, 1) == '(' end
 -- a direction by its word or as a vector
 function Ports.vector(name, V)
   if W.DIR[name] then return W.DIR[name] end

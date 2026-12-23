@@ -42,23 +42,13 @@ local function stops_around(net, box)
   return list
 end
 
--- seen from above, up on paper is back
-local ABOVE = { up = 'back', down = 'front' }
-
 local function stops_along(net, s)
   local list = {}
   for _, item in ipairs(s.along) do
     local t = item ~= 'cycle' and Refer.target(net, item)
     if not t then s.cyclic = true
-    elseif not t.word then list[#list + 1] = t.node and { node = t.node } or { point = t.site }
-    else
-      if not t.node then S.fail('there is no tensor at  %s', item) end
-      local by, before = {}, #list
-      for _, l in ipairs(t.node.legs) do by[l.word or ''] = true end
-      local word = net.V == 2 and not by[t.word] and ABOVE[t.word] or t.word
-      for _, l in ipairs(t.node.legs) do if l.word == word or l.port == word then list[#list + 1] = { leg = l } end end
-      if #list == before then S.fail('there is no leg  %s', item) end
-    end
+    elseif t.word then for _, l in ipairs(Refer.legs(t)) do list[#list + 1] = { leg = l } end
+    else list[#list + 1] = t.node and { node = t.node } or { point = t.site } end
   end
   return list
 end

@@ -1,31 +1,30 @@
 -- tenkz2, notes: what is said about a network.
 --
--- A remark is a text, the thing it speaks about, and a side.  The pointer follows from the
--- thing: a region is filled, a range gets a brace, a tensor or a wire a thin line.  Texts
--- stand where nothing else stands.  Notes on one side of a picture share one line.
+-- A remark is a text, the thing it speaks about, and a side.  How it points follows from its
+-- type: a region is filled, a range gets a brace, a tensor or a wire a thin line (see leader).
+-- Texts stand where nothing else stands.
+--
+--   mark   .text .look .sty        as of a tensor;  .look.mark  is the kind, .look.label the side
+--          .on                     what it speaks about, see refer
+--          .lo .hi .boxes          the sites of all that
+--          .from .to               the two ends of the first range, as they were written
+--          .corners .bulge .aim    of a face: its corners; two corners make a half disc toward .aim
 local S = require_tenkz 'syntax'
 local Space = require_tenkz 'space'
 local G = require_tenkz 'geometry'
 local L = require_tenkz 'layout'
 local Pen = require_tenkz 'pen'
+local Leader = require_tenkz 'leader'
 local Notes = {}
 local max, min, abs, floor = math.max, math.min, math.abs, math.floor
 local num, pt, unit, chain = G.num, G.pt, G.unit, Pen.chain
-local SIDE = Pen.SIDE
-
-local function text_style(n)
-  local tint = Pen.colour(n.look.tint)
-  return chain(tint and 'text=' .. tint, n.sty.label)
-end
+local SIDE, text_style = Pen.SIDE, Leader.text_style
 
 local function line_style(pen, n)
   local tint = Pen.colour(n.look.tint)
   return chain(pen.st.sty.mark, tint and 'color=' .. tint, n.sty.tensor)
 end
 
-local function stroke(pen, style, path)
-  pen:put(Pen.FRONT, '\\tnline[' .. style .. ']{' .. path .. '}')
-end
 
 -- a text beside the point p, moved outward until it is free
 local function beside(pen, p, side, body, how)
@@ -39,7 +38,7 @@ local write = {}                                   -- by the kind of the remark
 
 function write.text(pen, n)
   local how = { size = 'T', style = chain('text=label', n.sty.tensor, text_style(n)) }
-  pen:text(pen.frame:point(Space.middle(n)), SIDE[n.look.label or 'inside'], n.text, how)
+  pen:text(pen.frame:point(Space.middle(n)), Pen.side(n.look.label or 'inside'), n.text, how)
 end
 
 -- a wire that ends at no tensor
@@ -64,7 +63,7 @@ function write.region(pen, n)
   local style = chain(pen.st.sty.mark, fill, n.sty.tensor)
   pen:put(Pen.BACK - w * h, '\\tnregion[' .. style .. ']{' .. path .. '}')     -- the larger, the further back
   if n.text == '' then return end
-  local side = SIDE[n.look.label or 'below']
+  local side = Pen.side(n.look.label or 'below')
   local function edge(d, lo, hi) return d > 0 and hi or d < 0 and lo or (lo + hi) / 2 end
   local p = { edge(side[1], b[1], b[3]), edge(side[2], b[2], b[4]) }
   beside(pen, p, side, n.text, { style = chain('tnhalo', text_style(n)) })
@@ -88,7 +87,7 @@ function write.face(pen, n)
   else path = G.polyline(q) end
   local fill = 'fill=' .. (Pen.colour(n.look.tint) or 'gray') .. '!' .. num(min(100, 2 * pen.st.tint)) .. '!paper'
   pen:put(Pen.BACK, '\\tnface[' .. chain(pen.st.sty.mark, fill, n.sty.tensor) .. ']{' .. path .. '--cycle}')
-  pen:text({ x, y }, SIDE[n.look.label or 'inside'], n.text, { style = n.sty.label })
+  pen:text({ x, y }, Pen.side(n.look.label or 'inside'), n.text, { style = n.sty.label })
 end
 
 -- ---------------------------------------------------------------- lines and braces
@@ -103,7 +102,7 @@ function write.line(pen, n)
   if d[1] == 0 and d[2] == 0 then d = { 0, 1 } end
   a = { a[1] - extend * d[1], a[2] - extend * d[2] }
   b = { b[1] + extend * d[1], b[2] + extend * d[2] }
-  stroke(pen, line_style(pen, n), G.polyline { a, b })
+  pen:line(line_style(pen, n), G.polyline { a, b })
   local p = (a[2] > b[2]) == up and a or b         -- the text stands at one end, or along the line
   if wide then p = { (a[1] + b[1]) / 2, a[2] } end
   pen:text(p, up and SIDE.above or SIDE.below, n.text, { style = text_style(n) })
@@ -126,7 +125,7 @@ local function beside_range(pen, n)
   local kind = n.look.mark
   local _, b = L.contour(pen.frame, n, 0)
   local wide = b[3] - b[1] >= b[4] - b[2]
-  local side = SIDE[n.look.label or wide and 'below' or 'right']
+  local side = Pen.side(n.look.label or wide and 'below' or 'right')
   if side[1] ~= 0 and side[2] ~= 0 or side == SIDE.inside then side = wide and SIDE.below or SIDE.right end
   wide = side[1] == 0
   local h, s = kind == 'brace' and .3 or .05, side[1] + side[2]
@@ -142,174 +141,20 @@ local function beside_range(pen, n)
     return wide and { from + t, v } or { v, from + t }
   end
   local path = kind == 'brace' and brace(P, len, h) or G.polyline { P(0, 0), P(len, 0) }
-  stroke(pen, line_style(pen, n), path)
+  pen:line(line_style(pen, n), path)
   beside(pen, P(len / 2, h), side, n.text, { style = text_style(n) })
 end
 write.brace, write.span = beside_range, beside_range
 
 -- ---------------------------------------------------------------- badges
 -- a small number on a wire or at the corner of a tensor
+local function badge(pen, box, text, style)
+  pen:put(Pen.FRONT, '\\tnbadge[' .. style .. ']{' .. num(box[3]) .. '}{' .. num(box[4]) .. '}{' .. S.tex(text) .. '}')
+end
 function write.badge(pen, n)
-  for _, t in ipairs(n.on) do
-    local aim = Notes.aim(pen, t)
-    local b, tint = aim.box, Pen.colour(n.look.tint) or 'ink'
-    local style = chain('fill=' .. tint, n.sty.label)
-    pen:put(Pen.FRONT, '\\tnbadge[' .. style .. ']{' .. num(b[3]) .. '}{' .. num(b[4]) .. '}{' .. n.text .. '}')
-  end
-end
-
--- ---------------------------------------------------------------- notes with a line
--- the thing a note speaks about:  .box on paper, and the .node or the .leg
-function Notes.aim(pen, target)
-  local n = target.node
-  if not target.word then return { box = Pen.box(n), node = n } end
-  for _, l in ipairs(n.legs) do if l.word == target.word or l.port == target.word then
-    local far = l.to and l.to.p or l.e or l.p
-    local p = { (l.p[1] + far[1]) / 2, (l.p[2] + far[2]) / 2 }
-    if type(l.curve) == 'table' then p = G.curve_at(l.curve, .5) end
-    return { box = { p[1], p[2], p[1], p[2] }, leg = l }
-  end end
-  S.fail('the tensor  %s  has no leg  %s', S.key(n.label or {}), target.word)
-end
-
--- positions as close as possible to the wishes with at least .6em between the texts
-local function spread(wish, width)
-  local blocks, before = {}, 0                     -- texts that touch move as one block
-  for k = 1, #wish do
-    if k > 1 then before = before + (width[k - 1] + width[k]) / 2 + .6 end
-    local b = { sum = wish[k] - before, count = 1, first = k, shift = { [k] = before } }
-    while #blocks > 0 and blocks[#blocks].sum / blocks[#blocks].count > b.sum / b.count do
-      local a = table.remove(blocks)
-      for i, x in pairs(b.shift) do a.shift[i] = x end
-      a.sum, a.count = a.sum + b.sum, a.count + b.count
-      b = a
-    end
-    blocks[#blocks + 1] = b
-  end
-  local at = {}
-  for _, b in ipairs(blocks) do for k, x in pairs(b.shift) do at[k] = b.sum / b.count + x end end
-  return at
-end
-
--- the points beside which the texts of several notes stand, all on one line
-local function line_up(pen, notes, side)
-  local i = side[1] == 0 and 1 or 2                -- the axis along the line
-  local s = side[3 - i]
-  local wish, width, edge, tall = {}, {}, -math.huge, { h = 0, d = 0 }
-  for k, note in ipairs(notes) do
-    local m = pen:size(note.text)
-    tall.h, tall.d = max(tall.h, m.h), max(tall.d, m.d)
-    for _, aim in ipairs(note.aims) do
-      wish[k] = (wish[k] or 0) + (aim.box[i] + aim.box[i + 2]) / 2 / #note.aims
-      edge = max(edge, s * (s > 0 and aim.box[5 - i] or aim.box[3 - i]))
-    end
-    width[k] = i == 1 and m.w or m.h + m.d
-  end
-  local at = spread(wish, width)
-  local function place(t)
-    local points, boxes = {}, {}
-    for k, note in ipairs(notes) do
-      local p, m = {}, pen:size(note.text)
-      p[i], p[3 - i] = at[k], s * (edge + t)
-      points[k] = p
-      boxes[k] = Pen.spot(p, side, i == 1 and { w = m.w, h = tall.h, d = tall.d } or m, 0)
-    end
-    return boxes, points
-  end
-  local off = pen:slide(place, 0, .1)
-  local boxes, points = place(off)
-  return boxes, points, tall
-end
-
--- the lines from a text to its thing: from three points of its inner side to three points of
--- the thing, best where they cross little and lean little
-local function leaders(box, side, aim)
-  local b, out = aim.box, {}
-  local cx, cy = (b[1] + b[3]) / 2, (b[2] + b[4]) / 2
-  local function clamp(x, lo, hi) return max(min(lo, (lo + hi) / 2), min(max(hi, (lo + hi) / 2), x)) end
-  for _, f in ipairs(aim.node and { 0, .3, -.3 } or { 0 }) do
-    local q = { cx + (side[1] == 0 and f * (b[3] - b[1]) or 0), cy + (side[2] == 0 and f * (b[4] - b[2]) or 0) }
-    for _, g in ipairs { 0, .6, -.6 } do
-      local p = side[1] == 0 and { clamp(q[1] + g, box[1] + .15, box[3] - .15), side[2] > 0 and box[2] - .1 or box[4] + .1 }
-        or { side[1] > 0 and box[1] - .1 or box[3] + .1, clamp(q[2] + g, box[2] + .1, box[4] - .1) }
-      out[#out + 1] = { q, p }
-    end
-  end
-  return out
-end
-
-local function cost(pen, c, aim)
-  local sum = .35 * min(abs(c[1][1] - c[2][1]), abs(c[1][2] - c[2][2]))
-  for _, n in ipairs(pen.net.nodes) do
-    local b = Pen.box(n)
-    if n ~= aim.node and n.w > 0 and G.segment_meets(c[1], c[2], b[1], b[2], b[3], b[4]) then sum = sum + 3 end
-  end
-  for _, w in ipairs(pen:lines()) do
-    local own = aim.leg and (w.leg == aim.leg or w.leg == aim.leg.to)
-    if not own and G.segments_cross(c[1], c[2], w[1], w[2]) then sum = sum + 1 end
-  end
-  for _, t in ipairs(pen.texts) do
-    if G.segment_meets(c[1], c[2], t[1], t[2], t[3], t[4]) then sum = sum + 3 end
-  end
-  return sum
-end
-
-local function best_leader(pen, box, side, aim)
-  local best, least = nil, math.huge
-  for _, c in ipairs(leaders(box, side, aim)) do
-    if aim.node then c = G.leave(c, aim.node, pen.st.corner) end
-    local x = cost(pen, c, aim)
-    if x < least then best, least = c, x end
-  end
-  return best, least
-end
-
--- the side on which a note crosses least and stands nearest
-local function choose_side(pen, note)
-  local best, least = 'above', math.huge
-  for k, side in ipairs { 'above', 'below', 'right', 'left' } do
-    local boxes = line_up(pen, { note }, SIDE[side])
-    local sum = .1 * k
-    for _, aim in ipairs(note.aims) do
-      local c, x = best_leader(pen, boxes[1], SIDE[side], aim)
-      sum = sum + x + .4 * (abs(c[1][1] - c[2][1]) + abs(c[1][2] - c[2][2]))
-    end
-    if sum < least then best, least = side, sum end
-  end
-  return best
-end
-
-local function write_notes(pen, notes, side)
-  local i = side[1] == 0 and 1 or 2
-  local function key(n) return n.aims[1].box[i] + n.aims[1].box[i + 2] end
-  table.sort(notes, function(a, b) return key(a) < key(b) end)
-  local boxes, points, tall = line_up(pen, notes, side)
-  for k, note in ipairs(notes) do
-    for _, aim in ipairs(note.aims) do
-      local c = best_leader(pen, boxes[k], side, aim)
-      local long = abs(c[1][1] - c[2][1]) + abs(c[1][2] - c[2][2]) > .45
-      if long or #note.aims > 1 then stroke(pen, chain(aim.leg and 'tnpoint' or 'tnleader', note.line), G.polyline(c)) end
-    end
-  end
-  for k, note in ipairs(notes) do
-    local room = i == 1 and { w = pen:size(note.text).w, h = tall.h, d = tall.d } or nil
-    pen:text(points[k], side, note.text, { style = note.style, room = room, hang = i == 1 })
-  end
-end
-
-local function notes_with_lines(pen, marks)
-  local by_side = {}
-  for _, n in ipairs(marks) do
-    local tint = Pen.colour(n.look.tint)
-    local note = { text = n.text, aims = {}, style = text_style(n), line = chain(tint and 'color=' .. tint, n.sty.tensor) }
-    for k, t in ipairs(n.on) do note.aims[k] = Notes.aim(pen, t) end
-    local side = SIDE[n.look.label] and n.look.label or choose_side(pen, note)
-    by_side[side] = by_side[side] or {}
-    table.insert(by_side[side], note)
-  end
-  for _, side in ipairs { 'above', 'below', 'left', 'right' } do
-    if by_side[side] then write_notes(pen, by_side[side], SIDE[side]) end
-  end
+  local tint = Pen.colour(n.look.tint)
+  local style = chain(tint and 'fill=' .. tint, n.sty.label)
+  for _, t in ipairs(n.on) do badge(pen, Leader.aim(pen, t).box(), n.text, style) end
 end
 
 -- ---------------------------------------------------------------- names and cuts
@@ -342,7 +187,7 @@ local function cuts(pen)
     end
     local reach = frame.size / 2 + st.leg
     local foot = { x, rows.at(rows.first) - reach }
-    stroke(pen, 'red, dashes', G.polyline { { x, rows.at(rows.last) + reach }, foot })
+    pen:line('red, dashes', G.polyline { { x, rows.at(rows.last) + reach }, foot })
     pen:text(foot, SIDE.below, S.trim(kv[2] or ''))
   end
 end
@@ -366,9 +211,10 @@ function Notes.write(pen)
   for _, s in ipairs(net.strings) do string_name(pen, s) end
   for _, n in ipairs(net.nodes) do
     if n.kind == 'tensor' and n.look.note then beside(pen, { n.x, n.y + n.h / 2 }, SIDE.above, n.look.note) end
+    if n.look.badge then badge(pen, Pen.box(n), n.look.badge, '') end
   end
   cuts(pen)
-  notes_with_lines(pen, pointing)
+  Leader.write(pen, pointing)
   headings(pen)
 end
 

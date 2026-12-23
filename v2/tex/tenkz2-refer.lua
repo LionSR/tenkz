@@ -1,7 +1,7 @@
 -- tenkz2, references: lines that speak about tensors which are already there.
 --
 -- A tensor is called by its name, its label or a site it covers; a leg by the tensor and the
--- word of the leg:   A   (2,1)   A.right   (2,1).up
+-- word or the direction of the leg:   A   (2,1)   A.right   (2,1).up   A.(1,-1)
 local S = require_tenkz 'syntax'
 local Space = require_tenkz 'space'
 local Ports = require_tenkz 'ports'
@@ -27,15 +27,17 @@ local function tensor_at(net, p)
   return found
 end
 
--- What a reference means:  .node  .word  and  .site , which is the middle of the tensor, or
+-- What a reference means:  .node .word .name  and  .site , which is the middle of the tensor, or
 -- the point itself if no tensor stands there.
 function Refer.target(net, item)
   if type(item) == 'table' then
     local p = Space.site(item, net.V)
     local n = tensor_at(net, p)
-    return { node = n, site = p, middle = n and n.middle or p }
+    local name = ('(%g,%g)'):format(p[1], p[net.V])
+    return { node = n, name = name, site = p, middle = n and n.middle or p }
   end
-  local who, word = item:match('^(.-)%.(%a+)$')
+  local who, word = item:match '^(.-)%.(%a+)$'
+  if not who then who, word = item:match '^(.-)%.(%b())$' end
   who = S.trim(who or item)
   local n = Refer.named(net, who)
   if not n and who:sub(1, 1) == '(' then
@@ -43,14 +45,29 @@ function Refer.target(net, item)
     t.word = word
     return t
   elseif not n then S.fail('there is no tensor  %s', who) end
-  return { node = n, word = word, site = n.middle, middle = n.middle }
+  return { node = n, name = who, word = word, site = n.middle, middle = n.middle }
 end
 
-function Refer.leg(target)
-  for _, l in ipairs(target.node and target.node.legs or {}) do
-    if l.word == target.word or l.port == target.word then return l end
+-- The legs that a word calls: by the word itself, or else by the direction it means.  Seen
+-- from above, up on paper is back.
+local ABOVE = { up = 'back', down = 'front' }
+function Refer.legs(target)
+  local n, word = target.node, target.word
+  local found, words = {}, {}
+  if not n then S.fail('there is no tensor at  %s', target.name) end
+  local function collect(fits)
+    for _, l in ipairs(n.legs) do if fits(l) then found[#found + 1] = l end end
   end
-  S.fail('there is no leg  %s  here', target.word)
+  collect(function(l) return l.word == word or l.port == word end)
+  if #found > 0 then return found end
+  word = n.V == 2 and ABOVE[word] or word
+  if Ports.is_direction(word) then
+    local d = Ports.vector(word, n.V)
+    collect(function(l) return Space.same(l.dir, d) end)
+  end
+  if #found > 0 then return found end
+  for i, l in ipairs(n.legs) do words[i] = l.word end
+  S.fail('there is no leg  %s  at  %s , only  %s', target.word, target.name, table.concat(words, ', '))
 end
 
 -- ---------------------------------------------------------------- \wire
@@ -164,8 +181,8 @@ end
 -- the sites a reference covers; a leg is the point halfway to its neighbour
 local function box_of(t)
   if t.word then
-    local l = Refer.leg(t)
-    t.site = Space.add(Space.place(l), l.dir, .5)
+    t.leg = Refer.legs(t)[1]
+    t.site = Space.add(Space.place(t.leg), t.leg.dir, .5)
     return Space.box(t.site, t.site)
   elseif t.whole then return { lo = t.node.lo, hi = t.node.hi } end
   return Space.box(t.site, t.site)

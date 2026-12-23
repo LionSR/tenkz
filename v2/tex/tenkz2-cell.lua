@@ -115,7 +115,10 @@ local function read_tensor(net, n, cell)
   n.tinted = n.look.tint ~= nil                    -- was a colour asked for?
   n.look.tint = n.look.tint or tint
   if S.is_vector(n.text) then n.look.shape = n.look.shape or 'plain' end
-  if n.look.mark then n.kind = 'mark' end
+  if n.look.mark then                              -- a remark has no legs, so left is a side
+    n.kind = 'mark'
+    for _, q in ipairs(n.asked) do n.look.label = q.dir end
+  end
 end
 
 -- what a cell says; its place is found by  Cell.place
