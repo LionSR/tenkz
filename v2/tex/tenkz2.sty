@@ -1,0 +1,116 @@
+% tenkz2: tensor networks and circuits, written as text, drawn, checked and exported.
+%   \tn{ V_g & A & V_g^\dagger }
+% This file is the TeX side only: commands, colours and strokes.  Reading, contraction,
+% layout and proof checking live in tenkz2-*.lua and are shared with the program tn.
+\NeedsTeXFormat{LaTeX2e}[2022-06-01]
+\ProvidesExplPackage {tenkz2} {2026-12-23} {0.3} {Tensor networks as a language}
+\RequirePackage{amsmath,tikz}
+\newdimen\tnem \newbox\tnbox
+
+% ------------------------------------------------------------------ strokes
+\cs_new:Npn \__tnz_color:n #1 { \cs_if_exist:cTF { \c_backslash_str color@tn#1 } { tn#1 } { #1 } }
+\tikzset{
+  tnink/.style = { draw=tnink, line~width=\tnstroke em, line~cap=round, line~join=round },
+}
+\NewDocumentEnvironment { tnpicture } { m m m }
+  {
+    \cs_set:Npn \tnstroke {#1} \cs_set:Npn \tncorner {#2}
+    \dim_set:Nn \l_tmpa_dim { \tex_fontdimen:D 22 \tex_textfont:D 2 }
+    \mathord \bgroup \mkern 2mu \hbox \bgroup
+    \tikzpicture [ x=1em, y=1em, baseline=-\dim_use:N \l_tmpa_dim ]
+  }
+  { \endtikzpicture \egroup \mkern 2mu \egroup }
+\cs_new_protected:Npn \tnwire   #1#2 { \draw [tnink] #2 ; }
+\cs_new_protected:Npn \tnwireH  #1#2 { \draw [tnink, draw=tnwhite, line~width=.3em, line~cap=butt] #2 ; \draw [tnink] #2 ; }
+\cs_new_protected:Npn \tnwireR  #1#2 { \draw [tnink, rounded~corners=.55em] #2 ; }
+\cs_new_protected:Npn \tnwireD  #1#2 { \draw [tnink, line~cap=butt, double=tnwhite, double~distance=.14em] #2 ; }
+\cs_new_protected:Npn \tnwireS  #1#2 { \draw [tnink, draw=#1, line~width=1.4*\tnstroke em] #2 ; }
+\cs_new_protected:Npn \tnwireHS #1#2 { \draw [tnink, draw=tnwhite, line~width=.32em, line~cap=butt] #2 ; \tnwireS {#1} {#2} }
+\cs_new_protected:Npn \tnregion #1 { \path [fill=tnmark, draw=tnmarkline, line~width=.035em, rounded~corners=.35em] #1 ; }
+\cs_new_protected:Npn \tncut    #1 { \draw [draw=tnstring1, line~width=\tnstroke em, dash~pattern=on~.28em~off~.2em] #1 ; }
+\cs_new_protected:Npn \tnstub #1#2 { \begin{scope}[shift={#1},rotate=#2] \draw [tnink] (0,-.16)--(0,.16) ; \end{scope} }
+\cs_new_protected:Npn \tnarrow #1#2#3
+  { \fill [tnink, draw=none, fill=tnink, shift={(#1,#2)}, rotate=#3] (.22,0) -- (-.17,.16) -- (-.08,0) -- (-.17,-.16) -- cycle ; }
+\cs_new_protected:Npn \tnlabel #1#2#3#4 { \pgftext [ x=#1em, y=#2em, base ] { \color {#3} $ \textstyle #4 $ } }
+\cs_new_protected:Npn \tnnote  #1#2#3#4
+  { \pgftext [ x=#1em, y=#2em, base, \str_case:nn {#3} { {l}{left} {r}{right} } ] { \color {tnnote} $ \scriptstyle #4 $ } }
+\cs_new_protected:Npn \tnshapeat #1#2#3#4#5#6#7
+  {
+    \begin{scope} [shift={(#2,#3)}, rotate=#7,
+      tnshape/.style = { fill=\__tnz_color:n {#6}, draw=tnink, line~width=\tnstroke em, line~join=round, line~cap=round, rounded~corners=\tncorner em } ]
+      \cs_set:Npn \tnw {#4} \cs_set:Npn \tnh {#5}
+      \use:c { tnshape@#1 }
+    \end{scope}
+  }
+
+% ------------------------------------------------------------------ the compiler
+\sys_if_engine_luatex:F { \file_input:n { tenkz2-cached.tex } \file_input_stop: }
+\directlua { tenkz = dofile(kpse.find_file("tenkz2.lua", "tex")~or~kpse.find_file("tenkz2.lua", "lua")) }
+\cs_new:Npn \__tnz_str:n #1 { " \luaescapestring { \exp_not:n {#1} } " }
+\cs_new:Npn \__tnz_opt:n #1 { \IfNoValueTF {#1} { nil } { \__tnz_str:n {#1} } }
+\NewDocumentCommand \tntype    { o m +m O{} } { \directlua { tenkz.run("tntype", nil, \__tnz_str:n {#2}, \__tnz_str:n {#3}, \__tnz_str:n {#4}) } }
+\NewDocumentCommand \tndeclare { o m +m }     { \directlua { tenkz.run("tndeclare", \__tnz_opt:n {#1}, \__tnz_str:n {#2}, \__tnz_str:n {#3}) } }
+\NewDocumentCommand \tnlayout  { o m +m }     { \directlua { tenkz.run("tnlayout", nil, \__tnz_str:n {#2}, \__tnz_str:n {#3}) } }
+\NewDocumentCommand \tntheme   { o m +m }     { \directlua { tenkz.run("tntheme", nil, \__tnz_str:n {#2}, \__tnz_str:n {#3}) } }
+\NewDocumentCommand \tnshape   { o m +m }
+  { \directlua { tenkz.run("tnshape", \__tnz_opt:n {#1}, \__tnz_str:n {#2}) } \cs_gset_protected:cpn { tnshape@#2 } {#3} }
+\NewDocumentCommand \tnvar { m }  { \directlua { tenkz.run("tnvar", nil, \__tnz_str:n {#1}) } }
+\NewDocumentCommand \tnset { +m } { \directlua { tenkz.run("tnset", nil, \__tnz_str:n {#1}) tenkz.palette() } }
+\NewDocumentCommand \tn { O{} +m }
+  {
+    \ensuremath
+      {
+        \begingroup
+        \tnem = \fontdimen 6 \textfont 0 \scan_stop:
+        \directlua { tenkz.read( \__tnz_str:n {#1}, \__tnz_str:n {#2} ) }
+        \directlua { tenkz.finish() }
+        \endgroup
+      }
+    \__tnz_boundary:
+  }
+
+% ------------------------------------------------------------------ proofs
+% P0 \by{reason} P1 \by{reason} P2: in a formula the reason stands above the relation;
+% inside tnproof every step is a line and the reasons form a column.
+\bool_new:N \g__tnz_step_bool  \tl_new:N \g__tnz_prev_tl  \tl_new:N \l__tnz_proof_tl
+\seq_new:N \l__tnz_steps_seq   \tl_new:N \l__tnz_tmp_tl
+\msg_new:nnn { tenkz2 } { boundary } { The~two~sides~of~a~step~have~different~open~legs:~#1~and~#2. }
+\cs_new_protected:Npn \__tnz_boundary:
+  {
+    \tl_set:Ne \l__tnz_tmp_tl { \directlua { tex.sprint(tenkz.signature ~or~ "") } }
+    \bool_if:NT \g__tnz_step_bool
+      { \str_if_eq:VVF \g__tnz_prev_tl \l__tnz_tmp_tl { \msg_warning:nnVV { tenkz2 } { boundary } \g__tnz_prev_tl \l__tnz_tmp_tl } }
+    \bool_gset_false:N \g__tnz_step_bool
+    \tl_gset_eq:NN \g__tnz_prev_tl \l__tnz_tmp_tl
+  }
+\NewDocumentCommand \by { O{=} m }
+  {
+    \bool_gset_true:N \g__tnz_step_bool
+    \mathrel { \mathop { #1 } \limits \tl_if_empty:nF {#2} { \c_math_superscript_token { \text { \scriptsize \color {tnreason} #2 } } } }
+  }
+\NewDocumentEnvironment { tnproof } { +b }
+  {
+    \seq_set_split:Nnn \l__tnz_steps_seq { \by } {#1}
+    \seq_pop_left:NN \l__tnz_steps_seq \l__tnz_tmp_tl
+    \tl_set:Ne \l__tnz_proof_tl { & \exp_not:V \l__tnz_tmp_tl & \exp_not:N \cr }
+    \seq_map_inline:Nn \l__tnz_steps_seq { \__tnz_step:n {##1} }
+    \[ \vcenter { \openup 0.55em \exp_args:NV \__tnz_align:n \l__tnz_proof_tl } \]
+  } { }
+\cs_new_protected:Npn \__tnz_align:n #1
+  {
+    \tex_everycr:D { } \tex_tabskip:D 0pt
+    \tex_halign:D
+      {
+        \hfil $ \displaystyle ##  $ & $ \displaystyle ## $ \hfil
+        & \skip_horizontal:n {2em} \hbox:n { \small \color {tnreason} ## } \hfil \cr
+        #1
+      }
+  }
+\cs_new_protected:Npn \__tnz_step:n #1
+  { \tl_if_head_eq_charcode:nNTF {#1} [ { \__tnz_step:w #1 \q_stop } { \__tnz_step:w [=] #1 \q_stop } }
+\cs_new_protected:Npn \__tnz_step:w [ #1 ] #2 #3 \q_stop
+  { \tl_put_right:Nn \l__tnz_proof_tl { #1 \; & \bool_gset_true:N \g__tnz_step_bool #3 & #2 \cr } }
+
+\ExplSyntaxOff
+\input{tenkz2-library.tex}
+\endinput

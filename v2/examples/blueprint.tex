@@ -1,0 +1,55 @@
+% Four proofs of the TNLean blueprint, written as pictures.
+%   lualatex blueprint ; texlua ../tex/tn.lua check blueprint.tex
+\documentclass[11pt]{article}
+\usepackage[a4paper,margin=2.3cm]{geometry}
+\usepackage{amsmath,amssymb,amsthm,tenkz2}
+\setlength\parindent{0pt}\setlength\parskip{4pt}
+\newtheorem{theorem}{Theorem}
+\tndeclare{A,B}{mps}
+\tndeclare{u}{gate}
+\tndeclare{T}{peps}
+\begin{document}
+
+\begin{theorem}[Gauge invariance]
+  If $\tn{B} = \tn{X & A & X^{-1}}$, then $A$ and $B$ generate the same states on every ring.
+\end{theorem}
+\begin{align}
+  \tn{B} &= \tn{X & A & X^{-1}} \label{gauge} \\
+  \tn{X^{-1} & X} &= \tn{-} \label{inverse}
+\end{align}
+\begin{tnproof}
+  \tn[trace]{B & \cdots & B}
+  \by{\eqref{gauge}}   \tn[trace]{X & A & X^{-1} & \cdots & X & A & X^{-1}}
+  \by{\eqref{inverse}} \tn[trace]{A & \cdots & A}
+\end{tnproof}
+
+\begin{theorem}[A local symmetry commutes with the transfer matrix]
+  Let $u$ and $V$ be unitary, with $V$ implementing $u$ on the bond as in \eqref{pull}. Then
+\end{theorem}
+\begin{align}
+  \tn{u \\ A} &= \tn{V & A & V^\dagger} \label{pull} \\
+  \tn{V^\dagger & V} &= \tn{-} \label{unitary} \\
+  \tn{u^\dagger \\ u} &= \tn{|} \label{unitaryu}
+\end{align}
+\begin{tnproof}
+  \tn{V & A \\ \bar V & \bar A}
+  \by{\eqref{unitary}}  \tn{V & A & [V^\dagger & V] \\ \bar V & \bar A & [V^T & \bar V]}
+  \by{\eqref{pull}}     \tn{A & V \\ [u] & \\ [u^\dagger] & \\ \bar A & \bar V}
+  \by{\eqref{unitaryu}} \tn{A & V \\ \bar A & \bar V}
+\end{tnproof}
+
+\begin{theorem}[The twisted transfer matrix fixes $V$]
+  If moreover $\sum_i A^i A^{i\dagger} = 1$, then $\mathcal E_u(V) = V$.
+\end{theorem}
+\begin{equation}\label{unital}
+  \tn{A & ) \\ \bar A & } = \tn{)}
+\end{equation}
+\begin{tnproof}
+  \tn{A & V) : tall=3 \\ u & \\ \bar A &}
+  \by{\eqref{pull}}    \tn{V & A & [V^\dagger & V) \\ & \bar A & [- &}
+  \by{\eqref{unitary}} \tn{V & [A & )] \\ & [\bar A &]}
+  \by{\eqref{unital}}  \tn{V & ) \\ - &}
+  \by{}                \tn{V)}
+\end{tnproof}
+
+\end{document}

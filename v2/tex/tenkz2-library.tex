@@ -1,0 +1,81 @@
+% The library of tenkz2.  Nothing here is special: every entry uses the public commands
+% \tntype, \tnshape, \tnlayout, \tntheme and \tndeclare, and may be copied and changed.
+
+% ------------------------------------------------------------------ types
+% Legs are directions: left right (x), back front (y), up down (z), upleft ..., or (1,2,0).
+%   a|b   the tensor may stand in several poses; it takes the one that contracts most
+%   flow  an operator: between a ket and a bra it acts from the ket to the bra
+%   up    one leg for every column the tensor covers;  up! one leg;  up*3 three legs
+\tntype{matrix}     {left|up|back, right|down|front}[tint=sand]
+\tntype{mps}        {left, right, up|down}          [tint=blue]
+\tntype{mpo}        {left, right, up, down}         [tint=green, flow]
+\tntype{gate}       {up, down}                      [tint=sand, shape=box, flow]
+\tntype{state}      {up|down}                       [tint=blue, shape=box]
+\tntype{end}        {right|left|up|down}            [tint=sand]
+\tntype{isometry}   {up*2, down!}                   [tint=rose, shape=funnel, wide=2]
+\tntype{coisometry} {up!, down*2}                   [tint=rose, shape=flare, wide=2]
+\tntype{fuse}       {left*2, right!}                [tint=violet, shape=box, tall=2]
+\tntype{split}      {left!, right*2}                [tint=violet, shape=box, tall=2]
+\tntype{vertex}     {up*2, down!}                   [tint=gray, fan, wide=2]
+\tntype{covertex}   {up!, down*2}                   [tint=gray, fan, wide=2]
+\tntype{site}       {left, right, back, front}      [tint=blue]
+\tntype{peps}       {left, right, back, front, up|down} [tint=blue]
+\tntype{pepo}       {left, right, back, front, up, down}[tint=green]
+
+% ------------------------------------------------------------------ shapes
+% Drawn in a box of \tnw by \tnh em around the origin; [dot] is small and has no label.
+\tnshape{box}    {\path[tnshape] (-.5*\tnw,-.5*\tnh) rectangle (.5*\tnw,.5*\tnh);}
+\tnshape{sharp}  {\path[tnshape,sharp corners] (-.5*\tnw,-.5*\tnh) rectangle (.5*\tnw,.5*\tnh);}
+\tnshape{round}  {\path[tnshape,rounded corners=.499*\tnh em] (-.5*\tnw,-.5*\tnh) rectangle (.5*\tnw,.5*\tnh);}
+\tnshape{plain}  {}
+\tnshape{diamond}{\path[tnshape] (-.62*\tnw,0) -- (0,.62*\tnh) -- (.62*\tnw,0) -- (0,-.62*\tnh) -- cycle;}
+\tnshape{funnel} {\path[tnshape] (-.5*\tnw,.5*\tnh) -- (.5*\tnw,.5*\tnh) -- (.5*\tnw-.5,-.5*\tnh) -- (-.5*\tnw+.5,-.5*\tnh) -- cycle;}
+\tnshape{flare}  {\path[tnshape] (-.5*\tnw,-.5*\tnh) -- (.5*\tnw,-.5*\tnh) -- (.5*\tnw-.5,.5*\tnh) -- (-.5*\tnw+.5,.5*\tnh) -- cycle;}
+\tnshape{leftnormal} {\path[tnshape] (-.5*\tnw,-.5*\tnh) -- (.5*\tnw-.5*\tnh,-.5*\tnh)
+  {[sharp corners] arc[start angle=-90,end angle=90,radius=.5*\tnh]} -- (-.5*\tnw,.5*\tnh) -- cycle;}
+\tnshape{rightnormal}{\path[tnshape] (.5*\tnw,.5*\tnh) -- (-.5*\tnw+.5*\tnh,.5*\tnh)
+  {[sharp corners] arc[start angle=90,end angle=270,radius=.5*\tnh]} -- (.5*\tnw,-.5*\tnh) -- cycle;}
+\tnshape[dot]{dot}   {\path[tnshape,sharp corners,fill=tnink] circle[radius=.5*\tnw];}
+\tnshape[dot]{bead}  {\path[tnshape,sharp corners,draw=none] circle[radius=.5*\tnw];}
+\tnshape[dot]{ring}  {\path[tnshape,sharp corners,fill=tnwhite] circle[radius=.5*\tnw];}
+\tnshape[dot]{square}{\path[tnshape,sharp corners,fill=tnink] (-.5*\tnw,-.5*\tnh) rectangle (.5*\tnw,.5*\tnh);}
+\tndeclare{\bullet}{dot}
+\tndeclare{\circ}{ring}
+
+% ------------------------------------------------------------------ layouts
+\tnlayout{lattice}{plane=xy, type=site, shape=round}
+\tnlayout{peps}   {plane=xy, type=peps, shape=round, shear=1.15, rowgap=1.05}
+\tnlayout{ring}   {trace, shape=round, map={(X/6+.15+y-1)*u*sin(360*(x-1)/X), (X/6+.15+y-1)*u*cos(360*(x-1)/X)}}
+\tnlayout{circuit}{scope=circuit, type=op, empty=-, gap=.65, rowgap=.42}
+
+% ------------------------------------------------------------------ circuits
+\tntype{op}         {left, right}[shape=box, tint=sand]
+\tntype{control}    {left, right}[shape=dot]
+\tntype{opencontrol}{left, right}[shape=ring]
+\tntype{not}        {left, right}[shape=target]
+\tntype{exchange}   {left, right}[shape=swap]
+\tntype{measurement}{left, right}[shape=meter, classical]
+\tndeclare[circuit]{\bullet}{control}
+\tndeclare[circuit]{\circ}{opencontrol}
+\tndeclare[circuit]{\oplus}{not}
+\tndeclare[circuit]{\times}{exchange}
+\tndeclare[circuit]{\meter}{measurement}
+\providecommand\meter{\mathrm{M}}
+\tnshape[.85x.85]{target}{\path[tnshape,sharp corners,fill=tnwhite] circle[radius=.5*\tnw]; \draw[tnink] (-.5*\tnw,0)--(.5*\tnw,0) (0,-.5*\tnh)--(0,.5*\tnh);}
+\tnshape[.5x.5]{swap}{\draw[tnink] (-.5*\tnw,-.5*\tnh)--(.5*\tnw,.5*\tnh) (-.5*\tnw,.5*\tnh)--(.5*\tnw,-.5*\tnh);}
+\tnshape[2x1.5]{meter}{\path[tnshape] (-.5*\tnw,-.5*\tnh) rectangle (.5*\tnw,.5*\tnh);
+  \draw[tnink] (-.32*\tnw,-.22*\tnh) arc[start angle=165,end angle=15,radius=.33*\tnw] (0,-.27*\tnh)--(.24*\tnw,.3*\tnh);}
+
+% ------------------------------------------------------------------ themes
+\tntheme{soft}{size=1.5, gap=.8, leg=.6, dot=.45, stroke=.05, corner=.22,
+  palette={ink=1F2933, label=1F2933, white=FFFFFF, note=1F2933,
+           blue=DCE7F3, sand=F5E9D6, green=DDEDE0, rose=F6DFDD, violet=E6E0F1, gray=ECEEF0,
+           mark=FFF0B8, markline=E3C35A, reason=5B6673,
+           string1=B8413A, string2=2C6FB0, string3=3B8552, string4=7A55A8}}
+\tntheme{ink}{theme=soft, stroke=.055, corner=0,
+  palette={blue=FFFFFF, sand=FFFFFF, green=FFFFFF, rose=FFFFFF, violet=FFFFFF, gray=FFFFFF,
+           mark=EDEDED, markline=A0A0A0, ink=000000, label=000000, note=000000}}
+\tntheme{slides}{theme=soft, size=1.6, stroke=.07, corner=.3,
+  palette={label=FFFFFF, blue=2C6FB0, sand=C9822B, green=3B8552, rose=B8413A, violet=7A55A8, gray=5B6673}}
+\tntheme{compact}{theme=soft, size=1.25, gap=.55, leg=.42}
+\tnset{theme=soft}

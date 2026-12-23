@@ -1,0 +1,47 @@
+% Classical tensor-network arguments written as graphical proofs.
+%   pdflatex proofs.tex ;  python3 tncheck.py proofs.tex
+\documentclass[11pt]{article}
+\usepackage[a4paper,margin=2.4cm]{geometry}
+\usepackage{amsmath,amssymb,tenkz2}
+\setlength\parindent{0pt}\setlength\parskip{4pt}
+
+\tndeclare{A}{mps}
+\tndeclare{M,N}{mpo}
+\tndeclare{u,O}{gate}
+\tndeclare{W}{isometry}
+\tndeclare{W^\dagger}{coisometry}
+\tnvar{g,h}
+
+\begin{document}
+
+\section{A symmetry of the state is a projective symmetry of the bond}
+\begin{align}
+  \tn{u_g \\ A} &= \tn{V_g & A & V_g^\dagger} \label{eq:pull} \\
+  \tn{V_g^\dagger & V_g} &= \tn{-} \label{eq:unitary}
+\end{align}
+The symmetry acts on a block of any length by its two ends:
+\begin{tnproof}
+  \tn{[u_g & \cdots & u_g] \\ [A & \cdots & A]}
+  \by{\eqref{eq:pull}}    \tn{V_g & A & [V_g^\dagger & \cdots & V_g] & A & V_g^\dagger}
+  \by{\eqref{eq:unitary}} \tn{V_g & A & \cdots & A & V_g^\dagger}
+\end{tnproof}
+and two symmetries compose on the bond:
+\begin{tnproof}
+  \tn{u_g \\ [u_h] \\ [A]}
+  \by{\eqref{eq:pull}} \tn{& [u_g] & \\ V_h & [A] & V_h^\dagger}
+  \by{\eqref{eq:pull}} \tn{V_h & V_g & A & V_g^\dagger & V_h^\dagger}
+\end{tnproof}
+
+\section{Local expectation values see only the environment}
+\begin{equation}\label{eq:left}
+  \tn{( & A \\ & \bar A} = \tn{(}
+\end{equation}
+\begin{equation}\label{eq:right}
+  \tn{A & \rho) \\ \bar A &} = \tn{\rho)}
+\end{equation}
+\begin{tnproof}
+  \tn{[( : tall=3 & A] & A & [A & \rho) : tall=3] \\ [& |] & O & [| &] \\ [& \bar A] & \bar A & [\bar A &]}
+  \by{\eqref{eq:left}, \eqref{eq:right}} \tn{( : tall=3 & A & \rho) : tall=3 \\ & O & \\ & \bar A & }
+\end{tnproof}
+
+\end{document}
