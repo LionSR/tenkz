@@ -161,7 +161,7 @@ end
 -- ---------------------------------------------------------------- arithmetic
 -- Expressions of \at, \for, \where and of views; angles are in degrees.
 local FUN = { pi = math.pi, sqrt = math.sqrt, abs = math.abs, min = math.min, max = math.max,
-  floor = math.floor, ceil = math.ceil, exp = math.exp, log = math.log, mod = math.fmod,
+  floor = math.floor, ceil = math.ceil, exp = math.exp, log = math.log, mod = function(a, b) return a - b * math.floor(a / b + 1e-9) end,
   sin = function(a) return math.sin(math.rad(a)) end, cos = function(a) return math.cos(math.rad(a)) end,
   tan = function(a) return math.tan(math.rad(a)) end,
   atan = function(y, x) return math.deg(math.atan(y, x or 1)) end }
@@ -190,8 +190,10 @@ function S.point(s, env)
 end
 
 -- ---------------------------------------------------------------- cells
-local CLAUSE = { ['\\at'] = 'at', ['\\for'] = 'for_', ['\\where'] = 'where', ['\\along'] = 'along', ['\\around'] = 'around',
-  ['\\over'] = 'over', ['\\wire'] = 'wire' }
+local CLAUSE = { ['\\at'] = 'at', ['\\for'] = 'for_', ['\\where'] = 'where',
+  ['\\over'] = 'over', ['\\wire'] = 'wire', ['\\face'] = 'face' }
+local extra = {}                 -- clauses of modules:  S.clause('along', f)  with  f(line, argument)
+function S.clause(name, f) CLAUSE['\\' .. name] = name; extra[name] = f end
 local function clauses(s)          -- the text before the first keyword, then every clause
   local out, i, from, key = {}, 1, 1, 'head'
   while i <= #s do
@@ -256,13 +258,14 @@ local function each(bindings, where, visit)
   go(1)
 end
 
+local function special(c) for name in pairs(extra) do if c[name] then return name end end end
 -- The rows of a picture: matrix rows (lists of raw cells) and free rows (clauses).
 function S.rows(body)
   local matrix, free = {}, {}
   for _, line in ipairs(S.split(body, '\\\\')) do
     if S.trim(line) ~= '' then
       local c = clauses(line)
-      if c.at or c.for_ or c.along or c.around or c.over or c.wire then
+      if c.at or c.for_ or c.over or c.wire or c.face or special(c) then
         for _, part in ipairs(S.split(line, '&')) do free[#free + 1] = clauses(part) end
       else
         local row, open, kind = {}, nil, nil
@@ -344,7 +347,7 @@ end
 function S.cells(body, copies)
   local matrix, free = S.rows(body)
   if copies then S.expand(matrix, copies) end
-  local out = { rows = #matrix, cols = 0, strings = {}, wires = {} }
+  local out = { rows = #matrix, cols = 0, lines = {}, wires = {} }
   for i, row in ipairs(matrix) do
     out.cols = math.max(out.cols, #row)
     for j, cell in ipairs(row) do cell.row, cell.col = i, j; out[#out + 1] = cell end
@@ -352,16 +355,19 @@ function S.cells(body, copies)
   for _, c in ipairs(free) do
     local function add(env, vars)
       local cell = head(env and instantiate(c.head, env) or c.head, {})
-      if c.along or c.around then
-        cell.along = c.along and S.list(env and instantiate(c.along, env) or c.along)
-        cell.around = c.around and (env and instantiate(c.around, env) or c.around)
-        out.strings[#out.strings + 1] = cell; return
+      local name = special(c)
+      if name then
+        extra[name](cell, env and instantiate(c[name], env) or c[name]); out.lines[#out.lines + 1] = cell; return
       end
       if c.wire then                       -- \wire A.right, B, (3,2) : options
         local w = S.split(env and instantiate(c.wire, env) or c.wire, ':', 2)
         out.wires[#out.wires + 1] = { path = S.list(w[1]), options = S.options(w[2] or '') }; return
       end
-      if c.over then                       -- \over (1,1)..(4,1), (4,2)
+      if c.face then                       -- \face (1,1), (2,1), (2,2)
+        cell.corners = {}
+        for i, p in ipairs(S.list(c.face)) do cell.corners[i] = p:sub(1, 1) == '(' and S.point(p, env) or p end
+        cell.site = { 0, 0 }
+      elseif c.over then                   -- \over (1,1)..(4,1), (4,2)
         cell.boxes = {}
         for i, part in ipairs(S.list(c.over)) do
           local a, b = part:match('^(.-)%.%.%s*(%(.*)$')

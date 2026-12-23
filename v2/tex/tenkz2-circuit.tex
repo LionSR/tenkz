@@ -1,0 +1,21 @@
+% tenkz2, circuits: rows are wires, a cell is a gate, time runs to the right.
+\tntype{op}         {left, right}[shape=box, tint=orange]
+%   controls  joined to a gate of its column; `equal' to another of its kind; target: chosen first
+\tntype{control}    {left, right}[shape=dot, controls, passes]
+\tntype{opencontrol}{left, right}[shape=ring, controls, passes]
+\tntype{not}        {left, right}[shape=target, target]
+\tntype{exchange}   {left, right}[shape=swap, controls=equal]
+\tntype{measurement}{left, right}[shape=meter, controls=none, right[classical]]
+\tndeclare[circuit]{\bullet}{control, label=none}
+\tndeclare[circuit]{\circ}{opencontrol, label=none}
+\tndeclare[circuit]{\oplus}{not, label=none}
+\tndeclare[circuit]{\times}{exchange, label=none}
+\tndeclare[circuit]{\meter}{measurement, label=none}
+\providecommand\meter{\mathrm{M}}
+\tnshape[.85x.85, round]{target}{\path[tnshape,sharp corners,fill=paper] circle[radius=.5*\tnw]; \draw[tnink] (-.5*\tnw,0)--(.5*\tnw,0) (0,-.5*\tnh)--(0,.5*\tnh);}
+\tnshape[.5x.5]{swap}{\draw[tnink] (-.5*\tnw,-.5*\tnh)--(.5*\tnw,.5*\tnh) (-.5*\tnw,.5*\tnh)--(.5*\tnw,-.5*\tnh);}
+\tnshape[2x1.5]{meter}{\path[tnshape] (-.5*\tnw,-.5*\tnh) rectangle (.5*\tnw,.5*\tnh);
+  \draw[tnink] (-.32*\tnw,-.22*\tnh) arc[start angle=165,end angle=15,radius=.33*\tnw] (0,-.27*\tnh)--(.24*\tnw,.3*\tnh);}
+\tikzset{classical/.style = {line cap=butt, double=paper, double distance=.16em}}
+
+\tnlayout{circuit}{scope=circuit, type=op, empty=-, gap=.65, rowgap=.42}

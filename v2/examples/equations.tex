@@ -1,0 +1,36 @@
+% Pictures in equations.  A picture is one symbol; it sits on the axis of the formula with its
+% open legs to the left and right, because these are what two sides of an equation share.
+\documentclass{article}
+\usepackage{tnexample}
+\tndeclare{A,B,A_L,A_R,A_C}{mps}
+\tndeclare{W}{mpo}
+\tndeclare{u_g,O}{gate}
+\begin{document}
+\begin{example}{The bond stays at one height, whatever stands above or below it}
+\tn{ u_g \\ A } = e^{i\phi_g}\; \tn{ V_g & A & V_g^\dagger } \qquad
+\tn{ U : gate, wide=2 & \\ A & B } = \tn{ \theta : state, wide=2, left, right & }
+\end{example}
+\begin{example}{\texttt{axis=} chooses otherwise: a tensor, or the middle}
+\tn[axis=middle]{ u_g \\ A } = \tn{ B } \qquad \tn[axis=u_g]{ u_g \\ A } = \tn[axis=middle]{ B }
+\end{example}
+\begin{example}{Fixed points: rows face rows}
+\tn{ ( & A_L \\ & \bar A_L } = \tn{ ( \\ & } \qquad \tn{ A_R & \rho ) \\ \bar A_R & } = \lambda\; \tn{ \rho ) \\ & }
+\end{example}
+\begin{example}{Several lines: \texttt{aligned}, \texttt{align} and the others work as usual}
+\begin{aligned}
+\tn{ u_g & u_g \\ A & A } &= e^{2i\phi_g}\; \tn{ V_g & A & V_g^\dagger & V_g & A & V_g^\dagger } \\
+&= e^{2i\phi_g}\; \tn{ V_g & A & A & V_g^\dagger }
+\end{aligned}
+\end{example}
+\begin{example}{Reasons stand over the relation}
+\tn{ u_g \\ A } \by{symmetry} \tn{ V_g & A & V_g^\dagger } \by[\simeq]{\eqref{eq:gauge}} \tn{ A } \label{eq:gauge}
+\end{example}
+\begin{example}{Sums, brackets, fractions, powers}
+\sum_{i}\, \Bigl( \tn{ A : up=i } \Bigr)^{\!L} \qquad
+\frac{ \tn[closed]{ (l & A & r) \\ & O & \\ & \bar A & } }{ \tn[closed]{ (l & A & r) \\ & \bar A & } } \qquad
+\Bigl\lVert \tn{ A & A } - \tn{ B : wide=2, state, left, right & } \Bigr\rVert \le \varepsilon
+\end{example}
+\begin{example}{Cases}
+\tn{ A & \bar B } = \begin{cases} \tn{ - } & A = B \\ 0 & \text{otherwise} \end{cases}
+\end{example}
+\end{document}

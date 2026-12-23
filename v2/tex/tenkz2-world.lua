@@ -1,0 +1,108 @@
+-- tenkz2, the world: what a document has declared, and the one rule for options.
+-- Types, names, shapes, layouts and themes are data; nothing here knows what they mean.
+local S = require_tenkz 'syntax'
+local W = {}
+
+W.DIR = {
+  left = { -1, 0, 0 }, right = { 1, 0, 0 }, back = { 0, 1, 0 }, front = { 0, -1, 0 }, up = { 0, 0, 1 }, down = { 0, 0, -1 },
+}
+W.DIAGONAL = { upleft = { -1, 1 }, upright = { 1, 1 }, downleft = { -1, -1 }, downright = { 1, -1 } }
+local DIR, DIAGONAL = W.DIR, W.DIAGONAL
+
+-- ---------------------------------------------------------------- declarations
+-- A world holds everything a document declares; layouts may have names of their own.
+function W.new()
+  return { types = {}, names = { [''] = {} }, shapes = {}, layouts = {}, themes = {}, colours = {}, variables = {}, options = {} }
+end
+
+-- legs:  left|up, right|down, up*2, up!, out>  -- alternatives (poses) and multiplicity
+local function read_port(s)
+  local p = { alt = {}, count = '*' }
+  s = S.trim(s)
+  local body, mark = s:match('^(.-)%s*([<>])$')
+  if body then s, p.arrow = body, mark end
+  local a, n = s:match('^(.-)%s*%*%s*(%d+)$')
+  if a then s, p.count = a, tonumber(n) end
+  if s:sub(-1) == '!' then s, p.count = S.trim(s:sub(1, -2)), 1 end
+  for _, d in ipairs(S.split(s, '|')) do p.alt[#p.alt + 1] = S.trim(d) end
+  p.name = p.alt[1]
+  return p
+end
+function W.declare_type(w, name, legs, look)
+  local t = { name = name, ports = {}, poses = 1, look = S.options(look) }
+  for _, s in ipairs(S.list(legs)) do
+    local p = read_port(s); t.ports[#t.ports + 1] = p; t.poses = math.max(t.poses, #p.alt)
+  end
+  w.types[name] = t
+end
+function W.declare_names(w, scope, names, options)
+  w.names[scope] = w.names[scope] or {}
+  for _, x in ipairs(S.list(names)) do w.names[scope][S.key(S.label(x))] = S.options(options) end
+end
+
+-- What the compiler knows about a shape: the size of its box and its outline, which is a
+-- rectangle with round corners, an ellipse or a polygon.  Wires end on the outline.
+function W.declare_shape(w, name, opt, code)
+  local s = { class = 'label' }
+  for _, o in ipairs(S.options(opt or '')) do
+    if o.key == 'dot' then s.class = 'dot'; s.outline = 'round'
+    elseif o.key:match('^[%d.*]+x[%d.*]+$') then s.class = o.key
+    elseif o.key == 'round' or o.key == 'ellipse' then s.outline = o.key
+    else S.fail('a shape has no option  %s', o.key) end
+  end
+  if code and code:match('^%s*%(') then s.points = S.list(code) end
+  w.shapes[name] = s
+end
+-- ---------------------------------------------------------------- options
+-- One reading of options for tensors, wires, strings and remarks, at every level:
+--   a type, a shape or a colour of the theme           mpo, round, red
+--   a word of the list below, or a direction, with a value    wide=2, right=i
+--   a part with a style                                bond[red], label[scale=.8]=below
+--   everything else is an option of TikZ               dashed, opacity=.5
+local PART = { tensor = true, label = true, note = true, wire = true, bond = true, site = true, string = true, mark = true }
+local LOOK = { tint = true, shape = true, label = true, note = true, name = true, pose = true, size = true, rotate = true, auto = true, fan = true,
+  lying = true, mark = true, pad = true, extend = true, arrow = true, reach = true, passes = true }
+local NUMBER = { wide = true, tall = true }
+function W.word(...) for _, k in ipairs { ... } do LOOK[k] = true end end   -- a module adds words of its own
+local function chain(a, b) return a and a ~= '' and (b and b ~= '' and a .. ',' .. b or a) or b end
+W.chain = chain
+function W.apply(w, n, list, own)
+  for _, o in ipairs(list) do
+    local k, v = o.key, o.value
+    local word = k:match('^(%a+)')
+    local way = DIR[word] or DIAGONAL[word] or k:sub(1, 1) == '('
+    if o.style then n.sty[k] = chain(n.sty[k], o.style) end
+    if way and (own or not o.style) then n.asked[#n.asked + 1] = { dir = k, value = v }
+    elseif way then -- the style of a leg the tensor may have
+    elseif NUMBER[k] then n[k] = tonumber(v or 1) or S.fail('%s=%s is not a number', k, v)
+    elseif k == 'mid' then n.tall = 2; n.centred = true
+    elseif k == 'trace' then n.trace = true
+    elseif LOOK[k] then if v or not o.style then n.look[k] = v or true end
+    elseif PART[k] then if v then n.sty[k] = chain(n.sty[k], v) end
+    elseif not v and w.types[k] then -- read before
+    elseif not v and w.shapes[k] then n.look.shape = k
+    elseif not v and (w.colours[k] or k:find('!')) then n.look.tint = k
+    else n.sty.tensor = chain(n.sty.tensor, k .. (v and '={' .. v .. '}' or '')) end
+  end
+end
+
+-- ---------------------------------------------------------------- themes
+-- numbers and texts, styles of parts, and options of types
+function W.theme(w, name, into)
+  into = into or { sty = {}, of = {} }
+  for _, o in ipairs(w.themes[name] or S.fail('the theme  %s  is not declared', name)) do
+    if o.key == 'theme' then W.theme(w, o.value, into) else W.setting(w, into, o) end
+  end
+  return into
+end
+function W.setting(w, st, o)
+  if o.style and w.types[o.key] then
+    local list = {}
+    for _, x in ipairs(st.of[o.key] or {}) do list[#list + 1] = x end
+    for _, x in ipairs(S.options(o.style)) do list[#list + 1] = x end
+    st.of[o.key] = list
+  elseif o.style then st.sty[o.key] = chain(st.sty[o.key], o.style)
+  else st[o.key] = tonumber(o.value or '') or o.value or true end
+end
+
+return W

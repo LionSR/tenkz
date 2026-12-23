@@ -510,6 +510,11 @@ function C.proofs(src)
 end
 
 -- ---------------------------------------------------------------- checking
+function C.pictures(src)                    -- every picture of a document with its line
+  local out = {}
+  for _, x in ipairs(pictures(src)) do if type(x) == 'table' then x.line = select(2, src:sub(1, x.at):gsub('\n', '')) + 1; out[#out + 1] = x end end
+  return out
+end
 function C.build(w, p, copies)
   return C.graph(N.elaborate(w, p.opt, p.body, copies or 0))
 end

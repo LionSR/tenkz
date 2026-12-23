@@ -1,0 +1,9 @@
+% \begin{example}{title} mathematics with \tn \end{example} : the picture, and the text that made it.
+\RequirePackage[a4paper,margin=1.7cm]{geometry}
+\RequirePackage{amsmath,amssymb,fancyvrb,tenkz2}
+\setlength\parindent{0pt}\pagestyle{empty}\raggedbottom
+\NewDocumentEnvironment{example}{m}
+  {\par\VerbatimEnvironment\def\showtitle{#1}\begin{VerbatimOut}{\jobname.show}}
+  {\end{VerbatimOut}\begin{minipage}{\linewidth}\textbf{\showtitle}\par\nopagebreak
+   \[\input{\jobname.show}\]\VerbatimInput[fontsize=\fontsize{7.5}{9}\selectfont,xleftmargin=1em]{\jobname.show}\end{minipage}%
+   \par\vskip 7pt plus 6pt\hrule\vskip 7pt plus 6pt\relax}

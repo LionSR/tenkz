@@ -1,0 +1,40 @@
+% Circuits with tenkz2: rows are wires, a cell is a gate, controls find their gates.
+\documentclass{article}
+\usepackage{tnexample}
+\begin{document}
+\begin{example}{Teleportation: a wire is classical after its measurement}
+\tn[circuit]{ |\psi\rangle & \bullet & H & \meter & & \bullet \\
+  |0\rangle & \oplus & & \meter & \bullet & \\ |0\rangle & & & & X & Z & |\psi\rangle : end, left }
+\end{example}
+\begin{example}{An identity of circuits}
+\tn[circuit]{ & \bullet & \\ & \bullet & \\
+  & \oplus & } = \tn[circuit]{ & & \bullet & & \bullet & \bullet & \\
+  & \bullet & \oplus & \bullet & \oplus & & \\ & V & & V^\dagger & & V & }
+\end{example}
+\begin{example}{Phase estimation: one gate on several wires, a register as a bundle}
+\tn[circuit]{ |0\rangle & H & & & \bullet & \mathrm{QFT}^\dagger : tall=3 & \meter \\
+  |0\rangle & H & & \bullet & & & \meter \\
+  |0\rangle & H & \bullet & & & & \meter \\ |u\rangle : left=/n & & U & U^2 & U^4 & & }
+\end{example}
+\begin{example}{Fourier transform}
+\tn[circuit]{ & H & R_2 & R_3 & & & & \times & \\ & & \bullet & & H & R_2 & & & \\
+  & & & \bullet & & \bullet & H & \times & }
+\end{example}
+\begin{example}{Measuring a check of weight four}
+\tn[circuit]{ |+\rangle & \bullet & \bullet & \bullet & \bullet & H & \meter \\
+  d_1 : end & \oplus & & & & & \\ d_2 : end & & \oplus & & & & \\
+  d_3 : end & & & \oplus & & & \\ d_4 : end & & & & \oplus & & }
+\end{example}
+\begin{example}{Magic state injection}
+\tn[circuit]{ |\psi\rangle & \oplus & \meter & \bullet \\ |T\rangle & \bullet & & S X & }
+\end{example}
+\begin{example}{An error spreads}
+\tn[circuit]{ & \bullet & X : red & \bullet & X : red & \\ & \oplus & & \oplus & X : red & }
+\end{example}
+\begin{example}{Time upward, as a tensor network: a brickwork circuit and a light cone}
+\tn{ U : gate, wide=2, gray & & U : gate, wide=2 & & U : gate, wide=2, gray & \\
+  | & U : gate, wide=2 & & U : gate, wide=2 & & | \\
+  U : gate, wide=2 & & U : gate, wide=2 & & U : gate, wide=2 & \\
+  : region \over (3,3)..(4,3), (2,2)..(5,2), (1,1)..(6,1) }
+\end{example}
+\end{document}

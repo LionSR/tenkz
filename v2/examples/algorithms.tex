@@ -1,0 +1,49 @@
+% The algorithms of tensor networks with tenkz2.
+\documentclass{article}
+\usepackage{tnexample}
+\tndeclare{A,B,M,\theta}{mps}
+\tndeclare{W}{mpo}
+\tndeclare{C}{corner}\tndeclare{E}{edge}\tndeclare{T}{site}
+\begin{document}
+\begin{example}{DMRG: the energy, and the effective Hamiltonian of two sites}
+E = \tn[closed]{ \bar A & \bar A & \bar A & \bar A \\ W & W & W & W \\ A & A & A & A } \qquad
+\tn{ L : block, tall=3, gray, right* & | & | & R : block, tall=3, gray, left* \\ & W & W & \\
+  & \theta : state, wide=2, left, right & & }
+= E\; \tn{ \theta : state, wide=2, left, right & }
+\end{example}
+\begin{example}{DMRG: an environment grows by one site}
+\tn{ L' : block, tall=3, gray, right* \\ \\ } = \tn{ L : block, tall=3, gray & \bar A \\ & W \\ & A }
+\end{example}
+\begin{example}{A sweep}
+\tn{ A_1 & A_2 & A_3 & A_4 & A_5 \\ \text{optimize, move right} : arrow, red, label=above \over (1,2)..(5,2) }
+\end{example}
+\begin{example}{TEBD: a gate on two sites, a singular value decomposition, a truncation}
+\tn{ U : gate, wide=2 & \\ A & B } = \tn{ \theta : state, wide=2, left, right & }
+\approx \tn{ \tilde A : mps & \Lambda : diamond, gray & \tilde B : mps }
+\end{example}
+\begin{example}{TEBD: one step in time}
+\tn{ U : gate, wide=2 & & U : gate, wide=2 & \\ | & V : gate, wide=2 & & | \\ A & A & A & A }
+\end{example}
+\begin{example}{TDVP: the projector on the tangent space at one site}
+\tn{ \bar A_L & \bar A_L & ) & | & ( & \bar A_R & \bar A_R \\
+  A_L : down & A_L : down & & | & & A_R : down & A_R : down }
+\end{example}
+\begin{example}{Variational compression: the overlap with one tensor removed}
+\tn[closed]{ \tilde A & \tilde A & & \tilde A & \tilde A \\ A & A & A & A & A }
+\end{example}
+\begin{example}{Corner transfer matrices}
+\tn[lattice]{ C & E & C \\ E & T & E \\ C & E & C } \qquad \tn[lattice]{ C & E \\
+  E & T } \to \tn[lattice]{ C' : corner, size=2 }
+\end{example}
+\begin{example}{TRG: four halves around a plaquette become one tensor}
+\tn[lattice]{ S_1 : node, (-1,-1) \at (1,1) \\ S_2 : node, (1,-1) \at (2,1) \\
+  S_3 : node, (1,1) \at (2,2) \\ S_4 : node, (-1,1) \at (1,2) \\
+  \wire S_1, S_2, S_3, S_4, S_1 } = \tn[lattice]{ T' : node, (1,1), (-1,1), (1,-1), (-1,-1) }
+\end{example}
+\begin{example}{MERA: an operator moves up by one layer}
+\tn[gap=.5]{ w : coisometry, wide=3, down*3 & & & w : coisometry, wide=3, down*3 & & \\
+  | & | & u : gate, wide=2 & & | & | \\
+  | & | & o : gate, wide=2, red & & | & | \\ | & | & u^\dagger : gate, wide=2 & & | & | \\
+  w^\dagger : isometry, wide=3, up*3 & & & w^\dagger : isometry, wide=3, up*3 & & }
+\end{example}
+\end{document}

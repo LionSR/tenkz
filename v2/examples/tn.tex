@@ -1,0 +1,56 @@
+% Tensor networks with tenkz2: copy a block, change the names.
+\documentclass{article}
+\usepackage{tnexample}
+\tndeclare{A,B,A_L,A_R,A_C}{mps}
+\tndeclare{W,M}{mpo}
+\tndeclare{T}{site}
+\tndeclare{P}{peps}
+\begin{document}
+\begin{example}{A matrix product state: a formula, with indices, or closed to a ring}
+A^i_{\alpha\beta} = \tn{ A : left=\alpha, right=\beta, up=i } \qquad
+\tn{ A & A & \cdots & A } \qquad \tn[trace]{ A & A & \cdots & A }
+\end{example}
+\begin{example}{Rows contract. A name keeps its type under bars, daggers and indices}
+\tn{ A & \rho ) \\ \bar A & } = \lambda\; \tn{ \rho ) \\ & } \qquad
+\tn[closed]{ (l & A & A & \cdots & A & r) \\ & O_1 : gate & | & & O_2 : gate & \\
+  & \bar A & \bar A & \cdots & \bar A & }
+\end{example}
+\begin{example}{Mixed canonical form: shapes say which side is normalized}
+\tn{ A : tri-right, red & A : tri-right, red & C : round & B : tri-left, green & B : tri-left, green }
+\end{example}
+\begin{example}{A symmetry acts on the bonds}
+\tn{ u_g : gate \\ A } = e^{i\phi_g}\; \tn{ V_g & A & V_g^\dagger }
+\end{example}
+\begin{example}{Matrix product operators and their fusion}
+\tn[mpo[red]]{ O_a : mpo & O_a : mpo \\ O_b : mpo & O_b : mpo } = \sum_{c,\mu}\;
+\tn{ X_\mu : fuse & O_c : mpo, mid, red & O_c : mpo, mid, red & X_\mu^+ : split \\ & & & }
+\end{example}
+\begin{example}{A projected entangled pair state: loops place tensors, a string crosses legs}
+\tn[peps]{ P \for x=1..4, y=1..3 } \qquad
+\tn[lattice]{ T \for x=1..5, y=1..4 \\ O_a \around (2,2)..(4,3) }
+\end{example}
+\begin{example}{Regions of a lattice}
+\tn[lattice, gap=.5]{ T : dot, label=none \for x=1..8, y=1..6 \\
+  A : region, red, label=left \over (2,2)..(4,5) \\
+  B : region, blue, label=right \over (5,2)..(7,5) }
+\end{example}
+\begin{example}{Two layers with an operator between them, and a hole: a condition}
+\tn[peps]{ P \at (x,y,1) \for x=1..3, y=1..2 \\ \bar P \at (x,y,0) \for x=1..3, y=1..2 \\
+  O : gate \at (2,1,.5) } \qquad
+\tn[peps]{ P \at (x,y,1) \for x=1..3, y=1..3 \where x!=2 or y!=2 \\
+  \bar P \at (x,y,0) \for x=1..3, y=1..3 }
+\end{example}
+\begin{example}{Entanglement renormalization}
+\tn[gap=.5]{ | & u : gate, wide=2 & & u : gate, wide=2 & & u : gate, wide=2 & & | \\
+  w : isometry & & w : isometry & & w : isometry & & w : isometry & \\
+  v : isometry, wide=4 & & & & v : isometry, wide=4 & & & }
+\end{example}
+\begin{example}{Rings}
+\tn[ring]{ A \at (x,2) \for x=1..8 \\ \bar A \at (x,1) \for x=1..8 }
+\end{example}
+\begin{example}{One word changes the style, for a picture or with \texttt{\textbackslash tnset} for the document}
+\tn[theme=ink]{ V & A & A & V^\dagger } \qquad
+\tn[theme=slides]{ V & A & A & V^\dagger } \qquad \tn[theme=dots]{ V & A & A &
+  V^\dagger } \qquad \tn[mps[green, round], bond[heavy]]{ V & A & A & V^\dagger }
+\end{example}
+\end{document}

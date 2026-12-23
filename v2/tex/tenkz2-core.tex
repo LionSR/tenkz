@@ -1,47 +1,30 @@
-% The library of tenkz2.  Nothing here is special: every entry uses the public commands
-% \tntype, \tnshape, \tnlayout, \tntheme and \tndeclare, and may be copied and changed.
+% tenkz2, the core library: tensors without a meaning, remarks, shapes and themes.  Nothing in
+% the .tex files of tenkz2 is special: they use the public commands \tntype, \tndeclare,
+% \tnshape, \tnlayout and \tntheme, and may be copied and changed.
 
 % ------------------------------------------------------------------ types
 % Legs are directions: left right (x), back front (y), up down (z), upleft ..., or (1,2,0).
 %   a|b   the tensor may stand in several poses; it takes the one that contracts most
-%   flow  an operator: between a ket and a bra it acts from the ket to the bra
 %   up    one leg for every column the tensor covers;  up! one leg;  up*3 three legs
-\tntype{matrix}     {left|up|back, right|down|front}[tint=orange]
-\tntype{mps}        {left, right, up|down}          [tint=blue]
-\tntype{mpo}        {left, right, up, down}         [tint=green, flow]
-\tntype{gate}       {up, down}                      [tint=orange, shape=box, flow]
-\tntype{state}      {up|down}                       [tint=blue, shape=box]
-\tntype{end}        {right|left|up|down}            [tint=orange]
-\tntype{isometry}   {up*2, down!}                   [tint=red, shape=funnel, wide=2]
-\tntype{coisometry} {up!, down*2}                   [tint=red, shape=flare, wide=2]
-\tntype{fuse}       {left*2, right!}                [tint=violet, shape=box, tall=2]
-\tntype{split}      {left!, right*2}                [tint=violet, shape=box, tall=2]
-\tntype{vertex}     {up*2, down!}                   [tint=gray, fan, wide=2]
-\tntype{covertex}   {up!, down*2}                   [tint=gray, fan, wide=2]
-\tntype{site}       {left, right, back, front}      [tint=blue]
-\tntype{peps}       {left, right, back, front, up|down} [tint=blue]
-\tntype{pepo}       {left, right, back, front, up, down}[tint=green]
-%   auto  a block has a leg wherever a neighbour points at it; with \over it may have any form
-\tntype{block}      {}                              [tint=blue, shape=box, auto]
-%   node, point   legs come from \wire only; a point is small, its label stands beside
-%   corner, edge   the environment of a plane, turned to where their neighbours are
-\tntype{corner}{right|left|left|right, front|front|back|back}[tint=orange, shape=round]
-\tntype{edge}  {left|back|left|back, right|front|right|front, front|right|back|left}[tint=green, shape=box]
-\tntype{node}       {}                              [tint=blue, shape=round]
-\tntype{point}      {}                              [shape=dot]
+\tntype{matrix}{left|up|back, right|down|front}[tint=orange]
+%   a block has a leg wherever a neighbour points at it; with \over it may have any form
+\tntype{block} {}[tint=blue, shape=box, auto]
+%   node, point: legs come from \wire only; a point is small, its label stands beside
+\tntype{node}  {}[tint=blue, shape=round]
+\tntype{point} {}[shape=dot]
+\tntype{end}   {right|left|up|down}[tint=orange]
 
 % ------------------------------------------------------------------ remarks
 % Types without legs that are drawn behind or in front of the network.
 \tntype{text}  {}[mark=text]
 \tntype{region}{}[mark=region]
 \tntype{brace} {}[mark=brace]
-\tntype{span}  {}[mark=span, <->, >=stealth]
+\tntype{span}  {}[mark=span, <->]
 \tntype{cut}   {}[mark=line, red, dashes]
-\tntype{arrow} {}[mark=line, arrow, ->, >=stealth]
+\tntype{face}  {}[mark=face, gray]
 \tikzset{
   dashes/.style = {dash pattern=on .28em off .2em},
   wavy/.style = {decorate, decoration={snake, amplitude=.09em, segment length=.62em}},
-  classical/.style = {line cap=butt, double=paper, double distance=.14em},
   heavy/.style = {line width=2.4*\tnstroke em},
 }
 
@@ -72,32 +55,8 @@
 \tnshape[dot]{bead}  {\path[tnshape,sharp corners,draw=none] circle[radius=.5*\tnw];}
 \tnshape[dot]{ring}  {\path[tnshape,sharp corners,fill=paper] circle[radius=.5*\tnw];}
 \tnshape[dot]{square}{\path[tnshape,sharp corners,fill=ink] (-.5*\tnw,-.5*\tnh) rectangle (.5*\tnw,.5*\tnh);}
-\tndeclare{\bullet}{dot}
-\tndeclare{\circ}{ring}
-
-% ------------------------------------------------------------------ layouts
-\tnlayout{lattice}{plane=xy, type=site, shape=round}
-\tnlayout{peps}   {plane=xy, type=peps, shape=round, shear=1.15, rowgap=1.05}
-\tnlayout{ring}   {trace, shape=round, map={(X/6+.15+y-1)*u*sin(360*(x-1)/X), (X/6+.15+y-1)*u*cos(360*(x-1)/X)}}
-\tnlayout{circuit}{scope=circuit, type=op, empty=-, gap=.65, rowgap=.42}
-
-% ------------------------------------------------------------------ circuits
-\tntype{op}         {left, right}[shape=box, tint=orange]
-\tntype{control}    {left, right}[shape=dot]
-\tntype{opencontrol}{left, right}[shape=ring]
-\tntype{not}        {left, right}[shape=target]
-\tntype{exchange}   {left, right}[shape=swap]
-\tntype{measurement}{left, right}[shape=meter, classical]
-\tndeclare[circuit]{\bullet}{control}
-\tndeclare[circuit]{\circ}{opencontrol}
-\tndeclare[circuit]{\oplus}{not}
-\tndeclare[circuit]{\times}{exchange}
-\tndeclare[circuit]{\meter}{measurement}
-\providecommand\meter{\mathrm{M}}
-\tnshape[.85x.85, round]{target}{\path[tnshape,sharp corners,fill=paper] circle[radius=.5*\tnw]; \draw[tnink] (-.5*\tnw,0)--(.5*\tnw,0) (0,-.5*\tnh)--(0,.5*\tnh);}
-\tnshape[.5x.5]{swap}{\draw[tnink] (-.5*\tnw,-.5*\tnh)--(.5*\tnw,.5*\tnh) (-.5*\tnw,.5*\tnh)--(.5*\tnw,-.5*\tnh);}
-\tnshape[2x1.5]{meter}{\path[tnshape] (-.5*\tnw,-.5*\tnh) rectangle (.5*\tnw,.5*\tnh);
-  \draw[tnink] (-.32*\tnw,-.22*\tnh) arc[start angle=165,end angle=15,radius=.33*\tnw] (0,-.27*\tnh)--(.24*\tnw,.3*\tnh);}
+\tndeclare{\bullet}{dot, label=none}
+\tndeclare{\circ}{ring, label=none}
 
 % ------------------------------------------------------------------ themes
 % Lengths are in em.  A tint is a percentage of a colour; type, name and cell choose which.

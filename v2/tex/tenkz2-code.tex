@@ -1,0 +1,10 @@
+% tenkz2, stabilizer codes: points are qubits, faces are checks, wires are logical operators.
+
+% A check keeps only the corners at which there is a qubit; two corners give a half disc
+\tntype{xcheck}{}[mark=face, red, checks=X]
+\tntype{zcheck}{}[mark=face, blue, checks=Z]
+\tntype{check} {}[mark=face, green, checks=XZ]
+\tntype{arrow} {}[mark=line, arrow, ->]
+
+\tnlayout{code}   {plane=xy, type=point, gap=1.1, dot=.36}
+\tnlayout{triangular}{plane=xy, view={(1,0),(.5,.866)}}

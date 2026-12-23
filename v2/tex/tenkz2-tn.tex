@@ -1,0 +1,24 @@
+% tenkz2, tensor networks: types of tensors and layouts of lattices.
+
+%   flow  an operator: between a ket and a bra it acts from the ket to the bra
+\tntype{mps}        {left, right, up|down}          [tint=blue]
+\tntype{mpo}        {left, right, up, down}         [tint=green, flow]
+\tntype{gate}       {up, down}                      [tint=orange, shape=box, flow]
+\tntype{state}      {up|down}                       [tint=blue, shape=box]
+\tntype{isometry}   {up*2, down!}                   [tint=red, shape=funnel, wide=2]
+\tntype{coisometry} {up!, down*2}                   [tint=red, shape=flare, wide=2]
+\tntype{fuse}       {left*2, right!}                [tint=violet, shape=box, tall=2]
+\tntype{split}      {left!, right*2}                [tint=violet, shape=box, tall=2]
+\tntype{vertex}     {up*2, down!}                   [tint=gray, fan, wide=2]
+\tntype{covertex}   {up!, down*2}                   [tint=gray, fan, wide=2]
+% in the plane, seen from above or in perspective
+\tntype{site}       {left, right, back, front}      [tint=blue]
+\tntype{peps}       {left, right, back, front, up|down} [tint=blue]
+\tntype{pepo}       {left, right, back, front, up, down}[tint=green]
+%   the environment of a plane, turned to where their neighbours are
+\tntype{corner}{right|left|left|right, front|front|back|back}[tint=orange, shape=round]
+\tntype{edge}  {left|back|left|back, right|front|right|front, front|right|back|left}[tint=green, shape=box]
+
+\tnlayout{lattice}{plane=xy, type=site, shape=round}
+\tnlayout{peps}   {plane=xy, type=peps, shape=round, shear=1.15, rowgap=1.05}
+\tnlayout{ring}   {trace, shape=round, map={(X/6+.15+y-1)*u*sin(360*(x-1)/X), (X/6+.15+y-1)*u*cos(360*(x-1)/X)}}

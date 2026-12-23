@@ -2,6 +2,7 @@
 -- tn: tensor networks from the command line.
 --   tn check paper.tex            verify every step of the graphical proofs
 --      --strict                   also fail when a step is not checked
+--   tn code  paper.tex            [[n,k]] and commutation of the checks of every drawn code
 --   tn show  'V & A & V^\dagger'  print the network behind a picture
 kpse.set_program_name('lualatex')
 local here = arg[0]:match('^(.*/)') or ''
@@ -33,6 +34,23 @@ if command == 'check' then
   os.exit(wrong and 1 or 0)
 elseif command == 'json' then              -- all pictures of all proofs, as networks
   print(require_tenkz('export').json(require_tenkz('export').chains(T, C.load(T, files[1]), tonumber(files[2] or 0))))
+elseif command == 'code' then              -- pictures with checks, as stabilizer codes
+  local Q, N, wrong = require_tenkz 'code', require_tenkz 'net', false
+  for _, file in ipairs(files) do
+    local src = C.load(T, file)
+    local w = T.fresh(src)
+    for _, x in ipairs(C.pictures(src)) do
+      local ok, net = pcall(N.elaborate, w, x.opt, x.body)
+      if ok then
+        local n, k, bad = Q.parameters(net)
+        if n then
+          print(('%s:%d  [[%d,%d]]  %s'):format(file, x.line, n, k, #bad == 0 and 'all checks commute' or #bad .. ' pairs of checks do not commute'))
+          wrong = wrong or #bad > 0
+        end
+      end
+    end
+  end
+  os.exit(wrong and 1 or 0)
 elseif command == 'lean' then              -- every proof as a Lean theorem with its proof
   io.write(require_tenkz('lean').document(T, C.load(T, files[1]), tonumber(files[2] or 0)))
 elseif command == 'show' then

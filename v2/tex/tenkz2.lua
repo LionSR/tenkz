@@ -1,19 +1,27 @@
 -- tenkz2: one compiler, used inside LuaLaTeX and from the command line (see tn.lua).
 local here = debug.getinfo(1, 'S').source:match('^@(.*)tenkz2%.lua$') or ''
 local loaded = {}
+local function find(name, kind)             -- a file of a module: here, beside the paper, or where TeX looks
+  name = 'tenkz2-' .. name .. '.' .. kind
+  for _, path in ipairs { here .. name, name, kpse and kpse.find_file(name, kind) or nil } do
+    local f = io.open(path); if f then f:close(); return path end
+  end
+end
 function require_tenkz(name)
-  if not loaded[name] then loaded[name] = dofile(here .. 'tenkz2-' .. name .. '.lua') end
+  if not loaded[name] then loaded[name] = dofile(find(name, 'lua')) or true end
   return loaded[name]
 end
-local S, N, V = require_tenkz 'syntax', require_tenkz 'net', require_tenkz 'view'
-local T = { S = S, N = N, V = V, dir = here, world = N.world() }
+local S, W, N = require_tenkz 'syntax', require_tenkz 'world', require_tenkz 'net'
+local L, D = require_tenkz 'layout', require_tenkz 'draw'
+local T = { dir = here, world = W.new() }
+local MODULES = { 'core', 'tn', 'circuit', 'code' }
 
 -- ---------------------------------------------------------------- declarations
 -- The same commands are executed by TeX and read from the source by the command line.
 T.declare = {
-  tntype = function(w, opt, name, legs, look) N.declare_type(w, S.trim(name), legs, look) end,
-  tndeclare = function(w, opt, names, how) N.declare_names(w, S.trim(opt or ''), names, how) end,
-  tnshape = function(w, opt, name, code) V.declare_shape(w, S.trim(name), opt, code) end,
+  tntype = function(w, opt, name, legs, look) W.declare_type(w, S.trim(name), legs, look) end,
+  tndeclare = function(w, opt, names, how) W.declare_names(w, S.trim(opt or ''), names, how) end,
+  tnshape = function(w, opt, name, code) W.declare_shape(w, S.trim(name), opt, code) end,
   tnlayout = function(w, opt, name, how) w.layouts[S.trim(name)] = S.options(how) end,
   tntheme = function(w, opt, name, how)
     w.themes[S.trim(name)] = S.options(how)
@@ -24,18 +32,31 @@ T.declare = {
       if o.key == 'theme' then w.theme = o.value else w.options[#w.options + 1] = o end
     end
   end,
+  -- the step of the compiler that belongs to a module, if it has one
+  tnuse = function(w, opt, name)
+    if find(name, 'lua') then require_tenkz(name) end
+  end,
   tnvar = function(w, opt, names) for _, x in ipairs(S.list(names)) do w.variables[S.key(S.label(x))] = true end end,
 }
 -- arguments of each command:  o optional, m mandatory
-T.arguments = { tntype = 'omme', tndeclare = 'omm', tnshape = 'omm', tnlayout = 'omm', tntheme = 'omm', tnset = 'om', tnvar = 'om' }
+T.arguments = { tntype = 'omme', tndeclare = 'omm', tnshape = 'omm', tnlayout = 'omm', tntheme = 'omm', tnset = 'om', tnvar = 'om', tnuse = 'om' }
 
 -- a new world with the library and the declarations of a source text
-local library
+local library = {}
 function T.fresh(src)
   local C = require_tenkz 'check'
-  if not library then local f = io.open(here .. 'tenkz2-library.tex'); library = f:read('a'):gsub('([^\\])%%[^\n]*', '%1'); f:close() end
-  local w = N.world()
-  C.declare(T, w, library); C.declare(T, w, src)
+  local w = W.new()
+  local function use(name)
+    T.declare.tnuse(w, nil, name)
+    if not library[name] then
+      local f = io.open(find(name, 'tex') or S.fail('there is no module  %s', name))
+      library[name] = f:read('a'):gsub('([^\\])%%[^\n]*', '%1'):gsub('^%%[^\n]*', ''); f:close()
+    end
+    C.declare(T, w, library[name])
+  end
+  for _, name in ipairs(MODULES) do use(name) end
+  for list in src:gmatch('\\tnuse%s*{([^}]*)}') do for _, name in ipairs(S.list(list)) do use(name) end end
+  C.declare(T, w, src)
   return w
 end
 
@@ -64,7 +85,7 @@ function T.run(command, ...)
   if not ok then report(e) end
 end
 function T.palette(key)                    -- colours of the theme; only `reason' is used outside pictures
-  local c = V.palette(T.world, T.world.theme)
+  local c = D.palette(T.world, T.world.theme)
   local code = '\\gdef\\tncolors{' .. c .. '}' .. (c:match('\\definecolor{reason}%b{}%b{}') or '')
   save(key, code); put(code)
 end
@@ -72,7 +93,7 @@ end
 function T.read(options, body)
   local ok, e = pcall(function()
     local net = N.elaborate(T.world, options, body)
-    current = { net = net, texts = V.texts(T.world, net), M = {} }
+    current = { net = net, texts = L.texts(T.world, net), M = {} }
     T.signature = net.signature
     local out = {}
     for i, t in ipairs(current.texts) do
@@ -90,7 +111,7 @@ end
 -- second half: lay out and draw
 function T.finish(key)
   if not current then return end
-  local ok, code = pcall(V.draw, T.world, current.net, current.M)
+  local ok, code = pcall(D.draw, T.world, current.net, current.M)
   if ok then save(key, code); put(code) else report(code) end
 end
 return T

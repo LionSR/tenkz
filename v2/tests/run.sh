@@ -1,0 +1,22 @@
+#!/bin/sh
+# Every check of tenkz 2, side by side:  tests/run.sh
+cd "$(dirname "$0")/.." || exit 2
+log=$(mktemp -d); trap 'rm -rf "$log"' EXIT
+job() { name=$1; shift; ( "$@" >"$log/$name" 2>&1; echo $? >"$log/$name.code" ) & }
+# wrong.tex holds derivations that must be refused
+refused() { texlua tex/tn.lua check tests/wrong.tex | tail -1 | tee /dev/stderr | grep -q '^0 verified'; }
+job layers  python3 tests/layers.py
+job readme  python3 tests/readme.py
+job examples tests/examples.sh
+job samples python3 samples/build.py
+job module  tests/module.sh
+job values  python3 tests/values.py
+job refused refused
+for f in blueprint symmetry; do job "check-$f" texlua tex/tn.lua check --strict "examples/$f.tex"; done
+wait
+bad=0
+for c in "$log"/*.code; do
+  n=$(basename "$c" .code)
+  if [ "$(cat "$c")" = 0 ]; then echo "ok    $n: $(tail -1 "$log/$n" | cut -c1-100)"; else bad=1; echo "FAIL  $n"; tail -15 "$log/$n"; fi
+done
+exit $bad
