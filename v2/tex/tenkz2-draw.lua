@@ -53,13 +53,11 @@ end
 
 local function fill_of(pen, n)
   local dot, tint = n.class == 'dot', Pen.colour(n.look.tint) or n.bend and 'orange' or 'gray'
-  if n.string then
-    tint = pen.net.strings[n.string].look.tint
-    return dot and 'fill=' .. tint or 'draw=' .. tint .. ',fill=paper'
-  elseif dot then                                  -- black, or the full colour that was asked for
+  if dot then                                  -- black, or the full colour that was asked for
     return n.tinted and tint ~= 'none' and 'fill=' .. tint .. ',draw=' .. tint or ''
   end
-  return tint == 'none' and 'fill=none' or 'fill=' .. tint .. '!' .. num(pen.st.tint) .. '!paper'
+  local percent = n.tinted and pen.st.strong or pen.st.tint
+  return tint == 'none' and 'fill=none' or 'fill=' .. tint .. '!' .. num(percent) .. '!paper'
 end
 
 -- Each of these draws a shape at some depth and returns the place of its text.
@@ -86,7 +84,7 @@ end
 
 local function shape(pen, n, depth, style)
   local turn = 'rotate=' .. num((n.angle or 0) + (tonumber(n.look.rotate) or 0))
-  local lean = n.look.lying and pen.frame.E[pen.frame.V]
+  local lean = (n.look.lying or n.def.lying) and pen.frame.E[pen.frame.V]
   if lean then turn = 'cm={1,0,' .. num(lean[1]) .. ',' .. num(lean[2]) .. ',(0,0)}' end
   pen:stroke(depth, 'tnshapeat', style, n.shape, n.x, n.y, n.w, n.h, turn)
   return n.x, n.y

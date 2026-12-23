@@ -10,11 +10,13 @@
 --   leg     .line               its style
 --           .curve              the path of its wire
 --   piece   .path .style .depth .over
+--   stroke  the same, for neighbours that look the same;  .string  the number of its string
 local S = require_tenkz 'syntax'
 local Space = require_tenkz 'space'
 local G = require_tenkz 'geometry'
 local Path = require_tenkz 'path'
 local Course = require_tenkz 'course'
+local Weave = require_tenkz 'weave'
 local Pen = require_tenkz 'pen'
 local Strand = {}
 local max, min, abs, floor = math.max, math.min, math.abs, math.floor
@@ -49,6 +51,10 @@ function Strand.style(l, style, seen)
   end
 end
 
+local function string_style(net, s)
+  return chain(s.look.tint, net.st.sty.string, s.sty.string, s.sty.bond)
+end
+
 local UPRIGHT = { up = true, down = true, inner = true }
 function Strand.style_all(net)
   local sty, seen = net.st.sty, {}                 -- a style goes over a wire once
@@ -64,16 +70,21 @@ function Strand.style_all(net)
     end
   end end
   for _, n in ipairs(net.nodes) do for _, l in ipairs(n.legs) do
-    local s = l.string and net.strings[l.string]
-    if s then l.line = chain(s.look.tint, sty.string, s.sty.string, s.sty.bond) end
+    if l.string then l.line = string_style(net, net.strings[l.string]) end
   end end
 end
 
 -- ---------------------------------------------------------------- depth
+-- a string that passes over everything or under it does so also at tensors
+local function string_depth(s)
+  return s.look.over and Pen.OVER or s.look.under and Pen.WIRE - .5 or Pen.STRING
+end
+
 local function depth_of(pen, l)
   if l.over then return Pen.OVER end
+  if l.string then return string_depth(pen.net.strings[l.string]) end
   if pen.rank then return min(pen.rank[l.node], pen.rank[l.to and l.to.node or l.node]) - .5 end
-  return l.string and Pen.STRING or Pen.WIRE
+  return Pen.WIRE
 end
 
 -- ---------------------------------------------------------------- texts on a wire
@@ -113,7 +124,7 @@ local function between(pen, l, m)
   local over = frame:crosses_loops(l) and (abs(l.d[2]) < .9 or frame:several_rows())
   return {
     path = path, style = chain(style, detour and 'rounded corners=.32em'),
-    depth = depth_of(pen, l), over = l.over or frame.solid or over,
+    depth = depth_of(pen, l), over = l.over or frame.solid or over, string = l.string,
   }
 end
 
@@ -136,7 +147,7 @@ local function open_end(pen, l)
   end
   pen:text(l.e, side_of_end(l), l.label, { style = l.label_style })
   local over = l.over or pen.frame.solid or pen.frame:crosses_loops(l)
-  return { path = path, style = l.line, depth = depth, over = over }
+  return { path = path, style = l.line, depth = depth, over = over, string = l.string }
 end
 
 -- a wire bent from one row to another: two quarter circles and a straight piece
@@ -234,15 +245,40 @@ local function continues(p, q)
     and abs(a[1] - b[1]) + abs(a[2] - b[2]) < 1e-3
 end
 
-local function draw(pen, pieces)
-  local strokes = {}
+-- adds the strokes of a strand to a list
+local function collect(strokes, pieces)
+  local first, last = #strokes + 1, nil
   for _, p in ipairs(pieces) do
-    local last = strokes[#strokes]
-    if last and continues(last, p) then last.path = last.path:join(p.path) else strokes[#strokes + 1] = p end
+    if last and continues(last, p) then last.path = last.path:join(p.path)
+    else
+      last = p
+      strokes[#strokes + 1] = p
+    end
   end
-  for i, s in ipairs(strokes) do
-    pen:wire(s.depth, s.path, without_tips(s.style, i == 1, i == #strokes), s.over)
+  for i = first, #strokes do strokes[i].tips = { i == first, i == #strokes } end
+end
+
+local function draw(pen, strokes)
+  if #pen.net.strings > 0 then Weave.cut(pen.net, strokes) end
+  for _, s in ipairs(strokes) do
+    local parts = s.parts or { s.path }
+    for i, path in ipairs(parts) do
+      local style = without_tips(s.style, s.tips[1] and i == 1, s.tips[2] and i == #parts)
+      pen:wire(s.depth, path, style, s.over)
+    end
   end
+end
+
+-- ---------------------------------------------------------------- strings that meet nothing
+local function bare(pen, k, s)
+  local points, way = {}, s.path
+  for i, c in ipairs(way) do points[i] = pen.frame:point(c.p) end
+  local path = way.round and Path.smooth(points, way.cyclic) or Path.rounded(points, way.cyclic)
+  local depth, style = string_depth(s), string_style(pen.net, s)
+  local arrow = s.look['>'] and '>' or s.look['<'] and '<'
+  s.curve = path
+  if arrow then pen:arrow(depth, path:at(.5), path:tangent(.5), arrow, style) end
+  return { path = path, style = style, depth = depth, string = k }
 end
 
 -- ---------------------------------------------------------------- traces
@@ -287,12 +323,12 @@ end
 -- ---------------------------------------------------------------- all wires
 function Strand.draw(pen)
   traces(pen)
-  local done = {}
+  local done, strokes = {}, {}
   local function begin_at(fits)
     for _, n in ipairs(pen.net.nodes) do for _, l in ipairs(n.legs) do
       if not done[l] and fits(l) then
         local pieces, against = follow(pen, l, done)
-        draw(pen, against and backwards(pieces) or pieces)
+        collect(strokes, against and backwards(pieces) or pieces)
       end
     end end
   end
@@ -308,10 +344,14 @@ function Strand.draw(pen)
       if inner.path then pieces[#pieces + 1] = inner end
       local rest, against = follow(pen, next, done)
       table.move(rest, 1, #rest, #pieces + 1, pieces)
-      draw(pen, against and not comes_in(l) and backwards(pieces) or pieces)
+      collect(strokes, against and not comes_in(l) and backwards(pieces) or pieces)
     end
   end end
   begin_at(function() return true end)             -- and anywhere on closed ones
+  for k, s in ipairs(pen.net.strings) do
+    if not s.start then collect(strokes, { bare(pen, k, s) }) end
+  end
+  draw(pen, strokes)
 end
 
 return Strand

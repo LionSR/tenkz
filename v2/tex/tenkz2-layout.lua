@@ -54,7 +54,10 @@ local function shape(frame, n)
   end
   local r = math.rad((n.angle or 0) + (tonumber(n.look.rotate) or 0))
   if r ~= 0 then n.turn = { math.cos(r), math.sin(r), -math.sin(r), math.cos(r) } end
-  if n.look.lying then n.turn = { 1, 0, frame.E[frame.V][1], frame.E[frame.V][2] } end
+  if n.look.lying or n.def and n.def.lying then
+    local up = frame.E[frame.V]
+    n.turn = { 1, 0, up[1], up[2] }
+  end
 end
 
 -- The height at which a picture sits on the axis of its formula.  Two sides of an equation
@@ -100,6 +103,7 @@ end
 -- ---------------------------------------------------------------- outlines on paper
 -- half the room of line v of the axis a
 local function half(frame, a, v)
+  if not integer(v) and not frame.free[a] then return .25 * frame.size end
   local taken = frame.R[a].room(v) or 0
   if frame.free[a] or a == 1 and taken > 0 then return taken / 2 end
   return max(taken, .7 * frame.size) / 2
@@ -120,27 +124,29 @@ local function edges(frame, n, pad)
   end, 0
 end
 
--- a union of whole sites has one outline, other boxes have one each
+-- the lines of the axis a that some boxes touch, and all whole ones in between
+local function lines_of(boxes, a)
+  local lines, seen = {}, {}
+  local function add(x)
+    local key = floor(x * 1e3 + .5)
+    if not seen[key] then seen[key], lines[#lines + 1] = true, x end
+  end
+  local all = Space.hull(boxes)
+  for _, b in ipairs(boxes) do add(b.lo[a]); add(b.hi[a]) end
+  for x = math.ceil(all.lo[a]), floor(all.hi[a]) do add(x) end
+  table.sort(lines)
+  return lines
+end
+
 local function loops_of(frame, n, pad)
   local V, boxes = frame.V, n.boxes or { n }
   local ex, ey, on_paper, air = edges(frame, n, pad)
-  local whole = integer(n.lo[1]) and integer(n.lo[V]) and integer(n.hi[1]) and integer(n.hi[V])
-  if whole and #boxes > 1 then
-    local function covers(x, y)
-      local q = Space.copy(n.lo)
-      q[1], q[V] = x, y
-      return Space.covers(n, q)
-    end
-    local box = { lo = { n.lo[1], n.lo[V] }, hi = { n.hi[1], n.hi[V] } }
-    return Outline.of(covers, box, ex, ey, air), on_paper
+  local function covers(x, y)
+    local q = Space.copy(n.lo)
+    q[1], q[V] = x, y
+    return Space.covers(n, q)
   end
-  local loops = {}
-  for i, b in ipairs(boxes) do
-    local x1, x2 = ex(b.lo[1], -1) - air, ex(b.hi[1], 1) + air
-    local y1, y2 = ey(b.lo[V], -1) - air, ey(b.hi[V], 1) + air
-    loops[i] = { { x1, y1 }, { x2, y1 }, { x2, y2 }, { x1, y2 } }
-  end
-  return loops, on_paper
+  return Outline.of(covers, lines_of(boxes, 1), lines_of(boxes, V), ex, ey, air), on_paper
 end
 
 -- The outline of the sites of n: its path, the rectangle around it, its closed polygons.

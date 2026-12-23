@@ -227,7 +227,7 @@ local CLOSED = { left = true, right = true, back = true, front = true }
 
 -- side by side; on the left and right from top to bottom, elsewhere from left to right
 local function rank(net, l)
-  local p, V = Space.place(l), net.V
+  local p, V = Space.place(l.on and l.on.from or l), net.V   -- whatever stands on the wire
   if l.side == 'left' or l.side == 'right' then return { -p[V], -p[5 - V], p[1], l.order or 0 } end
   return { V == 2 and -p[2] or 0, p[1], p[2], p[3], l.order or 0 }
 end

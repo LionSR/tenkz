@@ -8,7 +8,6 @@ local max, min, abs = math.max, math.min, math.abs
 
 -- ---------------------------------------------------------------- shapes
 local function default_shape(net, n)
-  if n.string then return 'bead' end
   if n.bend or n.look.fan then return 'round' end
   if type(net.opt.shape) == 'string' then return net.opt.shape end
   for _, l in ipairs(n.legs) do                    -- a tensor on a line is round, others are boxes
@@ -22,7 +21,6 @@ local function choose_shape(net, n)
   n.shape = n.look.shape or net.st.shape or default_shape(net, n)
   n.def = net.world.shapes[n.shape] or Spell.fail('shape', n.shape, net.world.shapes)
   n.class = n.def.class
-  if n.string then return end
   local where = n.look.label
   if n.class == 'label' then
     if where == 'none' then n.text = '' end
@@ -116,7 +114,6 @@ end
 
 local function room(n, sizes, st)
   local size = st.size
-  if n.string then return .9 * st.dot, .9 * st.dot end
   if n.class == 'label' then return room_of_label(n, sizes, size)
   elseif n.class == 'dot' then return st.dot, st.dot
   elseif n.class then                              -- AxB, where * is as large as the cells
@@ -151,7 +148,7 @@ function Size.tensors(net, sizes)
   st.size = size
   for _, n in ipairs(net.nodes) do
     n.w, n.h = room(n, sizes, st)
-    if n.look.size and n.class and not n.string then given_size(n) end
+    if n.look.size and n.class then given_size(n) end
   end
 end
 

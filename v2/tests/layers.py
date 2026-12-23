@@ -16,18 +16,19 @@ MAY = {
     "course": "geometry path", "ends": "space geometry path course", "layout": "syntax space geometry outline size frame ends refer",
     "pen": "syntax spell geometry world", "leader": "syntax geometry path pen",
     "notes": "syntax number space geometry path layout pen leader",
-    "strand": "syntax space geometry path course pen",
+    "weave": "geometry path", "strand": "syntax space geometry path course weave pen",
     "draw": "syntax space geometry layout pen strand notes",
     "tex": "syntax net size draw source check change",
     # modules: a step of the compiler each, by the hooks of net
-    "tn": "syntax read world space cell refer net", "circuit": "syntax world space net", "code": "syntax world net",
+    "onwire": "space", "route": "syntax space refer", "string": "syntax read world space cell refer route onwire",
+    "tn": "world space cell refer onwire string net", "circuit": "syntax world space net", "code": "syntax world net",
     # what is read off a network
     "graph": "syntax", "match": "syntax graph", "source": "syntax",
     "change": "space cell graph", "check": "syntax net graph match source change", "export": "syntax source check",
     "formula": "syntax graph", "calc": "syntax graph match formula",
     "lean": "syntax source match check formula calc",
 }
-MODULES = "tn circuit code graph match source change check export formula calc lean".split()
+MODULES = "onwire route string tn circuit code graph match source change check export formula calc lean".split()
 WORDS = r"qubit|\bmeter|measurement|stabilizer|\bmps\b|\bmpo\b|peps|circuit|controls|checks\b"
 bad = []
 for path in sorted(TEX.glob("tenkz2-*.lua")):

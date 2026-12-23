@@ -93,12 +93,14 @@ picture, `\tnset{...}` the rest of the document. A word that neither tenkz nor T
 names the nearest one it knows.
 
 Colours: `red blue green violet orange gray ink paper`. Shapes: `box sharp round ellipse plain diamond
-tri-right tri-left tri-up tri-down funnel flare leftnormal rightnormal bar dot ring square`. A shape is a
+tri-right tri-left tri-up tri-down funnel flare leftnormal rightnormal bar dot ring square tile`. A shape is a
 list of points or TikZ code: `\tnshape{kite}{(-w/2,0), (0,h/2), (w/2,0), (0,-h)}`.
 
-Themes: `soft` (default), `ink`, `slides`, `compact`, `dots` (small dots, labels beside). Numbers of a
+Themes: `soft` (default), `ink`, `slides`, `compact`, `dots` (small dots, labels beside), `rmp` (the look of
+the review arXiv:2011.12127: white boxes, black dots in a plane, thick red strings with tiles). Numbers of a
 theme, in em, are also picture options: `size` of a tensor (1.5), `gap` between two (.8), `rowgap`, `leg`
-(.6), `dot` (.45), `stroke`, `corner`, and `tint` in percent. `\tntheme{mine}{theme=soft, gap=1}` makes one.
+(.6), `dot` (.45), `stroke`, `corner`, and in percent `tint` of all colours and `strong` of those you ask for.
+`\tntheme{mine}{theme=soft, gap=1, mps[round], string[heavy]}` makes one, with looks for types and parts.
 
 ## 4. Options of a picture
 
@@ -147,8 +149,28 @@ direction: `A.right`, `(2,1).up`, `A.(1,-1)`; the wire between two tensors is `A
 A style with an arrow, `bond[->]`, follows the wire from end to end. Wires run as one reads, from left to
 right and from above, and a `\wire` as it is written.
 
-**Strings.** `O_a \around (2,2)` or `\around (1,1)..(2,1)` puts an operator on every leg around a tensor or a
-box and joins them; `O_a \along (1,1).up, (2,1).up` does it for the legs named, `, cycle` closes the string.
+**Strings.** A string goes through a network and puts an operator on every wire that it crosses:
+
+```tex
+\[ \tn[lattice]{ T \for x=1..4, y=1..3 \\ O_g \along (.5,1.5), (2.5,1.5), (2.5,3.5) } \quad
+   \tn[lattice]{ T \for x=1..4, y=1..3 \\ a : over \along (.5,1.5), (4.5,1.5) \\ b \around (2,3) } \]
+```
+
+| | the string goes |
+|---|---|
+| `O \along (.5,1.5), (4.5,1.5)` | straight from point to point, and turns at the points in between |
+| `O \along A.up, B.right` | across these wires |
+| `O \along A, (2.5,1.5), B` | from a tensor to another one; they may be `node` or `point`, where strings meet |
+| `O \along (.5,.5)..(3.5,2.5)`, `..., cycle` | around a rectangle, back to its beginning |
+| `O \around A`, `O \around (1,1)..(2,1)` | across every wire that leaves a tensor or a box |
+| `O : over \along ...`, `O : under ...` | over or under everything, without operators |
+| `O \along A, over, (3,2), B` | the same from one stop to the next one only |
+
+Two strings that cross without a tensor there are drawn with a gap: the later one is above, unless `over` or
+`under` says otherwise. The operators are small dots; `: tile` or `: square` are other small ones, and with
+`: box` each carries the name. `string[dashes]`, `string[->]`, `: >` (an arrow in the middle) and a colour are
+for the line. A string that would run into a tensor is an error. In a proof the operators count as tensors, so
+a string can be pulled through a region step by step (`examples/strings.tex`).
 
 ## 6. Programs
 
@@ -279,7 +301,7 @@ this true, and the order of the files too: each uses only those before it.
 | | declares (`tenkz2-*.tex`) | computes (`tenkz2-*.lua`) |
 |---|---|---|
 | **core** | `matrix block node point end`, remarks, shapes, themes | the four steps below |
-| **tn** | `mps mpo gate isometry peps corner ...`, layouts `lattice peps ring` | strings of operators across legs; which layer is the conjugate one |
+| **tn** | `mps mpo gate isometry peps corner ...`, layouts `lattice peps ring` | `route` `onwire` `string` `tn`: strings and what they cross; which layer is the conjugate one |
 | **circuit** | `op`, controls, `\meter`, `\times`, layout `circuit` | a control finds its gate |
 | **code** | `xcheck zcheck check`, layouts `code triangular` | checks end at boundaries and holes; `[[n,k]]`, commutation |
 
@@ -290,7 +312,7 @@ A picture goes through these files in this order:
 | **read** | `syntax` `number` `read` | the source as cells and lines, all loops carried out |
 | **contract** | `world` `cell` `ports` `refer` `wires` `space` `net` | tensors with legs, and which leg meets which |
 | **lay out** | `size` `frame` `ends` `outline` `layout` | places and sizes on paper |
-| **draw** | `pen` `course` `strand` `leader` `notes` `draw` | strokes, written as TikZ code |
+| **draw** | `pen` `course` `weave` `strand` `leader` `notes` `draw` | strokes, written as TikZ code |
 
 `tex` connects this with LuaLaTeX. Programs that want the network and no picture stop after the second step:
 `graph` `match` `source` `change` `check` (proofs), `formula` `calc` `lean`, `export` (JSON), and `tn`, the command line.

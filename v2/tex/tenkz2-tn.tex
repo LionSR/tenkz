@@ -11,6 +11,8 @@
 \tntype{split}      {left!, right*2}                [tint=violet, shape=box, tall=2]
 \tntype{vertex}     {up*2, down!}                   [tint=gray, fan, wide=2]
 \tntype{covertex}   {up!, down*2}                   [tint=gray, fan, wide=2]
+%   what stands on the wires that a string crosses
+\tntype{bead}       {}                              [shape=bead]
 % in the plane, seen from above or in perspective
 \tntype{site}       {left, right, back, front}      [tint=blue]
 \tntype{peps}       {left, right, back, front, up|down} [tint=blue]
@@ -22,3 +24,10 @@
 \tnlayout{lattice}{plane=xy, type=site, shape=round}
 \tnlayout{peps}   {plane=xy, type=peps, shape=round, shear=1.15, rowgap=1.05}
 \tnlayout{ring}   {trace, shape=round, map={(X/6+.15+y-1)*u*sin(360*(x-1)/X), (X/6+.15+y-1)*u*cos(360*(x-1)/X)}}
+
+% The look of the review of Cirac, Perez-Garcia, Schuch and Verstraete, arXiv:2011.12127: white
+% boxes for matrix products, round matrices, black dots in a plane, thick red strings with white
+% tiles on the bonds.
+\tntheme{rmp}{theme=ink, gap=.9, leg=.65, dot=.6, stroke=.06, strong=55, matrix[round], string[red, heavy],
+  site[dot, label=none], peps[dot, label=none], pepo[dot, label=none],
+  bead[tile]}

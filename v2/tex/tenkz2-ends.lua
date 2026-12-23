@@ -89,7 +89,7 @@ local function foot(frame, l)
     return
   end
   if not (l.string and is_nothing(l.dir)) then l.d = frame:toward(site, l.dir) end
-  if n.crossing then return end
+  if n.floating then return end
   if n.look.fan then l.p = foot_of_fan(frame, l, site)
   elseif n.outline and frame:is_table() then l.p = foot_on_outline(frame, l, site)
   elseif has_side(frame, l) then l.p = foot_on_side(frame, l, site)
@@ -126,7 +126,7 @@ local function open_end(frame, l)
   local n, len = l.node, frame.net.st.leg
   if l.on then len = max(len, frame:room_on(l.on)) end
   if l.fan then end_of_fan(frame, l, len)
-  elseif l.inside or n.crossing or frame.map then
+  elseif l.inside or n.floating or frame.map then
     l.e = moved(l.p, l.d, (n.string and 0 or reach(frame, n, l.d)) + len)
   else end_beside(frame, l, len) end
 end
@@ -173,7 +173,7 @@ end
 
 function Ends.find(net, frame)
   each_leg(net, slide)
-  each_leg(net, function(l, n) if not n.crossing then foot(frame, l) end end)
+  each_leg(net, function(l, n) if not n.floating then foot(frame, l) end end)
   for _, wire in ipairs(net.divided) do divide(frame, wire) end
   each_leg(net, function(l) if not (l.to or l.e) then find_end(frame, l) end end)
 end

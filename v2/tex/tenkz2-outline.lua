@@ -4,12 +4,12 @@ local floor = math.floor
 
 -- The plane is cut into columns and rows: an even number 2i is the line i of the sites, an odd
 -- one the gap behind it.  A gap belongs to the set if the lines on both of its sides do.
-local function filled(covers, box)
-  local w, h = box.hi[1] - box.lo[1], box.hi[2] - box.lo[2]
+local function filled(covers, xs, ys)
+  local w, h = #xs - 1, #ys - 1
   local function full(i, j)
     if i < 0 or j < 0 or i > 2 * w or j > 2 * h then return false end
     for a = floor(i / 2), floor((i + 1) / 2) do for b = floor(j / 2), floor((j + 1) / 2) do
-      if not covers(box.lo[1] + a, box.lo[2] + b) then return false end
+      if not covers(xs[a + 1], ys[b + 1]) then return false end
     end end
     return true
   end
@@ -55,13 +55,24 @@ local function on_paper(corners, X, Y, pad)
   return loop
 end
 
--- The closed polygons around the sites of a box for which  covers(x, y)  holds.  ex(k, side)
--- and ey(k, side) are the coordinates of the two sides, -1 and 1, of the line k.
-function Outline.of(covers, box, ex, ey, pad)
-  local full, w, h = filled(covers, box)
+-- The coordinate of the i-th side of the lines, from the first side of the first one on.  Where
+-- two lines overlap their sides meet in the middle.
+local function sides(lines, edge)
+  return function(i)
+    local k, side = floor(i / 2) + 1, i % 2 == 0 and -1 or 1
+    local p, other = edge(lines[k], side), lines[k + side]
+    local q = other and edge(other, -side)
+    return q and (q - p) * side < 0 and (p + q) / 2 or p
+  end
+end
+
+-- The closed polygons around the sites (x, y) with x and y in two lists of lines for which
+-- covers(x, y)  holds.  ex(x, side) and ey(y, side) are the coordinates of the two sides, -1
+-- and 1, of a line.
+function Outline.of(covers, xs, ys, ex, ey, pad)
+  local full, w, h = filled(covers, xs, ys)
   local from, loops = edges(full, w, h), {}
-  local function X(i) return ex(box.lo[1] + floor(i / 2), i % 2 == 0 and -1 or 1) end
-  local function Y(j) return ey(box.lo[2] + floor(j / 2), j % 2 == 0 and -1 or 1) end
+  local X, Y = sides(xs, ex), sides(ys, ey)
   for i = 0, 2 * w + 1 do for j = 0, 2 * h + 1 do
     local start = from[i .. ',' .. j]
     while start and #start > 0 do loops[#loops + 1] = on_paper(walk(from, i, j), X, Y, pad) end

@@ -213,7 +213,7 @@ end
 -- the ends of a periodic direction are neighbours, also with tensors on the wire between them
 function Space.wrap(net, a)
   local sites = {}
-  for _, n in ipairs(net.nodes) do if not n.crossing then sites[#sites + 1] = n end end
+  for _, n in ipairs(net.nodes) do if not n.floating then sites[#sites + 1] = n end end
   local all = Space.hull(sites)
   local first, last = {}, {}
   for _, n in ipairs(net.nodes) do for _, l in ipairs(n.legs) do

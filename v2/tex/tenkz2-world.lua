@@ -51,6 +51,7 @@ function W.declare_shape(w, name, opt, code)
   local s = { class = 'label' }
   for _, o in ipairs(S.options(opt or '')) do
     if o.key == 'dot' then s.class = 'dot'; s.outline = 'round'
+    elseif o.key == 'lying' then s.lying = true
     elseif o.key:match('^[%d.*]+x[%d.*]+$') then s.class = o.key
     elseif o.key == 'round' or o.key == 'ellipse' then s.outline = o.key
     else S.fail('a shape has no option  %s', o.key) end
@@ -94,10 +95,12 @@ function W.apply(w, n, list, own)
     local k, v = o.key, o.value
     local word = k:match('^(%a+)')
     local way = DIR[word] or DIAGONAL[word] or k:sub(1, 1) == '('
+    local mine = n.words and n.words[k]            -- a word only things of this kind know
     if o.style and not (way or PART[k] or LOOK[k]) then unknown(w, n, o) end
     if o.style then n.sty[k] = chain(n.sty[k], o.style) end
     if way and (own or not o.style) then n.asked[#n.asked + 1] = { dir = k, value = v }
     elseif way then -- the style of a leg the tensor may have, kept in n.sty
+    elseif mine then n.look[k] = v or true
     elseif NUMBER[k] then n[k] = tonumber(v or 1) or S.fail('%s=%s is not a number', k, v)
     elseif k == 'mid' then n.tall = 2; n.centred = true
     elseif k == 'trace' then n.trace = true

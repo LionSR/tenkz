@@ -235,7 +235,9 @@ import Mathlib.Tactic.Ring
 /-! Written by `tn lean` from the pictures of a document. -/
 
 open scoped BigOperators
-set_option linter.all false]]
+set_option linter.all false
+-- sums over many indices are put in another order step by step, which takes long
+set_option maxHeartbeats 0]]
 
 -- every proof of a document, with some number of extra copies in place of the dots
 function L.document(T, src, copies)

@@ -43,7 +43,7 @@ local function routed(frame, l, last)
   local points = { l.p }
   for _, p in ipairs(l.via) do points[#points + 1] = frame:point(p) end
   points[#points + 1] = last
-  return l.smooth and Path.smooth(points) or Path.line(points)
+  return l.string and Path.rounded(points) or l.smooth and Path.smooth(points) or Path.line(points)
 end
 
 local function direct(frame, l, m)

@@ -22,25 +22,25 @@ local Wires = {}
 --   wire   .text .label_style .side      the label and where it stands
 --          .style .tint .arrow           of the line
 --          .bend .smooth .over .name
-local FLAG = { smooth = true, over = true }
-local WORDS = { smooth = true, over = true, bend = true }
-local ARROW = { ['>'] = true, ['<'] = true, ['/'] = true }
+local WORDS = { smooth = true, over = true, bend = true, ['>'] = true, ['<'] = true, ['/'] = true }
 local function options(net, line)
   local wire = { text = line.text ~= '' and line.text or nil }
   local rest = {}
   for _, o in ipairs(line.mods) do
     if o.key == 'label' then wire.text, wire.label_style = o.value or wire.text, o.style
-    elseif o.key == 'bend' then
-      wire.bend = tonumber(o.value or 30) or S.fail('bend=%s is not a number', o.value)
-    elseif FLAG[o.key] then wire[o.key] = true
-    elseif ARROW[o.key] then wire.arrow = o.key
     else rest[#rest + 1] = o end
   end
-  local look = { look = {}, sty = {}, asked = {}, words = WORDS }
-  W.apply(net.world, look, rest)
-  wire.side, wire.name = look.look.label, look.look.name
-  for _, q in ipairs(look.asked) do wire.side = q.dir end
-  wire.style = W.chain(look.look.tint and W.colour(look.look.tint), W.chain(look.sty.wire, look.sty.tensor))
+  local read = { look = {}, sty = {}, asked = {}, words = WORDS }
+  W.apply(net.world, read, rest)
+  local look, sty = read.look, read.sty
+  wire.side, wire.name, wire.smooth, wire.over = look.label, look.name, look.smooth, look.over
+  for mark in ('></'):gmatch '.' do if look[mark] then wire.arrow = mark end end
+  if look.bend then
+    local angle = look.bend == true and 30 or look.bend
+    wire.bend = tonumber(angle) or S.fail('bend=%s is not a number', angle)
+  end
+  for _, q in ipairs(read.asked) do wire.side = q.dir end
+  wire.style = W.chain(look.tint and W.colour(look.tint), W.chain(sty.wire, sty.tensor))
   return wire
 end
 

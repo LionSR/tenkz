@@ -51,12 +51,10 @@ end
 -- ---------------------------------------------------------------- one line
 local CLAUSE = { ['\\at'] = 'at', ['\\for'] = 'for_', ['\\where'] = 'where',
   ['\\over'] = 'over', ['\\wire'] = 'wire', ['\\face'] = 'face' }
--- Clauses of modules:  Read.clause('along', 'references')  makes  line.along  the references
--- behind  \along , and  'ranges'  the ranges.
+-- Clauses of modules:  Read.clause 'along'  makes  line.along  the ranges behind  \along .
 local extra = {}
-function Read.clause(name, kind)
-  CLAUSE['\\' .. name] = name
-  extra[name] = kind
+function Read.clause(...)
+  for _, name in ipairs { ... } do CLAUSE['\\' .. name], extra[name] = name, true end
 end
 
 -- The text before the first keyword, then every clause.  Options may also stand behind what a
@@ -220,7 +218,6 @@ local function list_of(read, s, env)
   end
   return out
 end
-local function references(s, env) return list_of(reference, s, env) end
 local function ranges(s, env) return list_of(range, s, env) end
 
 -- ---------------------------------------------------------------- free lines
@@ -235,8 +232,8 @@ local function add_line(out, c, env, vars)
     out.wires[#out.wires + 1] = cell
     return
   end
-  for name, kind in pairs(extra) do if c[name] then
-    cell[name] = (kind == 'ranges' and ranges or references)(c[name], env)
+  for name in pairs(extra) do if c[name] then
+    cell[name] = ranges(c[name], env)
     out.lines[#out.lines + 1] = cell
     return
   end end

@@ -129,19 +129,24 @@ local function read_wire(net, n, cell, wire, side)
   n.sty.tensor = nil
 end
 
--- options of the type, of the type in this theme, of the name, of the cell: the later wins
-local function read_tensor(net, n, cell)
+-- the options of the type, of the type in this theme, of the name, of the cell: the later wins
+function Cell.dress(net, n, kind, own, mods)
   local w = net.world
-  local kind, own = kind_of(net, cell)
-  n.type = w.types[kind] or Spell.fail('type', kind, w.types)
-  W.apply(w, n, n.type.look)
+  local type = w.types[kind] or Spell.fail('type', kind, w.types)
+  W.apply(w, n, type.look)
   local tint = n.look.tint
   n.look.tint = nil
   W.apply(w, n, net.st.of[kind] or {})
   W.apply(w, n, own)
-  W.apply(w, n, cell.mods, true)
+  W.apply(w, n, mods, true)
   n.tinted = n.look.tint ~= nil                    -- was a colour asked for?
   n.look.tint = n.look.tint or tint
+  return type
+end
+
+local function read_tensor(net, n, cell)
+  local kind, own = kind_of(net, cell)
+  n.type = Cell.dress(net, n, kind, own, cell.mods)
   if S.is_vector(n.text) then n.look.shape = n.look.shape or 'plain' end
   -- Words in a cell of the matrix, or with a name, take room like a tensor; with legs or a
   -- shape they are one.

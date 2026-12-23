@@ -28,7 +28,7 @@ local function round(x) return floor(x + .5) end
 -- tensors and pieces of wire that stand on sites, not on wires
 local function placed(net)
   local list = {}
-  for _, n in ipairs(net.nodes) do if not n.crossing then list[#list + 1] = n end end
+  for _, n in ipairs(net.nodes) do if not n.floating then list[#list + 1] = n end end
   return list
 end
 
@@ -135,9 +135,11 @@ local function scale(lo, hi, room, gap)
   return r
 end
 
--- the largest tensor that takes one column or one row
+-- The largest tensor that takes one column or one row.  Lines without tensors have the usual
+-- steps, or those of  gap .
 function Frame:largest()
-  local top, V = 0, self.V
+  local usual = #self.nodes == 0 and not self.net.opt.gap
+  local top, V = usual and self.size or 0, self.V
   for _, n in ipairs(self.nodes) do
     if n.lo[1] == n.hi[1] then top = max(top, n.w) end
     if n.lo[V] == n.hi[V] then top = max(top, n.h) end

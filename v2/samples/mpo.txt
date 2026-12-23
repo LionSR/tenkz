@@ -11,7 +11,7 @@
 ## 1409.2150 | A closed string around one tensor and around two
 \tn[lattice]{ T \\ O_a \around (1,1) } \qquad \tn[lattice]{ T \for x=1..2 \\ O_a \around (1,1)..(2,1) }
 ## 1511.08090 | A projected entangled pair state with a projector on its boundary
-\tn[lattice]{ T \for x=1..3, y=1..3 \\ P : mpo, bond[red] \around (1,1)..(3,3) }
+\tn[lattice]{ T \for x=1..3, y=1..3 \\ P : red \around (1,1)..(3,3) }
 ## 1511.08090 | Two strings and an anyon where they end
 \tn[lattice]{ T \for x=1..5, y=1..3 \\ E : site, blue, sharp \at (3,2) \\ O_a \along (1,2).up, (2,2).up, (3,2) }
 ## 1511.08090 | Inner and outer loop on a ring

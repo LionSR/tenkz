@@ -212,20 +212,36 @@ function write.badge(pen, n)
 end
 
 -- ---------------------------------------------------------------- names and cuts
--- the name of a string stands at its beginning, or outside a closed one
-local function string_name(pen, s)
-  if s.look.label == 'none' or not s.path[1] then return end
-  local how, first = { style = 'text=' .. s.look.tint }, s.path[1].enter
-  if first and first.outer == 'start' and first.e then
-    return pen:text(first.e, Pen.straighten(first.d), s.text, how)
+-- the direction from the middle of a string's stops to the point p
+local function outward(frame, s, p)
+  local points = {}
+  for i, c in ipairs(s.path) do points[i] = frame:point(c.p) end
+  local x, y = G.middle(points)
+  return unit { p[1] - x, p[2] - y }
+end
+
+-- the longest piece of a string, the first one of those that are about equal
+local function longest(s)
+  local best, most = nil, 0
+  for _, l in ipairs(s.pieces or {}) do
+    local length = l.curve and l.curve:length() or 0
+    if length > most + .1 then best, most = l.curve, length end
   end
-  local a, b = s.path[1].leave, s.path[2] and s.path[2].enter
-  if not (a and b and a.p and b.p) then return end
-  local d = unit { a.d[1] + b.d[1], a.d[2] + b.d[2] }
-  if d[1] == 0 and d[2] == 0 then d = { -a.d[2], a.d[1] } end
-  local q = .2 * math.sqrt((a.p[1] - b.p[1]) ^ 2 + (a.p[2] - b.p[2]) ^ 2)
-  local p = { (a.p[1] + b.p[1]) / 2 + d[1] * q, (a.p[2] + b.p[2]) / 2 + d[2] * q }
-  pen:text(p, Pen.straighten(d), s.text, how)
+  return best
+end
+
+-- The name of a string stands at an open end, outside a closed one, or beside a long piece.
+local function string_name(pen, s)
+  if s.look.label == 'none' or s.written and s.start then return end
+  local function write(p, d) pen:text(p, Pen.straighten(d), s.text, { style = 'text=' .. s.look.tint }) end
+  local enter, last = s.start and s.start.enter, s.last and s.last.leave
+  local out = enter and not enter.to and enter.curve or last and not last.to and last.curve
+    or s.curve and not s.path.cyclic and s.curve:reversed()       -- the way to an open end
+  if out then return write(out:last(), out:tangent(1)) end
+  local piece = s.curve or longest(s)
+  if not piece then return end
+  local p = piece:at(s.curve and .12 or .5)
+  write(p, s.path.cyclic and outward(pen.frame, s, p) or Pen.beside(piece:tangent(.5)))
 end
 
 -- cut=2.5:D, 3.5  a dashed line between two columns, its text below
