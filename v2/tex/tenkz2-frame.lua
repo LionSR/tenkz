@@ -122,6 +122,14 @@ local function widest(list, key)
   return top
 end
 
+-- does a wire run through the tensor from side to side
+local function is_level(n)
+  for _, l in ipairs(n.legs) do if not l.hidden and (l.word == 'left' or l.word == 'right') then return true end end
+  return false
+end
+
+-- A row in which a wire runs from side to side is as high as a tensor, whatever stands in it,
+-- so that the rows of the two sides of an equation match.
 function Frame:rows()
   local V, room = self.V, {}
   if self.free[V] then
@@ -130,9 +138,8 @@ function Frame:rows()
     return
   end
   for _, n in ipairs(self.nodes) do for v = round(n.lo[V]), round(n.hi[V]) do
-    local h = n.h
-    if n.lo[V] ~= n.hi[V] or n.class and n.class ~= 'label' and self.net.opt.empty then h = self.size end
-    room[v] = max(room[v] or 0, h)
+    local whole = n.lo[V] ~= n.hi[V] or is_level(n)
+    room[v] = max(room[v] or 0, n.h, whole and self.size or 0)
   end end
   self.R[V] = ruler(round(self.lo[V]), round(self.hi[V]), room, {}, self.rowgap)
 end

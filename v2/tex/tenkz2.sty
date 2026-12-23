@@ -24,21 +24,35 @@
   tnpoint/.style = { tnleader, {Circle[length=.26em]}- },
 }
 % \begin{tnpicture}{stroke}{corner}{height of the axis}{colours}: an ordinary symbol that sits on
-% the axis of the formula, with a little air above and below, so that lines of an  align  do
-% not touch.
+% the axis of the formula.  Like the other symbols it has the size of the formula: full in a
+% display and its fractions, small in indices, exponents and formulas within a line of text.
+% In a display there is a little air above and below, so that the lines of  align  do not touch.
 \NewDocumentEnvironment { tnpicture } { m m m m }
   {
     \cs_set:Npn \tnstroke {#1} \cs_set:Npn \tncorner {#2}
     \dim_set:Nn \l_tmpa_dim { \tex_fontdimen:D 22 \tex_textfont:D 2 }
-    \mathord \bgroup \mkern 2mu \setbox \tnbox \hbox \bgroup
+    \setbox \tnbox \hbox \bgroup
     \tncolors #4
     \tikzpicture [ x=1em, y=1em, baseline={(0,{#3em-\dim_use:N \l_tmpa_dim})} ]
   }
   {
     \endtikzpicture \egroup
-    \box_set_ht:Nn \tnbox { \box_ht:N \tnbox + .2em } \box_set_dp:Nn \tnbox { \box_dp:N \tnbox + .2em }
-    \box \tnbox \mkern 2mu \egroup
+    \mathord
+      {
+        \mkern 2mu
+        \mathchoice { \__tnz_full: } { \legacy_if:nTF { @display } { \__tnz_full: } { \__tnz_small:n { .7 } } }
+          { \__tnz_small:n { .7 } } { \__tnz_small:n { .5 } }
+        \mkern 2mu
+      }
   }
+\cs_new_protected:Npn \__tnz_full:
+  {
+    \box_set_eq:NN \l_tmpa_box \tnbox
+    \box_set_ht:Nn \l_tmpa_box { \box_ht:N \tnbox + .2em } \box_set_dp:Nn \l_tmpa_box { \box_dp:N \tnbox + .2em }
+    \box_use_drop:N \l_tmpa_box
+  }
+\cs_new_protected:Npn \__tnz_small:n #1
+  { \box_set_eq:NN \l_tmpa_box \tnbox \box_scale:Nnn \l_tmpa_box {#1} {#1} \box_use_drop:N \l_tmpa_box }
 \cs_new_protected:Npn \tnwire     [#1] #2 { \draw [tnink, #1] #2 ; }
 \cs_new_protected:Npn \tnwireover [#1] #2
   { \draw [line~width=.21em, line~cap=butt, color=paper] #2 ; \draw [tnink, #1] #2 ; }
@@ -119,7 +133,7 @@
 \NewDocumentCommand \tnset { o +m } { \__tnz_declare:nnnnn { tnset } {#1} {#2} { } { } \__tnz_palette: }
 \NewDocumentCommand \tn { O{} +m }
   {
-    \ensuremath
+    \mode_if_math:TF { \use:n } { \__tnz_alone:n }
       {
         \begingroup
         \tnem = \fontdimen 6 \textfont 0 \scan_stop:
@@ -128,6 +142,9 @@
       }
     \sys_if_engine_luatex:T { \__tnz_boundary: }
   }
+
+% outside of formulas, as in a figure, a picture has its full size
+\cs_new_protected:Npn \__tnz_alone:n #1 { \mode_leave_vertical: $ \displaystyle #1 $ }
 
 % ------------------------------------------------------------------ proofs
 % P0 \by{reason} P1 \by{reason} P2: in a formula the reason stands above the relation;
