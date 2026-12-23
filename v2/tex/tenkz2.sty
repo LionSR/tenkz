@@ -21,11 +21,11 @@
   }
   { \endtikzpicture \egroup \mkern 2mu \egroup }
 \cs_new_protected:Npn \tnwire   #1#2 { \draw [tnink] #2 ; }
-\cs_new_protected:Npn \tnwireH  #1#2 { \draw [tnink, draw=tnwhite, line~width=.3em, line~cap=butt] #2 ; \draw [tnink] #2 ; }
-\cs_new_protected:Npn \tnwireR  #1#2 { \draw [tnink, rounded~corners=.55em] #2 ; }
+\cs_new_protected:Npn \tnwireH  #1#2 { \draw [tnink, draw=tnwhite, line~width=.21em, line~cap=butt] #2 ; \draw [tnink] #2 ; }
+\cs_new_protected:Npn \tnwireR  #1#2 { \draw [tnink, draw=#1, rounded~corners=.55em] #2 ; }
 \cs_new_protected:Npn \tnwireD  #1#2 { \draw [tnink, line~cap=butt, double=tnwhite, double~distance=.14em] #2 ; }
 \cs_new_protected:Npn \tnwireS  #1#2 { \draw [tnink, draw=#1, line~width=1.4*\tnstroke em] #2 ; }
-\cs_new_protected:Npn \tnwireHS #1#2 { \draw [tnink, draw=tnwhite, line~width=.32em, line~cap=butt] #2 ; \tnwireS {#1} {#2} }
+\cs_new_protected:Npn \tnwireHS #1#2 { \draw [tnink, draw=tnwhite, line~width=.24em, line~cap=butt] #2 ; \tnwireS {#1} {#2} }
 \cs_new_protected:Npn \tnregion #1 { \path [fill=tnmark, draw=tnmarkline, line~width=.035em, rounded~corners=.35em] #1 ; }
 \cs_new_protected:Npn \tncut    #1 { \draw [draw=tnstring1, line~width=\tnstroke em, dash~pattern=on~.28em~off~.2em] #1 ; }
 \cs_new_protected:Npn \tnstub #1#2 { \begin{scope}[shift={#1},rotate=#2] \draw [tnink] (0,-.16)--(0,.16) ; \end{scope} }

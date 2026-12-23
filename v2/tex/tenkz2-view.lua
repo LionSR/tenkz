@@ -119,7 +119,6 @@ function V.layout(w, net, M)
   local opt = net.opt
   local gap = st.gap
   if (net.crossings or 0) > 0 then gap = max(gap, .65) + .75 * net.crossings end
-  st.gap, st.size = gap, size
   local lo, hi, free = { math.huge, math.huge, math.huge }, { -math.huge, -math.huge, -math.huge }, { false, false, false }
   for _, n in ipairs(net.nodes) do if not n.string then for a = 1, 3 do
     lo[a], hi[a] = min(lo[a], n.lo[a]), max(hi[a], n.hi[a])
@@ -131,11 +130,15 @@ function V.layout(w, net, M)
   if hi[O] - lo[O] > EPS then net.deep = true end
   local layered = net.deep and hi[O] - lo[O] > EPS
   st.solid = net.deep
+  -- with several layers the rows are staggered so that no vertical wire crosses a tensor
+  local stagger = layered and U == 2 and not opt.flat and max(2, min(4, hi[2] - lo[2] + 1))
+  if stagger then gap = max(gap, stagger * (size / 2 + .15) - size) end
+  st.gap, st.size = gap, size
 
   -- rows
   local heights, rowgap = {}, tonumber(opt.rowgap or '') or .95 * gap
   local shear = tonumber(opt.shear or '') or 0
-  if layered and U == 2 and not opt.flat then rowgap, shear = .1 * size, (size + gap) / max(2, min(3, hi[2] - lo[2] + 1)) end
+  if stagger then rowgap, shear = .1 * size, (size + gap) / stagger end
   if opt.rowgap and (net.crossings or 0) > 0 then rowgap = rowgap + .75 * net.crossings end
   for _, n in ipairs(net.nodes) do if not n.string then
     for v = floor(n.lo[U] + .5), floor(n.hi[U] + .5) do
@@ -189,8 +192,8 @@ function V.layout(w, net, M)
   if depth == 0 then                               -- layers are lifted clear of each other
     depth = O ~= 3 and .9 * gap or layered and (hi[2] - lo[2]) * (size + rowgap) + .5 * gap + st.leg or 1.35 * gap
   end
-  local thick = setmetatable({}, { __index = function() return size end })
-  R[O] = lines(O, thick, {}, depth)
+  if free[O] then depth = depth + size end         -- room for tensors between the layers
+  R[O] = { first = lo[O], last = hi[O], at = function(t) return (t - (lo[O] + hi[O]) / 2) * (size + depth) end }
 
   -- the three axes on paper
   local E = { { 1, 0 }, { 0, 1 }, { 0, 1 } }
@@ -242,6 +245,15 @@ function V.layout(w, net, M)
     if abs(n.w - n.h) < .02 and n.shape ~= 'box' then return n.h / 2 end
     return min(abs(d[1]) > EPS and n.w / 2 / abs(d[1]) or 1e9, abs(d[2]) > EPS and n.h / 2 / abs(d[2]) or 1e9)
   end
+  -- a leg slides along its side to where its partner is, if that makes the wire straight
+  local function slack(l) return l.across and l.hi[l.across] - l.lo[l.across] or 0 end
+  for _, n in ipairs(net.nodes) do for _, l in ipairs(n.legs) do
+    local m = l.to
+    if m and l.across and slack(l) > 0 and not n.centred and (slack(l) > slack(m) + EPS
+      or slack(l) > slack(m) - EPS and n.hi[l.across] - n.lo[l.across] > m.node.hi[l.across] - m.node.lo[l.across] + EPS) then
+      l.at = m.at or N.centre(m)[l.across]
+    end
+  end end
   local function foot(l)
     local n = l.node
     local c = N.centre(l); if l.at then c[l.across] = l.at end
@@ -282,6 +294,7 @@ function V.layout(w, net, M)
       l.e = { max(R[1].at(x) * l.d[1] + (widths[x] or 0) / 2, l.p[1] * l.d[1]) * l.d[1] + l.d[1] * len, l.p[2] }
     else
       local y = l.dir[U] > 0 and n.hi[U] or n.lo[U]
+      if n.centred then l.e = { l.p[1], l.p[2] + l.d[2] * len }; return end
       l.e = { l.p[1], max(R[U].at(y) * l.d[2] + (heights[floor(y + .5)] or 0) / 2, l.p[2] * l.d[2]) * l.d[2] + l.d[2] * len }
     end
   end
@@ -384,16 +397,25 @@ function V.draw(w, net, M)
     return '\\tnarrow{' .. num(p[1]) .. '}{' .. num(p[2]) .. '}{' .. num(a) .. '}'
   end
 
-  -- classical wires continue through wire cells
-  local function classical(l) while l do
-    l.double = true; if not l.to then return end
-    l.to.double = true
+  -- what a tensor says about its legs holds along the whole wire, through wire cells
+  local function along(l, key, value) while l and not l[key] do
+    l[key] = value; if not l.to then return end
+    l.to[key] = value
     local n, nxt = l.to.node, nil
     if n.kind == 'wire' then for _, p in ipairs(n.pairs) do if p[1] == l.to then nxt = p[2] elseif p[2] == l.to then nxt = p[1] end end end
-    if nxt and nxt.double then return end
     l = nxt
   end end
-  for _, n in ipairs(net.nodes) do if n.look.classical then for _, l in ipairs(n.legs) do if l.word == 'right' then classical(l) end end end end
+  local SITE = { up = true, down = true }
+  for _, n in ipairs(net.nodes) do for _, l in ipairs(n.legs) do
+    if n.look.classical and l.word == 'right' then along(l, 'double', true) end
+    local c = SITE[l.word] and n.look.site or not SITE[l.word] and n.look.bond
+    if c and l.word then along(l, 'color', 'tnstring' .. c) end
+    if l.string then l.color = 'tnstring' .. ((l.string - 1) % 4 + 1) end
+  end end
+  local function kind_of(l, over)            -- which stroke draws this wire
+    if l.double then return 'D' end
+    return l.color and (st.solid and 'HS' or 'S') or over and 'H' or ''
+  end
 
   -- regions and cuts
   local merged = {}
@@ -434,7 +456,7 @@ function V.draw(w, net, M)
       local y = net.R[net.U].at(v) + s * ((net.heights[v] or size) / 2 + ((v == top or v == bottom) and .55 or .38))
       local xr = net.R[1].at(net.R[1].last) + (net.widths[net.R[1].last] or 0) / 2 + .75
       local xl = net.R[1].at(net.R[1].first) - (net.widths[net.R[1].first] or 0) / 2 - .75
-      put(WIRE - .5, '\\tnwireR{}{' .. pt(l.p) .. '--' .. pt { xr, l.p[2] } .. '--' .. pt { xr, y } .. '--' .. pt { xl, y } .. '--' .. pt { xl, l.to.p[2] } .. '--' .. pt(l.to.p) .. '}')
+      put(WIRE - .5, '\\tnwireR{' .. (l.color or 'tnink') .. '}{' .. pt(l.p) .. '--' .. pt { xr, l.p[2] } .. '--' .. pt { xr, y } .. '--' .. pt { xl, y } .. '--' .. pt { xl, l.to.p[2] } .. '--' .. pt(l.to.p) .. '}')
       net.looped = true
     end
   end end
@@ -445,7 +467,6 @@ function V.draw(w, net, M)
     local m = l.to
     if m and not done[l] and not l.loop then
       done[l], done[m] = true, true
-      local color = l.string and 'tnstring' .. ((l.string - 1) % 4 + 1)
       local plain = l.fan or m.fan or l.link or (st.solid and not l.string and not l.routed)
       local path
       if l.wrap and not net.map then                -- the far neighbour: two stubs
@@ -454,9 +475,7 @@ function V.draw(w, net, M)
           put(key_wire(n, x.node, WIRE), wire('', pt(x.p) .. '--' .. pt(e)) .. '\\tnstub{' .. pt(e) .. '}{' .. num(math.deg(math.atan(x.d[2], x.d[1]))) .. '}')
         end
       else path = connect(l.p, l.d, m.p, m.d, plain) end
-      local kind = l.double and 'D' or (st.solid or (net.looped and abs(l.d[2]) > .9 and top - bottom > 1)) and 'H' or ''
-      if l.string then kind = st.solid and 'HS' or 'S' end
-      local code = wire(kind, path, color)
+      local code = wire(kind_of(l, st.solid or net.looped and abs(l.d[2]) > .9 and top - bottom > 1), path, l.color)
       local text = l.label or m.label
       local mid = { (l.p[1] + m.p[1]) / 2, (l.p[2] + m.p[2]) / 2 }
       local a = l.arrow and { l.d, l.arrow } or m.arrow and { m.d, m.arrow }
@@ -467,11 +486,9 @@ function V.draw(w, net, M)
         put(FRONT, note(mid, side, text, a and .06 or 0))
       end
     elseif not m and not l.hidden and not l.tie and not (n.dots) and l.e then
-      local color = l.string and 'tnstring' .. ((l.string - 1) % 4 + 1)
-      local kind = l.double and 'D' or l.string and 'S' or (st.solid or net.looped and abs(l.d[2]) > .9) and 'H' or ''
       local e = l.e
       if net.looped and abs(l.d[2]) > .9 and (l.d[2] < 0 or top > bottom) then e = { e[1], e[2] + l.d[2] * .35 } end
-      put(key_wire(n, nil, l.string and STRING or WIRE), wire(kind, connect(l.p, l.d, e, { -l.d[1], -l.d[2] }, l.fan), color)
+      put(key_wire(n, nil, l.string and STRING or WIRE), wire(kind_of(l, st.solid or net.looped and abs(l.d[2]) > .9), connect(l.p, l.d, e, { -l.d[1], -l.d[2] }, l.fan), l.color)
         .. arrow({ (l.p[1] + e[1]) / 2, (l.p[2] + e[2]) / 2 }, l.d, l.arrow))
       put(FRONT, note(e, side_of(l.fan and (abs(l.d[2]) > .5 and { 0, l.d[2] > 0 and 1 or -1 }) or l.d), l.label))
     end
@@ -482,11 +499,10 @@ function V.draw(w, net, M)
     for i, p in ipairs(n.pairs) do
       local a, b = p[1], p[2]
       local inward = function(l) return { -l.d[1], -l.d[2] } end
-      local double = a.double and 'D'
       if n.bend == 'left' or n.bend == 'right' then -- drawn below
-      elseif n.perm then put(WIRE + .1, wire('H', connect(a.p, inward(a), b.p, inward(b))))
-      elseif n.bend then put(WIRE, wire('', connect(a.p, inward(a), b.p, inward(b))))
-      elseif n.crossing_wires and i == 2 then put(WIRE + .1, wire('H', pt { n.x, n.y + .32 } .. '--' .. pt { n.x, n.y - .32 })) end
+      elseif n.perm then put(WIRE + .1, wire(a.color and 'HS' or 'H', connect(a.p, inward(a), b.p, inward(b)), a.color))
+      elseif n.bend then put(WIRE, wire(kind_of(a), connect(a.p, inward(a), b.p, inward(b)), a.color))
+      elseif n.crossing_wires and i == 2 then put(WIRE + .1, wire(a.color and 'HS' or 'H', pt { n.x, n.y + .32 } .. '--' .. pt { n.x, n.y - .32 }, a.color)) end
     end
   end end
   for _, n in ipairs(net.nodes) do if n.bend == 'left' or n.bend == 'right' then
@@ -495,8 +511,9 @@ function V.draw(w, net, M)
     local r = n.arc
     local x = a[1] + s * r
     local k = r * .5523
-    put(WIRE, wire('', pt(a) .. '..controls' .. pt { a[1] + s * k, a[2] } .. 'and' .. pt { x, a[2] - r + k } .. '..' .. pt { x, a[2] - r }
-      .. '--' .. pt { x, b[2] + r } .. '..controls' .. pt { x, b[2] + r - k } .. 'and' .. pt { b[1] + s * k, b[2] } .. '..' .. pt(b)))
+    local c = n.legs[1].color
+    put(WIRE, wire(c and 'S' or '', pt(a) .. '..controls' .. pt { a[1] + s * k, a[2] } .. 'and' .. pt { x, a[2] - r + k } .. '..' .. pt { x, a[2] - r }
+      .. '--' .. pt { x, b[2] + r } .. '..controls' .. pt { x, b[2] + r - k } .. 'and' .. pt { b[1] + s * k, b[2] } .. '..' .. pt(b), c))
     n.x, n.w = x, n.lw
   end end
 

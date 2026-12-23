@@ -1,0 +1,29 @@
+% Pictures in the style of the tensor network literature.
+\documentclass[11pt]{article}
+\usepackage[a4paper,margin=1.6cm]{geometry}
+\usepackage{amsmath,amssymb,tenkz2}
+\setlength\parindent{0pt}\setlength\parskip{4pt}\pagestyle{empty}
+\tndeclare{O,O_a,O_b,O_c}{mpo, bond=1}
+\tndeclare{X_\mu,X_\nu,X_\kappa,X_\lambda}{fuse, bond=1}\tndeclare{X_\mu^+}{split, bond=1}
+\tndeclare{A}{mps}
+\begin{document}
+\textbf{Fusion of matrix product operators}
+\[ \tn{O_a & O_a \\ O_b & O_b} = \sum_{c,\mu}\; \tn{X_\mu & O_c : mid & O_c : mid & X_\mu^+ \\ & & & }
+\qquad \tn{X_\mu & X_\nu : tall=3 \\ & \\ - & } = \sum_{\kappa\lambda} (F^{abc}_d)^{\mu\nu}_{\kappa\lambda}\; \tn{ - & X_\lambda : tall=3 \\ X_\kappa &  \\ & } \]
+\textbf{Strings of operators on a projected entangled pair state}
+\[ \tn[lattice]{T:site \\ O_a \along (1,1).left, (1,1).up} = \tn[lattice]{T:site \\ O_a \along (1,1).down, (1,1).right} \qquad
+   \tn[lattice]{T:site \for x=1..4, y=1..3 \\ O_a \around (2,2)..(3,2)} \]
+\textbf{Two layers: a norm, an expectation value, and the string of a symmetry}
+\[ \tn[peps]{T \at (x,y,z) \for x=1..3, y=1..3, z=0..1} \qquad
+   \tn[peps]{T \at (x,y,1) \for x=1..2, y=1..2 \\ \bar T : peps \at (x,y,0) \for x=1..2, y=1..2 \\ h : gate \at (2,1,.5) }\]
+\textbf{Renormalization}
+\[ \tn{ w:isometry & & w:isometry & & w:isometry & & w:isometry & \\ v:isometry,wide=4 & & & & v:isometry,wide=4 & & & \\ t : isometry, wide=8 & & & & & & & }\qquad
+ \tn{ | & u:wide=2 & & u:wide=2 & & u : wide=2 & & | \\ w:isometry & & w:isometry & & w:isometry & & w:isometry & }\]
+\textbf{Rings}
+\[ \tn[ring]{A \for x=1..8} \qquad \tn[ring]{A \at (x,2) \for x=1..8 \\ \bar A : mps \at (x,1) \for x=1..8}\]
+\textbf{Circuits}
+\[ \tn[circuit]{ |\psi\rangle & \bullet : link & & & \\ |0\rangle & \oplus & \oplus & & \meter \\ |\psi\rangle & & \bullet : link=-1 & \bullet : link & \\ |0\rangle & & & \oplus & \meter} \qquad
+   \tn[circuit]{ q_1 : end & H & R_2 : link & R_3 : link=2 & & & & \times : link=2 & \\ q_2 : end & & \bullet & & H & R_2 : link & & & \\ q_3 : end & & & \bullet & & \bullet & H & \times & } \]
+\textbf{Other views of the same words}
+\[ \tn[theme=ink]{V_g & A & A & V_g^\dagger} \qquad \tn[theme=slides]{V_g & A & A & V_g^\dagger} \qquad \tn[theme=compact]{V_g & A & A & V_g^\dagger}\]
+\end{document}
