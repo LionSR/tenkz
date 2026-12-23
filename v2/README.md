@@ -115,7 +115,8 @@ The later wins: theme, picture, type, name, cell, leg. `\tn[mps[red], bond[heavy
 picture, `\tnset{...}` the rest of the document. A word that neither tenkz nor TikZ knows is an error that
 names the nearest one it knows.
 
-Colours: `red blue green violet orange gray ink paper`. Shapes: `box sharp round ellipse plain diamond
+Colours: `red blue green violet orange gray ink paper`; a colour fills a shape, and is that of the text where there is
+none. Shapes: `box sharp round ellipse plain diamond
 tri-right tri-left tri-up tri-down funnel flare leftnormal rightnormal bar dot ring square tile`. A shape is a
 list of points or TikZ code: `\tnshape{kite}{(-w/2,0), (0,h/2), (w/2,0), (0,-h)}`.
 
@@ -332,6 +333,11 @@ A wire runs from the first cell to the last, starts at a ket and ends at a bra o
 `link=none` none. `U : tall=2` covers two wires, `left=/n` draws a bundle, `t : cut \on (3.5,1)..(3.5,3)`
 a slice through three wires, `q_1 : qubit` names a wire, and at `: none` there is none.
 
+**Circuits from Lean.** `lean/Circuit.lean` writes a circuit of [FTQCLean](https://github.com/LionSR/FTQCLean) in this
+language: `Picture.circuit C` is the text of a `\circuit`, made by Lean from the same `C` that the theorems are
+about. `samples/lean.txt` is what it prints: a Bell pair, and the syndrome extraction of the repetition code and of
+the code of Steane. A new kind of wire needs one instance, `Picture.Wires`: the qubits in order with their names.
+
 ## 11. Stabilizer codes
 
 Points are qubits, faces are checks, wires are logical operators. An area is a whole code:
@@ -436,4 +442,4 @@ and lines. If not, `Language.reader('zx', 'option option', f)` gives a function 
 
 `examples/` is for users. `samples/` is for us: redrawn pictures of the literature, which decide what is a
 primitive and guard against regressions; `samples/build.py FILE.txt` typesets them. `tests/run.sh` runs
-every check, `tests/lean.sh PROJECT` lets Lean check the proofs that `tn lean` writes.
+every check, `tests/lean.sh FTQCLEAN` lets Lean check the proofs that `tn lean` writes and write the circuits again.

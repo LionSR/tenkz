@@ -101,7 +101,7 @@ local function room_of_label(n, sizes, size)
   if n.kind == 'text' then return m.w + M.cell.text, max(size, m.h + m.d + M.cell.line) end
   if n.def.points then return grow_polygon(n, m, size) end
   local high = S.is_words(n.text) and max(size, m.h + m.d + M.cell.words) or size
-  if n.shape == 'plain' or n.def.axis then return m.w + M.cell.text, high end
+  if n.def.text then return m.w + M.cell.text, high end
   local wide = m.w + air_beside(n, m, high)
   if n.single then return room_of_block(n, max(size, wide / math.sqrt(n.grain[1])), high) end
   return wide < M.cell.usual * size and size or wide, high

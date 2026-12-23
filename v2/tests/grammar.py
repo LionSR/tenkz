@@ -22,12 +22,17 @@ LINES = [                                            # behind any picture, and w
     (r": green \face (0,-1), (1,-1), (1,-2)", r"tnface[^\\]*green"),
     (r'"note" \on (1,-1)', r"note"),
 ]
+CELLS = [                                            # alone in a picture: a colour fills or is that of the text
+    r"X : violet", r"X : plain, violet", r'"word" : violet', r"|0\rangle : violet", r"X : text, violet \at (1,1)",
+    r"X : point, violet \at (1,1)", r"X : round, violet"]
 OPTIONS = ["theme=ink", "wire[blue]", "gap=2", 'title="t"', "axis=middle", "unit=2"]
 
 cases = []
 for command, (body, coloured) in PICTURES.items():
     cases.append((f"{command}{{ {coloured} }}", "violet"))
     cases += [(rf"{command}{{ {body} \\ {line} }}", drawn) for line, drawn in LINES]
+    if command in (r"\tn", r"\circuit", r"\diagram", r"\code"):
+        cases += [(f"{command}{{ {cell} }}", "violet") for cell in CELLS]
     cases += [(f"{command}[{option}]{{ {body} }}", "") for option in OPTIONS]
 document = "\\documentclass{article}\\usepackage{tenkz2}\\begin{document}\n%s\n\\end{document}\n" % "\n".join(
     code for code, _ in cases)

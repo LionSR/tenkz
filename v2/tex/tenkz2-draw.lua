@@ -122,6 +122,7 @@ end
 local function tensor(pen, n)
   local style = chain(fill_of(pen, n), pen.st.sty.tensor, n.sty.tensor)
   local depth, label = tensor_depth(pen, n), chain(pen.st.sty.label, n.sty.label)
+  if n.def.text and n.tinted then label = chain('text=' .. Pen.colour(n.look.tint), label) end
   local x, y = (n.outline and union or n.points and polygon or shape)(pen, n, depth, style)
   if n.beside then label_beside(pen, n, label)
   elseif n.class == 'label' then

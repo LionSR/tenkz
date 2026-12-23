@@ -1,0 +1,28 @@
+% written by lean/Circuit.lean, do not edit
+## FTQCLean bellCircuit | A circuit of the library, printed by Lean
+\circuit{ 0 : qubit & H & \bullet : link=1 &  & M_Z : right=none \\
+  1 : qubit & H & \bullet : link=none & H & M_Z : right=none \\
+  2 : qubit & H & \bullet : link=1 &  & M_Z : right=none \\
+  3 : qubit & H & \bullet : link=none & H & M_Z : right=none }
+## FTQCLean circ | Two rounds of syndrome extraction for the repetition code
+\circuit{ 0 : qubit & \bullet & \bullet &  & M_Z : right=none \\
+  1 : qubit &  &  & \bullet & \bullet : link=3 &  & \bullet &  & \bullet &  & M_Z : right=none \\
+  2 : qubit &  &  &  &  &  &  & \bullet &  &  & \bullet : link=4 & M_Z : right=none \\
+  Z_{0}^{0} : qubit, blue & \oplus &  & \oplus &  & M_Z : right=none \\
+  Z_{1}^{0} : qubit, blue &  &  &  & \oplus &  &  & \oplus &  & M_Z : right=none \\
+  Z_{0}^{1} : qubit, blue &  & \oplus &  &  &  & \oplus &  &  & M_Z : right=none \\
+  Z_{1}^{1} : qubit, blue &  &  &  &  &  &  &  & \oplus &  & \oplus & M_Z : right=none }
+## FTQCLean circ | Syndrome extraction for the code of Steane
+\circuit{ 0 : qubit & \oplus &  &  & \bullet &  &  &  & M_Z : right=none \\
+  1 : qubit &  & \oplus &  &  & \bullet &  &  & M_Z : right=none \\
+  2 : qubit &  &  &  &  &  & \oplus &  & \oplus &  & \bullet &  &  &  & \bullet &  &  &  &  & M_Z : right=none \\
+  3 : qubit &  &  & \oplus &  &  &  & \bullet &  & M_Z : right=none \\
+  4 : qubit &  &  &  &  &  &  &  &  & \oplus &  & \oplus &  &  &  & \bullet &  &  &  & \bullet : link=8 &  &  &  & M_Z : right=none \\
+  5 : qubit &  &  &  &  &  &  &  &  &  &  &  & \oplus &  &  &  & \oplus &  &  &  & \bullet &  &  & \bullet : link=7 &  &  & M_Z : right=none \\
+  6 : qubit &  &  &  &  &  &  &  &  &  &  &  &  & \oplus &  &  &  & \oplus &  &  &  & \oplus &  &  & \bullet &  & \bullet : link=5 &  & \bullet &  & M_Z : right=none \\
+  X_{0}^{0} : qubit, red & \bullet &  &  &  &  & \bullet &  &  & \bullet : link=-3 &  &  &  & \bullet &  &  &  &  & M_X : right=none \\
+  X_{1}^{0} : qubit, red &  & \bullet &  &  &  &  &  & \bullet : link=-6 &  &  &  & \bullet &  &  &  &  & \bullet &  &  &  &  & M_X : right=none \\
+  X_{2}^{0} : qubit, red &  &  & \bullet &  &  &  &  &  &  &  & \bullet &  &  &  &  & \bullet &  &  &  &  & \bullet &  &  &  & M_X : right=none \\
+  Z_{0}^{0} : qubit, blue &  &  &  & \oplus &  &  &  &  &  & \oplus &  &  &  &  & \oplus &  &  &  &  &  &  &  &  & \oplus &  &  & M_Z : right=none \\
+  Z_{1}^{0} : qubit, blue &  &  &  &  & \oplus &  &  &  &  &  &  &  &  & \oplus &  &  &  &  &  & \oplus &  &  &  &  &  & \oplus &  &  & M_Z : right=none \\
+  Z_{2}^{0} : qubit, blue &  &  &  &  &  &  & \oplus &  &  &  &  &  &  &  &  &  &  &  & \oplus &  &  &  & \oplus &  &  &  &  & \oplus &  & M_Z : right=none }
