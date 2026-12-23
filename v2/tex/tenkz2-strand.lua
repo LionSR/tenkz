@@ -99,7 +99,7 @@ local function write_on(pen, l, m, path, style)
   if path then mid, d = path:at(.5), path:tangent(.5) end
   if mark and path then pen:arrow(depth_of(pen, l), mid, l.arrow and d or { -d[1], -d[2] }, mark, style) end
   pen:text(mid, Pen.beside(d, l.label_side or m.label_side), label,
-    { off = mark and .06 or 0, style = l.label_style or m.label_style })
+    { off = M.text.mark[mark] or 0, style = l.label_style or m.label_style })
 end
 
 -- the text at the end of a wire that is at the leg l of a tensor; the curve begins there
@@ -269,11 +269,12 @@ local function draw(pen, pieces)
 end
 
 -- ---------------------------------------------------------------- traces
--- how far a leg reaches beyond the table, if tensors stand between them
+-- how far the tensor of a leg reaches, if it stands beyond the table or is joined to itself
 local function beyond(l, axis)
   local n = l.node
-  if not l.on then return 0 end
-  return axis == 1 and abs(n.x) + n.w / 2 or abs(n.y) + n.h / 2
+  if not l.on and not n.trace then return 0 end
+  local size = axis == 1 and abs(n.x) + n.w / 2 or abs(n.y) + n.h / 2
+  return size + (n.trace and l.dir[axis] > 0 and M.detour + M.beside or 0)
 end
 
 -- a rounded loop around one row, or around one column if the axis is that of the rows

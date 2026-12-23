@@ -14,6 +14,6 @@ with tempfile.TemporaryDirectory() as d:
     log = (pathlib.Path(d) / "readme.log").read_text(errors="replace")
     if len(sys.argv) > 1:
         pathlib.Path(sys.argv[1]).write_bytes((pathlib.Path(d) / "readme.pdf").read_bytes())
-errors = re.findall(r"^! .*", log, re.M)
+errors = re.findall(r"^! .*|^Package tenkz2 Warning: the leg.*", log, re.M)
 print("\n".join(errors) or f"README.md: {len(blocks)} examples compile")
 sys.exit(bool(errors))

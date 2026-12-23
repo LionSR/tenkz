@@ -26,18 +26,22 @@ local function lift(net, n, m)
   end
 end
 
+-- the leg of n at which a line in direction d begins: that of a bent wire, or a new one
+local function leg_for(n, d, site)
+  for _, l in ipairs(n.kind == 'wire' and n.legs or {}) do
+    if not l.to and Space.same(l.dir, d) then return l end
+  end
+  n.links = (n.links or 0) + 1
+  local l = Space.leg(n, 'link', n.links, d, site)
+  l.link, n.legs[#n.legs + 1] = true, l
+  return l
+end
+
 local function draw_line(net, n, m)
   lift(net, n, m)
   local d = { 0, 0, 0 }
   d[net.V] = m.lo[net.V] < n.lo[net.V] and -1 or 1
-  local ends = {}
-  for i, g in ipairs { n, m } do
-    g.links = (g.links or 0) + 1
-    local l = Space.leg(g, 'link', g.links, i == 1 and d or Space.neg(d), i == 1 and g.lo or g.hi)
-    l.link = true
-    g.legs[#g.legs + 1], ends[i] = l, l
-  end
-  Space.join(ends[1], ends[2])
+  Space.join(leg_for(n, d, n.lo), leg_for(m, Space.neg(d), m.hi))
 end
 
 -- the first gate above (step 1) or below (step -1), and the first control of the same kind

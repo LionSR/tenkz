@@ -105,6 +105,7 @@ function Tex.start(T)
     local ok, e = pcall(function()
       local net = N.elaborate(T.world, { command = command, opt = options, body = body })
       if change then Change.show(net, change) end
+      if net.unanswered then warn(net.unanswered) end
       stack[#stack + 1] = { net = net, texts = Size.texts(net), sizes = {} }
       for i, t in ipairs(stack[#stack].texts) do
         local style = t.style == 'T' and '\\textstyle ' or '\\scriptstyle '

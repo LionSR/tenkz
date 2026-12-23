@@ -33,6 +33,6 @@
 ## 1306.2164 effective tensor | A double tensor
 \tn[peps]{ T : peps \at (1,1,1) \\ \bar T : peps \at (1,1,0) } = \tn[lattice]{ E : heavy }
 ## 1306.2164 boundary MPS | Contracting an infinite lattice from the boundary
-\tn[lattice]{ T \for x=1..4, y=2..4 \\ A \for x=1..4, y=1..1 }
+\tn[lattice]{ T \for x=1..4, y=2..4 \\ A : site, front=none \for x=1..4, y=1 }
 ## 1306.2164 corner transfer matrices | Corners and edges
-\tn[lattice]{ C_1 : point, box \at (1,3) \\ T_1 : point, box \at (2,3) \\ C_2 : point,box \at (3,3) \\ T_4 : point,box \at (1,2) \\ T \at (2,2) \\ T_2 : point,box \at (3,2) \\ C_4 : point,box \at (1,1) \\ T_3 : point,box \at (2,1) \\ C_3 : point,box \at (3,1) \\ \wire C_1, T_1, C_2, T_2, C_3, T_3, C_4, T_4, C_1 \\ \wire T_1, T \\ \wire T_2, T \\ \wire T_3, T \\ \wire T_4, T}
+\tn[lattice]{ C_1 : corner & T_1 : edge & C_2 : corner \\ T_4 : edge & T & T_2 : edge \\ C_4 : corner & T_3 : edge & C_3 : corner }

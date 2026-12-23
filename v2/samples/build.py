@@ -52,23 +52,30 @@ def verbatim(lines):
 
 
 def page(name, k, source, title, code):
-    return ("\\begin{minipage}{\\linewidth}{\\footnotesize\\textbf{%s-%d}\\enspace %s\\hfill\\textit{%s}}\n"
+    return ("\\typeout{sample %s-%d}\n" % (name, k) +
+            "\\begin{minipage}{\\linewidth}{\\footnotesize\\textbf{%s-%d}\\enspace %s\\hfill\\textit{%s}}\n"
             "\\[\\displaystyle %s\\]\n{\\fontsize{6}{7}\\selectfont %s}\\end{minipage}\\par\\medskip\\hrule\\medskip\n"
             % (name, k, title, source, "\n".join(code), verbatim(code)))
 
 
 def words_of(text):
-    used = set(re.findall(r"\\(?:at|for|where|over|along|around|wire|face)\b", text))
+    used = set(re.findall(r"\\(?:at|for|where|on|along|around|wire|face|coarse)\b", text))
     return used | set(re.findall(r"[:,\[]\s*([a-z]+)\s*(?=[=,\]&\\}])", text))
 
 
 def typeset(name):
-    """The errors of build/name.tex."""
+    """The errors of build/name.tex, and the warnings of tenkz2, each with its sample."""
     subprocess.run(["lualatex", "-interaction=nonstopmode", name + ".tex"], cwd=OUT, stdout=subprocess.DEVNULL,
-                   env={**os.environ, "TEXINPUTS": f"{HERE.parent / 'tex'}:"})
+                   env={**os.environ, "TEXINPUTS": f"{HERE.parent / 'tex'}:",
+                                 "max_print_line": "1000"})
     log = (OUT / (name + ".log")).read_text(errors="replace")
-    found = re.findall(r"^(?:! |.*tenkz2?: )(.*)$(?:\n(l\.\d+ .*))?", log, re.M)
-    return [f"{name}: {message} {line}" for message, line in found]
+    found, sample = [], name
+    for kind, message in re.findall(r"^(sample |! |Package tenkz2 Warning: |.*tenkz2?: )(.*)$", log, re.M):
+        if kind == "sample ":
+            sample = message
+        else:
+            found.append(f"{sample}: {message}")
+    return found
 
 
 def main():
@@ -94,4 +101,5 @@ def main():
     return bool(errors)
 
 
-sys.exit(main())
+if __name__ == "__main__":
+    sys.exit(main())

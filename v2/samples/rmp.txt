@@ -27,7 +27,7 @@ A^i_{\alpha\beta} = \tn{ A : left=\alpha, right=\beta, up=i }
 ## 2011.12127 | String order
 \tn[closed]{ (l & A & A & A & A & r) \\ & O_1 : gate & u_g : gate & u_g : gate & O_2 : gate & \\ & \bar A & \bar A & \bar A & \bar A & }
 ## 2011.12127 | Injectivity
-\tn{ A & A^{-1} : matrix, up, left=none, right=none }
+\tn{ A^{-1} : mps, orange, down \\ A } = \tn{ ) & ( \\ & }
 ## 2011.12127 | Renormalization fixed point
 \tn{ A & A } = \tn{ U : isometry, blue, wide=2, left, right & }
 ## 2011.12127 | Matrix product density operator, purification

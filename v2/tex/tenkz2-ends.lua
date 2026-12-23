@@ -12,7 +12,7 @@ local Course = require_tenkz 'course'
 local M = require_tenkz 'measure'
 local Ends = {}
 local EPS = Space.EPS
-local max, abs, sqrt = math.max, math.abs, math.sqrt
+local max, min, abs, sqrt = math.max, math.min, math.abs, math.sqrt
 local unit = G.unit
 
 local function moved(p, d, t) return { p[1] + t * d[1], p[2] + t * d[2] } end
@@ -57,6 +57,15 @@ local function foot_on_outline(frame, l, site)
   return { q[1], R[V].at(site[V]) + l.d[2] * (R[V].room(site[V]) or frame.size) / 2 }
 end
 
+-- The width or height on which the legs of a side are spread: of two tensors on one line, joined
+-- by several wires, that of the smaller one, so that the wires are straight.  A tensor on a wire has
+-- no place yet.
+local function spread(l, x, w)
+  local n, m = l.node, l.to and l.to.node
+  local straight = m and m ~= n and m.x and l.to.across == l.across and abs(n[x] - m[x]) < EPS
+  return straight and min(n[w], m[w]) or n[w]
+end
+
 -- On the side of a rectangle.  Along the side a leg stands in its own line, or, on a tensor
 -- of one line, at the fraction of the side that its place says.
 local function foot_on_side(frame, l, site)
@@ -64,11 +73,11 @@ local function foot_on_side(frame, l, site)
   local across = l.across and l.at and l.at - n.middle[l.across] or 0
   local p, from
   if abs(l.dir[1]) > EPS then
-    local y = n.hi[V] > n.lo[V] and q[2] or n.y + across * n.h
+    local y = n.hi[V] > n.lo[V] and q[2] or n.y + across * spread(l, 'y', 'h')
     p = { n.x + l.d[1] * n.w / 2, n.centred and n.y or y }
     from = { n.x, p[2] }
   else
-    p = { n.hi[1] > n.lo[1] and q[1] or n.x + across * n.w, n.y + l.d[2] * n.h / 2 }
+    p = { n.hi[1] > n.lo[1] and q[1] or n.x + across * spread(l, 'x', 'w'), n.y + l.d[2] * n.h / 2 }
     from = { p[1], n.y }
   end
   if n.def and n.class ~= 'dot' and not n.bend then return exit(frame, n, from, l.d) end

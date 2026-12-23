@@ -90,15 +90,20 @@ local function legs_in_pose(n, pose)
   return legs
 end
 
--- the pose that the cell decides, by  pose=2  or by naming a leg only one pose has
-local function given_pose(n)
-  if n.type.poses == 1 then return 1 end
-  if n.look.pose then return tonumber(n.look.pose) end
+-- the poses that a cell allows: the one of  pose=2 , or those with the most of the legs it names
+local function allowed_poses(n)
+  if n.look.pose then return { tonumber(n.look.pose) } end
+  local best, most = {}, 0
   for pose = 1, n.type.poses do
-    for _, q in ipairs(n.asked) do for _, l in ipairs(n.poses[pose]) do
-      if q.value ~= 'none' and l.word == q.dir:match('^[^*]*') then return pose end
-    end end
+    local has, count = {}, 0
+    for _, l in ipairs(n.poses[pose]) do has[l.word] = true end
+    for _, q in ipairs(n.asked) do
+      if q.value ~= 'none' and has[q.dir:match '^[^*]*'] then count = count + 1 end
+    end
+    if count > most then best, most = {}, count end
+    if count == most then best[#best + 1] = pose end
   end
+  return best
 end
 
 -- how well a leg finds a partner next to it; a partner that may still turn counts less
@@ -115,10 +120,10 @@ local function score(compass, l)
 end
 
 local function best_pose(compass, n)
-  local best, most = 1, 0
-  for pose, legs in ipairs(n.poses) do
+  local best, most = n.allowed[1], 0
+  for _, pose in ipairs(n.allowed) do
     local sum = 0
-    for _, l in ipairs(legs) do sum = sum + score(compass, l) end
+    for _, l in ipairs(n.poses[pose]) do sum = sum + score(compass, l) end
     if sum > most + EPS then best, most = pose, sum end
   end
   return best
@@ -133,9 +138,9 @@ function Ports.choose(net)
     if n.type then
       n.poses = {}
       for pose = 1, n.type.poses do n.poses[pose] = legs_in_pose(n, pose) end
-      n.pose = given_pose(n)
-      if not n.pose then undecided[#undecided + 1] = n end
-      for pose, legs in ipairs(n.poses) do if not n.pose or n.pose == pose then show(n, legs, pose) end end
+      n.allowed = allowed_poses(n)
+      if #n.allowed == 1 then n.pose = n.allowed[1] else undecided[#undecided + 1] = n end
+      for _, pose in ipairs(n.allowed) do show(n, n.poses[pose], pose) end
     else show(n, n.legs) end
   end
   for _, n in ipairs(undecided) do n.pose = best_pose(compass, n) end
@@ -169,8 +174,7 @@ local function answer(net, b)
   local new = {}
   for _, n in ipairs(net.nodes) do if n ~= b then for _, l in ipairs(n.legs) do
     local a = Space.axis(l.dir)
-    local spread = l.across and l.hi[l.across] - l.lo[l.across] or 0
-    if a and spread <= EPS then
+    if a then
       local sign = l.dir[a] > 0 and 1 or -1
       local foot = Space.middle(l)
       foot[a] = foot[a] + sign
@@ -194,6 +198,25 @@ local function number(b)
   for _, l in ipairs(b.legs) do
     count[l.word] = (count[l.word] or 0) + 1
     l.port, l.index = l.word, count[l.word]
+  end
+end
+
+-- An open leg that ends in front of a tensor without a leg there looks like a wire between them:
+-- a warning about the first one.
+function Ports.unanswered(net)
+  for _, l in ipairs(net.open) do
+    local a = Space.axis(l.dir)
+    local foot = Space.middle(l)
+    if a and not l.outer and not l.hidden then
+      foot[a] = foot[a] + l.dir[a]
+      for _, b in ipairs(net.nodes) do
+        local solid = b ~= l.node and b.type and not b.floating and b.look.shape ~= 'joint'
+        if solid and Space.covers(b, foot) then
+          return ('the leg  %s  of  %s  ends in front of  %s , which has no leg there')
+            :format(l.word or '', l.node.text or '', b.text or '')
+        end
+      end
+    end
   end
 end
 

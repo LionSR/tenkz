@@ -87,8 +87,29 @@ local function says_something(cell)
   return cell.text ~= '' or cell.free or #cell.mods > 0
 end
 
+-- On one place stands one tensor or text: rather one that is written for that place than one of a
+-- \for or of an area, and of two repeated ones the later one.
+local function one_on_each_place(list)
+  local on, gone, out = {}, {}, {}
+  for _, n in ipairs(list) do
+    if n.lo and (n.kind ~= 'remark' and #(n.boxes or {}) < 2 or n.look.remark == 'text') then
+      local p, q = n.lo, n.hi
+      local key = ('%.3f %.3f %.3f %.3f %.3f %.3f'):format(p[1], p[2], p[3], q[1], q[2], q[3])
+      local other = on[key]
+      if other and not n.cell.repeated and not other.cell.repeated and n.kind == other.kind then
+        S.fail('%s  and  %s  stand on the same place', other.text, n.text)
+      elseif other and n.cell.repeated and not other.cell.repeated then gone[n] = true
+      else
+        if other and other.cell.repeated then gone[other] = true end
+        on[key] = n
+      end
+    end
+  end
+  for _, n in ipairs(list) do if not gone[n] then out[#out + 1] = n end end
+  return out
+end
+
 local function settle(net, n, rows, taken)
-  Cell.place(net, n, rows)
   if n.kind == 'remark' then net.remarks[#net.remarks + 1] = n; return end
   n.middle = Space.middle(n)
   if n.wire or n.cup then
@@ -169,7 +190,10 @@ local function fill_empty(net, taken, rows, cols)
       list[#list + 1] = Cell.read(net, { text = net.opt.empty, mods = {}, row = r, col = x })
     end
   end end
-  for _, n in ipairs(list) do settle(net, n, rows, taken) end
+  for _, n in ipairs(list) do
+    Cell.place(net, n, rows)
+    settle(net, n, rows, taken)
+  end
 end
 
 local function read_cells(net, cells)
@@ -180,7 +204,8 @@ local function read_cells(net, cells)
     list[#list + 1] = n
     if not c.free then rows = math.max(rows, c.row + n.tall - 1) end
   end end
-  for _, n in ipairs(list) do settle(net, n, rows, taken) end
+  for _, n in ipairs(list) do Cell.place(net, n, rows) end
+  for _, n in ipairs(one_on_each_place(list)) do settle(net, n, rows, taken) end
   if net.opt.empty then fill_empty(net, taken, rows, cells.cols) end
   brackets(net, cells, rows)
 end
@@ -303,6 +328,7 @@ function N.elaborate(world, picture, copies)
   Line.name_ends(net)
   run('done', net)
   N.boundary(net)
+  net.unanswered = Ports.unanswered(net)
   return net
 end
 

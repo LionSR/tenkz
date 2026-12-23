@@ -58,7 +58,7 @@ leg toward the other; the other legs are open. Nothing is said about coordinates
 | `: wires={left-up, right-down}` | the wires inside a cell, side by side |
 | `\cdots` `\vdots` | dots; wires that reach them count as continued |
 | `\|0\rangle` `\langle 0\|` | the end of a wire |
-| `\bullet` `\circ` | copy tensor, small ring |
+| `\bullet` `\circ` | copy tensor, filled or open; it joins every wire that points at it |
 | `"any text"` | words, which take the room of a tensor; `: box, left` gives them a shape and legs |
 
 `U : gate, wide=2 &` covers two columns, `L : block, tall=3` three rows.
@@ -67,8 +67,9 @@ leg toward the other; the other legs are open. Nothing is said about coordinates
 
 `\tntype{name}{legs}[look]` declares a type and `\tndeclare{A, B_1, \rho}{type, options}` gives it to
 names; a declared name keeps its type under indices and `\bar`, `\tilde`, `^\dagger`. In a cell, `A : mpo`
-says it on the spot. Legs are directions; `a|b` lets the tensor turn to where its neighbour is, `up!` is
-one leg however wide the tensor, `up*2` two.
+says it on the spot. Names are those of tensors, in `\tn`, `\braid` and `\tree`; gates, objects and qubits are
+declared by `\tndeclare[circuit]{...}{...}`, `[diagram]` and `[code]`. Legs are directions; `a|b` lets the tensor
+turn to where its neighbour is, `up!` is one leg however wide the tensor, `up*2` two.
 
 | type | legs | | type | legs |
 |---|---|---|---|---|
@@ -79,6 +80,10 @@ one leg however wide the tensor, `up*2` two.
 | `state` | up or down | | `corner` `edge` | the environment of a plane |
 | `end` | one | | `block` | wherever a neighbour points at it |
 | `op` (default in circuits) | left, right | | `node` `point` | only those of `\wire` |
+| `copy` | left, right, or turned, and wherever a neighbour points at it | | | |
+
+A leg that ends in front of a tensor without a leg there looks like a contraction and is none. The compiler
+gives a warning that names both tensors.
 
 Modifiers on legs:
 
@@ -225,6 +230,9 @@ right, y up (back in space) and z up. Loops, conditions and arithmetic are ordin
 | `(x+1/2,y)`, `(45*k:2)`, `A_{k+1}` | arithmetic in points, polar points, in names |
 | `1..9..2`, `(0,0),(1,2)`, `{(45*k:2) \for k=0..7}` | ranges with a step, lists, a list made by a loop |
 
+On one place stands one tensor or text. One that is written for that place takes it from one of a `\for`, and of two
+with a `\for` the later one counts: `T \for x=1..5, y=1..3 \\ E \at (3,2)` is a plane with one other tensor.
+
 `\tndefine{\row}[2]{A : up=#1 & B : up=#2}` gives a piece of a picture a name; `\row{i}{j}` puts it in.
 
 **Coarse sites.** Renormalization makes one site of several. A line that begins with `\coarse{2}` is written on a
@@ -338,7 +346,7 @@ Points are qubits, faces are checks, wires are logical operators. An area is a w
 | `: hole \face (3,3)..(6,6)` | the qubits inside and all checks there are removed; `sides=Z` keeps Z checks and cuts them |
 | `sides=ZXZX` | the checks that end at each side, in the order of the corners |
 
-A tensor, a text or a point at the place of a qubit stands for it, and an option such as `opacity=.5` of an area goes to
+The qubits of an area count as written with a `\for` (section 6), and an option such as `opacity=.5` of an area goes to
 its checks. All other codes are written check by check. A check keeps only the corners at which there is a qubit,
 so boundaries and holes need nothing but the condition that removes the qubits:
 

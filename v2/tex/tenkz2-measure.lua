@@ -65,6 +65,7 @@ return {
   text = {                     -- from a point to a text
     above = .15, below = .17, beside = .14, corner = { .16, .18 },
     high = .46,                -- letters below a point have at least this height, so that they align
+    mark = { ['>'] = .06, ['<'] = .06, ['/'] = .16 },   -- farther from a wire with such a mark
     label = -.06,              -- what the label of a dot is closer by
     heading = .15,             -- from the picture to its title and its caption
     letter = .5,               -- from a tensor to a letter in the corner of a face

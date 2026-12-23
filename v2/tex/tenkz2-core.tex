@@ -9,6 +9,8 @@
 \tntype{matrix}{left|up|back, right|down|front}[tint=orange]
 %   a block has a leg wherever a neighbour points at it; with \on it may have any form
 \tntype{block} {}[tint=blue, shape=box, auto]
+%   a copy tensor stands on a wire like a matrix, and takes every other wire that points at it
+\tntype{copy}  {left|up|back, right|down|front}[shape=dot, auto]
 %   node, point: legs come from \wire only; a point is small, its label stands beside
 \tntype{node}  {}[tint=blue, shape=round]
 \tntype{point} {}[shape=dot]
@@ -70,8 +72,8 @@
 \tnshape[dot]{ring}  {\path[fill=paper,tnshape,sharp corners] circle[radius=.5*\tnw];}
 \tnshape[dot]{square}{\path[fill=ink,tnshape,sharp corners] (-.5*\tnw,-.5*\tnh) rectangle (.5*\tnw,.5*\tnh);}
 \tnshape[dot, lying]{tile}{\path[tnshape,sharp corners,draw=ink,fill=paper] (-.6*\tnw,-.45*\tnh) rectangle (.6*\tnw,.45*\tnh);}
-\tndeclare{\bullet}{dot, label=none}
-\tndeclare{\circ}{ring, label=none}
+\tndeclare{\bullet}{copy, label=none}
+\tndeclare{\circ}{copy, ring, label=none}
 
 % ------------------------------------------------------------------ themes
 % Lengths are in em.  A tint is a percentage of a colour; type, name and cell choose which.

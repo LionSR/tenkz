@@ -79,7 +79,7 @@
 ## 1707.00470 | A string along a cylinder
 \tn[view={(1,0),(.35,0),(0,1)}, gap=1.1]{ : point \at (2*x,2*cos(45*k),2*sin(45*k)) \for x=1..5, k=2..6 \\ \wire (2*x,2*cos(45*k),2*sin(45*k)), (2*x+2,2*cos(45*k),2*sin(45*k)) \for x=0..5, k=2..6 \\ \wire (2*x,2*cos(45*k),2*sin(45*k)), (2*x,2*cos(45*k+45),2*sin(45*k+45)) \for x=1..5, k=2..5 \\ \wire (12,2*cos(15*k),2*sin(15*k)), (12,2*cos(15*k+15),2*sin(15*k+15)) \for k=0..23 \\ : node, red, size=.35 \at (2*x,1.848*cos(202.5),1.848*sin(202.5)) \for x=1..5 \\ \wire (2*x,1.848*cos(202.5),1.848*sin(202.5)), (2*x+2,1.848*cos(202.5),1.848*sin(202.5)) : red \for x=0..5 }
 ## 1707.00470 | A symmetry with a defect line that enters and leaves
-\tn[trace, bond[red]]{ O_h & O_h & x_1 : matrix, box, down=<g & x_2 : matrix, box, up=>g & O_h & \cdots & O_h }
+\tn[trace, bond[red]]{ O_h & O_h & x_1 : mps, orange, down=<g, right=none & x_2 : mps, orange, up=>g, left=none & O_h & \cdots & O_h }
 ## 1707.00470 | The Frobenius--Schur indicator
 \tn{ X^+ & Y : matrix, red & X \\ & - & } = \varkappa_a\; \tn{ - }
 ## 2204.05940 | An element of the algebra on the boundary: more sites are coproducts
@@ -111,7 +111,7 @@ S_{ab} = \tn[dot=.02]{ : point, name=a \at (0,0) \\ : point, name=b \at (3,0) \\
 ## 1804.04964 | An operator on a bond is an operator on either of its ends
 \tn[trace]{ & & O_1 : gate & \\ A_1 & A_2 & A_3 & A_4 } = \tn[trace]{ & O_2 : gate & & \\ A_1 & A_2 & A_3 & A_4 } \;\Rightarrow\; \tn{ A_2 & Y : matrix, red & A_3 }
 ## 1606.00608 | A canonical form: copies of the labels of the blocks
-\tn{ X : matrix, wide=2, down*2, up=none & & A_j : mps, down & X^{-1} : matrix, wide=2, down*2, up=none & \\ \bullet & + & \bullet & \bullet & + \\ - & \bullet & - & - & \bullet }
+\tn{ X : mps, orange, wide=2, down*2 & & A_j : mps, down & X^{-1} : mps, orange, wide=2, down*2 & \\ \bullet & + & \bullet & \bullet & + \\ - & \bullet & - & - & \bullet }
 ## 1606.00608 | Coarse and fine: two channels between the double layers of one and of two sites
 \tn[peps]{ T : peps \at (1,1,1) \\ \bar T : peps \at (1,1,0) } \underset{\mathcal S}{\overset{\mathcal T}{\rightleftarrows}} \tn[peps]{ T : peps \at (x,1,1) \for x=1..2 \\ \bar T : peps \at (x,1,0) \for x=1..2 }
 ## 1703.09188 | A matrix product unitary is cut along a diagonal

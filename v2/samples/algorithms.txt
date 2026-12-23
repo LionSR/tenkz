@@ -23,7 +23,7 @@ E = \tn[closed]{ \bar A & \bar A & \bar A & \bar A & \bar A \\ W & W & W & W & W
 ## TEBD | A gate on two sites and a truncation
 \tn{ U : gate, wide=2 & \\ \Gamma_A : mps & \Gamma_B : mps } \to \tn{ \theta : state, wide=2, left, right & } \xrightarrow{\text{SVD}} \tn{ X : mps & \tilde\lambda & Y : mps }
 ## 1901.05824 Fig. 9 | Zip-up application of an operator
-\tn{ A & A & A & A \\ W & W & W & W \\ : region, blue \on (1,1)..(1,2) } \to \tn{ C : fuse, blue & A & A & A \\ & W & W & W }
+\tn{ A & A & A & A \\ W & W & W & W \\ : region, blue \on (1,1)..(1,2) } \to \tn{ C : block, tall=2, left, down & A & A & A \\ & W & W & W }
 ## TDVP | Projector on the tangent space at a site
 \tn{ \bar A_L & \bar A_L & ) & | & ( & \bar A_R & \bar A_R \\ A_L : down & A_L : down & & | & & A_R : down & A_R : down }
 ## purification | A thermal state from pairs

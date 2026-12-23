@@ -218,15 +218,17 @@ local function options_of(net, cell)
 end
 
 -- the cells of an area: its qubits in rows from below, and its checks
-local function cells_of(net, area, holes, taken)
+local function cells_of(net, area, holes)
   local qubits, checks = fill(net, area, holes)
   local places, out = {}, {}
-  for k, p in pairs(qubits) do if not taken[k] then places[#places + 1] = p end end
+  for _, p in pairs(qubits) do places[#places + 1] = p end
   table.sort(places, function(p, q)
     if math.abs(p[2] - q[2]) > EPS then return p[2] < q[2] end
     return p[1] < q[1]
   end)
-  for _, p in ipairs(places) do out[#out + 1] = { text = '', mods = {}, free = true, site = p } end
+  for _, p in ipairs(places) do
+    out[#out + 1] = { text = '', mods = {}, free = true, repeated = true, site = p }
+  end
   for _, c in ipairs(checks) do
     local mods = table.move(c.mods or { { key = c.letter == 'X' and 'xcheck' or 'zcheck' } }, 1, 2, 1, {})
     table.move(area.mods, 1, #area.mods, #mods + 1, mods)
@@ -238,15 +240,12 @@ local function cells_of(net, area, holes, taken)
 end
 
 N.hook('read', function(net, cells)
-  local areas, holes, taken, out = {}, {}, {}, {}
+  local areas, holes, out = {}, {}, {}
   for _, cell in ipairs(cells) do
     local options = options_of(net, cell)
-    if not options then
-      if cell.site then taken[key(Space.site(cell.site, net.V))] = true end
-    else
-      local area = read_area(net, cell, options)
-      if options.tiling == 'none' then holes[#holes + 1] = area end
-      areas[cell] = area
+    if options then
+      areas[cell] = read_area(net, cell, options)
+      if options.tiling == 'none' then holes[#holes + 1] = areas[cell] end
     end
   end
   if not next(areas) then return end
@@ -254,7 +253,7 @@ N.hook('read', function(net, cells)
     local area = areas[cell]
     if not area then out[#out + 1] = cell
     elseif area.tiling ~= 'none' then
-      for _, c in ipairs(cells_of(net, area, holes, taken)) do out[#out + 1] = c end
+      for _, c in ipairs(cells_of(net, area, holes)) do out[#out + 1] = c end
     end
   end
   for i = 1, math.max(#cells, #out) do cells[i] = out[i] end

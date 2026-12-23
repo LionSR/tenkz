@@ -285,7 +285,7 @@ local function add_line(out, c, env, vars, how)
     return list
   end
   out.free = out.free + 1
-  cell.free, cell.id, cell.grain = true, 'free ' .. out.free, grain
+  cell.free, cell.id, cell.grain, cell.repeated = true, 'free ' .. out.free, grain, #vars > 0
   if c.wire then                                   -- \wire A.right, B, (3,2) : options
     cell.path = places(c.wire)
     out.wires[#out.wires + 1] = cell
