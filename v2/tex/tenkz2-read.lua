@@ -185,7 +185,8 @@ local function repeat_columns(matrix, copies)
         table.remove(row, j)
         for k = 0, p * copies - 1 do
           local c = row[j - p + k % p]
-          table.insert(row, j + k, { text = c.text, mods = { table.unpack(c.mods) }, copied = true })
+          local mods = { table.unpack(c.mods) }
+          table.insert(row, j + k, { id = c.id, text = c.text, mods = mods, copied = true })
         end
       end
       width, j = width - 1 + p * copies, j + p * copies
@@ -227,7 +228,8 @@ local function ranges(s, env) return list_of(range, s, env) end
 -- module has to place it, the lines.
 local function add_line(out, c, env, vars)
   local cell = head(Number.fill(c.head .. ' ' .. c.options, env))
-  cell.free = true
+  out.free = out.free + 1
+  cell.free, cell.id = true, 'free ' .. out.free
   if c.wire then                                   -- \wire A.right, B, (3,2) : options
     cell.path = ranges(c.wire, env)
     out.wires[#out.wires + 1] = cell
@@ -259,8 +261,9 @@ end
 -- how.words are the definitions, how.env the variables of the whole picture.
 function Read.cells(body, how)
   local matrix, free = read_lines(put_in(how.words or {}, body, 1))
+  for i, row in ipairs(matrix) do for j, cell in ipairs(row) do cell.id = i .. ',' .. j end end
   if how.copies then repeat_columns(matrix, how.copies) end
-  local out = { rows = #matrix, cols = 0, lines = {}, wires = {} }
+  local out = { rows = #matrix, cols = 0, free = 0, lines = {}, wires = {} }
   for i, row in ipairs(matrix) do
     out.cols = math.max(out.cols, #row)
     for j, cell in ipairs(row) do

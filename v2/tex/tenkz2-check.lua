@@ -20,6 +20,7 @@ local N = require_tenkz 'net'
 local Graph = require_tenkz 'graph'
 local Match = require_tenkz 'match'
 local Source = require_tenkz 'source'
+local Change = require_tenkz 'change'
 local C = {}
 
 local MORE = 2                                     -- extra copies for the dots, at most
@@ -118,6 +119,22 @@ function C.step(w, rules, step)
   local ok, e = pcall(verify, w, rules, step, result)
   if not ok then result.why = S.reason(e) end
   return result
+end
+
+-- ---------------------------------------------------------------- a proof in the document
+-- Check a proof that is being typeset.  Returns the results of its steps, and for each of its
+-- pictures, in order, what the next step changes there; false if that is not known.
+function C.proof(w, rules, text)
+  local proof = Source.proofs(text)[1]
+  local results, changes = {}, {}
+  for k, step in ipairs(proof and proof.steps or {}) do
+    local result = C.step(w, rules, step)
+    results[k] = result
+    for _ in ipairs(Source.pictures_in(step.before)) do
+      changes[#changes + 1] = result.status == 'ok' and Change.of { result.paths[0], result.paths[1] }
+    end
+  end
+  return results, changes
 end
 
 -- ---------------------------------------------------------------- a document

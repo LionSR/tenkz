@@ -158,7 +158,7 @@ end
 -- what a cell says; its place is found by  Cell.place
 function Cell.read(net, cell)
   local n = {
-    kind = 'tensor', text = cell.text, cell = cell, V = net.V, wide = 1, tall = 1,
+    kind = 'tensor', id = cell.id, text = cell.text, cell = cell, V = net.V, wide = 1, tall = 1,
     legs = {}, asked = {}, look = {}, sty = {}, copied = cell.copied,
   }
   local wire, side, inner = wire_of(net, cell), cup_of(cell.text)

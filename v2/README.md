@@ -217,7 +217,10 @@ equal height. `\by{reason}` is an equality sign with its reason above, `\by[\sim
 \end{tnproof}
 ```
 
-Every step is a line, its reason stands beside it. The command line reads the same source:
+Every step is a line, its reason stands beside it. LuaLaTeX checks the step while it typesets it: the part of
+a picture that the next step replaces gets a coloured ground, and a step that does not follow gives a warning.
+`\begin{tnproof}[gap=.5]` gives options to all pictures of a proof; `change=none` leaves the ground white,
+`change[fill=red!10]` colours it. The command line reads the same source:
 
 | `texlua tex/tn.lua` | |
 |---|---|
@@ -287,10 +290,10 @@ A picture goes through these files in this order:
 | **read** | `syntax` `number` `read` | the source as cells and lines, all loops carried out |
 | **contract** | `world` `cell` `ports` `refer` `wires` `space` `net` | tensors with legs, and which leg meets which |
 | **lay out** | `size` `frame` `ends` `outline` `layout` | places and sizes on paper |
-| **draw** | `pen` `strand` `leader` `notes` `draw` | strokes, written as TikZ code |
+| **draw** | `pen` `course` `strand` `leader` `notes` `draw` | strokes, written as TikZ code |
 
 `tex` connects this with LuaLaTeX. Programs that want the network and no picture stop after the second step:
-`graph` `match` `source` `check` (proofs), `formula` `calc` `lean`, `export` (JSON), and `tn`, the command line.
+`graph` `match` `source` `change` `check` (proofs), `formula` `calc` `lean`, `export` (JSON), and `tn`, the command line.
 
 Your own module is a file `tenkz2-NAME.tex` beside your paper (and `tenkz2-NAME.lua` if it computes),
 loaded with `\tnuse{NAME}`. The compiler calls it at three stages: `N.hook('join', f)` before contraction,

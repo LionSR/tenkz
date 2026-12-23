@@ -10,6 +10,7 @@
 --          .ports[v]           its ports in order
 --          .mate[e]            the other end of the wire
 --          .name[e]            what is written at an open end
+--          .node[v] .leg[e]    where they are in the network, if it was read from one
 --          .code .order        after key(): the canonical name, and the tensors in its order
 local S = require_tenkz 'syntax'
 local Graph = {}
@@ -30,7 +31,8 @@ local is_open, split = Graph.is_open, Graph.split
 
 -- ---------------------------------------------------------------- building a graph
 function Graph.new()
-  local new = { n = 0, loops = 0, label = {}, bar = {}, ports = {}, mate = {}, name = {} }
+  local new = { n = 0, loops = 0 }
+  for _, field in ipairs { 'label', 'bar', 'ports', 'mate', 'name', 'node', 'leg' } do new[field] = {} end
   return setmetatable(new, Graph)
 end
 
@@ -115,6 +117,8 @@ function Graph:by_name()
   end
   local H = Graph.new()
   H.n, H.loops, H.label, H.bar, H.ports = self.n, self.loops, self.label, self.bar, self.ports
+  H.node = self.node
+  for e, l in pairs(self.leg) do H.leg[new[e] or e] = l end
   for a, b in pairs(self.mate) do H.mate[new[a] or a] = new[b] or b end
   return H
 end
@@ -262,16 +266,21 @@ function Reader:read_tensors(net)
         if self:is_port(l) then ports[#ports + 1] = self:port(l) end
       end
       table.sort(ports)
-      self.number[n] = self.graph:add(label, bar, ports)
+      local v = self.graph:add(label, bar, ports)
+      self.number[n], self.graph.node[v] = v, n
     end
   end
 end
 
-function Reader:tensor_end(l) return self.number[l.node] .. '.' .. self:port(l) end
+function Reader:tensor_end(l)
+  local e = self.number[l.node] .. '.' .. self:port(l)
+  self.graph.leg[e] = l
+  return e
+end
 
 function Reader:open_end(l)
   local e = '!' .. l.side .. '.' .. l.number
-  self.graph.name[e] = l.label
+  self.graph.name[e], self.graph.leg[e] = l.label, l
   return e
 end
 

@@ -12,6 +12,7 @@
 --     .start .net   the graphs before and after
 --     .rule         and  .map .env .cuts  of the copy that was replaced
 --     .old .new     tensors of start, and tensors of Q -> tensors of net
+--     .laid         the wires of net that are wires of Q without a tensor
 --     .from         the key of start
 --   derivation  .src .dst     from one graph to another
 --               .there .back  the steps from src, and those from dst, up to where they meet
@@ -256,18 +257,22 @@ function Surgery:inner_pieces()
   for _, wire in ipairs(self.Q:wires()) do self:piece(inner_end(wire[1]), inner_end(wire[2])) end
 end
 
--- Join the pieces to wires of H.  Returns the ends at seams that were passed.
+-- Join the pieces to wires of H.  Returns the ends at seams that were passed, and the wires
+-- that pass from one seam to another through Q.
 function Surgery:join_pieces()
-  local mate, seen = self.mate, {}
+  local mate, seen, laid = self.mate, {}, {}
   for a in pairs(mate) do if not is_seam(a) then
-    local b = mate[a]
+    local b, passes = mate[a], false
     while is_seam(b) do
-      seen[b], seen[across(b)] = true, true
-      b = mate[across(b)]
+      local inner = across(b)
+      seen[b], seen[inner] = true, true
+      b = mate[inner]
+      passes = passes or inner:sub(1, 1) == 'q' and is_seam(b)
     end
     self.H.mate[a] = b
+    if passes and a < b then laid[#laid + 1] = { a, b } end
   end end
-  return seen
+  return seen, laid
 end
 
 -- the pieces that were not passed hang together in circles
@@ -293,9 +298,10 @@ local function rewrite(G, rule, copy)
   surgery:move_tensors()
   surgery:outer_pieces()
   surgery:inner_pieces()
-  H.loops = G.loops - P.loops + Q.loops + surgery:count_circles(surgery:join_pieces())
+  local seen, laid = surgery:join_pieces()
+  H.loops = G.loops - P.loops + Q.loops + surgery:count_circles(seen)
   return { start = G, net = H, rule = rule, from = G:key(), old = surgery.old, new = surgery.new,
-           map = copy.map, env = copy.env, cuts = { table.unpack(copy.cuts) } }
+           laid = laid, map = copy.map, env = copy.env, cuts = { table.unpack(copy.cuts) } }
 end
 
 -- ---------------------------------------------------------------- searching

@@ -98,7 +98,10 @@
 % XeLaTeX read that file.  A picture is found by the hash of its source and of all
 % declarations before it, so a stale file is noticed.
 \str_new:N \g__tnz_state_str
+% The pictures of a proof show what the next step changes, so there the hash depends on the
+% proof and on the place in it.
 \int_new:N \l__tnz_depth_int                % pictures inside the text of a picture
+\tl_new:N \l__tnz_options_tl  \str_new:N \l__tnz_context_str  \int_new:N \g__tnz_place_int
 \cs_new:Npn \__tnz_str:n #1 { " \luaescapestring { \tl_to_str:n {#1} } " }
 \cs_new:Npn \__tnz_opt:n #1 { \tl_if_novalue:nTF {#1} { nil } { \__tnz_str:n {#1} } }
 \sys_if_engine_luatex:TF
@@ -113,16 +116,18 @@
     \cs_new_protected:Npn \__tnz_palette: { \directlua { tenkz.palette("\g__tnz_state_str") } }
     \cs_new_protected:Npn \__tnz_picture:nnn #1#2#3
       {
-        \int_incr:N \l__tnz_depth_int
         \directlua { tenkz.read( \__tnz_str:n {#2}, \__tnz_str:n {#3} ) }
         \int_compare:nNnT \l__tnz_depth_int = 1 { \__tnz_boundary: }
         \directlua { tenkz.finish("#1") }
       }
+    \AtBeginDocument { \directlua { tenkz.main_file(status.filename) } }
+    \cs_new_protected:Npn \__tnz_check:n #1 { \directlua { tenkz.proof(\__tnz_str:n {#1}) } }
     \AtEndDocument { \directlua { tenkz.save("\luaescapestring{\jobname}") } }
   }
   {
     \cs_new_protected:Npn \__tnz_run:nnnnn #1#2#3#4#5 { }
     \cs_new_protected:Npn \__tnz_palette: { \cs_if_exist_use:c { tnz@ \g__tnz_state_str } }
+    \cs_new_protected:Npn \__tnz_check:n #1 { }
     \cs_new_protected:Npn \__tnz_picture:nnn #1#2#3
       { \cs_if_exist_use:cF { tnz@#1 } { \msg_error:nn { tenkz2 } { cache } \fbox { ? } } }
     \cs_new_protected:Npn \tnsaved #1 { \cs_gset_protected:cpn { tnz@#1 } }
@@ -150,10 +155,16 @@
       {
         \begingroup
         \tnem = \fontdimen 6 \textfont 0 \scan_stop:
-        \__tnz_picture:enn { \str_mdfive_hash:e { \g__tnz_state_str \tl_to_str:n { #1|#2 } } } {#1} {#2}
+        \int_incr:N \l__tnz_depth_int
+        \int_compare:nNnTF \l__tnz_depth_int = 1
+          { \int_gincr:N \g__tnz_place_int \exp_args:NV \__tnz_place:nnn \l__tnz_options_tl }
+          { \str_clear:N \l__tnz_context_str \__tnz_place:nnn { } }
+          {#1} {#2}
         \endgroup
       }
   }
+\cs_new_protected:Npn \__tnz_place:nnn #1#2#3
+  { \__tnz_picture:enn { \str_mdfive_hash:e { \g__tnz_state_str \l__tnz_context_str \tl_to_str:n { #1#2|#3 } } } {#1#2} {#3} }
 
 % outside of formulas, as in a figure, a picture has its full size
 \cs_new_protected:Npn \__tnz_alone:n #1 { \mode_leave_vertical: $ \displaystyle #1 $ }
@@ -177,9 +188,13 @@
     \bool_gset_true:N \g__tnz_step_bool
     \mathrel { \mathop { #1 } \limits \tl_if_empty:nF {#2} { \c_math_superscript_token { \text { \scriptsize \color {reason} #2 } } } }
   }
-\NewDocumentEnvironment { tnproof } { +b }
+\NewDocumentEnvironment { tnproof } { O{} +b }
   {
-    \seq_set_split:Nnn \l__tnz_steps_seq { \by } {#1}
+    \__tnz_check:n { \begin{tnproof}[#1]#2\end{tnproof} }
+    \tl_if_empty:nF {#1} { \tl_set:Nn \l__tnz_options_tl { #1, } }
+    \tl_set:Ne \l__tnz_context_str { \str_mdfive_hash:n {#2} \exp_not:n { \int_use:N \g__tnz_place_int } }
+    \int_gzero:N \g__tnz_place_int
+    \seq_set_split:Nnn \l__tnz_steps_seq { \by } {#2}
     \seq_pop_left:NN \l__tnz_steps_seq \l__tnz_tmp_tl
     \tl_set:Ne \l__tnz_proof_tl { & \exp_not:V \l__tnz_tmp_tl & \exp_not:N \cr }
     \seq_map_inline:Nn \l__tnz_steps_seq { \__tnz_step:n {##1} }

@@ -33,7 +33,7 @@ local function open(path)
   return found and io.open(found) or io.open(path .. '.tex')
 end
 
--- The text of a file with its \input files, without comments; each of them is read once.  In
+-- The text of a file with its \input and \include files, without comments; each of them is read once.  In
 -- the count of lines a whole \input is one line.
 function Source.load(path)
   local seen, text = {}, nil
@@ -49,7 +49,7 @@ function Source.load(path)
     if not f then return nil end
     local s = strip_comments(f:read('a'))
     f:close()
-    return (s:gsub('\\input%s*{([^}]*)}', included))
+    return (s:gsub('\\input%s*{([^}]*)}', included):gsub('\\include%s*{([^}]*)}', included))
   end
   return text(path) or S.fail('there is no file %s', path)
 end
@@ -199,19 +199,29 @@ local function links(body)
   return out
 end
 
--- the proof in a display from first to last; nothing if there is no \by
+-- options for every picture of a formula
+local function with_options(formula, opt)
+  for _, picture in ipairs(Source.pictures_in(formula)) do
+    if opt then picture.opt = opt .. ',' .. picture.opt end
+  end
+  return formula
+end
+
+-- The proof in a display from first to last; nothing if there is no \by .  The options of
+-- tnproof  are options of all its pictures.
 local function read_proof(src, first, last)
-  local chain = links(src:sub(first, last))
+  local options, from = optional(src, first)
+  local chain = links(src:sub(from, last))
   if #chain == 1 then return nil end
-  local steps, before = {}, Source.formula(chain[1].text)
+  local steps, before = {}, with_options(Source.formula(chain[1].text), options)
   for k = 2, #chain do
     local text, by = chain[k].text, chain[k].by
     local rel, reason, i
     rel, i = optional(text, 1)
     reason, i = mandatory(text, i)
-    local after = Source.formula(text:sub(i))
+    local after = with_options(Source.formula(text:sub(i)), options)
     steps[#steps + 1] = { before = before, after = after, rel = S.trim(rel or '='),
-                          reason = S.trim(reason or ''), line = line_at(src, first + by - 1) }
+                          reason = S.trim(reason or ''), line = line_at(src, from + by - 1) }
     before = after
   end
   return { line = line_at(src, first - 1), steps = steps }

@@ -13,6 +13,7 @@ job readme  python3 tests/readme.py
 job examples tests/examples.sh
 job samples python3 samples/build.py
 job module  tests/module.sh
+job warnings tests/warnings.sh
 job values  python3 tests/values.py
 job refused refused
 for f in examples/blueprint examples/symmetry tests/right; do

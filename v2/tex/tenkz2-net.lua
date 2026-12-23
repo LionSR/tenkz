@@ -37,7 +37,7 @@ end
 -- ---------------------------------------------------------------- options of a picture
 local PICTURE = {}
 for word in ([[plane type shape scope empty trace periodic closed flat rowgap shear axis layer
-  view map turn cut draw theme title caption let]]):gmatch('%a+') do PICTURE[word] = true end
+  view map turn cut draw theme title caption let change]]):gmatch('%a+') do PICTURE[word] = true end
 
 local function new(world, options)
   local net = { world = world, opt = {}, nodes = {}, marks = {}, strings = {}, divided = {} }

@@ -159,10 +159,11 @@ local function stand(net, n, c, ahead, back)
   return leg
 end
 
-local function bead(net, k, c, before, after)
+local function bead(net, k, i, c, before, after)
   local s, tau, sign = net.strings[k], along(c, before, after, net.V)
   local n = {
     kind = 'tensor', label = s.label, text = s.text, look = s.look, sty = s.sty, asked = {}, string = k,
+    id = 'string ' .. k .. ',' .. i,
   }
   local leg = stand(net, n, c, sign > 0 and 'down' or 'up', sign > 0 and 'up' or 'down')
   c.enter, c.leave = leg('left', Space.neg(tau), 'start'), leg('right', tau, 'end')
@@ -191,7 +192,7 @@ local function thread(net, k)
   for i, c in ipairs(path) do
     local before = path[i > 1 and i - 1 or s.cyclic and m or 1]
     local after = path[i < m and i + 1 or s.cyclic and 1 or m]
-    if c.leg then bead(net, k, c, before, after) elseif c.node then anchor(k, c) end
+    if c.leg then bead(net, k, i, c, before, after) elseif c.node then anchor(k, c) end
   end
   for i = 1, s.cyclic and m or m - 1 do
     local a, b = path[i], path[i % m + 1]

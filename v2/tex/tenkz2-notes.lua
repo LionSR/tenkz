@@ -190,7 +190,8 @@ end
 
 -- a wide pale line behind wires and rows of tensors
 function write.band(pen, n)
-  local style = chain('band', 'color=' .. Pen.colour(n.look.tint) .. '!30!paper', n.sty.tensor)
+  local tint = Pen.colour(n.look.tint)
+  local style = chain('band', 'color=' .. (tint and tint .. '!30!paper' or 'mark'), n.sty.tensor)
   for i, t in ipairs(n.on) do
     local b = n.boxes[i]
     local path = t.leg and through(t.leg) or Path.line { pen.frame:point(b.lo), pen.frame:point(b.hi) }
