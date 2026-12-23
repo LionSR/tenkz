@@ -368,6 +368,8 @@ function D.draw(w, net, M)
     elseif n.kind == 'tensor' then
       local tint = colour(n.look.tint) or n.bend and 'orange' or 'gray'
       local fill = tint == 'none' and 'fill=none' or 'fill=' .. tint .. '!' .. num(st.tint) .. '!paper'
+      -- a dot is black, or has the full colour that was asked for
+      if n.class == 'dot' and not n.string then fill = n.tinted and tint ~= 'none' and 'fill=' .. tint .. ',draw=' .. tint or '' end
       if n.string then fill = (n.class == 'dot' and 'fill=' or 'draw=') .. string_color(n.string) .. (n.class == 'dot' and '' or ',fill=paper') end
       local style = chain(fill, st.sty.tensor, n.sty.tensor)
       local code

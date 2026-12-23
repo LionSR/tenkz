@@ -12,7 +12,7 @@ which pdfLaTeX and XeLaTeX read.
 ```
 
 Start by copying from `examples/`: `tn.tex`, `algorithms.tex` (DMRG, TEBD, TDVP, CTMRG, TRG, MERA),
-`circuit.tex`, `code.tex` (stabilizer codes), `equations.tex`, and `blueprint.tex`, `symmetry.tex` (proofs).
+`circuit.tex`, `code.tex` (stabilizer codes), `equations.tex`, `style.tex`, and `blueprint.tex`, `symmetry.tex` (proofs).
 
 ## 1. Cells
 

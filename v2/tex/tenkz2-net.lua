@@ -169,7 +169,10 @@ local function resolve(w, net, node, cell)
   local t = w.types[kind] or S.fail('the type  %s  is not declared', kind)
   node.type = t
   -- options of the type, of the type in this theme, of the name, of the cell: the later wins
-  apply(w, node, t.look); apply(w, node, net.st.of[kind] or {}); apply(w, node, own); apply(w, node, cell.mods, true)
+  apply(w, node, t.look)
+  local tint = node.look.tint; node.look.tint = nil
+  apply(w, node, net.st.of[kind] or {}); apply(w, node, own); apply(w, node, cell.mods, true)
+  node.tinted, node.look.tint = node.look.tint ~= nil, node.look.tint or tint     -- was a colour asked for?
 end
 
 local function vector(net, name)

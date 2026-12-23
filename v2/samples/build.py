@@ -6,6 +6,8 @@ A sample file holds entries of the form
     ## where the picture comes from | what it shows
     LaTeX mathematics with \\tn{...}
 
+Lines before the first entry are declarations for this file (names.tex holds those of all).
+
 Usage: build.py [FILE ...]          (default: every *.txt here; writes build/NAME.pdf)
 """
 import collections, pathlib, re, subprocess, sys, textwrap
@@ -20,6 +22,10 @@ HEAD = r"""\documentclass[9pt]{extarticle}
 \input{%s/names.tex}
 \begin{document}
 """
+
+
+def declarations(path):
+    return path.read_text().split("\n## ", 1)[0] + "\n" if not path.read_text().startswith("## ") else ""
 
 
 def read(path):
@@ -49,7 +55,7 @@ def main():
     words, total, bad = collections.Counter(), 0, 0
     jobs = []
     for path in files:
-        body = [HEAD % HERE]
+        body = [HEAD % HERE, declarations(path)]
         for k, (source, title, code) in enumerate(read(path), 1):
             total += 1
             text = "\n".join(code)

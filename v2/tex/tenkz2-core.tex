@@ -51,7 +51,7 @@
 \tnshape{rightnormal}{\path[tnshape] (.5*\tnw,.5*\tnh) -- (-.5*\tnw+.5*\tnh,.5*\tnh)
   {[sharp corners] arc[start angle=90,end angle=270,radius=.5*\tnh]} -- (.5*\tnw,-.5*\tnh) -- cycle;}
 \tnshape[.3x*]{bar}  {\path[tnshape,rounded corners=.06em,fill=ink] (-.5*\tnw,-.5*\tnh) rectangle (.5*\tnw,.5*\tnh);}
-\tnshape[dot]{dot}   {\path[tnshape,sharp corners,fill=ink] circle[radius=.5*\tnw];}
+\tnshape[dot]{dot}   {\path[fill=ink,tnshape,sharp corners] circle[radius=.5*\tnw];}
 \tnshape[dot]{bead}  {\path[tnshape,sharp corners,draw=none] circle[radius=.5*\tnw];}
 \tnshape[dot]{ring}  {\path[tnshape,sharp corners,fill=paper] circle[radius=.5*\tnw];}
 \tnshape[dot]{square}{\path[tnshape,sharp corners,fill=ink] (-.5*\tnw,-.5*\tnh) rectangle (.5*\tnw,.5*\tnh);}
