@@ -2,6 +2,7 @@
 --
 --   cell   .text .mods               the label, and options in the order they were written
 --          .row .col .bracket        of the matrix; the bracket [ ... ] or \{ ... \} it closes
+--          .grain                    \coarse{2}  its lattice, see space
 --          .free                     a line of its own, with one of these:
 --          .site                       \at    a point
 --          .over                       \over  ranges { a, b } of references
@@ -11,6 +12,7 @@
 -- A reference is a point or the name of something:  { 1, 2 } , 'A' , 'A.right' , 'A--B' .
 local S = require_tenkz 'syntax'
 local Number = require_tenkz 'number'
+local Space = require_tenkz 'space'
 local Read = {}
 
 -- ---------------------------------------------------------------- definitions
@@ -83,6 +85,24 @@ local function clauses(s)
   return out
 end
 
+-- \coarse{2}  before a line:  its places are blocks of 2 sites, in a plane of 2 by 2;
+-- \coarse{2x1}  says how many columns and rows
+local function coarse_line(line)
+  local word, i = S.token(line, line:match '^%s*()')
+  if word ~= '\\coarse' then return line end
+  local grain, j = S.token(line, line:match('^%s*()', i))
+  return line:sub(j), S.unbrace(grain)
+end
+
+function Read.grain(text, plane, env)
+  if not text then return nil end
+  local list = S.split(text, 'x')
+  local a = Number.value(list[1], env)
+  local b = list[2] and Number.value(list[2], env) or plane and a or 1
+  if a < 1 or b < 1 or a % 1 + b % 1 > 0 then S.fail('coarse=%s is not a number of sites', text) end
+  return { a, b }
+end
+
 -- text : options : options
 local function head(s)
   local parts = S.divide(s, ':')
@@ -127,10 +147,17 @@ end
 -- the rows of a picture: matrix rows (lists of cells) and free lines (clauses)
 local function read_lines(body)
   local matrix, free = {}, {}
-  for _, line in ipairs(S.split(body, '\\\\')) do if S.trim(line) ~= '' then
+  for _, text in ipairs(S.split(body, '\\\\')) do if S.trim(text) ~= '' then
+    local line, coarse = coarse_line(text)
     if is_free(clauses(line)) then
-      for _, part in ipairs(S.split(line, '&')) do free[#free + 1] = clauses(part) end
-    else matrix[#matrix + 1] = read_row(line) end
+      for _, part in ipairs(S.split(line, '&')) do
+        free[#free + 1] = clauses(part)
+        free[#free].coarse = coarse
+      end
+    else
+      matrix[#matrix + 1] = read_row(line)
+      matrix[#matrix].coarse = coarse
+    end
   end end
   return matrix, free
 end
@@ -173,7 +200,10 @@ end
 -- replace a column of dots by copies of the block beside it
 local function repeat_columns(matrix, copies)
   local width = 0
-  for _, row in ipairs(matrix) do width = math.max(width, #row) end
+  for _, row in ipairs(matrix) do
+    if row.coarse ~= matrix[1].coarse then S.fail('dots cannot be repeated in rows of several lattices') end
+    width = math.max(width, #row)
+  end
   for _, row in ipairs(matrix) do for j = #row + 1, width do row[j] = { text = '', mods = {} } end end
   local j = 1
   while j <= width do
@@ -223,22 +253,30 @@ local function ranges(s, env) return list_of(range, s, env) end
 -- ---------------------------------------------------------------- free lines
 -- A free line for one choice of its variables.  It is added to the cells, the wires or, when a
 -- module has to place it, the lines.
-local function add_line(out, c, env, vars)
+local function add_line(out, c, env, vars, how)
   local cell = head(Number.fill(c.head .. ' ' .. c.options, env))
+  local grain = Read.grain(c.coarse or how.coarse, how.plane, env)
+  local function places(text)
+    local list = ranges(text, env)
+    for _, r in ipairs(list) do for _, p in ipairs(r) do
+      if type(p) == 'table' then p.grain = grain end
+    end end
+    return list
+  end
   out.free = out.free + 1
-  cell.free, cell.id = true, 'free ' .. out.free
+  cell.free, cell.id, cell.grain = true, 'free ' .. out.free, grain
   if c.wire then                                   -- \wire A.right, B, (3,2) : options
-    cell.path = ranges(c.wire, env)
+    cell.path = places(c.wire)
     out.wires[#out.wires + 1] = cell
     return
   end
   for name in pairs(extra) do if c[name] then
-    cell[name] = ranges(c[name], env)
+    cell[name] = places(c[name])
     out.lines[#out.lines + 1] = cell
     return
   end end
-  if c.face then cell.corners = ranges(c.face, env)
-  elseif c.over then cell.over = ranges(c.over, env)
+  if c.face then cell.corners = places(c.face)
+  elseif c.over then cell.over = places(c.over)
   elseif c.at then
     local place = reference(c.at, env)
     if type(place) == 'string' then
@@ -251,28 +289,32 @@ local function add_line(out, c, env, vars)
     cell.site = {}
     for k, v in ipairs(vars) do cell.site[k] = env[v.key] end
   end
+  if cell.site then cell.site.grain = grain end
   out[#out + 1] = cell
 end
 
 -- Every cell of a picture.  how.copies puts that many copies of a block in place of the dots;
--- how.words are the definitions, how.env the variables of the whole picture.
+-- how.words are the definitions, how.env the variables of the whole picture, how.coarse its
+-- lattice if it is not that of the sites; how.plane says whether it is one of rows and columns.
 function Read.cells(body, how)
   local matrix, free = read_lines(put_in(how.words or {}, body, 1))
   for i, row in ipairs(matrix) do for j, cell in ipairs(row) do cell.id = i .. ',' .. j end end
   if how.copies then repeat_columns(matrix, how.copies) end
-  local out = { rows = #matrix, cols = 0, free = 0, lines = {}, wires = {} }
-  for i, row in ipairs(matrix) do
-    out.cols = math.max(out.cols, #row)
+  local out = { rows = 0, cols = 0, free = 0, lines = {}, wires = {} }
+  for _, row in ipairs(matrix) do
+    local grain = Read.grain(row.coarse or how.coarse, how.plane, how.env)
+    local wide, tall = table.unpack(grain or Space.SITE)
     for j, cell in ipairs(row) do
-      cell.row, cell.col = i, j
+      cell.row, cell.col, cell.grain = out.rows + 1, wide * (j - 1) + 1, grain
       out[#out + 1] = cell
     end
+    out.rows, out.cols = out.rows + tall, math.max(out.cols, wide * #row)
   end
   for _, c in ipairs(free) do
     if c.for_ then
-      Number.each(c.for_, c.where, how.env, function(env, vars) add_line(out, c, env, vars) end)
+      Number.each(c.for_, c.where, how.env, function(env, vars) add_line(out, c, env, vars, how) end)
     elseif c.where then S.fail('\\where needs a \\for:  %s', c.where)
-    else add_line(out, c, how.env, {}) end
+    else add_line(out, c, how.env, {}, how) end
   end
   return out
 end

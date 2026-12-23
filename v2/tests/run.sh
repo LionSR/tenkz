@@ -16,7 +16,7 @@ job module  tests/module.sh
 job warnings tests/warnings.sh
 job values  python3 tests/values.py
 job refused refused
-for f in examples/blueprint examples/symmetry examples/strings tests/right; do
+for f in examples/blueprint examples/symmetry examples/strings examples/braiding tests/right tests/braids; do
   job "check-${f#*/}" texlua tex/tn.lua check --strict "$f.tex"
 done
 wait

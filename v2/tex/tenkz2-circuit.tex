@@ -5,8 +5,9 @@
 \tntype{opencontrol}{left, right}[shape=ring, controls, passes]
 \tntype{not}        {left, right}[shape=target, target]
 \tntype{exchange}   {left, right}[shape=swap, controls=equal]
-%   the name of a wire at its end
+%   the name of a wire at its end, and a place without a wire
 \tntype{qubit}      {right|left}[shape=plain]
+\tntype{none}       {}[shape=joint]
 \tntype{measurement}{left, right}[shape=meter, controls=none, right[classical]]
 \tndeclare[circuit]{\bullet}{control, label=none}
 \tndeclare[circuit]{\circ}{opencontrol, label=none}

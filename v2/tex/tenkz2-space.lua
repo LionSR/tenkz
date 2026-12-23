@@ -4,6 +4,8 @@
 --
 --   site   { x, y, z }
 --   box    { lo = site, hi = site }          all sites in between, both ends included
+--   grain  { columns, rows }                 the sites that are one site of a coarser lattice;
+--                                            without it one of these sites
 --   leg    .node .port .index    whose leg it is, and its place in the type
 --          .word                 its direction as it was written:  up, (1,2,0)
 --          .dir                  its direction as a vector
@@ -20,6 +22,7 @@ local Space = {}
 local EPS = 1e-6
 local abs, min, max, floor, ceil = math.abs, math.min, math.max, math.floor, math.ceil
 Space.EPS = EPS
+Space.SITE = { 1, 1 }                              -- the grain of the finest lattice
 
 -- ---------------------------------------------------------------- sites and boxes
 function Space.copy(p) return { p[1], p[2], p[3] } end
@@ -34,12 +37,22 @@ function Space.backwards(list)
 end
 local copy, neg, add, distance = Space.copy, Space.neg, Space.add, Space.distance
 
--- (x), (x, v) or (x, y, z);  v counts along the axis V of the rows of the picture
+-- Points are written (x), (x, v) or (x, y, z), where v counts along the axis V of the rows.
+-- With a .grain a point is a site of the coarser lattice, that is, a block of sites.
+function Space.block(p, V)
+  local q = #p == 3 and copy(p) or { p[1], 0, 0 }
+  if #p < 3 then q[V] = p[2] or 1 end
+  local block = { lo = q, hi = copy(q) }
+  for a, g in pairs(p.grain and { [1] = p.grain[1], [V] = p.grain[2] } or {}) do
+    block.lo[a], block.hi[a] = g * (q[a] - 1) + 1, g * q[a]
+  end
+  return block
+end
+
+-- the site itself, or the middle of the block
 function Space.site(p, V)
-  if #p == 3 then return copy(p) end
-  local q = { p[1], 0, 0 }
-  q[V] = p[2] or 1
-  return q
+  local block = Space.block(p, V)
+  return p.grain and Space.middle(block) or block.lo
 end
 
 function Space.box(p, q)
@@ -102,15 +115,29 @@ function Space.place(l)
 end
 local place = Space.place
 
--- The legs of one port.  `count' legs, or * for one on every line, share the lines of the
--- face evenly.  Rows are counted from the top, columns from the left.
+-- One leg for every site under a box that covers a part of a plane, line by line from the back.
+local function face_of_plane(node, port, dir)
+  local lo, hi, gx, gy = node.lo, node.hi, table.unpack(node.grain or Space.SITE)
+  local legs, z = {}, dir[3] > 0 and node.hi[3] or node.lo[3]
+  for y = hi[2], lo[2] - EPS, -gy do for x = lo[1], hi[1] + EPS, gx do
+    local first, last = { x, y - gy + 1, z }, { x + gx - 1, y, z }
+    legs[#legs + 1] = Space.leg(node, port, #legs + 1, dir, first, last)
+  end end
+  return legs
+end
+
+-- The legs of one port.  `count' legs, or * for one on every line of its own lattice, share the
+-- lines of the face evenly.  Rows are counted from the top, columns from the left.
 function Space.face(node, port, dir, count)
   local a = Space.axis(dir)
   if not a then return { Space.leg(node, port, 1, dir, Space.middle(node)) } end
   local across = a == 1 and node.V or 1
   local first, last = node.lo[across], node.hi[across]
   local lines = floor(last - first + 1.5)
-  if count == '*' then count = node.centred and across == node.V and 1 or lines end
+  if count == '*' then
+    if a == 3 and node.V == 2 and node.hi[2] > node.lo[2] then return face_of_plane(node, port, dir) end
+    count = node.centred and across == node.V and 1 or lines / (node.grain or Space.SITE)[across == 1 and 1 or 2]
+  end
   local legs = {}
   for i = 1, count do
     local l = Space.leg(node, port, i, dir, node.lo, node.hi)

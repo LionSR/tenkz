@@ -4,24 +4,21 @@
 --   O \around (2,2)                    a closed string
 --   a : over \along (1,1), (3,2)       a line without operators that passes over everything
 --
---   string  .text .label .look .sty    as of a tensor
+--   string  a line that acts                                                        (see line)
 --           .along .around             what was written
---           .path                      its way: stops, with .tensor where a bead stands
---           .start .last               its first and last stop at a wire or a tensor, if any
---           .pieces                    the legs at which its pieces begin
+--           .label                     its operator
 --           .written                   are the beads large enough for the name?
---   stop    .enter .leave              the legs along the string, of the bead or of the tensor
---                                      at which the string ends or through which it passes
---   leg     .string                    the number of its string
---           .via                       the points up to the next leg         (see wires, course)
+--           .beads                     the stops with a bead
 local S = require_tenkz 'syntax'
 local W = require_tenkz 'world'
 local Cell = require_tenkz 'cell'
 local Read = require_tenkz 'read'
 local Space = require_tenkz 'space'
 local Refer = require_tenkz 'refer'
+local Line = require_tenkz 'line'
 local Route = require_tenkz 'route'
 local OnWire = require_tenkz 'onwire'
+local M = require_tenkz 'measure'
 local String = {}
 W.word 'loop'
 
@@ -29,23 +26,25 @@ Read.clause('along', 'around')
 
 -- ---------------------------------------------------------------- reading
 local COLOURS = { 'red', 'blue', 'green', 'violet', 'orange' }
-local WORDS = { over = true, under = true, ['>'] = true, ['<'] = true }
 
 function String.read(net)
-  local strings, w = net.strings, net.world
+  local strings, w = {}, net.world
   for _, s in ipairs(net.lines) do if s.along or s.around then
     strings[#strings + 1] = s
   end end
   for _, n in ipairs(net.nodes) do if n.look.loop then        -- loop=O  is a string around one tensor
-    local text = n.look.loop
-    strings[#strings + 1] = { text = text, mods = {}, around = '', box = n }
+    strings[#strings + 1] = { text = n.look.loop, mods = {}, around = '', box = n }
   end end
   for k, s in ipairs(strings) do
-    s.label, s.look, s.sty, s.asked, s.words = S.label(s.text), {}, {}, {}, WORDS
+    s.label, s.look, s.sty, s.asked, s.words = S.label(s.text), {}, {}, {}, Line.WORDS
     Cell.dress(net, s, 'bead', (w.names[net.scope] or {})[S.key(s.label)] or {}, s.mods)
     s.look.tint = s.look.tint or COLOURS[(k - 1) % #COLOURS + 1]
+    s.style = W.chain(W.chain(s.look.tint, net.st.sty.string), W.chain(s.sty.string, s.sty.bond))
     s.written = (w.shapes[s.look.shape] or {}).class == 'label'
+    s.acts, s.round = true, M.bend
+    Line.new(net, s)
   end
+  return strings
 end
 
 local function box_around(net, s)
@@ -60,18 +59,20 @@ end
 
 -- Finds the way of a string and returns the stops where it needs a bead.
 function String.find(net, s)
-  local pass = s.look.over and 'over' or s.look.under and 'under' or nil
-  if s.around then s.path = Route.around(net, box_around(net, s), pass)
-  else s.path = Route.along(net, s.along, s.text, pass) end
-  if #s.path < 2 and not s.path[1].leg then S.fail('the string %s goes nowhere', s.text) end
-  local beads = {}
-  for _, c in ipairs(s.path) do if c.leg then beads[#beads + 1] = c end end
-  return beads
+  local pass = Line.pass_of(s)
+  if s.around then
+    s.stops = Route.around(net, box_around(net, s), pass)
+    s.look.smooth = true
+  else s.stops = Route.along(net, s.along, s.text, pass) end
+  s.beads = {}
+  for _, c in ipairs(s.stops) do if c.leg then s.beads[#s.beads + 1] = c end end
+  if #s.stops < 2 and not s.beads[1] then S.fail('the string %s goes nowhere', s.text) end
+  return s.beads
 end
 
 -- ---------------------------------------------------------------- beads
 -- The direction of the string where it crosses the wire of c: the one of its way, or normal to
--- the wire, toward the next stop.  Also the side of the wire's vector on which that is.
+-- the wire, toward the next stop.  Also the side of the wire on which that is.
 local function direction(c, before, after, V)
   local x, y, ahead = c.v[1], c.v[V], c.dir or Space.sub(after.p, before.p)
   if x == 0 and y == 0 then S.fail('no string can cross the leg  %s , which leaves its plane', c.leg.word) end
@@ -82,88 +83,26 @@ local function direction(c, before, after, V)
   return { d[1] / len, d[2] / len, d[3] / len }, side
 end
 
-local function bead(net, k, i, before, after)
-  local s, c = net.strings[k], net.strings[k].path[i]
-  local tau, side = direction(c, before, after, net.V)
+local function bead(net, s, i)
+  local c = s.stops[i]
+  local before, after = Line.beside(s.stops, i)
+  local tau, side = direction(c, before or c, after or c, net.V)
   local n = {
-    kind = 'tensor', id = 'string ' .. k .. ',' .. i, string = k,
+    kind = 'tensor', id = 'string ' .. s.number .. ',' .. i, line = s,
     label = s.label, text = s.written and s.text or '', look = s.look, sty = s.sty, tinted = true, asked = {},
   }
   local leg = OnWire.stand(net, n, c, side > 0 and 'down' or 'up', side > 0 and 'up' or 'down')
   c.enter, c.leave = leg('left', Space.neg(tau), 'start'), leg('right', tau, 'end')
-  c.enter.string, c.leave.string = k, k
 end
 
--- a string at a tensor takes a leg there, which is no leg of the network
-local function anchor(k, c)
-  local l = Space.leg(c.node, 'string', 1, { 0, 0, 0 }, c.p)
-  l.string, l.outer = k, true
-  c.node.legs[#c.node.legs + 1] = l
-  return l
-end
-
--- ---------------------------------------------------------------- threading
--- the string from the leg l through some points to the leg m
-local function lead(l, points, m)
-  if #points > 0 then l.via = points end
-  Space.join(l, m)
-  l.routed, m.routed, l.begins, m.begins = true, true, true, false
-end
-
--- the open end of a string at the leg l, through some points to the last of them; without
--- points it is a step long
-local function finish(l, points, side)
-  if #points == 0 and l.port == 'string' then return end      -- it ends at a tensor
-  l.outer, l.end_at, l.begins = side, table.remove(points), side == 'end'
-  if #points > 0 then l.via = points end
-end
-
--- gives every stop at a wire or a tensor its legs; returns the number of the first one
-local function give_legs(net, k)
-  local path, first = net.strings[k].path, nil
-  local m = #path
-  local function stop(i) return path[path.cyclic and (i - 1) % m + 1 or math.max(1, math.min(m, i))] end
-  for i, c in ipairs(path) do
-    if c.leg then bead(net, k, i, stop(i - 1), stop(i + 1))
-    elseif c.node then
-      if i > 1 or path.cyclic then c.enter = anchor(k, c) end
-      if i < m or path.cyclic then c.leave = anchor(k, c) end
-    end
-    first = first or (c.leg or c.node) and i
+-- Gives the stops of a string their legs and joins them.
+function String.thread(net, s)
+  for i, c in ipairs(s.stops) do
+    if c.leg then bead(net, s, i) elseif c.node then Line.anchor(net, s.stops, i) end
   end
-  return first
-end
-
--- > or <  in the middle piece of a string
-local function mark(s)
-  local l = s.pieces[#s.pieces // 2 + 1]
-  if l then l.arrow = s.look['>'] and '>' or s.look['<'] and '<' or nil end
-end
-
--- Gives the stops of the string k their legs and joins them.
-function String.thread(net, k)
-  local s = net.strings[k]
-  local path, first = s.path, give_legs(net, k)
-  if not first then return end                     -- a line that meets nothing
-  local from, points = path[first], {}
-  s.start, s.pieces = from, {}
-  for i = first + 1, path.cyclic and first + #path or #path do
-    local c = path[(i - 1) % #path + 1]
-    if c.leg or c.node then
-      lead(from.leave, points, c.enter)
-      s.pieces[#s.pieces + 1] = from.leave
-      from, points = c, {}
-    else points[#points + 1] = c.p end
-  end
-  s.last = from
-  if not path.cyclic then
-    if from.leave then finish(from.leave, points, 'end') end
-    local before = {}
-    for i = first - 1, 1, -1 do before[#before + 1] = path[i].p end
-    if s.start.enter then finish(s.start.enter, before, 'start') end
-    if #s.pieces == 0 then s.pieces[1] = from.leave or from.enter end
-  end
-  mark(s)
+  Line.thread(net, s)
+  local l = s.pieces[#s.pieces // 2 + 1] or s.last or s.first       -- > or <  in the middle
+  l.arrow = s.look['>'] and '>' or s.look['<'] and '<' or nil
 end
 
 return String

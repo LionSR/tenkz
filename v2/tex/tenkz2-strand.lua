@@ -7,17 +7,22 @@
 -- A strand runs as one reads, from the tensor that was written first, or from an open end on
 -- the left or above, unless a \wire says otherwise.
 --
---   leg     .line               its style
+--   leg     .style              its style
 --           .curve              the path of its wire
---   piece   .path .style .depth .over
---   stroke  the same, for neighbours that look the same;  .string  the number of its string
+--   piece   .path .style .depth
+--           .starts .ends       does it start, or end, at a tensor?
+--           .of .loop .cuts     see  weave
+--   stroke  the same, for neighbours that look the same
 local S = require_tenkz 'syntax'
 local Space = require_tenkz 'space'
 local G = require_tenkz 'geometry'
 local Path = require_tenkz 'path'
 local Course = require_tenkz 'course'
+local Way = require_tenkz 'way'
 local Weave = require_tenkz 'weave'
 local Pen = require_tenkz 'pen'
+local Tube = require_tenkz 'tube'
+local M = require_tenkz 'measure'
 local Strand = {}
 local max, min, abs, floor = math.max, math.min, math.abs, math.floor
 local pt, unit, chain = G.pt, G.unit, Pen.chain
@@ -42,26 +47,24 @@ function Strand.style(l, style, seen)
   end
   while l and not seen[l] do
     seen[l] = true
-    l.line = chain(l.line, style)
+    l.style = chain(l.style, style)
     l = l.to
     if not l then return end
     seen[l] = true
-    l.line = chain(l.line, style)
+    l.style = chain(l.style, style)
     l = passed()
   end
 end
 
-local function string_style(net, s)
-  return chain(s.look.tint, net.st.sty.string, s.sty.string, s.sty.bond)
-end
-
+-- A string looks as it was told, every other wire as its tensors say.
 local UPRIGHT = { up = true, down = true, inner = true }
 function Strand.style_all(net)
   local sty, seen = net.st.sty, {}                 -- a style goes over a wire once
   for _, n in ipairs(net.nodes) do for _, l in ipairs(n.legs) do
-    if l.word and not l.string then
+    local line = Way.line(l)
+    if l.word and not (line and line.acts) then
       local word = l.on and l.on.from.word or l.word
-      local class = not n.string and (UPRIGHT[word] and 'site' or 'bond')
+      local class = not n.line and (UPRIGHT[word] and 'site' or 'bond')
       local s = chain(class and sty[class], n.sty.wire, class and n.sty[class], n.sty[l.word], l.sty)
       if s then
         seen[s] = seen[s] or {}
@@ -70,19 +73,18 @@ function Strand.style_all(net)
     end
   end end
   for _, n in ipairs(net.nodes) do for _, l in ipairs(n.legs) do
-    if l.string then l.line = string_style(net, net.strings[l.string]) end
+    local line = Way.line(l)
+    if line and line.acts then l.style = line.style end
   end end
 end
 
 -- ---------------------------------------------------------------- depth
--- a string that passes over everything or under it does so also at tensors
-local function string_depth(s)
-  return s.look.over and Pen.OVER or s.look.under and Pen.WIRE - .5 or Pen.STRING
-end
-
+-- a line that passes over everything or under it does so also at tensors
 local function depth_of(pen, l)
-  if l.over then return Pen.OVER end
-  if l.string then return string_depth(pen.net.strings[l.string]) end
+  local line = Way.line(l)
+  if line and line.look.over then return Pen.OVER end
+  if line and line.look.under then return Pen.WIRE - .5 end
+  if line and line.acts then return Pen.STRING end
   if pen.rank then return min(pen.rank[l.node], pen.rank[l.to and l.to.node or l.node]) - .5 end
   return Pen.WIRE
 end
@@ -108,99 +110,91 @@ local function stubs(pen, l, m, style)
     local len = pen.frame.size / 2 + pen.st.leg
     local e = { x.p[1] + x.d[1] * len, x.p[2] + x.d[2] * len }
     local depth, angle = depth_of(pen, x), math.deg(math.atan(x.d[2], x.d[1]))
-    pen:wire(depth, Path.line { x.p, e }, style)
+    pen:wire(depth, Path.line { x.p, e }, chain(pen.st.sty.wire, style))
     pen:stroke(depth, 'tnstub', style, pt(e), angle)
   end
   write_on(pen, l, m, nil, style)
 end
 
 local function between(pen, l, m)
-  local frame = pen.frame
-  local style = chain(l.line, m.line ~= l.line and m.line or nil)
-  if l.wrap and not frame.map then return stubs(pen, l, m, style) end
-  local path, detour = Course.between(frame, l, m)
+  local style = chain(l.style, m.style ~= l.style and m.style or nil)
+  if l.wrap and not pen.frame.map then return stubs(pen, l, m, style) end
+  local path = Course.between(pen.frame, l, m)
   l.curve, m.curve = path, path
   write_on(pen, l, m, path, style)
-  local over = frame:crosses_loops(l) and (abs(l.d[2]) < .9 or frame:several_rows())
-  return {
-    path = path, style = chain(style, detour and 'rounded corners=.32em'),
-    depth = depth_of(pen, l), over = l.over or frame.solid or over, string = l.string,
-  }
+  return { path = path, style = style, depth = depth_of(pen, l), of = l.piece,
+           starts = l.node.kind == 'tensor', ends = m.node.kind == 'tensor' }
 end
 
--- the side of the label at the end of an open leg
-local function side_of_end(l)
-  local d = l.d
-  if l.fan then d = abs(d[2]) > .5 and { 0, d[2] > 0 and 1 or -1 } or d
-  elseif l.port == 'wire' then d = unit { l.e[1] - l.p[1], l.e[2] - l.p[2] } end
-  return Pen.straighten(d)
+-- The direction in which a wire goes at its open end.  A piece without a length goes on from
+-- the wire behind it.
+local function outward(pen, l, path)
+  if l.fan then return abs(l.d[2]) > .5 and { 0, l.d[2] > 0 and 1 or -1 } or l.d end
+  local behind = not path and across(l)
+  if behind then path = Course.open(pen.frame, behind):reversed() end
+  return l.free and path and path:tangent(1) or l.d
 end
 
 local function open_end(pen, l)
   if l.hidden or l.tie or l.node.dots or not l.e then return end
-  local path = Course.open(pen.frame, l)
+  local path, depth = Course.open(pen.frame, l), depth_of(pen, l)
   l.curve = path
-  local depth = depth_of(pen, l)
   if path and l.arrow then
-    local way = l.begins == false and path:reversed() or path
-    pen:arrow(depth, way:at(.5), way:tangent(.5), l.arrow, l.line)
+    local way = Way.runs(l) == false and path:reversed() or path
+    pen:arrow(depth, way:at(.5), way:tangent(.5), l.arrow, l.style)
   end
-  pen:text(l.e, side_of_end(l), l.label, { style = l.label_style })
-  local over = l.over or pen.frame.solid or pen.frame:crosses_loops(l)
-  return { path = path, style = l.line, depth = depth, over = over, string = l.string }
+  if l.label then
+    pen:text(l.e, Pen.straighten(outward(pen, l, path)), l.label, { style = l.label_style })
+  end
+  return { path = path, style = l.style, depth = depth, of = l.piece, starts = l.node.kind == 'tensor' }
 end
+
+local function inward(l) return { -l.d[1], -l.d[2] } end
 
 -- a wire bent from one row to another: two quarter circles and a straight piece
 local function half_turn(n, a, b)
   local down = a.p[2] > b.p[2] and 1 or -1
-  local s, r = n.bend == 'left' and -1 or 1, n.arc
-  local x, k = a.p[1] + s * r, r * .5523
-  local function quarter(p, v)                     -- from the leg into the vertical piece
-    return { p, { p[1] + s * k, p[2] }, { x, p[2] - v * (r - k) }, { x, p[2] - v * r } }
-  end
-  local first, last = quarter(a.p, down), quarter(b.p, -down)
-  return Path.new { first, { first[4], last[4] }, { last[4], last[3], last[2], last[1] } }
+  local x = a.p[1] + (n.bend == 'left' and -n.arc or n.arc)
+  return Path.line({ a.p, { x, a.p[2] }, { x, b.p[2] }, b.p }):rounded(n.arc)
+end
+
+-- a wire back to the side from which it came; arches inside each other stay apart
+local function arch(n, a, b)
+  local far = abs(a.p[1] - b.p[1]) / n.w
+  return Path.arch(a.p, inward(a), b.p, M.arch * n.h / n.arches * far)
 end
 
 -- the piece inside a wire cell, from its leg a to its leg b
 local function inside(pen, n, a, b)
-  local function inward(l) return { -l.d[1], -l.d[2] } end
-  local piece = { style = a.line, depth = Pen.WIRE }
-  local second = n.pairs and n.pairs[2] and (n.pairs[2][1] == a or n.pairs[2][2] == a)
+  local piece = { style = a.style, depth = depth_of(pen, a) }
+  for _, p in ipairs(n.pairs or {}) do if p[1] == a or p[2] == a then piece.of = p.piece end end
   if n.bend == 'left' or n.bend == 'right' then piece.path = half_turn(n, a, b)
-  elseif n.perm or n.bend or n.curved then
-    piece.path = Path.connect(a.p, inward(a), b.p, inward(b))
-    if n.perm then piece.depth, piece.over = Pen.WIRE + .1, true end
-  else
-    if abs(a.p[1] - b.p[1]) + abs(a.p[2] - b.p[2]) > .01 then piece.path = Path.line { a.p, b.p }
-    elseif n.crossing_wires and second then
-      piece.path = Path.line { { n.x, n.y + .32 }, { n.x, n.y - .32 } }
-    end
-    if second then piece.depth, piece.over = Pen.WIRE + .1, true end
-  end
+  elseif n.arches then piece.path = arch(n, a, b)
+  elseif n.perm or n.curved then piece.path = Path.connect(a.p, inward(a), b.p, inward(b)) end
+  piece.path = piece.path or Path.line { a.p, b.p }
   return piece
 end
 
 -- ---------------------------------------------------------------- strands
 -- does a wire begin at this open end?
 local function comes_in(l)
-  if l.begins ~= nil then return not l.begins end
+  local runs = Way.runs(l)
+  if runs ~= nil then return not runs end
   l = l.on and l.on.from or l
   return l.d[1] < -.01 or l.d[1] < .01 and l.d[2] > 0
 end
 
--- does a wire with tensors on it run from its first tensor to the other end?
-local function runs_along(wire)
-  local l, m = wire.from, wire.to
-  if l.begins ~= nil then return l.begins end
-  if m then return not m.begins end
-  return not comes_in(l)
+-- does the strand run toward the leg l on a wire with tensors, not away from it?
+local function runs_toward(l)
+  local runs = Way.runs(l)
+  if runs ~= nil then return not runs end
+  local first = l.on and l.on.from
+  return first and l.along ~= (l.on.to ~= nil or not comes_in(first))
 end
 
 -- the pieces from the leg l on, in order; against: the strand runs the other way round
 local function follow(pen, l, done)
-  local pieces, against = {}, false
-  if l.on then against = l.along ~= runs_along(l.on) end
+  local pieces, against = {}, runs_toward(l)
   local function add(p) if p and p.path then pieces[#pieces + 1] = p end end
   repeat
     local m = l.to
@@ -210,7 +204,7 @@ local function follow(pen, l, done)
       add(open_end(pen, l))
       break
     end
-    if l.begins == false or m.begins then against = true end
+    if Way.runs(l) == false then against = true end
     done[m] = true
     if not l.loop then add(between(pen, l, m)) end
     local next = across(m)
@@ -222,7 +216,7 @@ end
 
 local function backwards(pieces)
   local out = Space.backwards(pieces)
-  for _, p in ipairs(out) do p.path = p.path:reversed() end
+  for _, p in ipairs(out) do p.path, p.starts, p.ends = p.path:reversed(), p.ends, p.starts end
   return out
 end
 
@@ -241,44 +235,27 @@ end
 -- do two pieces make one stroke?
 local function continues(p, q)
   local a, b = p.path:last(), q.path:first()
-  return p.style == q.style and p.depth == q.depth and not p.over == not q.over
+  return p.style == q.style and p.depth == q.depth
     and abs(a[1] - b[1]) + abs(a[2] - b[2]) < 1e-3
 end
 
--- adds the strokes of a strand to a list
-local function collect(strokes, pieces)
-  local first, last = #strokes + 1, nil
+-- draws the pieces of one strand
+local function draw(pen, pieces)
+  local strokes = {}
   for _, p in ipairs(pieces) do
-    if last and continues(last, p) then last.path = last.path:join(p.path)
-    else
-      last = p
-      strokes[#strokes + 1] = p
+    local last = strokes[#strokes]
+    if last and continues(last, p) then
+      for _, c in ipairs(p.cuts) do last.cuts[#last.cuts + 1] = { #last.path + c[1], c[2] } end
+      last.path, last.ends = last.path:join(p.path), p.ends
+    else strokes[#strokes + 1] = p end
+  end
+  for i, s in ipairs(strokes) do
+    local parts = s.path:without(s.cuts)
+    for k, path in ipairs(parts) do
+      local style = without_tips(s.style, i == 1 and k == 1, i == #strokes and k == #parts)
+      Tube.draw(pen, s.depth, path, style, s.starts and k == 1, s.ends and k == #parts)
     end
   end
-  for i = first, #strokes do strokes[i].tips = { i == first, i == #strokes } end
-end
-
-local function draw(pen, strokes)
-  if #pen.net.strings > 0 then Weave.cut(pen.net, strokes) end
-  for _, s in ipairs(strokes) do
-    local parts = s.parts or { s.path }
-    for i, path in ipairs(parts) do
-      local style = without_tips(s.style, s.tips[1] and i == 1, s.tips[2] and i == #parts)
-      pen:wire(s.depth, path, style, s.over)
-    end
-  end
-end
-
--- ---------------------------------------------------------------- strings that meet nothing
-local function bare(pen, k, s)
-  local points, way = {}, s.path
-  for i, c in ipairs(way) do points[i] = pen.frame:point(c.p) end
-  local path = way.round and Path.smooth(points, way.cyclic) or Path.rounded(points, way.cyclic)
-  local depth, style = string_depth(s), string_style(pen.net, s)
-  local arrow = s.look['>'] and '>' or s.look['<'] and '<'
-  s.curve = path
-  if arrow then pen:arrow(depth, path:at(.5), path:tangent(.5), arrow, style) end
-  return { path = path, style = style, depth = depth, string = k }
 end
 
 -- ---------------------------------------------------------------- traces
@@ -298,60 +275,69 @@ local function trace(pen, l, axis)
   -- a column is closed on its right, a row below, the first of several rows above
   local side = (not level or several and i == lines.last) and 1 or -1
   local outer = i == lines.last or i == lines.first
-  local u = lines.at(i) + side * ((lines.room(i) or frame.size) / 2 + (outer and .55 or .38))
-  local stop = max(along.at(along.last) + (along.room(along.last) or 0) / 2, beyond(l, axis)) + .75
-  local start = min(along.at(along.first) - (along.room(along.first) or 0) / 2, -beyond(l.to, axis)) - .75
+  local off = outer and M.trace.outer or M.trace.inner
+  local u = lines.at(i) + side * ((lines.room(i) or frame.size) / 2 + off)
+  local function edge(k, s) return along.at(k) + s * (along.room(k) or 0) / 2 end
+  local stop = max(edge(along.last, 1), beyond(l, axis)) + M.trace.ahead
+  local start = min(edge(along.first, -1), -beyond(l.to, axis)) - M.trace.ahead
   local a, b = l.p, l.to.p
   local corners
   if level then corners = { a, { stop, a[2] }, { stop, u }, { start, u }, { start, b[2] }, b }
   else corners = { a, { a[1], stop }, { u, stop }, { u, start }, { b[1], start }, b } end
-  pen:wire(Pen.WIRE - .5, Path.line(corners), chain(l.line, 'tnround'))
+  return { path = Path.line(corners):rounded(M.loop), style = l.style, depth = Pen.WIRE - .5, loop = true }
 end
 
-local function traces(pen)
+-- adds the loops to the strands
+local function traces(pen, strands)
   if not pen.frame.flat then return end
   for axis in pairs(pen.net.traced) do
     for _, n in ipairs(pen.net.nodes) do for _, l in ipairs(n.legs) do
       if l.wrap == axis and l.dir[axis] > 0 then
         l.loop, l.to.loop = true, true
-        trace(pen, l, axis)
+        strands[#strands + 1] = { trace(pen, l, axis) }
       end
     end end
   end
 end
 
 -- ---------------------------------------------------------------- all wires
-function Strand.draw(pen)
-  traces(pen)
-  local done, strokes = {}, {}
+-- every strand as a list of pieces
+local function strands_of(pen)
+  local done, strands = {}, {}
+  traces(pen, strands)
+  local function add(pieces, against)
+    strands[#strands + 1] = against and backwards(pieces) or pieces
+  end
   local function begin_at(fits)
     for _, n in ipairs(pen.net.nodes) do for _, l in ipairs(n.legs) do
-      if not done[l] and fits(l) then
-        local pieces, against = follow(pen, l, done)
-        collect(strokes, against and backwards(pieces) or pieces)
-      end
+      if not done[l] and fits(l) then add(follow(pen, l, done)) end
     end end
   end
   begin_at(function(l) return not across(l) end)   -- at tensors,
   -- at open ends that lead into a wire cell,
   for _, n in ipairs(pen.net.nodes) do for _, l in ipairs(n.legs) do
     if not l.to and not done[l] then
-      local first = open_end(pen, l)
+      local first, next = open_end(pen, l), across(l)
       done[l] = true
-      local next = across(l)
       local pieces = first and first.path and backwards { first } or {}
-      local inner = inside(pen, n, l, next)
-      if inner.path then pieces[#pieces + 1] = inner end
+      pieces[#pieces + 1] = inside(pen, n, l, next)
       local rest, against = follow(pen, next, done)
       table.move(rest, 1, #rest, #pieces + 1, pieces)
-      collect(strokes, against and not comes_in(l) and backwards(pieces) or pieces)
+      add(pieces, against and not comes_in(l))
     end
   end end
   begin_at(function() return true end)             -- and anywhere on closed ones
-  for k, s in ipairs(pen.net.strings) do
-    if not s.start then collect(strokes, { bare(pen, k, s) }) end
-  end
-  draw(pen, strokes)
+  return strands
+end
+
+function Strand.draw(pen)
+  local strands, pieces = strands_of(pen), {}
+  for _, strand in ipairs(strands) do for _, p in ipairs(strand) do
+    p.style = chain(pen.st.sty.wire, p.style)
+    pieces[#pieces + 1] = p
+  end end
+  Weave.cut(pen.net, pieces)
+  for _, strand in ipairs(strands) do draw(pen, strand) end
 end
 
 return Strand

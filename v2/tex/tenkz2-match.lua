@@ -4,6 +4,7 @@
 --               fields belong to the caller
 --   copy        of P in a graph G
 --     .map[v]     the tensor of G that is tensor v of P
+--     .turned[v]  is it a crossing that has to be turned by half a turn for that?
 --     .used[w]    true for these tensors of G
 --     .env        binding: variable -> the tokens it stands for
 --     .cuts       for every wire of P without a tensor  { x, y, a, b }: its ends, x and y, lie
@@ -19,7 +20,7 @@
 --               .meet         the last graph of either side; they are equal
 local S = require_tenkz 'syntax'
 local Graph = require_tenkz 'graph'
-local is_open, split = Graph.is_open, Graph.split
+local is_open, split, half = Graph.is_open, Graph.split, Graph.half
 local Match = {}
 
 local function clone(t)
@@ -104,44 +105,45 @@ Search.__index = Search
 -- the binding under which tensor v of P can be tensor w of G
 function Search:compare(v, w, env)
   local p, g = self.P.ports[v], self.G.ports[w]
-  if #p ~= #g then return nil end
+  if #p ~= #g or self.P.braid[v] ~= self.G.braid[w] then return nil end
   for i = 1, #p do if p[i] ~= g[i] then return nil end end
   return unify_tensors(self.P, v, self.G, w, self.vars, env)
 end
 
 -- If v goes to w then its neighbours in P go to the neighbours of w.  Adds these pairs to the
 -- list of what is to be done, and is false if G has other wires than P.
-function Search:neighbours(v, w, todo)
+function Search:neighbours(v, w, turned, todo)
   for _, p in ipairs(self.P.ports[v]) do
     local e = self.P.mate[v .. '.' .. p]
     if e and not is_open(e) then
-      local f = self.G.mate[w .. '.' .. p]
+      local f = self.G.mate[w .. '.' .. half(p, turned)]
       if not f or is_open(f) then return false end
       local x, port = split(e)
       local y, other = split(f)
-      if port ~= other then return false end
-      todo[#todo + 1] = { x, y }
+      local turn = self.P.braid[x] and port ~= other or false
+      if half(port, turn) ~= other then return false end
+      todo[#todo + 1] = { x, y, turn }
     end
   end
   return true
 end
 
--- the copy, extended by the part of P that contains v, where v goes to w
-function Search:grow(copy, v, w)
-  local map, used, env = clone(copy.map), clone(copy.used), copy.env
-  local todo = { { v, w } }
+-- the copy, extended by the part of P that contains v, where v goes to w, which may be turned
+function Search:grow(copy, v, w, turn)
+  local map, turned, used, env = clone(copy.map), clone(copy.turned), clone(copy.used), copy.env
+  local todo = { { v, w, turn } }
   while #todo > 0 do
-    v, w = table.unpack(table.remove(todo))
+    v, w, turn = table.unpack(table.remove(todo))
     if map[v] then
-      if map[v] ~= w then return nil end
+      if map[v] ~= w or turned[v] ~= turn then return nil end
     else
       if used[w] then return nil end
       env = self:compare(v, w, env)
-      if not env or not self:neighbours(v, w, todo) then return nil end
-      map[v], used[w] = w, true
+      if not env or not self:neighbours(v, w, turn, todo) then return nil end
+      map[v], turned[v], used[w] = w, turn, true
     end
   end
-  return { map = map, used = used, env = env, cuts = {} }
+  return { map = map, turned = turned, used = used, env = env, cuts = {} }
 end
 
 -- physical and virtual wires do not mix; an end known by its label may be either
@@ -176,9 +178,13 @@ end
 -- place the connected parts of P, beginning with the k-th
 function Search:place_parts(copy, k)
   if k > #self.parts then return self:lay_wires(copy, 1, {}) end
+  local v = self.parts[k][1]
+  local function try(w, turn)
+    local larger = self:grow(copy, v, w, turn)
+    return larger and self:place_parts(larger, k + 1)
+  end
   for w = 1, self.G.n do if not copy.used[w] then
-    local larger = self:grow(copy, self.parts[k][1], w)
-    if larger and self:place_parts(larger, k + 1) then return true end
+    if try(w, false) or self.P.braid[v] and try(w, true) then return true end
   end end
 end
 
@@ -192,7 +198,7 @@ local function each_copy(P, G, vars, visit)
   end
   local search = { P = P, G = G, vars = vars, visit = visit, parts = P:parts(), bare = bare,
                    wires = #bare > 0 and G:wires() or {} }
-  setmetatable(search, Search):place_parts({ map = {}, used = {}, env = {}, cuts = {} }, 1)
+  setmetatable(search, Search):place_parts({ map = {}, turned = {}, used = {}, env = {}, cuts = {} }, 1)
 end
 
 -- ---------------------------------------------------------------- rewriting
@@ -217,11 +223,11 @@ function Surgery:move_tensors()
   local G, Q, H = self.G, self.Q, self.H
   for v, w in pairs(self.copy.map) do self.back[w] = v end
   for w = 1, G.n do
-    if not self.back[w] then self.old[w] = H:add(G.label[w], G.bar[w], G.ports[w]) end
+    if not self.back[w] then self.old[w] = H:add(G.label[w], G.bar[w], G.ports[w], G.braid[w]) end
   end
   for v = 1, Q.n do
     local label, bar = substitute_tensor(Q.label[v], Q.bar[v], self.copy.env)
-    self.new[v] = H:add(label, bar, Q.ports[v])
+    self.new[v] = H:add(label, bar, Q.ports[v], Q.braid[v])
   end
 end
 
@@ -230,7 +236,8 @@ function Surgery:outer_end(e)
   if is_open(e) then return e end
   local w, port = split(e)
   if self.old[w] then return self.old[w] .. '.' .. port end
-  local far = self.P.mate[self.back[w] .. '.' .. port]
+  local v = self.back[w]
+  local far = self.P.mate[v .. '.' .. half(port, self.copy.turned[v])]
   return is_open(far) and 'c' .. far or nil
 end
 

@@ -12,8 +12,8 @@ which pdfLaTeX and XeLaTeX read.
 ```
 
 Start by copying from `examples/`: `tn.tex`, `algorithms.tex` (DMRG, TEBD, TDVP, CTMRG, TRG, MERA),
-`circuit.tex`, `code.tex` (stabilizer codes), `equations.tex`, `annotate.tex`, `style.tex`, and
-`blueprint.tex`, `symmetry.tex` (proofs).
+`circuit.tex`, `code.tex` (stabilizer codes), `strings.tex`, `braiding.tex`, `equations.tex`, `annotate.tex`,
+`style.tex`, and `blueprint.tex`, `symmetry.tex` (proofs).
 
 [1 Cells](#1-cells) · [2 Types](#2-types-say-which-legs-a-tensor-has) · [3 Options](#3-one-rule-for-options) ·
 [4 Pictures](#4-options-of-a-picture) · [5 Wires](#5-wires) · [6 Programs](#6-programs) ·
@@ -35,8 +35,10 @@ leg toward the other; the other legs are open. Nothing is said about coordinates
 | `-` `\|` `+` | a wire across, along, both |
 | `\ulcorner \urcorner \llcorner \lrcorner` | a wire around a corner |
 | `(` `)` | a wire bent from this row down to the next one that can take it; `(l`, `r)` put a matrix on it |
-| `\cap` `\cup` | a wire bent over two columns, open below / above |
+| `\cap` `\cup` | a wire bent over two columns, open below / above; `: wide=6` three of them, one in the other |
+| `\asymp` | a `\cup` above a `\cap` in one cell |
 | `\times`, `: perm={2,3,1}` | crossing of two wires, permutation; `: tall=2` lets them cross sideways |
+| `\times : over`, `: under` | a braid: the wire that goes up to the right is over the other one, under it |
 | `: wires={left-up, right-down}` | the wires inside a cell, side by side |
 | `\cdots` `\vdots` | dots; wires that reach them count as continued |
 | `\|0\rangle` `\langle 0\|` | the end of a wire |
@@ -54,8 +56,8 @@ one leg however wide the tensor, `up*2` two.
 
 | type | legs | | type | legs |
 |---|---|---|---|---|
-| `matrix` (default) | left, right, or turned | | `fuse` `split` | 2 left 1 right / 1 left 2 right |
-| `mps` | left, right, up or down | | `isometry` `coisometry` | 2 up 1 down / 1 up 2 down; two columns wide |
+| `matrix` (default) | left, right, or turned | | `fuse` `split` | left for every row, 1 right / the reverse; two rows high |
+| `mps` | left, right, up or down | | `isometry` `coisometry` | up for every column, 1 down / the reverse; two columns wide |
 | `mpo` | left, right, up, down | | `vertex` `covertex` | the same, drawn as a tree |
 | `gate` | up, down under every column | | `site` `peps` `pepo` | plane; with one / two physical legs |
 | `state` | up or down | | `corner` `edge` | the environment of a plane |
@@ -114,6 +116,7 @@ theme, in em, are also picture options: `size` of a tensor (1.5), `gap` between 
 | `title="..."`, `caption="..."` | a text above, below |
 | `axis=A`, `axis=middle` | what stands on the axis of the formula |
 | `let={r=1.6, a=30}` | constants for the coordinates |
+| `unit=1` | the step of the coordinates, in em |
 | `draw={...}` | TikZ code on top; `1-2` is the tensor in column 1 of line 2, `q` one with `name=q` |
 
 and the layouts
@@ -141,10 +144,26 @@ After the rows a line may say what the cells cannot:
 | `\wire A.up, (1,2), (3,2), C.up` | from leg to leg through corners, rounded with `: smooth` |
 | `\wire (0,0), (2,1)`, `\wire (0,0)..(2,1)` | a line that meets no tensor, a rectangle; `, cycle` closes a line |
 | `X \at A--B`, `X \at A.right`, `X \at e` | a tensor on a wire: between two tensors, at a leg, on the one with `name=e` |
-| `: label=k`, `: >`, `: bend=30`, `: over`, `: red` | its label, an arrow in the middle, a bow, over the others, a style |
+| `: label=k`, `: start=i`, `: end=j` | texts at its middle and its ends |
+| `: >`, `: bend=30`, `: red` | an arrow in the middle, a bow, a style |
+| `: over`, `: under`, `: alternate` | over or under all that it crosses, or in turn |
+| `X : joint \at (1,1)` | a point without a mark, where lines meet |
 
 A thing is called by its label, its `name=` or its place: `A`, `q`, `(2,1)`; a leg by the tensor and a
 direction: `A.right`, `(2,1).up`, `A.(1,-1)`; the wire between two tensors is `A--B`.
+
+**Crossings.** Where one of two wires is interrupted the crossing is a part of the network, a braid, which has
+no other meaning than which wire is above. Wires that just cross, `+`, `\times`, `perm` and two `\wire`, are
+exchanged and no more; `over`, `under` and `alternate` make braids of them.
+
+```tex
+\[ \tn{ \times : over & & | \\ | & \times : over & \\ \times : over & & | } \quad
+   \tn[gap=.5]{ \wire {(sin(t)+2*sin(2*t), cos(t)-2*cos(2*t)) \for t=0..345..15}, cycle : smooth, alternate } \quad
+   \tn[wire[tube]]{ : joint, name=v \at (2,1.5) \\ \wire (.8,3), v \\ \wire (3.2,3), v \\ \wire v, (2,0) } \]
+```
+
+`wire[tube]` draws a wire as a tube, `wire[ribbon]` as a ribbon with the wire in its middle; `tube=1.2` gives
+the width in em and `fill=blue!10` the colour inside. Tubes that meet in a joint are open to each other.
 
 A style with an arrow, `bond[->]`, follows the wire from end to end. Wires run as one reads, from left to
 right and from above, and a `\wire` as it is written.
@@ -192,6 +211,20 @@ right, y up (back in space) and z up. Loops, conditions and arithmetic are ordin
 | `1..9..2`, `(0,0),(1,2)`, `{(45*k:2) \for k=0..7}` | ranges with a step, lists, a list made by a loop |
 
 `\tndefine{\row}[2]{A : up=#1 & B : up=#2}` gives a piece of a picture a name; `\row{i}{j}` puts it in.
+
+**Coarse sites.** Renormalization makes one site of several. A line that begins with `\coarse{2}` is written on a
+lattice of blocks: each of its cells covers two columns, in a plane two by two sites, and has one leg where a
+tensor of the fine lattice has two. The same text is then the next layer:
+
+```tex
+\[ \tn{ A & A } = \tn{ U : isometry & \\ \coarse{2} A } \qquad
+   \tn[gap=.4]{ \coarse{2^k} w : isometry \at (2*x-1,-k) \for k=0..2, x=1..2^(2-k) } \qquad
+   \tn[lattice]{ \coarse{2} : region \over (x,y) \for x=1..2, y=1..2 \\ T : site \for x=1..4, y=1..4 } \to
+   \tn[lattice, coarse=2]{ T : site & T : site \\ T : site & T : site } \]
+```
+
+`coarse=2` says it of one tensor or of a whole picture, `coarse=2x1` of columns and rows. A point on such a line is
+a block, for tensors, regions and wires alike.
 
 ## 7. Remarks
 
@@ -252,6 +285,10 @@ a picture that the next step replaces gets a coloured ground, and a step that do
 | `show 'A & B'` | the network of one picture |
 | `code FILE.tex` | the parameters of the stabilizer codes |
 
+Moving lines needs no equation: `\by{isotopy}`. Two lines may be pulled apart if one of them is above the other at
+both crossings, and a line may be pulled across a tensor or a crossing if it is above, or below, all its legs. A
+curl is not removed, since it may twist the line (`examples/braiding.tex`).
+
 `V^\dagger` is the conjugate of `V` with its two ends exchanged, `\bar V` the conjugate, `V^T` the transpose. For
 a tensor with three legs or more `^\dagger` is a part of its name.
 
@@ -266,7 +303,7 @@ A wire runs from the first cell to the last, starts at a ket and ends at a bra o
 `\meter` it is classical. `\bullet` and `\circ` join the nearest gate of their column, `\oplus` first;
 `\times` joins the other `\times`; two `\bullet` join each other. `link=2` names a gate two rows below,
 `link=none` none. `U : tall=2` covers two wires, `left=/n` draws a bundle, `cut=3.5` a slice, `q_1 : qubit`
-names a wire.
+names a wire, and at `: none` there is none.
 
 ## 11. Stabilizer codes
 
@@ -310,12 +347,15 @@ A picture goes through these files in this order:
 | step | files | result |
 |---|---|---|
 | **read** | `syntax` `number` `read` | the source as cells and lines, all loops carried out |
-| **contract** | `world` `cell` `ports` `refer` `wires` `space` `net` | tensors with legs, and which leg meets which |
+| **contract** | `world` `cell` `ports` `refer` `way` `line` `cross` `net` | tensors with legs, which leg meets which, and which lines cross |
 | **lay out** | `size` `frame` `ends` `outline` `layout` | places and sizes on paper |
-| **draw** | `pen` `course` `weave` `strand` `leader` `notes` `draw` | strokes, written as TikZ code |
+| **draw** | `pen` `course` `weave` `tube` `strand` `leader` `notes` `draw` | strokes, written as TikZ code |
+
+`space` `geometry` `path` are the arithmetic of sites, points and curves, and `measure` holds the proportions of a
+picture, every number of them with its meaning.
 
 `tex` connects this with LuaLaTeX. Programs that want the network and no picture stop after the second step:
-`graph` `match` `source` `change` `check` (proofs), `formula` `calc` `lean`, `export` (JSON), and `tn`, the command line.
+`graph` `match` `isotopy` `source` `change` `check` (proofs), `formula` `calc` `lean`, `export` (JSON), and `tn`, the command line.
 
 Your own module is a file `tenkz2-NAME.tex` beside your paper (and `tenkz2-NAME.lua` if it computes),
 loaded with `\tnuse{NAME}`. The compiler calls it at three stages: `N.hook('join', f)` before contraction,

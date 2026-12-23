@@ -6,14 +6,17 @@
 --                         the stops of a wire have equal gaps, in the order in which they came
 --           .tensor       what stands there
 --           .wire         the wire, see below
---           .p .v         its place, and the whole wire as a vector away from .leg
+--           .p .v         its site, and the direction of the wire there, away from .leg
+--           .place        its place on the path of the wire
 --           .ahead .back  the legs of its tensor along the wire: away from .leg and toward it
 --           .near .far    the same two: toward the beginning and the end of the wire
 --   wire    .from .to     the leg of the tensor that was written first, and the other one, if
 --                         the wire is not open; and its stops in order              (net.divided)
+--           .path         its way in the plane, from .from                            (see way)
 local Space = require_tenkz 'space'
+local Way = require_tenkz 'way'
+local M = require_tenkz 'measure'
 local OnWire = {}
-local CLOSE = .1
 
 -- The stops of a wire by their places.  If two are at the same place they all get equal gaps.
 local function in_order(w)
@@ -22,7 +25,7 @@ local function in_order(w)
     if a.t ~= b.t then return a.t < b.t end
     return a.count < b.count
   end)
-  for i = 2, #w do w.exact = w.exact and w[i].t - w[i - 1].t > CLOSE end
+  for i = 2, #w do w.exact = w.exact and w[i].t - w[i - 1].t > M.apart end
 end
 
 -- the wires of these stops, each with its stops in order
@@ -48,13 +51,17 @@ local function divide(net, stops)
   end
 end
 
-local function place(w)
-  local l, m = w.from, w.to
-  local a = Space.place(l)
-  local v = Space.sub(m and not m.wrap and Space.place(m) or Space.add(a, l.dir), a)
+local function place(V, w)
+  w.path = Way.path(V, w.from)
   for i, c in ipairs(w) do
-    c.p = Space.add(a, v, w.exact and c.t or i / (#w + 1))
-    c.v = c.leg == l and v or Space.neg(v)
+    local t = w.exact and c.t or i / (#w + 1)
+    local d = w.path:tangent(t)
+    c.place, c.p = w.path:place(t), Way.to_site(V, w.path:at(t))
+    c.v = c.leg.dir
+    if d[1] ~= 0 or d[2] ~= 0 then                 -- else the wire leaves the plane
+      c.v = Way.to_site(V, { d[1], d[2], 0 })
+      if c.leg ~= w.from then c.v = Space.neg(c.v) end
+    end
   end
 end
 
@@ -62,7 +69,7 @@ end
 function OnWire.find(net, stops)
   net.divided = {}
   divide(net, stops)
-  for _, w in ipairs(net.divided) do place(w) end
+  for _, w in ipairs(net.divided) do place(net.V, w) end
 end
 
 -- Put the tensor n at the stop c; ahead and back are its ports along the wire.  Returns a
@@ -72,7 +79,7 @@ function OnWire.stand(net, n, c, ahead, back)
   n.floating, c.tensor = true, n
   local function leg(port, dir, word)
     local l = Space.leg(n, port, 1, dir, c.p)
-    l.word = word
+    l.word, l.routed = word, true
     n.legs[#n.legs + 1] = l
     return l
   end
@@ -85,25 +92,29 @@ end
 -- The tensors on a wire cut it into pieces that are joined on purpose.
 local MOVES = { 'label', 'label_style', 'label_side', 'arrow' }
 local function cut(w)
-  local l, m = w.from, w.to
-  local before, over = l, l.over or m and m.over
-  local function piece(a, b)
+  local l, m, whole = w.from, w.to, #w.path
+  local before, from = l, 0
+  local function piece(a, b, to)                   -- the last piece of an open wire has no b
+    local path = w.path:slice(from, to)
+    a.on, a.along, a.track = w, true, { path = path, skip = math.floor(from) }
+    from = to
+    if not b then return end
     Space.join(a, b)
-    a.on, b.on, a.along, b.along = w, w, true, false
+    b.on, b.along, b.track = w, false, { path = path:reversed(), skip = whole - math.ceil(to) }
   end
   for _, c in ipairs(w) do
     c.near, c.far = c.back, c.ahead
     if c.leg ~= l then c.near, c.far = c.ahead, c.back end
-    c.near.beyond, c.far.beyond, c.near.over, c.far.over = c.far, c.near, over, over
-    piece(before, c.near)
+    c.near.beyond, c.far.beyond = c.far, c.near
+    piece(before, c.near, c.place)
     before = c.far
   end
+  piece(before, m, whole)
   if m then
-    piece(before, m)
     if l.routed then m.label = nil end             -- it was written on both legs
     return
   end
-  before.on, before.along, before.outer, before.end_at = w, true, l.outer, l.end_at
+  before.outer = l.outer
   for _, key in ipairs(MOVES) do before[key], l[key] = l[key], nil end
 end
 

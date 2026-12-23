@@ -1,0 +1,18 @@
+% Lines that move in space; tests/run.sh expects each step to be verified.  Not in right.tex, since
+% a crossing over or under has no translation into Lean.
+\documentclass{article}\usepackage{amsmath,tenkz2}
+\begin{document}
+% two lines are pulled apart
+\begin{tnproof} \tn{ a \along (1,1), (2,2), (1,3) \\ b : over \along (2,1), (1,2), (2,3) } \by{isotopy}
+  \tn{ a \along (1,1), (1,3) \\ b \along (2,1), (2,3) } \end{tnproof}
+% three lines; the crossing moves to the other side of the third
+\begin{tnproof} \tn{ \wire (1,1), (3,3) \\ \wire (3,1), (1,3) : over \\ \wire (1.6,.7), (1.2,2), (1.6,3.3) : under }
+  \by{isotopy} \tn{ \wire (1,1), (3,3) \\ \wire (3,1), (1,3) : over \\ \wire (2.4,.7), (2.8,2), (2.4,3.3) : under } \end{tnproof}
+% a crossing is the same after half a turn, and whichever way its lines are written
+\begin{tnproof} \tn{ \wire (1,1), (2,2) \\ \wire (2,1), (1,2) : over } \by{isotopy}
+  \tn{ \wire (2,1), (1,2) : over \\ \wire (2,2), (1,1) } \end{tnproof}
+% a braid and its inverse
+\begin{tnproof} \tn{ \times : over & \\ \times : under & } \by{isotopy} \tn{ | & | \\ & } \end{tnproof}
+% a flat crossing is an exchange
+\begin{tnproof} \tn{ \times & \\ \times & } \by{isotopy} \tn{ | & | \\ & } \end{tnproof}
+\end{document}

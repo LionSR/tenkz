@@ -3,6 +3,7 @@ local S = require_tenkz 'syntax'
 local Spell = require_tenkz 'spell'
 local Space = require_tenkz 'space'
 local G = require_tenkz 'geometry'
+local M = require_tenkz 'measure'
 local Size = {}
 local max, min, abs = math.max, math.min, math.abs
 
@@ -47,7 +48,7 @@ function Size.texts(net)
     add('S', n.look.note)
     for _, l in ipairs(n.legs) do add('S', l.label) end
   end
-  for _, s in ipairs(net.strings) do add('S', s.text) end
+  for _, line in ipairs(net.drawn) do add('S', line.text) end
   for _, m in ipairs(net.marks) do add(m.look.mark == 'text' and 'T' or 'S', m.text) end
   for _, c in ipairs(S.list(net.opt.cut or '')) do add('S', S.trim(S.split(c, ':', 2)[2] or '')) end
   add('S', net.opt.title)
@@ -62,8 +63,8 @@ local function raise_label(n, sizes)
   local m, k = sizes['T' .. n.text], sizes['T' .. S.nucleus(n.text)]
   if not (m and k) then return 0 end
   local nucleus, whole = (k.h - k.d) / 2, (m.h - m.d) / 2
-  n.rise = nucleus + .4 * (whole - nucleus)
-  return 2 * (max(m.h - n.rise, m.d + n.rise) + .1)
+  n.rise = nucleus + M.cell.raise * (whole - nucleus)
+  return 2 * (max(m.h - n.rise, m.d + n.rise) + M.cell.lid)
 end
 
 -- a polygon grows until its label fits; the corners of a text are mostly empty
@@ -86,44 +87,52 @@ end
 -- the air beside a label; between half circles the corners of a high one need more
 local function air_beside(n, m, high)
   local r, q = high / 2, (m.h + m.d) / 2
-  if n.class ~= 'label' or n.shape ~= 'round' or q >= r then return .72 end
-  return max(.72, 2 * (r - math.sqrt(r * r - q * q)) + .3)
+  if n.class ~= 'label' or n.shape ~= 'round' or q >= r then return M.cell.air end
+  return max(M.cell.air, 2 * (r - math.sqrt(r * r - q * q)) + M.cell.corner)
+end
+
+-- a block of g sites is larger than a site, but only by the root of g, so that its legs are seen
+local function room_of_block(n, w, h)
+  return w * math.sqrt(n.grain[1]), h * math.sqrt(n.grain[2])
 end
 
 local function room_of_label(n, sizes, size)
   if n.beside then return size, size end
   local m = sizes['T' .. n.text] or { w = 0, h = 0, d = 0 }
-  if n.kind == 'text' then return m.w + .3, max(size, m.h + m.d + .2) end
+  if n.kind == 'text' then return m.w + M.cell.text, max(size, m.h + m.d + M.cell.line) end
   if n.def.points then return grow_polygon(n, m, size) end
-  local high = S.is_words(n.text) and max(size, m.h + m.d + .7) or size
-  if n.shape == 'plain' then return m.w + .3, high end
+  local high = S.is_words(n.text) and max(size, m.h + m.d + M.cell.words) or size
+  if n.shape == 'plain' then return m.w + M.cell.text, high end
   local wide = m.w + air_beside(n, m, high)
-  return wide < 1.2 * size and size or wide, high
+  if n.single then return room_of_block(n, max(size, wide / math.sqrt(n.grain[1])), high) end
+  return wide < M.cell.usual * size and size or wide, high
 end
 
--- a permutation of wires: the further a wire goes, the longer the cell
-local function room_of_permutation(n, size)
+-- wires that change their columns, or rows: the further one goes, the longer the cell
+function Size.across(size, far) return size * (M.cross + M.further * far) end
+local function room_across(n, size)
   local far, across = 0, n.wire.sideways and n.V or 1
   for _, p in ipairs(n.pairs) do
     far = max(far, abs(Space.middle(p[1])[across] - Space.middle(p[2])[across]))
   end
-  local long = size * (.55 + .4 * far)
+  local long = Size.across(size, far)
   if n.wire.sideways then return long, 1 end
   return 1, long
 end
 
+local USUAL = 1.5                                  -- the size of a tensor for which shapes are declared
 local function room(n, sizes, st)
   local size = st.size
   if n.class == 'label' then return room_of_label(n, sizes, size)
   elseif n.class == 'dot' then return st.dot, st.dot
   elseif n.class then                              -- AxB, where * is as large as the cells
     local a, b = n.class:match '^(.-)x(.*)$'
-    return (tonumber(a) or 1.5) * size / 1.5, (tonumber(b) or 1.5) * size / 1.5
+    return (tonumber(a) or USUAL) * size / USUAL, (tonumber(b) or USUAL) * size / USUAL
   elseif n.dots then
     local m = sizes['T' .. n.text] or { w = 1 }
-    return m.w + .2, n.text == '\\vdots' and 1.2 or .45
-  elseif n.perm then return room_of_permutation(n, size)
-  elseif n.curved then return .8 * size, .8 * size end
+    return m.w + M.cell.line, n.text == '\\vdots' and M.cell.vdots or M.cell.dots
+  elseif n.perm or n.arches then return room_across(n, size)
+  elseif n.curved then return M.cell.curved * size, M.cell.curved * size end
   return 0, 0
 end
 

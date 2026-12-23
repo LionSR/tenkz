@@ -9,6 +9,7 @@ local L = require_tenkz 'layout'
 local Pen = require_tenkz 'pen'
 local Strand = require_tenkz 'strand'
 local Notes = require_tenkz 'notes'
+local M = require_tenkz 'measure'
 local D = {}
 local abs = math.abs
 local num, pt, unit, chain = G.num, G.pt, G.unit, Pen.chain
@@ -33,7 +34,7 @@ local function rank_nodes(net)
 end
 
 local function tensor_depth(pen, n)
-  return pen.rank and pen.rank[n] or n.string and Pen.NODE + .5 or Pen.NODE
+  return pen.rank and pen.rank[n] or n.floating and Pen.NODE + .5 or Pen.NODE
 end
 
 -- ---------------------------------------------------------------- tensors
@@ -115,7 +116,7 @@ local function label_beside(pen, n, style)
   local function sign(x) return x > 0 and 1 or x < 0 and -1 or 0 end
   local k = side[1] ~= 0 and side[2] ~= 0 and .7 or 1
   local p = { n.x + k * sign(side[1]) * n.w / 2, n.y + k * sign(side[2]) * n.h / 2 }
-  pen:text(p, side, n.text, { size = 'T', style = chain('text=label', style), off = -.06 })
+  pen:text(p, side, n.text, { size = 'T', style = chain('text=label', style), off = M.text.label })
 end
 
 local function tensor(pen, n)
@@ -131,7 +132,8 @@ end
 local function tensors(pen)
   for _, n in ipairs(pen.net.nodes) do
     if n.dots then
-      pen:stroke(Pen.NODE, 'tnlabel', '', n.x, n.y - (n.text == '\\vdots' and .45 or .25), n.text)
+      local drop = n.text == '\\vdots' and M.cell.vdrop or M.cell.drop
+      pen:stroke(Pen.NODE, 'tnlabel', '', n.x, n.y - drop, n.text)
     elseif n.kind ~= 'wire' and not n.look.hidden then tensor(pen, n) end
   end
 end
@@ -144,7 +146,7 @@ local function own_code(pen)
   local c = {}
   local function mark(name, p) c[#c + 1] = '\\coordinate(' .. name .. ')at' .. pt(p) .. ';' end
   for _, n in ipairs(pen.net.nodes) do
-    local name = n.look.name or not n.string and num(n.lo[1]) .. '-' .. num(n.hi[pen.net.V])
+    local name = n.look.name or not n.floating and num(n.lo[1]) .. '-' .. num(n.hi[pen.net.V])
     if name then
       mark(name, { n.x, n.y })
       for _, l in ipairs(n.legs) do if l.word then mark(name .. ' ' .. l.word, l.e or l.p) end end

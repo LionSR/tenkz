@@ -17,6 +17,8 @@ local S = require_tenkz 'syntax'
 local Number = require_tenkz 'number'
 local Space = require_tenkz 'space'
 local G = require_tenkz 'geometry'
+local Size = require_tenkz 'size'
+local M = require_tenkz 'measure'
 local Frame = {}
 Frame.__index = Frame
 local EPS = Space.EPS
@@ -24,6 +26,16 @@ local max, min, abs, floor, huge = math.max, math.min, math.abs, math.floor, mat
 
 local function integer(x) return abs(x - floor(x + .5)) < EPS end
 local function round(x) return floor(x + .5) end
+
+-- the sites that lines pass; of strings only if there is nothing else
+local function stops(net)
+  local wires, strings = {}, {}
+  for _, line in ipairs(net.drawn) do
+    local list = line.acts and strings or wires
+    for _, c in ipairs(line.stops) do list[#list + 1] = { lo = c.p, hi = c.p } end
+  end
+  return #wires > 0 and wires or strings
+end
 
 -- tensors and pieces of wire that stand on sites, not on wires
 local function placed(net)
@@ -35,23 +47,35 @@ end
 -- ---------------------------------------------------------------- what is there
 function Frame:survey()
   local net, O = self.net, self.O
-  local all = #self.nodes > 0 and Space.hull(self.nodes) or { lo = { 1, 1, 1 }, hi = { 1, 1, 1 } }
-  self.lo, self.hi, self.free = all.lo, all.hi, {}
+  local bare, lines = #self.nodes == 0, stops(net)
+  if bare and #lines == 0 then lines[1] = { lo = { 1, 1, 1 }, hi = { 1, 1, 1 } } end
+  local all = Space.hull(bare and lines or self.nodes)
+  self.lo, self.hi, self.free = all.lo, all.hi, { bare, [self.V] = bare }
   self.layered = self.hi[O] - self.lo[O] > EPS
+  if not bare and #lines > 0 and self:is_metric() then
+    local more = Space.hull { all, Space.hull(lines) }
+    for _, a in ipairs { 1, self.V } do self.lo[a], self.hi[a] = more.lo[a], more.hi[a] end
+  end
   self.solid = self.layered
   for _, n in ipairs(self.nodes) do for a = 1, 3 do
     self.free[a] = self.free[a] or not integer(n.lo[a])
   end end
   for _, n in ipairs(net.nodes) do for _, l in ipairs(n.legs) do
-    self.solid = self.solid or abs(l.dir[O]) > EPS and not l.string
+    self.solid = self.solid or abs(l.dir[O]) > EPS
+  end end
+  for _, line in ipairs(net.drawn) do for _, c in ipairs(line.stops) do
+    self.solid = self.solid or abs(c.p[O] - line.stops[1].p[O]) > EPS
   end end
 end
 
--- one ruler with the same steps on both axes unless the rows are rows of a matrix
+-- One ruler with the same steps on both axes, unless the rows are rows of a matrix or, seen from
+-- the side, lattices of several scales.
 function Frame:is_metric()
   local opt = self.net.opt
   if opt.map or self.layered or tonumber(opt.shear or '') then return false end
-  for _, n in ipairs(self.nodes) do if n.matrix then return false end end
+  for _, n in ipairs(self.nodes) do
+    if n.matrix or self.V == 3 and n.grain and n.grain[1] > 1 then return false end
+  end
   return true
 end
 
@@ -59,11 +83,11 @@ end
 -- usual gaps beside it, a small one smaller ones.
 function Frame:room_on(wire)
   local st = self.net.st
-  local gap = max(st.gap, .65)
+  local gap = max(st.gap, M.grid.wire)
   local sum = gap
   for _, c in ipairs(wire) do
     local w = c.tensor.w
-    sum = sum + w + max(.3, gap * min(1, 2 * w / st.size - 1))
+    sum = sum + w + max(M.grid.small, gap * min(1, 2 * w / st.size - 1))
   end
   return sum
 end
@@ -75,7 +99,7 @@ function Frame:room_on_wires(a)
   for _, w in ipairs(self.net.divided) do if w.to and abs(w.from.dir[a]) > EPS then
     local room, n, k = self:room_on(w), w.from.node, w.to.node
     local first, last = round(min(n.hi[a], k.hi[a])), round(max(n.lo[a], k.lo[a]))
-    gaps[first] = max(gaps[first] or 0, room - (last - first - 1) * (self.net.st.gap + .7))
+    gaps[first] = max(gaps[first] or 0, room - (last - first - 1) * (self.net.st.gap + M.grid.empty))
     most = max(most, room)
   end end
   return gaps, most
@@ -93,13 +117,14 @@ function Frame:spacing()
   local stagger = self.layered and self.V == 2 and not opt.flat and max(2, min(4, rows))
   self.shear = tonumber(opt.shear or '') or 0
   if stagger then
-    self.gap = max(self.gap, stagger * (self.size / 2 + .15) - self.size)
+    self.gap = max(self.gap, stagger * (self.size / 2 + M.layer.lean) - self.size)
     self.shear = (self.size + self.gap) / stagger
-    self.rowgap = .1 * self.size
+    self.rowgap = M.layer.rows * self.size
   else
-    self.rowgap = max(tonumber(opt.rowgap or '') or .95 * st.gap, table_like and 0 or along)
+    self.rowgap = max(tonumber(opt.rowgap or '') or M.grid.row * st.gap, table_like and 0 or along)
   end
-  if (self.free[1] or self.free[self.V]) and not opt.rowgap or self:is_metric() then
+  self.unit = tonumber(opt.unit or '')
+  if (self.free[1] or self.free[self.V]) and not opt.rowgap or self.unit or self:is_metric() then
     self.gap = max(self.gap, across, along)
     self.free[1], self.free[self.V], self.rowgap = true, true, self.gap
   end
@@ -128,21 +153,32 @@ local function ruler(first, last, room, gaps, gap)
 end
 
 -- equal steps for sites that are numbers
-local function scale(lo, hi, room, gap)
+local function scale(lo, hi, room, step)
   local r = { first = lo, last = hi }
-  function r.at(t) return (t - (lo + hi) / 2) * (room + gap) end
+  function r.at(t) return (t - (lo + hi) / 2) * step end
   function r.room() return room end
   return r
 end
 
--- The largest tensor that takes one column or one row.  Lines without tensors have the usual
--- steps, or those of  gap .
+-- A step of coordinates: what was asked for, or room for the tensors and the gap between them,
+-- but enough for lines between points.
+function Frame:step(needed)
+  return self.unit or self.net.opt.gap and needed or max(needed, M.unit)
+end
+
+-- The width a tensor wants of each of its columns, and the height of its rows.  One over
+-- several columns takes what is there, but in a plane a block of sites is as wide as the sites.
+function Frame:claim(n)
+  if n.lo[1] == n.hi[1] then return n.w end
+  return self.V == 2 and n.grain and n.grain[1] > 1 and self.size or 0
+end
+local function height(frame, n) return n.single and n.hi[frame.V] > n.lo[frame.V] and frame.size or n.h end
+
+-- the largest tensor that takes one column or one row
 function Frame:largest()
-  local usual = #self.nodes == 0 and not self.net.opt.gap
-  local top, V = usual and self.size or 0, self.V
+  local top, V = 0, self.V
   for _, n in ipairs(self.nodes) do
-    if n.lo[1] == n.hi[1] then top = max(top, n.w) end
-    if n.lo[V] == n.hi[V] then top = max(top, n.h) end
+    top = max(top, self:claim(n), n.lo[V] == n.hi[V] and n.h or 0)
   end
   return top
 end
@@ -162,17 +198,18 @@ local function is_level(n)
 end
 
 -- A row in which a wire runs from side to side is as high as a tensor, whatever stands in it,
--- so that the rows of the two sides of an equation match.
+-- so that the rows of the two sides of an equation match; one of bare wires as high as a crossing.
 function Frame:rows()
   local V, room = self.V, {}
   if self.free[V] then
     local h = self.free[1] and self:largest() or widest(self.nodes, 'h')
-    self.R[V] = scale(self.lo[V], self.hi[V], h, self.rowgap)
+    self.R[V] = scale(self.lo[V], self.hi[V], h, self:step(h + self.rowgap))
     return
   end
   for _, n in ipairs(self.nodes) do for v = round(n.lo[V]), round(n.hi[V]) do
     local whole = n.lo[V] ~= n.hi[V] or is_level(n)
-    room[v] = max(room[v] or 0, n.h, whole and self.size or 0)
+    local least = whole and self.size or n.wire and not n.dots and Size.across(self.size, 1) or 0
+    room[v] = max(room[v] or 0, height(self, n), least)
   end end
   local gaps = self:room_on_wires(V)
   for v, gap in pairs(gaps) do gaps[v] = max(gap, self.rowgap) end
@@ -184,8 +221,8 @@ function Frame:cups(sizes)
   local rows = self.R[self.V]
   for _, n in ipairs(self.nodes) do if n.bend == 'left' or n.bend == 'right' then
     local text = sizes['T' .. n.text]
-    n.lw = n.kind == 'tensor' and max(self.size, (text and text.w or 0) + .6) or 0
-    n.arc = min((rows.at(n.hi[self.V]) - rows.at(n.lo[self.V])) / 2, 1.7)
+    n.lw = n.kind == 'tensor' and max(self.size, (text and text.w or 0) + M.grid.matrix) or 0
+    n.arc = min((rows.at(n.hi[self.V]) - rows.at(n.lo[self.V])) / 2, M.grid.turn)
     n.w = n.arc + n.lw / 2
   end end
 end
@@ -195,10 +232,11 @@ function Frame:column_gaps(sizes)
   local gaps = self:room_on_wires(1)
   for x, gap in pairs(gaps) do gaps[x] = max(gap, self.gap) end
   for _, n in ipairs(self.nodes) do
-    if n.bend == 'left' then gaps[n.hi[1]] = .3 elseif n.bend == 'right' then gaps[n.lo[1] - 1] = .3 end
+    if n.bend == 'left' then gaps[n.hi[1]] = M.grid.cup
+    elseif n.bend == 'right' then gaps[n.lo[1] - 1] = M.grid.cup end
     for _, l in ipairs(n.legs) do if l.word == 'right' and l.to and not l.wrap then
       local m = sizes['S' .. (l.label or l.to.label or '')]
-      if m then gaps[n.hi[1]] = max(gaps[n.hi[1]] or self.gap, m.w + .5) end
+      if m then gaps[n.hi[1]] = max(gaps[n.hi[1]] or self.gap, m.w + M.grid.label) end
     end end
   end
   return gaps
@@ -214,14 +252,18 @@ end
 function Frame:columns(sizes)
   if self.free[1] then
     local w = self.free[self.V] and self:largest() or widest(self.nodes, 'w')
-    self.R[1] = scale(self.lo[1], self.hi[1], w, self.gap)
+    self.R[1] = scale(self.lo[1], self.hi[1], w, self:step(w + self.gap))
     return
   end
   local first, last = round(self.lo[1]), round(self.hi[1])
   local room, gaps = {}, self:column_gaps(sizes)
   for x = first, last do room[x] = 0 end
-  for _, n in ipairs(self.nodes) do if n.lo[1] == n.hi[1] then room[n.lo[1]] = max(room[n.lo[1]], n.w) end end
-  if not self.net.opt.empty then for x = first, last do if room[x] == 0 then room[x] = .7 end end end
+  for _, n in ipairs(self.nodes) do
+    for x = n.lo[1], n.hi[1] do room[x] = max(room[x], self:claim(n)) end
+  end
+  if not self.net.opt.empty then
+    for x = first, last do if room[x] == 0 then room[x] = M.grid.empty end end
+  end
   for _, n in ipairs(self.nodes) do
     if n.hi[1] > n.lo[1] and n.class == 'label' then self:widen(n, room, gaps) end
   end
@@ -232,13 +274,14 @@ end
 function Frame:layers()
   local O, depth = self.O, tonumber(self.net.opt.layer or '') or 0
   if depth == 0 then
-    if O ~= 3 then depth = .9 * self.gap
+    if O ~= 3 then depth = M.layer.plane * self.gap
     elseif self.layered then
-      depth = (self.hi[2] - self.lo[2]) * (self.size + self.rowgap) + .5 * self.gap + self.net.st.leg
-    else depth = 1.35 * self.gap end
+      depth = (self.hi[2] - self.lo[2]) * (self.size + self.rowgap)
+        + M.layer.clear * self.gap + self.net.st.leg
+    else depth = M.layer.side * self.gap end
   end
   if self.free[O] then depth = depth + self.size end          -- tensors stand between the layers
-  self.R[O] = scale(self.lo[O], self.hi[O], self.size, depth)
+  self.R[O] = scale(self.lo[O], self.hi[O], self.size, self.size + depth)
 end
 
 -- ---------------------------------------------------------------- axes

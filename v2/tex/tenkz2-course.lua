@@ -2,8 +2,10 @@
 -- a tensor to its open end.  Where the legs begin and end is said by  ends .
 local G = require_tenkz 'geometry'
 local Path = require_tenkz 'path'
+local Way = require_tenkz 'way'
+local M = require_tenkz 'measure'
 local Course = {}
-local max, abs, unit = math.max, math.abs, G.unit
+local max, abs = math.max, math.abs
 
 -- the part of a path outside the tensors at which it begins and ends
 function Course.clip(frame, path, l, m)
@@ -21,56 +23,42 @@ end
 
 -- the wire goes once around the tensors in between
 local function around(l, m)
-  local a, b, out = l.node, m.node, .32
+  local a, b, out = l.node, m.node, M.detour
   local upright = abs(l.d[2]) > .5
   local s = upright and { 1, 0 } or { 0, -1 }
-  local off = upright and max(a.w, b.w) / 2 + .42 or max(a.h, b.h) / 2 + .42
+  local off = (upright and max(a.w, b.w) or max(a.h, b.h)) / 2 + M.beside
   local function at(x, along, beside)
     return { x.p[1] + x.d[1] * along + s[1] * beside, x.p[2] + x.d[2] * along + s[2] * beside }
   end
-  return Path.line { l.p, at(l, out, 0), at(l, out, off), at(m, out, off), at(m, out, 0), m.p }
+  local points = { l.p, at(l, out, 0), at(l, out, off), at(m, out, off), at(m, out, 0), m.p }
+  return Path.line(points):rounded(M.detour)
 end
 
--- both ends turn away from the straight line by an angle
-local function bent(l, m, angle)
-  local u = unit { m.p[1] - l.p[1], m.p[2] - l.p[2] }
-  local c, s = math.cos(math.rad(angle)), math.sin(math.rad(angle))
-  return { c * u[1] - s * u[2], s * u[1] + c * u[2] }, { -c * u[1] - s * u[2], s * u[1] - c * u[2] }
-end
-
--- a wire through the corners that were given
-local function routed(frame, l, last)
-  local points = { l.p }
-  for _, p in ipairs(l.via) do points[#points + 1] = frame:point(p) end
-  points[#points + 1] = last
-  return l.string and Path.rounded(points) or l.smooth and Path.smooth(points) or Path.line(points)
+local function curve(frame, way, p, d, q, e, plain)
+  local path = Way.curve(way, p, d, q, e, function(site) return frame:point(site) end, plain)
+  return path and way and way.round and path:rounded(way.round) or path
 end
 
 local function direct(frame, l, m)
-  if l.via then return routed(frame, l, m.p) end
-  if m.via then return routed(frame, m, l.p):reversed() end
-  local d, e = l.d, m.d
-  local plain = l.fan or m.fan or l.link or frame.solid and not l.string and not l.routed
-  local bend = l.bend or m.bend and -m.bend
-  if bend and bend ~= 0 then
-    d, e = bent(l, m, bend)
-    plain = false
-  end
-  if l.node == m.node then plain, e = false, { e[1], e[2], loop = true } end
-  return Path.connect(l.p, d, m.p, e, plain)
+  local way = l.way
+  if way and way.from ~= l then return direct(frame, m, l):reversed() end
+  local e = l.node == m.node and { m.d[1], m.d[2], loop = true } or m.d
+  local plain = l.fan or m.fan or l.link or frame.solid and not l.routed
+  return curve(frame, way, l.p, l.d, m.p, e, plain and not e.loop)
 end
 
--- from the leg l to the leg m, and whether the wire makes a detour around their tensors
+-- from the leg l to the leg m
 function Course.between(frame, l, m)
-  if l.course then return Course.clip(frame, l.course, l, m), false end
-  local detour = not l.link and not l.via and not m.via and facing_away(l, m)
-  return Course.clip(frame, detour and around(l, m) or direct(frame, l, m), l, m), detour
+  local path = l.course
+  local drawn = l.link or l.way and #l.way.via > 0
+  if not path and not drawn and facing_away(l, m) then path = around(l, m) end
+  return Course.clip(frame, path or direct(frame, l, m), l, m)
 end
 
 -- from the open leg l to its end
 function Course.open(frame, l)
-  local path = l.course or l.via and routed(frame, l, l.e)
-    or Path.connect(l.p, l.d, l.e, { -l.d[1], -l.d[2] }, l.fan or l.port == 'wire')
+  local back = { -l.d[1], -l.d[2] }
+  local path = l.course or curve(frame, l.way, l.p, l.d, l.e, back, l.fan or l.free)
   return Course.clip(frame, path, l)
 end
 

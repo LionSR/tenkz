@@ -7,6 +7,7 @@ local S = require_tenkz 'syntax'
 local Spell = require_tenkz 'spell'
 local G = require_tenkz 'geometry'
 local W = require_tenkz 'world'
+local M = require_tenkz 'measure'
 local max, min, abs, floor = math.max, math.min, math.abs, math.floor
 local num, pt = G.num, G.pt
 
@@ -73,10 +74,8 @@ end
 Pen.colour = W.colour
 
 -- ---------------------------------------------------------------- wires
--- a path with its style;  over  makes a gap in what it crosses
-function Pen:wire(depth, path, style, over)
-  if not path then return end
-  self:stroke(depth, over and 'tnwireover' or 'tnwire', chain(self.st.sty.wire, style), path:tikz())
+function Pen:wire(depth, path, style)
+  self:stroke(depth, 'tnwire', style, path:tikz())
 end
 
 -- a line of a remark, in front of everything
@@ -98,17 +97,17 @@ function Pen:size(body, style) return self.sizes[(style or 'S') .. body] or NOTH
 -- The place of a text of size m at the point p, moved by `off' further to the side d:
 -- the reference point, its anchor, and the rectangle the text takes.
 local function anchor_at(p, d, m, off)
-  local x, y, rise = p[1], p[2], (m.h - m.d) / 2
+  local x, y, rise, t = p[1], p[2], (m.h - m.d) / 2, M.text
   if d[1] == 0 and d[2] == 0 then y = y - rise
   elseif abs(d[1]) < .01 then
-    y = d[2] > 0 and y + .15 + m.d + off or y - .17 - max(m.h, .46) - off
+    y = d[2] > 0 and y + t.above + m.d + off or y - t.below - max(m.h, t.high) - off
   elseif abs(d[2]) < .01 then
-    x, y = x + d[1] * (.14 + off), y - rise
+    x, y = x + d[1] * (t.beside + off), y - rise
     local x1 = d[1] > 0 and x or x - m.w
     return x, y, d[1] > 0 and 'base west' or 'base east', { x1, y - m.d, x1 + m.w, y + m.h }
   else
-    x = x + d[1] * (m.w / 2 + .16 + off)
-    y = y + d[2] * ((m.h + m.d) / 2 + .18 + off) - rise
+    x = x + d[1] * (m.w / 2 + t.corner[1] + off)
+    y = y + d[2] * ((m.h + m.d) / 2 + t.corner[2] + off) - rise
   end
   return x, y, 'base', { x - m.w / 2, y - m.d, x + m.w / 2, y + m.h }
 end

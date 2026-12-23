@@ -1,13 +1,13 @@
 ## 2112.09091 | Two fusion trees and the move between them
-\tn{ | & | & | \\ i : vertex, blue, size=1 & & | \\ j : vertex, blue, wide=3, size=1 & & } = \sum F\; \tn{ | & | & | \\ | & k : vertex, blue, size=1 & \\ l : vertex, blue, wide=3, size=1 & & }
+\tn{ | & | & | \\ i : vertex, blue, size=1 & & | \\ j : vertex, blue, wide=3, up*2, size=1 & & } = \sum F\; \tn{ | & | & | \\ | & k : vertex, blue, size=1 & \\ l : vertex, blue, wide=3, up*2, size=1 & & }
 ## 2112.09091 | Trees with labels and arrows
 \tn{ : vertex, up={<\alpha,<\beta}, down=>\gamma & } 
 ## 2112.09091 | A tree with free sites
 \tn[gap=.5]{ i : point, round, gray, size=1, label=inside \at (2,2) \\ l : point, round, gray, size=1, label=inside \at (3,1) \\ \wire (1,3), i, l, (5,3) \\ \wire (3,3), i \\ \wire l, (3,0) \\ \alpha : text \at (.8,3.4) \\ \beta : text \at (3,3.4) \\ \gamma : text \at (5.1,3.4) \\ \delta : text \at (3,-.5) }
 ## MERA | Three layers of a scale invariant network
-\tn[gap=.5]{ | & u : gate, wide=2 & & u : gate, wide=2 & & u : gate, wide=2 & & | \\ w : isometry & & w : isometry & & w : isometry & & w : isometry & \\ v : isometry, wide=4 & & & & v : isometry, wide=4 & & & }
+\tndefine{\layer}[1]{ \coarse{#1} | & u & & u & & u & & | \\ \coarse{#1} w & & w & & w & & w & } \tndeclare{u}{gate, wide=2} \tndeclare{w}{isometry} \tn[gap=.4]{ \layer{1} \\ \coarse{2} | & u & & | \\ \coarse{2} w & & w & \\ \coarse{4} \rho : state, wide=2 & }
 ## tree tensor network | A binary tree without labels
-\tn[gap=.35]{ : isometry & & : isometry & & : isometry & & : isometry & \\ : isometry, wide=4 & & & & : isometry, wide=4 & & & \\ : isometry, wide=8 & & & & & & & }
+\tn[gap=.35]{ \coarse{2^k} : isometry \at (2*x-1,-k) \for k=0..3, x=1..2^(3-k) }
 ## 1511.08090 | A line with a loop
 \tn{ : split & - & : fuse \\ & - & } = \tn{ - : wide=3 }
 ## category | Three-leg vertices around a ring
@@ -19,6 +19,6 @@
 ## snake | The snake identity
 \tn{ (  & \\ & ) } = \tn{ - }
 ## swap | A permutation of tensor factors
-\tn{ : gate, perm={2,3,1} & & \\ A : gate & B : gate & C : gate } = \tn{ B : gate & C : gate & A : gate }
+\tn{ : perm={2,3,1} & & \\ A : gate & B : gate & C : gate } = \tn{ B : gate & C : gate & A : gate }
 ## partial trace | Reduced state of two parties
 \rho_A = \tn{ \rho_{AB} : gate, wide=2, right=none & }

@@ -5,12 +5,14 @@
 \tntype{mpo}        {left, right, up, down}         [tint=green, flow]
 \tntype{gate}       {up, down}                      [tint=orange, shape=box, flow]
 \tntype{state}      {up|down}                       [tint=blue, shape=box]
-\tntype{isometry}   {up*2, down!}                   [tint=red, shape=funnel, wide=2]
-\tntype{coisometry} {up!, down*2}                   [tint=red, shape=flare, wide=2]
-\tntype{fuse}       {left*2, right!}                [tint=violet, shape=box, tall=2]
-\tntype{split}      {left!, right*2}                [tint=violet, shape=box, tall=2]
-\tntype{vertex}     {up*2, down!}                   [tint=gray, fan, wide=2]
-\tntype{covertex}   {up!, down*2}                   [tint=gray, fan, wide=2]
+%   maps between several sites and one site of a coarser lattice: a leg for every column, or row,
+%   that it covers, and one on the other side
+\tntype{isometry}   {up, down!}                     [tint=red, shape=funnel, wide=2]
+\tntype{coisometry} {up!, down}                     [tint=red, shape=flare, wide=2]
+\tntype{fuse}       {left, right!}                  [tint=violet, shape=box, tall=2]
+\tntype{split}      {left!, right}                  [tint=violet, shape=box, tall=2]
+\tntype{vertex}     {up, down!}                     [tint=gray, fan, wide=2]
+\tntype{covertex}   {up!, down}                     [tint=gray, fan, wide=2]
 %   what stands on the wires that a string crosses
 \tntype{bead}       {}                              [shape=bead]
 % in the plane, seen from above or in perspective

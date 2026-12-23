@@ -16,8 +16,15 @@ local Leader = {}
 local max, min, abs, huge = math.max, math.min, math.abs, math.huge
 local chain, SIDE = Pen.chain, Pen.SIDE
 
-local NEAR, FAR = .12, .45                         -- the distance of a line of notes without and with leaders
-local AIR = .6                                     -- between two notes
+local NEAR, FAR = .12, .45      -- the distance of a line of notes without and with leaders
+local AIR = .6                  -- between two notes
+local OFF = .25                 -- a note this far from its thing needs a leader; a fraction of its width
+local CORNER = .3               -- a corner needs this much to the side, and .2 more to the front
+local TRY = { thing = .3, text = .6 }  -- leaders also begin at this fraction, end this far from the middle
+
+-- What a leader costs: a wire that it crosses, 1em to the side, a corner, 1em of length.  A side
+-- costs more than the one before it in SIDES, and a place moved by half a cell more than the first.
+local COST = { wire = .5, slant = .35, corner = .1, length = .4, side = .1, shift = .2 }
 
 function Leader.text_style(n)
   local tint = Pen.colour(n.look.tint)
@@ -101,7 +108,7 @@ local function needs_leaders(notes, side, at, width)
   local i = along(side)
   for k, note in ipairs(notes) do for _, aim in ipairs(note.aims) do
     local b = aim.box(side)
-    if aim.leg or abs((b[i] + b[i + 2]) / 2 - at[k]) > .25 * width[k] then return true end
+    if aim.leg or abs((b[i] + b[i + 2]) / 2 - at[k]) > OFF * width[k] then return true end
   end end
   return false
 end
@@ -145,7 +152,7 @@ local function bent(q, p, side)
   local i = along(side)
   local j, s = 3 - i, side[3 - i]
   local rise = abs(p[i] - q[i])
-  if rise < .3 or (p[j] - q[j]) * s < rise + .2 then return end
+  if rise < CORNER or (p[j] - q[j]) * s < rise + .2 then return end
   local near, far = { p[1], p[2] }, { q[1], q[2] }
   near[j], far[j] = q[j] + s * rise, p[j] - s * rise
   return { q, near, p }, { q, far, p }
@@ -157,9 +164,9 @@ local function candidates(box, side, aim)
   local cx, cy, flat = (b[1] + b[3]) / 2, (b[2] + b[4]) / 2, side[1] == 0
   local k = flat and 2 or 1
   local inner = side[k] > 0 and box[k] - .1 or box[k + 2] + .1
-  for _, f in ipairs(aim.node and { 0, .3, -.3 } or { 0 }) do
+  for _, f in ipairs(aim.node and { 0, TRY.thing, -TRY.thing } or { 0 }) do
     local q = flat and { cx + f * (b[3] - b[1]), cy } or { cx, cy + f * (b[4] - b[2]) }
-    for _, g in ipairs { 0, .6, -.6 } do
+    for _, g in ipairs { 0, TRY.text, -TRY.text } do
       local p = flat and { clamp(q[1] + g, box[1] + .15, box[3] - .15), inner }
         or { inner, clamp(q[2] + g, box[2] + .1, box[4] - .1) }
       out[#out + 1] = { q, p }
@@ -180,7 +187,7 @@ local function obstacles(pen, p, q, aim)
   end
   for _, w in ipairs(pen:lines()) do
     local own = aim.leg and (w.leg == aim.leg or w.leg == aim.leg.to)
-    if not own and G.segments_cross(p, q, w[1], w[2]) then sum = sum + .5 end
+    if not own and G.segments_cross(p, q, w[1], w[2]) then sum = sum + COST.wire end
   end
   return sum
 end
@@ -188,10 +195,10 @@ end
 -- a line is best that meets little, is short, leans little and has no corner
 local function cost(pen, c, aim)
   local first, last = c[1], c[#c]
-  local sum = .35 * min(abs(first[1] - last[1]), abs(first[2] - last[2])) + .1 * (#c - 2)
+  local sum = COST.slant * min(abs(first[1] - last[1]), abs(first[2] - last[2])) + COST.corner * (#c - 2)
   for i = 1, #c - 1 do
     local p, q = c[i], c[i + 1]
-    sum = sum + obstacles(pen, p, q, aim) + .4 * (abs(p[1] - q[1]) + abs(p[2] - q[2]))
+    sum = sum + obstacles(pen, p, q, aim) + COST.length * (abs(p[1] - q[1]) + abs(p[2] - q[2]))
   end
   return sum
 end
@@ -241,7 +248,7 @@ local function choose_place(pen, notes, note, given)
     note.side = name
     for j, shift in ipairs { 0, step, -step } do
       note.shift = shift
-      local sum = side_cost(pen, notes, name) - before + .1 * k + .2 * j
+      local sum = side_cost(pen, notes, name) - before + COST.side * k + COST.shift * j
       if sum < least then best, least = { name, shift }, sum end
     end
   end

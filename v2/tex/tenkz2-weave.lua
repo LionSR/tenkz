@@ -1,84 +1,104 @@
--- tenkz2, weaving: where a string crosses another line without a tensor there, one of the two
--- has a gap.
+-- tenkz2, weaving: where two wires cross on paper and one of them is above, the other one has
+-- a gap.  There are three reasons for a wire to be above:
 --
---   stroke   .path .style .depth .over     a line, see  strand
---            .string                       the number of its string, if it is one
+--   the crossing is a braid, a part of the network                                (see cross)
+--   the picture is solid and the wire is nearer
+--   the other one is the loop of a trace, which lies below everything
 --
--- A stretch that passes  over  goes above everything and one that passes  under  below.  Of two
--- strings that say nothing, or the same, the one that was written later is above, and of two
--- stretches of one string the later one.  A string that says nothing has a tensor on every wire
--- it crosses, so there is no gap.
-local G = require_tenkz 'geometry'
-local Path = require_tenkz 'path'
+--   piece   .path          a piece of wire on paper                               (see strand)
+--           .of            the piece of the network it shows                       (see cross)
+--           .loop          it is the loop of a trace
+--           .style         it may be a tube, which needs a wider gap                (see tube)
+--           .cuts          gets the gaps: { place, how far it reaches to either side }
+local Way = require_tenkz 'way'
+local M = require_tenkz 'measure'
+local Tube = require_tenkz 'tube'
 local Weave = {}
-local abs, max, min = math.abs, math.max, math.min
-local GAP, CLOSE = .24, .3                         -- on either side; to an end that is not crossed
+local abs = math.abs
 
--- ---------------------------------------------------------------- which stretch
-local function place(frame, c)
-  local n = c.leg and c.tensor or c.node
-  return n and { n.x, n.y } or frame:point(c.p)
+local function is_cut(piece, x)
+  for _, c in ipairs(piece.cuts) do if abs(x - c[1]) < 1e-6 then return true end end
+  return false
 end
 
--- how far the point p with the direction u is from the line from a to b
-local function off(p, u, a, b)
-  local v = { b[1] - a[1], b[2] - a[2] }
-  local len = v[1] ^ 2 + v[2] ^ 2
-  local t = len > 0 and max(0, min(1, ((p[1] - a[1]) * v[1] + (p[2] - a[2]) * v[2]) / len)) or 0
-  local d = G.unit(v)
-  return math.sqrt((a[1] + t * v[1] - p[1]) ^ 2 + (a[2] + t * v[2] - p[2]) ^ 2)
-    + abs(d[1] * u[2] - d[2] * u[1])
+-- how far the gap in the piece b at its place y reaches, where a passes over it at x
+local function reach(a, x, b, y)
+  local wide, own = Tube.of(a.style), Tube.of(b.style)
+  if wide + own == 0 then return M.gap end
+  local d, e = a.path:heading(x), b.path:heading(y)
+  local along, across = abs(d[1] * e[1] + d[2] * e[2]), abs(d[1] * e[2] - d[2] * e[1])
+  return M.gap + (wide + own * along) / 2 / math.max(across, .2)
 end
 
--- the number of the stretch of a string that runs through p along u, and how it passes
-local function stretch(frame, s, p, u)
-  local best, least
-  for i, c in ipairs(s.path) do
-    local next = s.path[i + 1] or s.path.cyclic and s.path[1]
-    local d = next and off(p, u, place(frame, c), place(frame, next))
-    if d and (not least or d < least) then best, least = i, d end
+local function cut(a, x, b, y)
+  if not is_cut(b, y) then b.cuts[#b.cuts + 1] = { y, reach(a, x, b, y) } end
+end
+
+-- ---------------------------------------------------------------- braids
+
+-- The places on paper of the pieces a and b where the crossing c is: of all where a passes b
+-- those nearest to the site of the crossing.  In a cell without a size it is a point.
+local function place_of(frame, c, a, b)
+  if a.path:length() == 0 and b.path:length() == 0 then return { .5, .5 } end
+  local p, best, least = frame:point(Way.to_site(frame.V, c.p)), nil, math.huge
+  for _, x in ipairs(a.path:crossings(b.path, a == b)) do
+    local q = b.path:point(x[2])
+    local d = abs(p[1] - q[1]) + abs(p[2] - q[2])
+    if d < least and not is_cut(b, x[2]) then best, least = x, d end
   end
-  return best, s.path[best].pass
+  return best
 end
 
--- ---------------------------------------------------------------- which one is below
-local LEVEL = { over = 1, under = -1 }
--- of the strokes a and b at a crossing with the places x and y on them; nothing if they touch
-local function below(net, a, x, b, y)
-  local function rank(stroke, t)
-    if not stroke.string then return nil end
-    local s, path = net.strings[stroke.string], stroke.path
-    local number, pass = stretch(net.frame, s, path:point(t), path:heading(t))
-    return { LEVEL[pass] or 0, stroke.string, number }
+local function braids(net, pieces)
+  local drawn = {}
+  for _, p in ipairs(pieces) do if p.of then drawn[p.of] = p end end
+  for _, c in ipairs(net.crossings) do
+    local a, b = drawn[c.over], drawn[c.under]
+    local x = a and b and place_of(net.frame, c, a, b)
+    if x then cut(a, x[1], b, x[2]) end
   end
-  local r, s = rank(a, x), rank(b, y)
-  if not (r and s) then
-    local level = (r or s)[1]
-    if level == 0 then return nil end
-    return (level > 0) == (r ~= nil) and 'second' or 'first'
-  end
-  for i = 1, 3 do if r[i] ~= s[i] then return r[i] < s[i] and 'first' or 'second' end end
 end
 
--- ---------------------------------------------------------------- all strokes
--- Cuts the strokes; each gets  .parts , the paths that are left of it.
-function Weave.cut(net, strokes)
-  local cuts = {}
-  for i, a in ipairs(strokes) do cuts[i] = {} end
-  local function meet(i, k)
-    local a, b = strokes[i], strokes[k]
-    for _, c in ipairs(a.path:crossings(b.path, i == k)) do
-      if a.path:is_inner(c[1], CLOSE) and b.path:is_inner(c[2], CLOSE) then
-        local which = below(net, a, c[1], b, c[2])
-        if which == 'first' then table.insert(cuts[i], c[1])
-        elseif which == 'second' then table.insert(cuts[k], c[2]) end
+-- ---------------------------------------------------------------- near and far
+-- how far behind the paper the piece is at its place x: the axis y points away from us
+local function depth_at(frame, piece, x)
+  return Way.to_site(frame.V, piece.of.path:at(piece.path:fraction(x)))[2]
+end
+
+-- of two pieces that cross, the one that is below, if there is one
+local function lower(frame, a, x, b, y)
+  if a.loop or b.loop then return a.loop ~= b.loop and (a.loop and a or b) or nil end
+  local p, q = depth_at(frame, a, x), depth_at(frame, b, y)
+  if abs(p - q) < 1e-6 then return nil end
+  return p > q and a or b
+end
+
+local function apart(a, b)
+  return a[1] > b[3] or b[1] > a[3] or a[2] > b[4] or b[2] > a[4]
+end
+
+local function view(frame, pieces)
+  local box, any = {}, frame.solid
+  for i, p in ipairs(pieces) do box[i], any = p.path:bounds(), any or p.loop end
+  if not any then return end
+  for i, a in ipairs(pieces) do for k = i + 1, #pieces do
+    local b = pieces[k]
+    if (frame.solid or a.loop or b.loop) and not apart(box[i], box[k]) then
+      for _, c in ipairs(a.path:crossings(b.path)) do
+        local x, y = c[1], c[2]
+        if a.path:is_inner(x, M.touch) and b.path:is_inner(y, M.touch) then
+          local below = lower(frame, a, x, b, y)
+          if below == a then cut(b, y, a, x) elseif below then cut(a, x, b, y) end
+        end
       end
     end
-  end
-  for i, a in ipairs(strokes) do for k = 1, a.string and #strokes or 0 do
-    if k <= i or not strokes[k].string then meet(i, k) end
   end end
-  for i, a in ipairs(strokes) do a.parts = a.path:without(cuts[i], GAP) end
+end
+
+function Weave.cut(net, pieces)
+  for _, p in ipairs(pieces) do p.cuts = {} end
+  braids(net, pieces)
+  view(net.frame, pieces)
 end
 
 return Weave

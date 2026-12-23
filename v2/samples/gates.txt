@@ -1,4 +1,3 @@
-\tntype{none}{}[plain]
 \tnshape{burst}{(-.62*w,0),(-.36*w,.12*h),(-.6*w,.36*h),(-.2*w,.36*h),(0,.62*h),(.2*w,.36*h),(.6*w,.36*h),(.36*w,.12*h),(.62*w,0),(.36*w,-.12*h),(.6*w,-.36*h),(.2*w,-.36*h),(0,-.62*h),(-.2*w,-.36*h),(-.6*w,-.36*h),(-.36*w,-.12*h)}
 \tnshape{ground}{\draw (-.1em,-.55em) -- (-.1em,.55em) (.1em,-.35em) -- (.1em,.35em) (.3em,-.15em) -- (.3em,.15em);}
 \tntype{discard}{left}[ground, size=.4]
@@ -81,7 +80,7 @@
 ## 2207.14280 Fig. 5(a) | An operator spreads; what is conserved spreads more slowly
 \tn[gap=.4]{ : gate, wide=2 \at (x,y) \for x=1..11, y=1..6 \where mod(x+y,2)=0 \\ | \at (x,y) \for x=1..12..11, y=2..6..2 \\ : face, red, opacity=.35 \face (6.5,.2), (.5,6.6), (12.5,6.6) \\ : face, orange \face (6.5,.2), (5,3), (4.5,6.6), (8.5,6.6), (8,3) \\ O : text \at (6.5,-.2) \\ \sim t : arrow, red, <->, label=above \over (1,8)..(12,8) \\ \sim\sqrt t : arrow, orange, <->, label=above \over (5,7)..(8,7) }
 ## 2207.14280 Fig. 3 | The average over two copies of a gate and its conjugate: two pairings
-\mathbb E\, \tn{ (U\otimes U^*)^{\otimes 2} : gate, wide=4 & & & } = \sum_{\sigma=\pm} \tn{ \sigma : gate, wide=4, round & & & } \qquad \tn{ {+} : gate, wide=4, round & & & } = \tn{ \cup & & \cup & \\ & & & \\ \cap & & \cap & } \qquad \tn{ {-} : gate, wide=4, round & & & } = \tn[gap=.5]{ : none \at (x,y) \for x=1..4, y=1..3..2 \\ \wire (1,3), (4,3) : bend=-60 \\ \wire (2,3), (3,3) : bend=-60 \\ \wire (1,1), (4,1) : bend=60 \\ \wire (2,1), (3,1) : bend=60 }
+\mathbb E\, \tn{ (U\otimes U^*)^{\otimes 2} : gate, wide=4 & & & } = \sum_{\sigma=\pm} \tn{ \sigma : gate, wide=4, round & & & } \qquad \tn{ {+} : gate, wide=4, round & & & } = \tn{ \asymp & & \asymp & } \qquad \tn{ {-} : gate, wide=4, round & & & } = \tn{ \asymp : wide=4 & & & }
 ## 2207.14280 Fig. 3 | A wall between two domains of pairings
 \tn[gap=.4]{ {+} : gate, wide=2, round, blue \at (x,y) \for x=1..11, y=1..6 \where mod(x+y,2)=0 and x+y/2<8 \\ {-} : gate, wide=2, round, red \at (x,y) \for x=1..11, y=1..6 \where mod(x+y,2)=0 and x+y/2>=8 }
 ## 2107.05873 Fig. 6 | Gates in a staircase; two wedges bound what two operators can share

@@ -5,14 +5,18 @@
 --          .type             its declaration, for tensors and marks
 --          .lo .hi .boxes    the sites it covers, and the parts of a union
 --          .wide .tall       how many columns and rows
+--          .grain            how many of them are one site of its own lattice
+--          .single           it is one site of a coarser lattice
 --          .legs             see space
---          .pairs            of a wire: the legs that are the two ends of one line
+--          .pairs .crossed   of a wire: the legs that are the two ends of one line; its lines cross
+--          .arches           on how many of its sides wires come back to where they came from
 --          .look .sty        words and TikZ styles, see world
 --          .asked            legs named in the cell:  up=i  is  { dir = 'up', value = 'i' }
 local S = require_tenkz 'syntax'
 local W = require_tenkz 'world'
 local Spell = require_tenkz 'spell'
 local Space = require_tenkz 'space'
+local Read = require_tenkz 'read'
 local Cell = {}
 
 -- ---------------------------------------------------------------- wires
@@ -28,6 +32,7 @@ local WIRE = {
   ['\\lrcorner'] = { { 'left', 'above' } },
   ['\\cap'] = { { 'below', 'below' }, wide = 2 },
   ['\\cup'] = { { 'above', 'above' }, wide = 2 },
+  ['\\asymp'] = { { 'above', 'above' }, { 'below', 'below' }, wide = 2 },
   ['\\cdots'] = { { 'left', 'right' }, dots = true },
   ['\\dots'] = { { 'left', 'right' }, dots = true },
   ['\\vdots'] = { { 'above', 'below' }, dots = true },
@@ -105,7 +110,8 @@ end
 
 -- a cup reaches down to the next row in which the cell beside it can have a leg to it
 local function depth_of_cup(net, cell, side)
-  local grid, beside = net.grid, cell.col + (side == 'left' and 1 or -1)
+  local grid = net.grid
+  local beside = side == 'left' and cell.col + (cell.grain or Space.SITE)[1] or cell.col - 1
   for row = cell.row + 1, #grid do
     if grid[row][cell.col] and grid[row][cell.col].text ~= '' then break end
     local c = grid[row][beside]
@@ -115,18 +121,28 @@ local function depth_of_cup(net, cell, side)
 end
 
 -- ---------------------------------------------------------------- reading
+local CROSSED = { over = true, under = true }      -- which one of its wires is above
 local function read_wire(net, n, cell, wire, side)
   local mods = {}
   for _, o in ipairs(cell.mods) do
     if o.key ~= 'perm' and o.key ~= 'wires' then mods[#mods + 1] = o end
   end
-  n.kind, n.wire, n.cup = 'wire', wire, side
+  n.kind, n.wire, n.cup, n.words, n.untyped = 'wire', wire, side, CROSSED, true
   n.wide = wire and wire.wide or 1
   if side then n.tall = cell.site and 2 or depth_of_cup(net, cell, side) end
   W.apply(net.world, n, mods, true)
   n.tall = wire and wire.tall or n.tall
+  Cell.coarsen(net, n)
   n.sty.wire = W.chain(W.chain(n.look.tint, n.sty.tensor), n.sty.wire)
   n.sty.tensor = nil
+end
+
+-- coarse=2  makes the tensor a site of a coarser lattice; its size was given in these sites
+function Cell.coarsen(net, n)
+  n.grain = Read.grain(n.look.coarse, net.V == 2, net.env) or n.cell.grain or Space.SITE
+  n.single = n.grain[1] * n.grain[2] > 1 and n.wide == 1 and n.tall == 1 and not n.cell.over
+  n.wide = n.wide * n.grain[1]
+  if not n.cup then n.tall = n.tall * n.grain[2] end
 end
 
 -- the options of the type, of the type in this theme, of the name, of the cell: the later wins
@@ -147,6 +163,7 @@ end
 local function read_tensor(net, n, cell)
   local kind, own = kind_of(net, cell)
   n.type = Cell.dress(net, n, kind, own, cell.mods)
+  Cell.coarsen(net, n)
   if S.is_vector(n.text) then n.look.shape = n.look.shape or 'plain' end
   -- Words in a cell of the matrix, or with a name, take room like a tensor; with legs or a
   -- shape they are one.
@@ -185,13 +202,13 @@ function Cell.place(net, n, rows)
       if type(p) == 'string' or type(q) == 'string' then
         S.fail('a tensor stands over sites, not over  %s', type(p) == 'string' and p or q)
       end
-      n.boxes[i] = Space.box(Space.site(p, V), Space.site(q, V))
+      n.boxes[i] = Space.box(Space.block(p, V).lo, Space.block(q, V).hi)
     end
     local all = Space.hull(n.boxes)
     n.lo, n.hi = all.lo, all.hi
     return
   end
-  if cell.site then n.lo = Space.site(cell.site, V)
+  if cell.site then n.lo = Space.block(cell.site, V).lo
   else
     n.lo = Space.site({ cell.col, rows + 2 - cell.row - n.tall }, V)
     n.matrix = true
@@ -202,6 +219,13 @@ end
 
 -- ---------------------------------------------------------------- legs of wires
 local OPPOSITE = { left = 'right', right = 'left' }
+
+-- wires from the first leg of a side to its last one, from the second to the last but one, ...
+local function arch(n, legs)
+  if #legs % 2 ~= 0 then S.fail('an even number of columns is needed for %s', n.text) end
+  for i = 1, #legs / 2 do n.pairs[#n.pairs + 1] = { legs[i], legs[#legs + 1 - i] } end
+  n.arches = (n.arches or 0) + 1
+end
 
 function Cell.wire_legs(net, n)
   local up, down = net.V == 2 and 'back' or 'up', net.V == 2 and 'front' or 'down'
@@ -229,11 +253,11 @@ function Cell.wire_legs(net, n)
     n.dots, n.curved = n.wire.dots, n.wire.curved
     for _, p in ipairs(n.wire) do
       local a = legs(p[1])
-      if p[1] == p[2] then n.pairs[1], n.bend = { a[1], a[2] }, p[1]
+      if p[1] == p[2] then arch(n, a)
       else for i, l in ipairs(legs(p[2])) do n.pairs[#n.pairs + 1] = { a[i], l } end end
     end
-    n.crossing_wires = #n.pairs > 1 and n.text == '+'
   end
+  n.crossed = #n.pairs > 1
 end
 
 return Cell

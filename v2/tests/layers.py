@@ -4,31 +4,35 @@ physics.  The table is the architecture; change it on purpose or not at all."""
 import pathlib, re, sys
 TEX = pathlib.Path(__file__).resolve().parent.parent / "tex"
 MAY = {
+    # core: points and curves, the only numbers are those of measure
+    "syntax": "", "spell": "syntax", "number": "syntax", "space": "", "measure": "", "outline": "",
+    "geometry": "number", "path": "geometry", "way": "space geometry path",
     # core: text -> cells -> network
-    "syntax": "", "spell": "syntax", "number": "syntax", "space": "",
-    "read": "syntax number", "world": "syntax spell number",
-    "cell": "syntax spell world space", "ports": "syntax spell number world space",
-    "refer": "syntax spell number space ports", "wires": "syntax world space ports refer",
-    "net": "syntax spell number read world space cell ports refer wires",
+    "read": "syntax number space", "world": "syntax spell number",
+    "cell": "syntax spell read world space", "ports": "syntax spell number world space",
+    "refer": "syntax spell number space ports", "line": "syntax world space ports refer way",
+    "cross": "measure space geometry path way",
+    "net": "syntax spell number read world space way cell ports refer line cross",
     # core: network -> paper
-    "geometry": "number", "path": "geometry", "outline": "",
-    "size": "syntax spell space geometry", "frame": "syntax number space geometry",
-    "course": "geometry path", "ends": "space geometry path course", "layout": "syntax space geometry outline size frame ends refer",
-    "pen": "syntax spell geometry world", "leader": "syntax geometry path pen",
-    "notes": "syntax number space geometry path layout pen leader",
-    "weave": "geometry path", "strand": "syntax space geometry path course weave pen",
-    "draw": "syntax space geometry layout pen strand notes",
+    "size": "syntax spell measure space geometry", "frame": "syntax number measure space geometry size",
+    "course": "measure geometry path way", "ends": "measure space geometry path course",
+    "layout": "syntax measure space geometry outline size frame ends refer",
+    "pen": "syntax measure spell geometry world", "tube": "syntax geometry pen", "leader": "syntax geometry path pen",
+    "notes": "syntax number measure space geometry path layout pen leader",
+    "weave": "measure way tube", "strand": "syntax measure space geometry path way course tube weave pen",
+    "draw": "syntax measure space geometry layout pen strand notes",
     "tex": "syntax net size draw source check change",
     # modules: a step of the compiler each, by the hooks of net
-    "onwire": "space", "route": "syntax space refer", "string": "syntax read world space cell refer route onwire",
+    "onwire": "measure space way", "route": "syntax measure space path way refer line",
+    "string": "syntax measure read world space cell refer line route onwire",
     "tn": "world space cell refer onwire string net", "circuit": "syntax world space net", "code": "syntax world net",
     # what is read off a network
-    "graph": "syntax", "match": "syntax graph", "source": "syntax",
-    "change": "space cell graph", "check": "syntax net graph match source change", "export": "syntax source check",
+    "graph": "syntax", "match": "syntax graph", "isotopy": "graph", "source": "syntax",
+    "change": "space cell graph", "check": "syntax net graph match isotopy source change", "export": "syntax source check",
     "formula": "syntax graph", "calc": "syntax graph match formula",
     "lean": "syntax source match check formula calc",
 }
-MODULES = "onwire route string tn circuit code graph match source change check export formula calc lean".split()
+MODULES = "onwire route string tn circuit code graph match isotopy source change check export formula calc lean".split()
 WORDS = r"qubit|\bmeter|measurement|stabilizer|\bmps\b|\bmpo\b|peps|circuit|controls|checks\b"
 bad = []
 for path in sorted(TEX.glob("tenkz2-*.lua")):

@@ -12,6 +12,7 @@ local Size = require_tenkz 'size'
 local Frame = require_tenkz 'frame'
 local Ends = require_tenkz 'ends'
 local Refer = require_tenkz 'refer'
+local M = require_tenkz 'measure'
 local L = {}
 local EPS = Space.EPS
 local max, min, abs, floor, huge = math.max, math.min, math.abs, math.floor, math.huge
@@ -21,7 +22,7 @@ local function integer(x) return abs(x - floor(x + .5)) < EPS end
 -- ---------------------------------------------------------------- tensors
 -- does it need an outline of its own, because it is not a rectangle of the table?
 local function needs_outline(frame, n)
-  if n.class ~= 'label' or n.look.fan or n.bend then return false end
+  if n.class ~= 'label' or n.look.fan or n.bend or n.single then return false end
   if n.boxes and #n.boxes > 1 then return true end
   return not frame:is_table() and (n.lo[1] ~= n.hi[1] or n.lo[frame.V] ~= n.hi[frame.V])
 end
@@ -36,9 +37,10 @@ local function place(frame, n)
     local left = columns.at(n.lo[1]) - (columns.room(n.lo[1]) or 0) / 2
     local right = columns.at(n.hi[1]) + (columns.room(n.hi[1]) or 0) / 2
     n.x = (left + right) / 2 + a[1] - columns.at(n.lo[1])
-    if wide and not n.look.fan and n.class ~= 'dot' then n.w = right - left end
+    if wide and not (n.look.fan or n.class == 'dot' or n.single) then n.w = right - left end
   end
-  if frame.flat and tall and not (n.centred or n.look.fan or n.bend and n.kind == 'tensor') then
+  local own = n.centred or n.look.fan or n.single or n.bend and n.kind == 'tensor'
+  if frame.flat and tall and not own then
     n.h = b[2] - a[2] + frame.size
   end
   if frame.map and frame.net.opt.turn then
@@ -61,9 +63,9 @@ local function shape(frame, n)
 end
 
 -- The height at which a picture sits on the axis of its formula.  Two sides of an equation
--- have the same open legs, so a picture sits there with its open legs to the left and right;
--- without any, with the middle of its rows.  axis=A chooses the tensor A, axis=2 the row 2 of
--- the plane, axis=middle the middle.
+-- have the same open legs, so a picture sits there with the open legs of its tensors to the left
+-- and right; without any, with the middle of its rows.  axis=A chooses the tensor A, axis=2 the
+-- row 2 of the plane, axis=middle the middle.
 local function axis(net, frame)
   local want, lo, hi = net.opt.axis, huge, -huge
   if want == 'middle' then return 0 end
@@ -73,7 +75,7 @@ local function axis(net, frame)
     return frame:point(p)[2]
   end
   if want then return (Refer.named(net, want) or S.fail('axis: there is no tensor  %s', want)).y end
-  for _, l in ipairs(net.open) do if l.side == 'left' or l.side == 'right' then
+  for _, l in ipairs(net.open) do if (l.side == 'left' or l.side == 'right') and not l.outer then
     lo, hi = min(lo, l.e[2]), max(hi, l.e[2])
   end end
   return lo <= hi and (lo + hi) / 2 or 0
@@ -103,10 +105,10 @@ end
 -- ---------------------------------------------------------------- outlines on paper
 -- half the room of line v of the axis a
 local function half(frame, a, v)
-  if not integer(v) and not frame.free[a] then return .25 * frame.size end
+  if not integer(v) and not frame.free[a] then return M.region.site * frame.size end
   local taken = frame.R[a].room(v) or 0
   if frame.free[a] or a == 1 and taken > 0 then return taken / 2 end
-  return max(taken, .7 * frame.size) / 2
+  return max(taken, M.region.least * frame.size) / 2
 end
 
 -- the two sides of a line of sites, the map from there to paper, and the air around
@@ -115,7 +117,7 @@ local function edges(frame, n, pad)
     local function sides(a) return function(v, s) return frame.R[a].at(v) + s * half(frame, a, v) end end
     return sides(1), sides(frame.V), function(p) return p end, pad
   end
-  local e = n.look.pad and 0 or .36
+  local e = n.look.pad and 0 or M.region.slanted
   local function side(v, s) return v + s * e end
   return side, side, function(p)
     local q = Space.copy(n.lo)

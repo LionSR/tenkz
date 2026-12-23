@@ -3,13 +3,15 @@
 -- A labelled picture equation is a rewrite rule.  A step
 --   P \by{\eqref{a}, \eqref{b}} Q
 -- holds when the rules a and b lead from P to Q.  A column of dots stands for any number of
--- copies, so a step with dots is checked with 0, 1 and 2 more of them.
+-- copies, so a step with dots is checked with 0, 1 and 2 more of them.  In a picture with
+-- braids lines may also be moved, which a step may give as its reason:  \by{isotopy} .
 --
 --   rule     { P, Q } as in match, and
 --              .law       { picture, picture, name =, part = }: a cited equation
 --              .copies    the number of extra copies for its dots
 --              .bar       true for its complex conjugate
 --              .flip      true when it is read from right to left
+--           or .isotopy   a move of lines                                    (see isotopy)
 --   result   .line .reason   of the step                                    (see source)
 --            .status         ok, wrong, or unchecked
 --            .why            a remark, or the reason if the step is not ok
@@ -19,6 +21,7 @@ local S = require_tenkz 'syntax'
 local N = require_tenkz 'net'
 local Graph = require_tenkz 'graph'
 local Match = require_tenkz 'match'
+local Isotopy = require_tenkz 'isotopy'
 local Source = require_tenkz 'source'
 local Change = require_tenkz 'change'
 local C = {}
@@ -52,7 +55,9 @@ local function cited(rules, reason)
   end end
   if #laws == 0 and #unknown > 0 then
     S.fail('%s is not a picture equation', table.concat(unknown, ', '))
-  elseif #laws == 0 and reason ~= '' then S.fail('no picture equation is cited') end
+  elseif #laws == 0 and reason ~= '' and not reason:find 'isotopy' then
+    S.fail('no picture equation is cited')
+  end
   return laws
 end
 
@@ -88,11 +93,16 @@ end
 local function derive(w, p, q, laws, copies)
   local G, H = sides(w, p, q, copies)
   if not G then return nil, 'wrong', 'the two sides have different open legs' end
-  local derivation, why = Match.search(G, H, rules_of(w, laws), w.variables)
+  local rules, graphs = rules_of(w, laws), { G, H }
+  for _, rule in ipairs(rules) do table.move(rule, 1, 2, #graphs + 1, graphs) end
+  local moves = Isotopy.rules(graphs)
+  table.move(moves, 1, #moves, #rules + 1, rules)
+  local derivation, why = Match.search(G, H, rules, w.variables)
   if derivation then return derivation end
   local where = has_dots(p, q) and ' (' .. copies .. ' extra copies for the dots)' or ''
   if why then return nil, 'unchecked', why .. where end
-  return nil, 'wrong', 'the cited equations do not lead from one side to the other' .. where
+  local means = #laws == 0 and 'moving lines does' or 'the cited equations do'
+  return nil, 'wrong', means .. ' not lead from one side to the other' .. where
 end
 
 -- fill in the result of a step; fails if the step is not one that can be checked

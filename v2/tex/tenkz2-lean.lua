@@ -219,6 +219,11 @@ local function theorem(w, rules, proof, copies)
   local t = setmetatable({ derivations = derivations(w, rules, proof, copies), laws = {}, law = {},
                            signature = Formula.signature(), hypotheses = {}, lines = {}, count = 0,
                            chain = {} }, Theorem)
+  for _, d in ipairs(t.derivations) do
+    if d.src:has_braids() or d.dst:has_braids() then
+      S.fail('there is no translation of a crossing over or under')
+    end
+  end
   t:find_laws()
   t:learn_types()
   for _, law in ipairs(t.laws) do t:assume(law) end

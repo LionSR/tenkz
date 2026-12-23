@@ -3,12 +3,11 @@
 \tndeclare{P}{tri}\tndeclare{Q}{irt}\tndeclare{X}{fuse}\tndeclare{X^+}{split}
 \tnshape{penta}{(0,h/2), (-.475*w,.155*h), (-.294*w,-.405*h), (.294*w,-.405*h), (.475*w,.155*h)}
 \tnshape{wedgeup}{(-w/2,h/2), (w/2,h/2), (-w/2,-h/2)}\tnshape{wedgedown}{(-w/2,-h/2), (w/2,-h/2), (w/2,h/2)}
-\tikzset{skin/.style={line width=14pt, black!70, rounded corners=5pt}, core/.style={line width=13pt, black!10, rounded corners=5pt}, over/.style={preaction={draw=white, line width=4pt}}}
-\newcommand\ribbon[3]{\tn{ \wire #1 : skin \\ \wire #2 : skin \\ \wire #3 : skin \\ \wire #1 : core \\ \wire #2 : core \\ \wire #3 : core \\ \wire #1 : red \\ \wire #2 : red \\ \wire #3 : red }}
+\newcommand\ribbon[3]{\tn[gap=1.4, wire[ribbon=1.3, red, fill=black!10]]{ \wire #1 \\ \wire #2 \\ \wire #3 }}
 \newcommand\tree[2]{\tn[gap=.8]{ \wire (0,3), (1.5,1.5), (3,3) \\ \wire (1.5,1.5), (1.5,.5) \\ \wire #1 \\ \wire #2 }}
 \newcommand\bipyramid[1]{\tn[view={(1,0),(.35,.3),(0,1)}, gap=1.6]{ \wire (0,0,0), (3,0,0), (1.5,.5,2.2), (0,0,0), (1.5,.5,-2.2), (3,0,0) : orange \\ \wire (0,0,0), (1.9,1.6,0), (3,0,0) : orange, dashes \\ \wire (1.5,.5,2.2), (1.9,1.6,0), (1.5,.5,-2.2) : orange, dashes \\ #1 }}
 ## 1711.07982 | The tensor of a string net on a triangle: every line passes from one side to another
-\tn[gap=.8]{ : point, opacity=0 \at (3*cos(120*k+90), 3*sin(120*k+90)) \for k=0..2 \\ : face, gray, opacity=.6 \face (3*cos(90), 3*sin(90)), (3*cos(210), 3*sin(210)), (3*cos(330), 3*sin(330)) \\
+\tn[unit=1.25]{ : face, gray, opacity=.6 \face (3*cos(90), 3*sin(90)), (3*cos(210), 3*sin(210)), (3*cos(330), 3*sin(330)) \\
   \wire (3*cos(120*k+30)-.6*sin(120*k+30), 3*sin(120*k+30)+.6*cos(120*k+30)), (.69*cos(120*k+90), .69*sin(120*k+90)), (3*cos(120*k+150)+.6*sin(120*k+150), 3*sin(120*k+150)-.6*cos(120*k+150)) : rounded corners=9pt \for k=0..2 \\
   \wire (.6*cos(120*k+30), .6*sin(120*k+30)), (3*cos(120*k+30), 3*sin(120*k+30)) : red \for k=0..2 }
 ## 1711.07982 | An F move of doubled lines
@@ -16,9 +15,9 @@
 ## 1707.00470 | The pentagon equation of fusion trees
 \begin{array}{ccccc} & \tree{(2,3), (1,2)}{(1,3), (1.5,2.5)} & \xrightarrow{\ F\ } & \tree{(1,3), (2,2)}{(2,3), (1.5,2.5)} & \\ \tree{(1,3), (.5,2.5)}{(2,3), (1,2)} & & & & \tree{(1,3), (2,2)}{(2,3), (2.5,2.5)} \\ & \overset{F}{\searrow} & \tree{(1,3), (.5,2.5)}{(2,3), (2.5,2.5)} & \overset{F}{\nearrow} \end{array}
 ## 1412.5604 | Four operators are fused in two orders
-\tn{ O_a & X & X : tall=3 & X : tall=4 \\ O_b & & & \\ O_c & - & & \\ O_d & - & - & } = \omega\; \tn{ O_a & X & - & X : tall=4 \\ O_b & & & \\ O_c & X & - & \\ O_d & & & }
+\tn{ O_a & X & X : tall=3, left*2 & X : tall=4, left*2 \\ O_b & & & \\ O_c & - & & \\ O_d & - & - & } = \omega\; \tn{ O_a & X & - & X : tall=4, left*2 \\ O_b & & & \\ O_c & X & - & \\ O_d & & & }
 ## 1412.5604 | A fusion tensor of nested lines
-\tn[gap=.8]{ : point, opacity=0 \at (3,3) \\ : region, gray, sharp, pad=0 \over (1,-.5)..(4,6.5) \\ \wire (0,6), (3.3,6), (3.3,4), (5,4) : label=g_2h \\ \wire (0,0), (3.3,0), (3.3,2), (5,2) : label=g_1h \\ \wire (0,5), (2.5,5), (2.5,1), (0,1) : red \\ \wire (2.5,3), (5,3) : red \\ \wire (0,4), (1.7,4), (1.7,2), (0,2) }
+\tn[unit=1.25]{ : region, gray, sharp, pad=0 \over (.8,-.7)..(4.2,6.7) \\ \wire (0,6), (3.3,6), (3.3,4), (5,4) : label=g_2h \\ \wire (0,0), (3.3,0), (3.3,2), (5,2) : label=g_1h \\ \wire (0,5), (2.5,5), (2.5,1), (0,1) : red \\ \wire (2.5,3), (5,3) : red \\ \wire (0,4), (1.7,4), (1.7,2), (0,2) }
 ## 1707.00470 | An operator passes a tensor with three legs; a parity where the arrows disagree
 \tn{ P : left=>, right=>, down=< \\ O_g \along (1,1).right, (1,1).left } = \tn{ P : left=>, right=>, down=< \\ O_g \along (1,1).down } \qquad \tn{ P : left=>, right=>, down=< \\ : point \at (.4,.3) \\ O_g \along (1,1).left, (.4,.3), (1,1).down } = \tn{ P : left=>, right=>, down=< \\ O_g \along (1,1).right }
 ## 1707.00470 | A string between two rows of a honeycomb, parities on a dual path
@@ -48,7 +47,7 @@
 \bipyramid{ : point, name=t \at (1.6,.53,.55) \\ : point, name=s \at (1.6,.53,-.55) \\ \wire t, s \\ \wire t, (1.3,-.57,1.1) \\ \wire t, (.2,1.03,1.1) \\ \wire t, (3.2,1.03,1.1) \\ \wire s, (1.3,-.57,-1.1) \\ \wire s, (.2,1.03,-1.1) \\ \wire s, (3.2,1.03,-1.1) }
  = \bipyramid{ : point, name=f \at (1.5,.1,0) \\ : point, name=l \at (1,.65,0) \\ : point, name=r \at (2.2,.65,0) \\ \wire f, l, r, f \\ \wire f, (1.3,-.57,1.1) \\ \wire l, (.2,1.03,1.1) \\ \wire r, (3.2,1.03,1.1) \\ \wire f, (1.3,-.57,-1.1) \\ \wire l, (.2,1.03,-1.1) \\ \wire r, (3.2,1.03,-1.1) }
 ## 2303.16405 | The path integral of the toric code: tensors on the edges and faces of a cubic lattice
-\tn[view={(1,0),(.35,.25),(0,1)}, gap=1.8]{ \wire (x,y,z), (x+2,y,z) : orange \for x=1..3..2, y=1..3..2, z=1..5..2 \\ \wire (x,y,z), (x,y,z+2) : orange \for x=1..5..2, y=1..3..2, z=1..3..2 \\ \wire (x,1,z), (x,3,z) : orange \for x=1..5..2, z=1..5..2 \\
+\tn[view={(1,0),(.5,.3),(0,1)}, gap=1.8]{ \wire (x,y,z), (x+2,y,z) : orange \for x=1..3..2, y=1..3..2, z=1..5..2 \\ \wire (x,y,z), (x,y,z+2) : orange \for x=1..5..2, y=1..3..2, z=1..3..2 \\ \wire (x,1,z), (x,3,z) : orange \for x=1..5..2, z=1..5..2 \\
   : point \for x=1..5, y=1..3, z=1..5 \where mod(x,2)+mod(y,2)+mod(z,2)=2 \\ : point, ring \for x=1..5, y=1..3, z=1..5 \where mod(x,2)+mod(y,2)+mod(z,2)=1 \\
   \wire (x,y,z), (x+1,y,z) \for x=1..4, y=1..3, z=1..5 \where mod(y,2)+mod(z,2)=1 \\ \wire (x,y,z), (x,y+1,z) \for x=1..5, y=1..2, z=1..5 \where mod(x,2)+mod(z,2)=1 \\ \wire (x,y,z), (x,y,z+1) \for x=1..5, y=1..3, z=1..4 \where mod(x,2)+mod(y,2)=1 }
 ## 2303.16405 | World lines of two kinds of anyons, along edges and through faces
@@ -75,7 +74,7 @@
 ## 1801.05959 | Strange correlator: a string net on top of a product of small tensors
 \tn[peps]{ T : peps, up=none, down=none \at (x,y,1) \for x=1..3, y=1..2 \\ \omega : site, green \at (x,y,0) \for x=1..3, y=1..2 \\ \wire (x,y,1), (x,y,0) \for x=1..3, y=1..2, s=1..3 } = \tn[lattice]{ Z : site, orange \for x=1..3, y=1..2 }
 ## 1801.05959 | A string net on the square lattice, and a string around one tensor
-\tn[gap=.5]{ : point, opacity=0 \at (6,6) \\ : region, green, sharp, pad=0 \over (4*x-1,4*y-1)..(4*x+1,4*y+1) \for x=1..4, y=1..3 \\ \wire (4*x+2*a,4*y+.6*b), (4*x+.6*a,4*y+.6*b), (4*x+.6*a,4*y+2*b) : rounded corners=3pt \for x=1..4, y=1..3, a=-1..1..2, b=-1..1..2 \\ \wire (4*x+.3*a,4*y), (4*x+2*a,4*y) : gray \for x=1..4, y=1..3, a=-1..1..2 \\ \wire (4*x,4*y+.3*a), (4*x,4*y+2*a) : gray \for x=1..4, y=1..3, a=-1..1..2 \\
+\tn[unit=.95]{ : region, green, sharp, pad=0 \over (4*x-1,4*y-1)..(4*x+1,4*y+1) \for x=1..4, y=1..3 \\ \wire (4*x+2*a,4*y+.6*b), (4*x+.6*a,4*y+.6*b), (4*x+.6*a,4*y+2*b) : rounded corners=3pt \for x=1..4, y=1..3, a=-1..1..2, b=-1..1..2 \\ \wire (4*x+.3*a,4*y), (4*x+2*a,4*y) : gray \for x=1..4, y=1..3, a=-1..1..2 \\ \wire (4*x,4*y+.3*a), (4*x,4*y+2*a) : gray \for x=1..4, y=1..3, a=-1..1..2 \\
   \wire (8,6.1), (9.9,6.1), (9.9,9.9), (6.1,9.9), (6.1,6.1), (8,6.1) : red, heavy, rounded corners=6pt }
 ## 1707.00470 | A string along a cylinder
 \tn[view={(1,0),(.35,0),(0,1)}, gap=1.1]{ : point \at (2*x,2*cos(45*k),2*sin(45*k)) \for x=1..5, k=2..6 \\ \wire (2*x,2*cos(45*k),2*sin(45*k)), (2*x+2,2*cos(45*k),2*sin(45*k)) \for x=0..5, k=2..6 \\ \wire (2*x,2*cos(45*k),2*sin(45*k)), (2*x,2*cos(45*k+45),2*sin(45*k+45)) \for x=1..5, k=2..5 \\ \wire (12,2*cos(15*k),2*sin(15*k)), (12,2*cos(15*k+15),2*sin(15*k+15)) \for k=0..23 \\ : node, red, size=.35 \at (2*x,1.848*cos(202.5),1.848*sin(202.5)) \for x=1..5 \\ \wire (2*x,1.848*cos(202.5),1.848*sin(202.5)), (2*x+2,1.848*cos(202.5),1.848*sin(202.5)) : red \for x=0..5 }
@@ -90,11 +89,11 @@
 ## 2204.05940 | A closed string around every tensor
 \tn[lattice, gap=1.6]{ T \for x=1..4, y=1..3 \\ O_\Omega : label=none \around (x,y) \for x=1..4, y=1..3 }
 ## 2403.18573 | Two symmetries act on a matrix product state: the L symbol
-\tn{ O_g & - & X : tall=3 \\ O_h & X & \\ A & & } = L_{gh}\; \tn{ O_g & X & X : tall=3 \\ O_h & & \\ A & - & }
+\tn{ O_g & - & X : tall=3, left*2 \\ O_h & X & \\ A & & } = L_{gh}\; \tn{ O_g & X & X : tall=3, left*2 \\ O_h & & \\ A & - & }
 ## 2112.09091 | A tensor of an operator is a crossing of two doubled lines between four regions
-\tn[gap=1.2]{ \wire (0,2), (4,2) : skin \\ \wire (2,0), (2,4) : skin \\ \wire (0,2), (4,2) : core \\ \wire (2,0), (2,4) : core \\ \wire (0,2), (4,2) : red, -> \\ \wire (2,0), (2,4) : -> \\ A : text \at (.6,3.4) \\ B : text \at (3.4,3.4) \\ C : text \at (.6,.6) \\ E : text \at (3.4,.6) }
+\tn[gap=1.2, wire[ribbon=1.3, fill=black!10]]{ \wire (0,2), (4,2) : red, -> \\ \wire (2,0), (2,4) : -> \\ A : text \at (.6,3.4) \\ B : text \at (3.4,3.4) \\ C : text \at (.6,.6) \\ E : text \at (3.4,.6) }
 ## 2112.09091 | A local term of a Hamiltonian made of two trees
-\tn[gap=1.6]{ \wire (0,0), (2,1.2), (4,0) : skin \\ \wire (0,5), (2,3.8), (4,5) : skin \\ \wire (2,1.2), (2,3.8) : skin \\ \wire (0,0), (2,1.2), (4,0) : core \\ \wire (0,5), (2,3.8), (4,5) : core \\ \wire (2,1.2), (2,3.8) : core \\ \wire (2,1.2), (2,3.8) : -> \\ \wire (0,0), (2,1.2) : -> \\ \wire (4,0), (2,1.2) : -> \\ \wire (2,3.8), (0,5) : -> \\ \wire (2,3.8), (4,5) : -> \\ A : text \at (.7,2.5) \\ B : text \at (3.3,2.5) \\ C : text \at (2,5.1) \\ E : text \at (2,-.1) }
+\tn[gap=1.6, wire[ribbon=1.3, fill=black!10]]{ \wire (2,1.2), (2,3.8) : -> \\ \wire (0,0), (2,1.2) : -> \\ \wire (4,0), (2,1.2) : -> \\ \wire (2,3.8), (0,5) : -> \\ \wire (2,3.8), (4,5) : -> \\ A : text \at (.7,2.5) \\ B : text \at (3.3,2.5) \\ C : text \at (2,5.1) \\ E : text \at (2,-.1) }
 ## 2112.09091 | The associator of a module category
 \tn{ i : point, name=i, label=left \at (1,2.6) \\ l : point, name=l, label=left \at (1,1) \\ \wire l, (1,0) : blue, label=B \\ \wire i, l : blue \\ \wire i, (1,3.8) : blue, label=A \\ \wire i, (2.2,3.8) : label=\alpha \\ \wire l, (3.8,3.8) : label=\beta } = \sum F\; \tn{ m : point, name=i, label=right \at (2.4,2.4) \\ n : point, name=l, label=left \at (1,1) \\ \wire l, (1,0) : blue, label=B \\ \wire l, (1,3.8) : blue, label=A \\ \wire i, l \\ \wire i, (2.2,3.8) : label=\alpha \\ \wire i, (3.8,3.8) : label=\beta }
 ## 2112.09091 | Which labels may be neighbours: a graph with loops

@@ -20,6 +20,8 @@
 \tn[peps]{T \\ O \along T.up, T.left}  % no string can cross the leg up , which leaves its plane
 \tn{A \\ X \at (1,2;3)}              % cannot read the expression 2;3
 \tn{A & (  : foo}                    % there is no option foo
+\tn{A & B \\ \wire A, B : gate}      % there is no option gate
+\tn{\cup : wide=3 & & }              % an even number of columns is needed for \cup
 \tn{A : dashed, line width=1pt, draw=teal, opacity=.5, rounded corners, red!50}
 \tn{A : red!50 & \bullet : red!50 & B : bond[->, teal], label[scale=.8]=below}
 \end{document}

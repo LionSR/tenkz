@@ -24,20 +24,16 @@ local function read_alone(net)
     if n.look.name then net.names[Refer.key(n.look.name)] = n end
   end end
   OnWire.find(net, alone)
-  for _, c in ipairs(alone) do c.tensor.middle = c.p end      -- so that a string can end there
+  for _, c in ipairs(alone) do                     -- so that a string can end there
+    c.tensor.middle, c.tensor.lo, c.tensor.hi = c.p, c.p, c.p
+  end
   return alone
 end
 
--- To know the wires there will be, contract once, put the tensors on them and start again.
 N.hook('cross', function(net)
-  String.read(net)
-  local any = #net.strings > 0
-  for _, line in ipairs(net.lines) do any = any or line.on end
-  if not any then return end
-  Space.contract(net)
-  local alone = read_alone(net)
+  local strings, alone = String.read(net), read_alone(net)
   local stops = { table.unpack(alone) }
-  for _, s in ipairs(net.strings) do
+  for _, s in ipairs(strings) do
     local beads = String.find(net, s)
     table.move(beads, 1, #beads, #stops + 1, stops)
   end
@@ -45,11 +41,8 @@ N.hook('cross', function(net)
   for _, c in ipairs(alone) do
     OnWire.stand(net, c.tensor, c, Refer.toward(c.v, net.V), Refer.toward(Space.neg(c.v), net.V))
   end
-  for k in ipairs(net.strings) do String.thread(net, k) end
+  for _, s in ipairs(strings) do String.thread(net, s) end
   OnWire.cut(net)
-  for _, n in ipairs(net.nodes) do for _, l in ipairs(n.legs) do
-    if l.to and not (l.routed or l.link or l.on) then l.to = nil end
-  end end
 end)
 
 -- ---------------------------------------------------------------- flow

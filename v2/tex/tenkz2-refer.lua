@@ -46,10 +46,10 @@ local function tensor_at(net, p)
 end
 
 local function at_point(net, item)
-  local p = Space.site(item, net.V)
+  local p, block = Space.site(item, net.V), Space.block(item, net.V)
   local n = tensor_at(net, p)
   local name = ('(%g,%g)'):format(p[1], p[net.V])
-  return { node = n, name = name, site = p, middle = n and n.middle or p, is_point = true }
+  return { node = n, name = name, site = p, block = block, middle = n and n.middle or p, is_point = true }
 end
 
 -- the wire at the leg l between two tensors, or without it the point between them
@@ -71,7 +71,7 @@ end
 function Refer.target(net, item)
   if type(item) == 'table' then return at_point(net, item) end
   local l = net.wires[Refer.key(item)]
-  if l then return wire(item, l.node.middle, l.to.node.middle, l) end
+  if l then return wire(item, l.node.middle, l.to and l.to.node.middle or l.way.end_at, l) end
   local a, b = item:match '^(.-)%-%-(.*)$'
   if a then return between(net, S.trim(a), S.trim(b)) end
   local who, word = item:match '^(.-)%.(%a+)$'
@@ -191,7 +191,7 @@ local function box_of(t)
     t.site = Space.add(Space.place(t.leg), t.leg.dir, .5)
     return Space.box(t.site, t.site)
   elseif t.whole then return { lo = t.node.lo, hi = t.node.hi } end
-  return Space.box(t.site, t.site)
+  return t.block or Space.box(t.site, t.site)
 end
 
 -- \over A..C, (1,2)..(3,2), B.right :  the boxes of a remark and the things it is about

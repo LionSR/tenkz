@@ -1,0 +1,284 @@
+-- tenkz2, lines: curves through a picture that are drawn on purpose.
+--
+--   \wire A, (1,2), (2,2), B.left, C : options
+--
+-- joins A to B and B to C.  Points between two tensors are corners of the wire, points at the
+-- ends of the line are open ends.  A line without a tensor is a wire by itself.
+--
+--   line   .text .look .sty        what is written on it, and its options as of a tensor
+--          .number                 lines are counted in the order in which they were written
+--          .stops                  where it goes, in order; .cyclic if it comes back
+--          .acts                   it puts an operator on every wire it crosses   (see string)
+--          .pieces                 the first leg of every piece between two anchors
+--          .first .last            its legs at open ends
+--          .joint                  it meets no tensor
+--   stop   .p                      its site
+--          .node .word             the tensor there and the leg that was named
+--          .pass                   over or under, up to the next stop
+--          .enter .leave           an anchor: the legs where the line comes in and goes on
+local S = require_tenkz 'syntax'
+local W = require_tenkz 'world'
+local Space = require_tenkz 'space'
+local Ports = require_tenkz 'ports'
+local Refer = require_tenkz 'refer'
+local Way = require_tenkz 'way'
+local Line = {}
+local EPS, abs = Space.EPS, math.abs
+
+-- the words that only lines know
+Line.WORDS = { over = true, under = true, alternate = true, smooth = true, bend = true,
+               start = true, ['end'] = true, ['>'] = true, ['<'] = true, ['/'] = true }
+
+-- ---------------------------------------------------------------- stops
+-- The stops of a list of references.  Between two of them may stand  over  or  under ; a line
+-- says nothing, or  pass , where nothing else is written.  cycle  leads back to the first one,
+-- and one rectangle  p..q  is a closed line.
+function Line.stops(net, list, pass)
+  local stops = { cyclic = #list == 1 and list[1][2] ~= nil }
+  for _, part in ipairs(list) do
+    local word = not part[2] and part[1]
+    if word == 'cycle' then stops.cyclic = true
+    elseif word == 'over' or word == 'under' then
+      local last = stops[#stops] or S.fail('%s  stands between two stops', word)
+      last.pass = word
+    else for _, t in ipairs(Refer.stops(net, { part })) do
+      t.p, t.pass = t.is_point and t.site or t.middle, pass
+      stops[#stops + 1] = t
+    end end
+  end
+  return stops
+end
+
+function Line.pass_of(line) return line.look.over and 'over' or line.look.under and 'under' or nil end
+
+function Line.new(net, line)
+  net.drawn[#net.drawn + 1] = line
+  line.number, line.pieces = #net.drawn, {}
+  return line
+end
+
+-- the stops beside the i-th one
+function Line.beside(stops, i)
+  local n = #stops
+  if stops.cyclic then return stops[(i - 2) % n + 1], stops[i % n + 1] end
+  return stops[i - 1], stops[i + 1]
+end
+
+-- ---------------------------------------------------------------- legs
+-- a leg that begins at a site within a tensor and leaves it in any direction
+local function free_leg(n, site)
+  local l = Space.leg(n, 'wire', 1, { 0, 0, 0 }, site)
+  l.free, l.word, l.routed = true, 'wire', true
+  n.legs[#n.legs + 1] = l
+  return l
+end
+
+-- the leg at a stop: the free one that was named, or a new one
+local function leg_at(net, c)
+  local n, word = c.node, c.word
+  if not word then return free_leg(n, c.p) end
+  for _, l in ipairs(n.legs) do if l.word == word and not (l.to or l.routed) then
+    l.routed = true
+    return l
+  end end
+  local l = Space.face(n, word, Ports.vector(word, net.V), 1)[1]
+  l.word, l.routed = word, true
+  n.legs[#n.legs + 1] = l
+  return l
+end
+
+-- gives a stop at a tensor its legs, one toward each of its neighbours
+function Line.anchor(net, stops, i)
+  local before, after = Line.beside(stops, i)
+  local c = stops[i]
+  if before then c.enter = leg_at(net, c) end
+  if after then c.leave = leg_at(net, c) end
+end
+
+-- A line that meets no tensor begins in a joint: a piece of wire without a length.
+local function joint(net, line, c)
+  local n = { kind = 'wire', text = '', floating = true, V = net.V, lo = c.p, hi = c.p, middle = c.p,
+              legs = {}, look = {}, sty = {}, asked = {} }
+  c.enter, c.leave = free_leg(n, c.p), free_leg(n, c.p)
+  n.pairs, n.tip, line.joint = { { c.enter, c.leave } }, not line.stops.cyclic, n
+  net.nodes[#net.nodes + 1] = n
+end
+
+-- ---------------------------------------------------------------- threading
+local function give_way(line, l, way)
+  way.line, way.from = line, l
+  way.smooth, way.bend, way.round = line.look.smooth, line.bend, line.round
+  l.way = way
+  return way
+end
+
+-- the open end of a line at the leg l; back: the line runs from the end to the leg
+local function finish(line, l, way, back)
+  give_way(line, l, way).back = back
+  if #way.stretch == 0 then                        -- it ends a step behind the last wire it crosses
+    way.stretch[1] = { pass = Line.pass_of(line), number = back and 0 or #line.stops }
+  end
+  way.end_at = table.remove(way.via)
+  way.text = line.look[back and 'start' or 'end']
+  l.label = way.text or l.label
+  l.outer = line.acts and (back and 'start' or 'end') or l.word
+  line[back and 'first' or 'last'] = l
+end
+
+local function lead(line, l, way, m)
+  m.way = give_way(line, l, way)
+  way.closed = l.node == line.joint and m.node == line.joint
+  Space.join(l, m)
+  line.pieces[#line.pieces + 1] = l
+end
+
+-- Joins the anchors of a line in order.
+function Line.thread(net, line)
+  local stops, first = line.stops, nil
+  for i, c in ipairs(stops) do if c.enter or c.leave then first = first or i end end
+  if not first then
+    joint(net, line, stops[1])
+    first = 1
+  end
+  local n, from = #stops, stops[first]
+  local function new_way() return { via = {}, stretch = {} } end
+  local way = new_way()
+  local function go(i, p, pass)                    -- from stop i on, or back to it, to the site p
+    way.via[#way.via + 1] = p
+    way.stretch[#way.stretch + 1] = { pass = pass, number = i }
+  end
+  for k = first, stops.cyclic and first + n - 1 or n - 1 do
+    local a, c = stops[(k - 1) % n + 1], stops[k % n + 1]
+    go(k, c.p, a.pass)
+    if c.enter then
+      table.remove(way.via)
+      lead(line, from.leave, way, c.enter)
+      from, way = c, new_way()
+    end
+  end
+  if stops.cyclic then return end
+  if from.leave then finish(line, from.leave, way, false) end
+  way = new_way()
+  for i = first - 1, 1, -1 do go(i, stops[i].p, stops[i].pass) end
+  if stops[first].enter then finish(line, stops[first].enter, way, true) end
+end
+
+-- ---------------------------------------------------------------- wires
+-- The options of a wire are those of a tensor, only its label is a text.
+local function read(net, line)
+  local rest = {}
+  for _, o in ipairs(line.mods) do
+    if o.key == 'label' then line.text, line.label_style = o.value or line.text, o.style
+    else rest[#rest + 1] = o end
+  end
+  line.look, line.sty, line.asked = {}, {}, {}
+  line.words, line.untyped = Line.WORDS, true
+  W.apply(net.world, line, rest)
+  local look, sty = line.look, line.sty
+  line.side = look.label
+  for _, q in ipairs(line.asked) do line.side = q.dir end
+  if look.bend then
+    local angle = look.bend == true and 30 or look.bend
+    line.bend = tonumber(angle) or S.fail('bend=%s is not a number', angle)
+  end
+  line.style = W.chain(look.tint and W.colour(look.tint), W.chain(sty.wire, sty.tensor))
+end
+
+local function dress(line, l)
+  l.sty = line.style
+  if line.text ~= '' and not (line.joint or l.way.text) then l.label = line.text end
+  l.label_style, l.label_side = line.label_style, line.side
+  for mark in ('></'):gmatch '.' do if line.look[mark] then l.arrow = mark end end
+end
+
+-- several straight wires between the same two tensors bend apart
+local function part(bundles)
+  for _, b in ipairs(bundles) do for i, l in ipairs(b) do
+    if #b > 1 and not l.way.bend then
+      local side = l.node == b.first and 1 or -1
+      l.way.bend = side * (i - (#b + 1) / 2) * 60 / (#b - 1)
+    end
+  end end
+end
+
+local function bundle(bundles, n, m)
+  for _, b in ipairs(bundles) do
+    if b.first == n and b.second == m or b.first == m and b.second == n then return b end
+  end
+  bundles[#bundles + 1] = { first = n, second = m }
+  return bundles[#bundles]
+end
+
+local function draw(net, line, bundles)
+  read(net, Line.new(net, line))
+  line.stops = Line.stops(net, line.path, Line.pass_of(line))
+  if #line.stops < 2 then S.fail('a wire needs two ends') end
+  for i, c in ipairs(line.stops) do if c.node then Line.anchor(net, line.stops, i) end end
+  Line.thread(net, line)
+  local all = { line.first, line.last, table.unpack(line.pieces) }
+  for _, l in pairs(all) do dress(line, l) end
+  for _, l in ipairs(line.pieces) do
+    if l.free and l.to.free and #l.way.via == 0 then table.insert(bundle(bundles, l.node, l.to.node), l) end
+  end
+  if line.look.name then net.wires[Refer.key(line.look.name)] = line.pieces[1] or line.last or line.first end
+end
+
+-- all lines  \wire ...
+function Line.wires(net, lines)
+  local bundles = {}
+  for _, line in ipairs(lines) do draw(net, line, bundles) end
+  part(bundles)
+end
+
+-- ---------------------------------------------------------------- names
+-- Wires that begin in the middle of a tensor, and those that end at a point, have the names of
+-- the sides to which they go: up or down, or left or right if they are level.  Ports of one
+-- name are counted like all others, from the left or from the top.
+local function side_of(V, d)
+  if abs(d[2]) <= EPS then return d[1] < 0 and 'left' or 'right' end
+  if V == 2 then return d[2] > 0 and 'back' or 'front' end
+  return d[2] > 0 and 'up' or 'down'
+end
+
+local function name_ports(net, n)
+  local V, by = net.V, {}
+  for _, l in ipairs(n.legs) do
+    local d = l.free and Space.sub(Way.next(l), Space.place(l))
+    local path = l.free and Way.path(V, l)
+    if path then
+      l.port, l.heading = side_of(V, { d[1], d[V] }), path:heading(0)
+      by[l.port] = by[l.port] or {}
+      table.insert(by[l.port], l)
+    end
+  end
+  for side, list in pairs(by) do
+    local count = 0
+    for _, l in ipairs(n.legs) do if l.port == side and not l.free then count = count + 1 end end
+    local level = side == 'left' or side == 'right'
+    table.sort(list, function(l, m)
+      if level then return l.heading[2] > m.heading[2] end
+      return l.heading[1] < m.heading[1]
+    end)
+    for i, l in ipairs(list) do l.index = count + i end
+  end
+end
+
+-- the direction in which the line leaves the picture at its open end
+local function outward(V, line, l)
+  local path = Way.path(V, l)
+  if path then return path:heading(#path) end
+  local d = Way.path(V, line.last):heading(0)      -- the first end of a line without a tensor
+  return { -d[1], -d[2] }
+end
+
+function Line.name_ends(net)
+  for _, n in ipairs(net.nodes) do if n.kind == 'tensor' then name_ports(net, n) end end
+  for _, line in ipairs(net.drawn) do if not line.acts then
+    for _, l in pairs { line.first or line.last, line.last } do
+      local last = l.on and l.on[#l.on].far or l   -- behind what stands on it
+      if l.free then last.outer = side_of(net.V, outward(net.V, line, last)) end
+    end
+  end end
+end
+
+return Line

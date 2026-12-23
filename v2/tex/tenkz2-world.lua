@@ -71,7 +71,7 @@ local LOOK, NUMBER = {}, { wide = true, tall = true }
 local SHORT = { mid = true, trace = true, above = true, below = true }
 function W.word(...) for _, k in ipairs { ... } do LOOK[k] = true end end   -- a module adds words of its own
 W.word('tint', 'shape', 'label', 'note', 'badge', 'name', 'pose', 'size', 'rotate', 'auto', 'fan')
-W.word('lying', 'mark', 'pad', 'extend', 'arrow', 'reach', 'passes', 'hidden')
+W.word('coarse', 'lying', 'mark', 'pad', 'extend', 'arrow', 'reach', 'passes', 'hidden')
 -- a colour, or a number that chooses one:  tint=mod(x-y,3) ;  red!50  is mixed with white
 local COLOURS = { 'red', 'blue', 'green', 'violet', 'orange' }
 function W.colour(t)
@@ -83,11 +83,11 @@ end
 
 local function chain(a, b) return a and a ~= '' and (b and b ~= '' and a .. ',' .. b or a) or b end
 W.chain = chain
--- .words of what the options are for: those that were read before
+-- .words of what the options are for: those that only it knows;  .untyped : it is a wire
 local function unknown(w, n, o)
   if o.style then Spell.fail('part', o.key, PART, LOOK, DIR, DIAGONAL) end
-  Spell.fail('option', o.key, w.types, w.shapes, w.colours, PART, LOOK, NUMBER, SHORT, DIR, DIAGONAL,
-    n.words or {})
+  Spell.fail('option', o.key, n.untyped and {} or w.types, w.shapes, w.colours, PART, LOOK, NUMBER,
+    SHORT, DIR, DIAGONAL, n.words or {})
 end
 
 function W.apply(w, n, list, own)
@@ -107,7 +107,7 @@ function W.apply(w, n, list, own)
     elseif not v and (k == 'above' or k == 'below') then n.look.label = k       -- short for label=above
     elseif LOOK[k] then if v or not o.style then n.look[k] = v or true end
     elseif PART[k] then if v then n.sty[k] = chain(n.sty[k], v) end
-    elseif not v and w.types[k] then -- read before
+    elseif not v and w.types[k] and not n.untyped then -- read before
     elseif not v and w.shapes[k] then n.look.shape = k
     elseif not v and (w.colours[k] or k:find('!')) then n.look.tint = k
     elseif not w.is_tikz(k) then unknown(w, n, o)

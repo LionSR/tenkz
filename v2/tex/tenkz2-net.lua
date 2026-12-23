@@ -1,7 +1,10 @@
 -- tenkz2, the network: the text of a picture becomes tensors with contracted legs.
 --
 --   net   .nodes .marks      tensors and wire cells; remarks and faces       (see cell)
---         .strings .lines    strings across legs; lines only a module understands
+--         .lines             lines of the text that a module has to read
+--         .drawn             wires and strings that were drawn on purpose         (see line)
+--         .crossings         where one wire passes over another                   (see cross)
+--         .veiled            a tensor over which a line passes, if there is one
 --         .divided           wires with tensors on them, { .from .to and stops .tensor .near .far }
 --         .traced            the axes along which the picture is closed by loops
 --         .periodic          the axes along which its ends are neighbours, these and others
@@ -12,7 +15,7 @@
 --
 -- Modules take part at three stages, through  N.hook(stage, f)  with  f(net) :
 --   join   tensors have their legs, nothing is contracted: add legs and wires
---   cross  put tensors on the wires there will be
+--   cross  everything is contracted: put tensors on wires
 --   done   everything is contracted: read off a meaning
 local S = require_tenkz 'syntax'
 local Number = require_tenkz 'number'
@@ -23,7 +26,9 @@ local Space = require_tenkz 'space'
 local Cell = require_tenkz 'cell'
 local Ports = require_tenkz 'ports'
 local Refer = require_tenkz 'refer'
-local Wires = require_tenkz 'wires'
+local Way = require_tenkz 'way'
+local Line = require_tenkz 'line'
+local Cross = require_tenkz 'cross'
 local N = {}
 
 local hooks = { join = {}, cross = {}, done = {} }
@@ -37,10 +42,11 @@ end
 -- ---------------------------------------------------------------- options of a picture
 local PICTURE = {}
 for word in ([[plane type shape scope empty trace periodic closed flat rowgap shear axis layer
-  view map turn cut draw theme title caption let change]]):gmatch('%a+') do PICTURE[word] = true end
+  view map turn unit cut draw theme title caption let
+  change coarse]]):gmatch('%a+') do PICTURE[word] = true end
 
 local function new(world, options)
-  local net = { world = world, opt = {}, nodes = {}, marks = {}, strings = {}, divided = {} }
+  local net = { world = world, opt = {}, nodes = {}, marks = {}, drawn = {}, divided = {} }
   net.names, net.wires = {}, {}
   local given, all = S.options(options), {}
   for _, o in ipairs(given) do if o.key == 'theme' then net.opt.theme = o.value end end
@@ -98,7 +104,10 @@ end
 local function grid_of(cells)
   local grid = {}
   for r = 1, cells.rows do grid[r] = {} end
-  for _, c in ipairs(cells) do if not c.free then grid[c.row][c.col] = c end end
+  for _, c in ipairs(cells) do if not c.free then
+    local wide, tall = table.unpack(c.grain or Space.SITE)
+    for r = c.row, c.row + tall - 1 do for x = c.col, c.col + wide - 1 do grid[r][x] = c end end
+  end end
   return grid
 end
 
@@ -108,8 +117,10 @@ local function brackets(net, cells, rows)
   for _, c in ipairs(cells) do
     local b = c.bracket
     if b and b.close then
-      local v = rows + 1 - c.row
-      list[#list + 1] = { type = b.type, note = b.close, x1 = b.first, x2 = c.col, low = v, top = v }
+      local wide, tall = table.unpack(c.grain or Space.SITE)
+      local top = rows + 1 - c.row
+      list[#list + 1] = { type = b.type, note = b.close, top = top, low = top - tall + 1,
+                          x1 = wide * (b.first - 1) + 1, x2 = c.col + wide - 1 }
     end
   end
   table.sort(list, function(a, b) return Space.precedes({ a.x1, a.x2, -a.top }, { b.x1, b.x2, -b.top }) end)
@@ -227,7 +238,8 @@ local CLOSED = { left = true, right = true, back = true, front = true }
 
 -- side by side; on the left and right from top to bottom, elsewhere from left to right
 local function rank(net, l)
-  local p, V = Space.place(l.on and l.on.from or l), net.V   -- whatever stands on the wire
+  local whole, V = l.on and l.on.from or l, net.V  -- whatever stands on the wire
+  local p = whole.way and Way.far(whole) or Space.place(whole)
   if l.side == 'left' or l.side == 'right' then return { -p[V], -p[5 - V], p[1], l.order or 0 } end
   return { V == 2 and -p[2] or 0, p[1], p[2], p[3], l.order or 0 }
 end
@@ -246,7 +258,7 @@ function N.boundary(net)
   end)
   net.open = {}
   for _, l in ipairs(open) do
-    if net.opt.closed and CLOSED[l.side] then l.hidden = true
+    if net.opt.closed and CLOSED[l.side] and not l.outer then l.hidden = true
     else
       count[l.side] = (count[l.side] or 0) + 1
       l.number = count[l.side]
@@ -264,20 +276,23 @@ end
 -- ---------------------------------------------------------------- the passes in order
 function N.elaborate(world, options, body, copies)
   local net = new(world, options)
-  local cells = Read.cells(body, { copies = copies, words = world.words, env = net.env })
+  local cells = Read.cells(body, { copies = copies, words = world.words, env = net.env,
+                                   coarse = net.opt.coarse, plane = net.V == 2 })
   read_cells(net, cells)
   Ports.choose(net)
   Ports.touch(net)
   Refer.faces(net)
-  Wires.draw(net, cells.wires)
+  Line.wires(net, cells.wires)
   net.lines = cells.lines
   run('join', net)
-  run('cross', net)
   loops(net)
   ties(net)
   Space.contract(net)
+  run('cross', net)
   periodic(net)
+  Cross.find(net)
   Refer.targets(net)
+  Line.name_ends(net)
   run('done', net)
   N.boundary(net)
   return net

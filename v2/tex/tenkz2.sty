@@ -17,10 +17,10 @@
 \cs_new_protected:Npn \tncolors { }
 \tikzset{
   tnink/.style = { color=ink, line~width=\tnstroke em, line~cap=round, line~join=round, >={Stealth[length=.42em,width=.34em]} },
-  tnround/.style = { rounded~corners=.55em },
   tnshape/.style = { },
   tnhalo/.style = { preaction={fill=paper, fill~opacity=.85}, inner~sep=.08em },
   band/.style = { line~width=.95em, line~cap=round },
+  tube/.code = { }, ribbon/.code = { },                      % see tenkz2-tube.lua
   tnleader/.style = { color=note!55!paper, line~width=.035em },
   tnpoint/.style = { tnleader, {Circle[length=.26em]}- },
 }
@@ -55,8 +55,11 @@
 \cs_new_protected:Npn \__tnz_small:n #1
   { \box_set_eq:NN \l_tmpa_box \tnbox \box_scale:Nnn \l_tmpa_box {#1} {#1} \box_use_drop:N \l_tmpa_box }
 \cs_new_protected:Npn \tnwire     [#1] #2 { \draw [tnink, #1] #2 ; }
-\cs_new_protected:Npn \tnwireover [#1] #2
-  { \draw [line~width=.21em, line~cap=butt, color=paper] #2 ; \draw [tnink, #1] #2 ; }
+% the sides and the inside of a tube of the width #2
+\cs_new_protected:Npn \tnsides    [#1] #2#3
+  { \draw [tnink, line~cap=butt, #1, line~width={(#2+2*\tnstroke)*1em}, fill=none, -] #3 ; }
+\cs_new_protected:Npn \tninside   [#1] #2#3
+  { \draw [line~cap=butt, line~join=round, color=paper, #1, line~width=#2em, shorten~<=-.02em, shorten~>=-.02em] #3 ; }
 \cs_new_protected:Npn \tnoutline  [#1] #2
   { \path [draw=ink, line~width=\tnstroke em, line~join=round, rounded~corners=1.3*\tncorner em, even~odd~rule, #1] #2 ; }
 \cs_new_protected:Npn \tnregion   [#1] #2

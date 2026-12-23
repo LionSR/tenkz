@@ -19,6 +19,7 @@ local Path = require_tenkz 'path'
 local L = require_tenkz 'layout'
 local Pen = require_tenkz 'pen'
 local Leader = require_tenkz 'leader'
+local M = require_tenkz 'measure'
 local Notes = {}
 local max, min, abs, floor = math.max, math.min, math.abs, math.floor
 local num, pt, unit, chain = G.num, G.pt, G.unit, Pen.chain
@@ -45,18 +46,6 @@ function write.text(pen, n)
   pen:text(pen.frame:point(Space.middle(n)), Pen.side(n.look.label or 'inside'), n.text, how)
 end
 
--- a wire that ends at no tensor
-function write.path(pen, n)
-  local q, wire = {}, n.wire
-  for i, p in ipairs(n.corners) do q[i] = pen.frame:point(p) end
-  if n.closed and not wire.smooth then q[#q + 1] = q[1] end
-  local path = wire.smooth and Path.smooth(q, n.closed) or Path.line(q)
-  pen:wire(wire.over and Pen.OVER or Pen.WIRE, path, wire.style, wire.over)
-  if wire.arrow then pen:arrow(Pen.WIRE, path:at(.5), path:tangent(.5), wire.arrow, wire.style) end
-  local side = wire.side and Pen.side(wire.side) or Pen.beside(path:tangent(.5))
-  pen:text(path:at(.5), side, n.text, { style = wire.label_style })
-end
-
 -- the polygon through the corners of a region, moved outward by pad, and the rectangle around
 local function around_corners(pen, n, pad)
   local q = {}
@@ -68,11 +57,12 @@ end
 function write.region(pen, n)
   local pad = tonumber(n.look.pad)
   local path, b
-  if n.corners then path, b = around_corners(pen, n, pad or pen.frame.size / 2 + .28)
-  else path, b = L.contour(pen.frame, n, pad or min(.28, .46 * pen.frame.gap)) end
+  if n.corners then path, b = around_corners(pen, n, pad or pen.frame.size / 2 + M.region.pad)
+  else path, b = L.contour(pen.frame, n, pad or min(M.region.pad, M.region.tight * pen.frame.gap)) end
   local cx, cy, w, h = (b[1] + b[3]) / 2, (b[2] + b[4]) / 2, b[3] - b[1], b[4] - b[2]
   if n.look.shape == 'ellipse' then
-    path = pt { cx, cy } .. ' ellipse[x radius=' .. num(w * .62) .. ',y radius=' .. num(h * .62) .. ']'
+    path = pt { cx, cy } .. ' ellipse[x radius=' .. num(w * M.region.ellipse)
+      .. ',y radius=' .. num(h * M.region.ellipse) .. ']'
   end
   local tint = Pen.colour(n.look.tint)
   local fill = tint and chain(paled(tint, min(pen.st.tint, 25)), 'draw=' .. tint .. '!60!paper')
@@ -93,7 +83,8 @@ local function half_disc(p, q, aim)
   end
   local out = unit { u[2], -u[1] }
   local x, y = (p[1] + q[1]) / 2, (p[2] + q[2]) / 2
-  return Path.connect(p, out, q, out):tikz(), x + .21 * u[2], y - .21 * u[1]
+  local c = 2 / (3 * math.pi)                      -- where the middle of a half disc is
+  return Path.connect(p, out, q, out):tikz(), x + c * u[2], y - c * u[1]
 end
 
 -- a polygon; two corners give a half disc on the right, or toward the corners left out
@@ -114,7 +105,7 @@ function write.face(pen, n)
   end
   for i, text in ipairs(n.corner_texts or {}) do   -- inside the corners
     local u = unit { x - q[i][1], y - q[i][2] }
-    local r = n.at[i].w / 2 + .5
+    local r = n.at[i].w / 2 + M.text.letter
     pen:text({ q[i][1] + r * u[1], q[i][2] + r * u[2] }, SIDE.inside, text, { style = n.sty.letters })
   end
   pen:text({ x, y }, Pen.side(n.look.label or 'inside'), n.text, { style = n.sty.label })
@@ -158,14 +149,14 @@ local function beside_range(pen, n)
   local side = Pen.side(n.look.label or wide and 'below' or 'right')
   if side[1] ~= 0 and side[2] ~= 0 or side == SIDE.inside then side = wide and SIDE.below or SIDE.right end
   wide = side[1] == 0
-  local h, s = kind == 'brace' and .3 or .05, side[1] + side[2]
+  local h, s = kind == 'brace' and M.brace.high or M.brace.span, side[1] + side[2]
   local base = wide and (s > 0 and b[4] or b[2]) or (s > 0 and b[3] or b[1])
   local from, len = wide and b[1] or b[2], wide and b[3] - b[1] or b[4] - b[2]
   local off = pen:slide(function(t)
     local v1, v2 = base + s * t, base + s * (t + h)
     v1, v2 = min(v1, v2), max(v1, v2)
     return { wide and { from, v1, from + len, v2 } or { v1, from, v2, from + len } }
-  end, .16, .08)
+  end, M.brace.off, M.brace.air)
   local function P(t, v)
     v = base + s * (off + v)
     return wide and { from + t, v } or { v, from + t }
@@ -212,36 +203,43 @@ function write.badge(pen, n)
 end
 
 -- ---------------------------------------------------------------- names and cuts
--- the direction from the middle of a string's stops to the point p
-local function outward(frame, s, p)
+-- the direction from the middle of the stops of a line to the point p
+local function outward(frame, line, p)
   local points = {}
-  for i, c in ipairs(s.path) do points[i] = frame:point(c.p) end
+  for i, c in ipairs(line.stops) do points[i] = frame:point(c.p) end
   local x, y = G.middle(points)
   return unit { p[1] - x, p[2] - y }
 end
 
--- the longest piece of a string, the first one of those that are about equal
-local function longest(s)
+-- the longest piece of a line, the first one of those that are about equal
+local function longest(line)
   local best, most = nil, 0
-  for _, l in ipairs(s.pieces or {}) do
+  for _, l in ipairs(line.pieces) do
     local length = l.curve and l.curve:length() or 0
-    if length > most + .1 then best, most = l.curve, length end
+    if length > most + M.equal then best, most = l.curve, length end
   end
   return best
 end
 
 -- The name of a string stands at an open end, outside a closed one, or beside a long piece.
 local function string_name(pen, s)
-  if s.look.label == 'none' or s.written and s.start then return end
+  if s.look.label == 'none' or s.written and #s.beads > 0 then return end
   local function write(p, d) pen:text(p, Pen.straighten(d), s.text, { style = 'text=' .. s.look.tint }) end
-  local enter, last = s.start and s.start.enter, s.last and s.last.leave
-  local out = enter and not enter.to and enter.curve or last and not last.to and last.curve
-    or s.curve and not s.path.cyclic and s.curve:reversed()       -- the way to an open end
+  local first, last = s.first and s.first.curve, s.last and s.last.curve
+  local out = first or last and (s.joint and last:reversed() or last)          -- to an open end
   if out then return write(out:last(), out:tangent(1)) end
-  local piece = s.curve or longest(s)
+  local piece = longest(s)
   if not piece then return end
-  local p = piece:at(s.curve and .12 or .5)
-  write(p, s.path.cyclic and outward(pen.frame, s, p) or Pen.beside(piece:tangent(.5)))
+  local p = piece:at(s.joint and M.name or .5)
+  write(p, s.stops.cyclic and outward(pen.frame, s, p) or Pen.beside(piece:tangent(.5)))
+end
+
+-- the text of a wire that meets no tensor stands in its middle
+local function wire_name(pen, line)
+  local curve = line.last and line.last.curve or line.pieces[1] and line.pieces[1].curve
+  if not (line.joint and curve) then return end
+  local side = line.side and Pen.side(line.side) or Pen.beside(curve:tangent(.5))
+  pen:text(curve:at(.5), side, line.text, { style = line.label_style })
 end
 
 -- cut=2.5:D, 3.5  a dashed line between two columns, its text below
@@ -268,8 +266,8 @@ local function headings(pen)
   if not opt.title and not opt.caption then return end
   local b = pen:extent()
   local x = (b[1] + b[3]) / 2
-  pen:text({ x, b[4] + .15 }, SIDE.above, opt.title, { hang = true })
-  pen:text({ x, b[2] - .15 }, SIDE.below, opt.caption, { hang = true })
+  pen:text({ x, b[4] + M.text.heading }, SIDE.above, opt.title, { hang = true })
+  pen:text({ x, b[2] - M.text.heading }, SIDE.below, opt.caption, { hang = true })
 end
 
 function Notes.write(pen)
@@ -279,7 +277,7 @@ function Notes.write(pen)
     if n.look.mark == 'note' then pointing[#pointing + 1] = n
     elseif not n.look.hidden then write[n.look.mark](pen, n) end
   end
-  for _, s in ipairs(net.strings) do string_name(pen, s) end
+  for _, line in ipairs(net.drawn) do (line.acts and string_name or wire_name)(pen, line) end
   for _, n in ipairs(net.nodes) do
     local note = n.kind == 'tensor' and n.look.note
     if note then beside(pen, { n.x, n.y + n.h / 2 }, SIDE.above, note) end

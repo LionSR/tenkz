@@ -8,6 +8,9 @@
 --          .label[v] .bar[v]   the label of tensor v as nested lists, and is it the complex
 --                              conjugate of the tensor with this label?
 --          .ports[v]           its ports in order
+--          .braid[v]           is it a crossing of two wires?  Its ports are 1 2 3 4 against the
+--                              clock; the wire from 1 to 3 is above.  After half a turn it is
+--                              the same, so 1 and 3, 2 and 4 are only names (see  Graph.half )
 --          .mate[e]            the other end of the wire
 --          .name[e]            what is written at an open end
 --          .node[v] .leg[e]    where they are in the network, if it was read from one
@@ -31,27 +34,37 @@ local is_open, split = Graph.is_open, Graph.split
 
 -- ---------------------------------------------------------------- building a graph
 function Graph.new()
-  local new = { n = 0, loops = 0 }
-  for _, field in ipairs { 'label', 'bar', 'ports', 'mate', 'name', 'node', 'leg' } do new[field] = {} end
-  return setmetatable(new, Graph)
+  return setmetatable({ n = 0, loops = 0, label = {}, bar = {}, ports = {}, braid = {}, mate = {},
+                        name = {}, node = {}, leg = {} }, Graph)
 end
 
-function Graph:add(label, bar, ports)
+function Graph:add(label, bar, ports, braid)
   self.n = self.n + 1
-  self.label[self.n], self.ports[self.n] = label, ports
+  self.label[self.n], self.ports[self.n], self.braid[self.n] = label, ports, braid
   self.bar[self.n] = bar and not S.is_real(label)
   return self.n
 end
 
 function Graph:join(a, b) self.mate[a], self.mate[b] = b, a end
 
+-- ---------------------------------------------------------------- crossings
+local HALF = { ['1'] = '3', ['2'] = '4', ['3'] = '1', ['4'] = '2' }
+function Graph:add_braid() return self:add({ '\\braid' }, false, { '1', '2', '3', '4' }, true) end
+
+function Graph:has_braids() return next(self.braid) ~= nil end
+
+-- the port of a crossing after half a turn, if it is turned
+function Graph.half(port, turned) return turned and HALF[port] or port end
+local half = Graph.half
+
+-- ---------------------------------------------------------------- changing all tensors
 -- the same graph with other tensors:  change(label, bar)  is the new label and its bar
 function Graph:relabel(change)
   local H = Graph.new()
-  H.loops, H.mate, H.name = self.loops, self.mate, self.name
+  for _, field in ipairs { 'loops', 'mate', 'name', 'node', 'leg' } do H[field] = self[field] end
   for v = 1, self.n do
     local label, bar = change(self.label[v], self.bar[v])
-    H:add(label, bar, self.ports[v])
+    H:add(label, bar, self.ports[v], self.braid[v])
   end
   return H
 end
@@ -116,8 +129,8 @@ function Graph:by_name()
     new[e], seen[x] = '!@' .. x, true
   end
   local H = Graph.new()
-  H.n, H.loops, H.label, H.bar, H.ports = self.n, self.loops, self.label, self.bar, self.ports
-  H.node = self.node
+  for field, x in pairs(self) do H[field] = x end
+  H.leg, H.mate, H.name = {}, {}, {}
   for e, l in pairs(self.leg) do H.leg[new[e] or e] = l end
   for a, b in pairs(self.mate) do H.mate[new[a] or a] = new[b] or b end
   return H
@@ -128,28 +141,33 @@ end
 -- wires numbers all others.  Equal graphs give equal descriptions in these numbers.
 --
 --   numbering  .count .of[v]   how many tensors have a number, and the number of tensor v
-local function give_number(numbering, v)
+--              .turned[v]      is it a crossing that is read after half a turn?
+local function new_numbering() return { count = 0, of = {}, turned = {} } end
+local function give_number(numbering, v, turned)
   numbering.count = numbering.count + 1
-  numbering.of[v] = numbering.count
+  numbering.of[v], numbering.turned[v] = numbering.count, turned
 end
 
--- number everything that hangs together with a tensor, and describe it
-local function describe(G, keys, first, numbering)
+-- a crossing is read so that the port at which it is reached first is 1 or 2
+local function must_turn(G, v, port) return G.braid[v] and (port == '3' or port == '4') end
+
+-- Number everything that hangs together with a tensor, and describe it.
+local function describe(G, keys, first, turned, numbering)
   local queue, rows = { first }, {}
-  give_number(numbering, first)
+  give_number(numbering, first, turned)
   while #rows < #queue do
     local v = queue[#rows + 1]
     local row = { keys[v] }
     for _, p in ipairs(G.ports[v]) do
-      local far = G.mate[v .. '.' .. p]
+      local far = G.mate[v .. '.' .. half(p, numbering.turned[v])]
       if is_open(far) then row[#row + 1] = p .. far
       else
         local w, q = split(far)
         if not numbering.of[w] then
-          give_number(numbering, w)
+          give_number(numbering, w, must_turn(G, w, q))
           queue[#queue + 1] = w
         end
-        row[#row + 1] = p .. '>' .. numbering.of[w] .. '.' .. q
+        row[#row + 1] = p .. '>' .. numbering.of[w] .. '.' .. half(q, numbering.turned[w])
       end
     end
     rows[#rows + 1] = table.concat(row, ' ')
@@ -165,8 +183,11 @@ local function describe_open(G, keys, numbering)
     if is_open(far) then code[i] = e .. '=' .. far
     else
       local v, p = split(far)
-      if numbering.of[v] then code[i] = e .. '>' .. numbering.of[v] .. '.' .. p
-      else code[i] = e .. '>.' .. p .. '[' .. describe(G, keys, v, numbering) .. ']' end
+      if numbering.of[v] then code[i] = e .. '>' .. numbering.of[v] .. '.' .. half(p, numbering.turned[v])
+      else
+        local turned = must_turn(G, v, p)
+        code[i] = e .. '>.' .. half(p, turned) .. '[' .. describe(G, keys, v, turned, numbering) .. ']'
+      end
     end
   end
   return table.concat(code, '\n')
@@ -176,10 +197,14 @@ end
 local function describe_closed(G, keys, part)
   local best
   table.sort(part)
-  for _, v in ipairs(part) do
-    local numbering = { count = 0, of = {} }
-    local code = describe(G, keys, v, numbering)
+  local function try(v, turned)
+    local numbering = new_numbering()
+    local code = describe(G, keys, v, turned, numbering)
     if not best or code < best.code then best = { code = code, of = numbering.of, first = part[1] } end
+  end
+  for _, v in ipairs(part) do
+    try(v, false)
+    if G.braid[v] then try(v, true) end
   end
   return best
 end
@@ -201,7 +226,7 @@ end
 -- tensors in  .order  correspond to each other.
 function Graph:key()
   if self.code then return self.code end
-  local keys, numbering = {}, { count = 0, of = {} }
+  local keys, numbering = {}, new_numbering()
   for v = 1, self.n do keys[v] = self:tensor(v) end
   local open = describe_open(self, keys, numbering)
   local closed, codes = describe_all_closed(self, keys, numbering), {}
@@ -220,7 +245,8 @@ end
 --   reader  .graph         what has been read so far
 --           .number[n]     the number of a tensor n of the network
 --           .turned[n]     is it read with its two ends exchanged?
---           .through[l]    the leg at the other end of a wire cell
+--           .pair[l]       the wire in a wire cell that begins with a leg
+--           .crossing[c]   the number of a crossing of the network
 local Reader = {}
 Reader.__index = Reader
 
@@ -244,12 +270,17 @@ function Reader:port(l)
   return word .. (l.index > 1 and l.index or '')
 end
 
--- Is this leg a port of its tensor?  A string that ends at a tensor holds on to it with a leg
--- that is none; and a hidden leg means that there is no wire, whatever lies in between.
+-- the leg at the other end of the wire in a cell
+function Reader:through(l)
+  local pair = self.pair[l]
+  return pair and pair[pair[1] == l and 2 or 1]
+end
+
+-- Is this leg a port of its tensor?  A hidden leg means that there is no wire, whatever lies
+-- in between.
 function Reader:is_port(l)
-  if l.string and l.port == 'string' then return false end
   while l.to do
-    l = self.through[l.to]
+    l = self:through(l.to)
     if not l then return true end
   end
   return not l.hidden
@@ -284,63 +315,101 @@ function Reader:open_end(l)
   return e
 end
 
--- what is at the far end of the wire that begins with a leg, through all wire cells
-function Reader:far_end(l)
-  local seen = {}
-  while l and not seen[l] do
-    seen[l] = true
-    if not l.to then return not l.hidden and self:open_end(l) or nil end
-    l = l.to
-    if self.number[l.node] then return self:tensor_end(l) end
-    l = self.through[l]
+-- ---------------------------------------------------------------- walking along a wire
+-- Add the ends at the crossings on a piece of wire, in the order in which they are passed.
+function Reader:pass(ends, piece, forward)
+  local met = piece and piece.met or {}
+  for i = 1, #met do
+    local e = met[forward and i or #met + 1 - i]
+    local v = self.crossing[e.crossing]
+    local first = e.above or e.crossing.sign > 0
+    local a, b = v .. (e.above and '.1' or '.2'), v .. (e.above and '.3' or '.4')
+    if first ~= forward then a, b = b, a end
+    ends[#ends + 1] = a
+    ends[#ends + 1] = b
   end
+end
+
+-- Go from the leg l along its wire, through all wire cells.  Returns the end it leads to, if
+-- it does not come back to l, and all ends at crossings on the way.
+function Reader:walk(l)
+  local ends, first = {}, l
+  repeat
+    self:pass(ends, l.piece, l.piece and l.piece.from == l)
+    if not l.to then return not l.hidden and self:open_end(l) or nil, ends end
+    l = l.to
+    if self.number[l.node] then return self:tensor_end(l), ends end
+    self:pass(ends, self.pair[l].piece, self.pair[l][1] == l)
+    l = self:through(l)
+  until l == first
+  return nil, ends
+end
+
+-- Join an end to the first crossing on the way from a leg, and so on to the far end.
+function Reader:join_along(e, l, before)
+  local far, ends = self:walk(l)
+  ends = table.move(ends, 1, #ends, #before + 1, before)
+  if not far then
+    if #ends > 0 then S.fail('a wire that leads to nothing crosses another one') end
+    return
+  end
+  for i = 1, #ends, 2 do
+    self.graph:join(e, ends[i])
+    e = ends[i + 1]
+  end
+  self.graph:join(e, far)
 end
 
 function Reader:read_wires(net)
   for _, n in ipairs(net.nodes) do for _, l in ipairs(n.legs) do
     if self.number[n] then
-      local far = self:far_end(l)
-      if far then self.graph:join(self:tensor_end(l), far) end
-    elseif not l.to and self.through[l] and not l.hidden then     -- a wire without a tensor
-      local far = self:far_end(self.through[l])
-      if far and is_open(far) then self.graph:join(self:open_end(l), far) end
+      if self:is_port(l) then self:join_along(self:tensor_end(l), l, {}) end
+    elseif not l.to and self.pair[l] and not l.hidden then        -- from an open end into a cell
+      local ends = {}
+      self:pass(ends, l.piece, false)
+      self:pass(ends, self.pair[l].piece, self.pair[l][1] == l)
+      self:join_along(self:open_end(l), self:through(l), ends)
     end
   end end
 end
 
--- the legs of the wire cells on a circle that begins with l, if it is one
-function Reader:circle(l)
-  local legs, x = {}, l
-  repeat
-    local y = self.through[x]
-    legs[#legs + 1] = x
-    legs[#legs + 1] = y
-    x = y.to
-    if not x or not self.through[x] then return nil end
-  until x == l
-  return legs
-end
-
-function Reader:read_circles()
+-- Wires that come back to where they begin.  Without a crossing they are circles.
+function Reader:read_circles(net)
   local done = {}
-  for l in pairs(self.through) do
-    local legs = not done[l] and self:circle(l)
-    if legs then
-      self.graph.loops = self.graph.loops + 1
-      for _, m in ipairs(legs) do done[m] = true end
-    end
+  local function mark(l)                           -- false if the wire has an end
+    local x = l
+    repeat
+      done[x] = true
+      if not x.to or self.number[x.to.node] then return false end
+      done[x.to] = true
+      x = self:through(x.to)
+    until x == l
+    return true
   end
+  for _, n in ipairs(net.nodes) do for _, p in ipairs(n.pairs or {}) do
+    if not done[p[1]] and mark(p[1]) then
+      local _, ends = self:walk(p[1])
+      if #ends == 0 then self.graph.loops = self.graph.loops + 1 end
+      for i = 2, #ends, 2 do self.graph:join(ends[i], ends[i % #ends + 1]) end
+    end
+  end end
 end
 
 function Graph.of(net)
-  local reader = setmetatable({ graph = Graph.new(), number = {}, turned = {}, through = {} }, Reader)
+  local graph = Graph.new()
+  local reader = setmetatable({ graph = graph, number = {}, turned = {}, pair = {}, crossing = {} }, Reader)
   for _, n in ipairs(net.nodes) do for _, p in ipairs(n.pairs or {}) do
-    reader.through[p[1]], reader.through[p[2]] = p[2], p[1]
+    reader.pair[p[1]], reader.pair[p[2]] = p, p
   end end
+  if net.veiled then S.fail('a line passes over or under the tensor %s , not beside it', net.veiled.text) end
   reader:read_tensors(net)
+  for _, c in ipairs(net.crossings) do
+    reader.crossing[c] = graph:add_braid()
+    graph.node[graph.n] = c
+  end
   reader:read_wires(net)
-  reader:read_circles()
-  return reader.graph
+  reader:read_circles(net)
+  return graph
 end
 
 return Graph

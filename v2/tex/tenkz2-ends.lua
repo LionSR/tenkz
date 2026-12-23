@@ -9,6 +9,7 @@ local Space = require_tenkz 'space'
 local G = require_tenkz 'geometry'
 local Path = require_tenkz 'path'
 local Course = require_tenkz 'course'
+local M = require_tenkz 'measure'
 local Ends = {}
 local EPS = Space.EPS
 local max, abs, sqrt = math.max, math.abs, math.sqrt
@@ -41,8 +42,6 @@ local function slide(l)
 end
 
 -- ---------------------------------------------------------------- the foot
-local function is_nothing(d) return d[1] == 0 and d[2] == 0 and d[3] == 0 end
-
 local function foot_of_fan(frame, l, site)
   local n = l.node
   l.fan, l.at_line = true, frame:point(site)
@@ -78,32 +77,32 @@ end
 
 local function has_side(frame, l)
   local x, v = abs(l.dir[1]) > EPS, abs(l.dir[frame.V]) > EPS
-  return frame.flat and not frame.free[1] and l.dir[frame.O] == 0 and x ~= v and not l.string and not l.link
+  return frame.flat and not frame.free[1] and l.dir[frame.O] == 0 and x ~= v and not l.link
 end
 
 local function foot(frame, l)
   local n, site, V = l.node, Space.place(l), frame.V
   l.p, l.d = { n.x, n.y }, { 0, 0 }
-  if l.port == 'wire' then
+  if l.free then
     l.inside = true
     return
   end
-  if not (l.string and is_nothing(l.dir)) then l.d = frame:toward(site, l.dir) end
+  l.d = frame:toward(site, l.dir)
   if n.floating then return end
   if n.look.fan then l.p = foot_of_fan(frame, l, site)
   elseif n.outline and frame:is_table() then l.p = foot_on_outline(frame, l, site)
   elseif has_side(frame, l) then l.p = foot_on_side(frame, l, site)
   else
     l.inside = true
-    local large = n.hi[1] > n.lo[1] or n.hi[V] > n.lo[V]
-    if large and n.kind ~= 'wire' and not l.link and not l.string then l.p = frame:point(site) end
+    local large = not n.single and (n.hi[1] > n.lo[1] or n.hi[V] > n.lo[V])
+    if large and n.kind ~= 'wire' and not l.link then l.p = frame:point(site) end
   end
 end
 
 -- ---------------------------------------------------------------- the end
 local function end_of_fan(frame, l, len)
   local n, q = l.node, l.at_line
-  local d, e = frame:toward(n.middle, l.dir), n.h / 2 + .6 * frame.size + len
+  local d, e = frame:toward(n.middle, l.dir), n.h / 2 + M.layer.fan * frame.size + len
   l.e = abs(d[2]) > abs(d[1]) and { q[1], n.y + d[2] * e } or { n.x + d[1] * e, q[2] }
   l.d = unit { l.e[1] - l.p[1], l.e[2] - l.p[2] }
 end
@@ -127,16 +126,19 @@ local function open_end(frame, l)
   if l.on then len = max(len, frame:room_on(l.on)) end
   if l.fan then end_of_fan(frame, l, len)
   elseif l.inside or n.floating or frame.map then
-    l.e = moved(l.p, l.d, (n.string and 0 or reach(frame, n, l.d)) + len)
+    l.e = moved(l.p, l.d, reach(frame, n, l.d) + len)
   else end_beside(frame, l, len) end
 end
 
 -- Where an open leg ends; beyond the loops of a trace, if it crosses them.
 local function find_end(frame, l)
   if type(l.outer) == 'string' then
-    l.e = l.end_at and frame:point(l.end_at) or moved(l.p, l.d, .8)
+    local site = l.way and l.way.end_at
+    l.e = site and frame:point(site) or moved(l.p, l.d, M.past)
   else open_end(frame, l) end
-  if frame:crosses_loops(l) and (l.d[2] <= .9 or frame:several_rows()) then l.e = moved(l.e, l.d, .35) end
+  if frame:crosses_loops(l) and (l.d[2] <= .9 or frame:several_rows()) then
+    l.e = moved(l.e, l.d, M.past_loop)
+  end
 end
 
 -- ---------------------------------------------------------------- tensors on wires
@@ -172,8 +174,12 @@ local function each_leg(net, visit)
 end
 
 function Ends.find(net, frame)
+  for _, line in ipairs(net.drawn) do
+    local n = line.joint
+    if n then n.x, n.y = table.unpack(frame:point(n.middle)) end
+  end
   each_leg(net, slide)
-  each_leg(net, function(l, n) if not n.floating then foot(frame, l) end end)
+  each_leg(net, function(l, n) if n.x then foot(frame, l) end end)
   for _, wire in ipairs(net.divided) do divide(frame, wire) end
   each_leg(net, function(l) if not (l.to or l.e) then find_end(frame, l) end end)
 end

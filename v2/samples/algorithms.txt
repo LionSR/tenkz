@@ -43,7 +43,7 @@ E = \tn[closed]{ \bar A & \bar A & \bar A & \bar A & \bar A \\ W & W & W & W & W
 ## 0707.1454 Fig. 4 | Isometries and disentanglers cancel
 \tn{ w : coisometry & \\ w^\dagger : isometry & } = \tn{ | } \qquad \tn{ u : gate, wide=2 & \\ u^\dagger : gate, wide=2 & } = \tn{ | & | }
 ## 0707.1454 Fig. 9 | An operator moves up by one layer
-\mathcal A(o) = \tn[gap=.5]{ w : coisometry, wide=3, down*3 & & & w : coisometry, wide=3, down*3 & & \\ | & | & u : gate, wide=2 & & | & | \\ | & | & o : gate, wide=2, red & & | & | \\ | & | & u^\dagger : gate, wide=2 & & | & | \\ w^\dagger : isometry, wide=3, up*3 & & & w^\dagger : isometry, wide=3, up*3 & & }
+\mathcal A(o) = \tn[gap=.5]{ w : coisometry, wide=3 & & & w : coisometry, wide=3 & & \\ | & | & u : gate, wide=2 & & | & | \\ | & | & o : gate, wide=2, red & & | & | \\ | & | & u^\dagger : gate, wide=2 & & | & | \\ w^\dagger : isometry, wide=3, up*3 & & & w^\dagger : isometry, wide=3, up*3 & & }
 ## power method | A boundary state is multiplied by a row and compressed
 \tn{ A & A & A & A \\ T : mpo & T : mpo & T : mpo & T : mpo } \approx \tn{ A' : mps & A' : mps & A' : mps & A' : mps }
 ## belief propagation | Messages on the edges of a graph
