@@ -115,14 +115,22 @@ function Graph:key()
       else local s; s, count = walk(v, number, count); code[#code + 1] = e .. '>.' .. p .. '[' .. s .. ']' end
     end
   end
-  local closed = {}
+  local closed, orders = {}, {}
   for v = 1, self.n do if not number[v] then
-    local comp, best = {}, nil
+    local comp, best, order = {}, nil, nil
     walk(v, comp, 0)
-    for w in pairs(comp) do local s = walk(w, {}, 0); if not best or s < best then best = s end; number[w] = 0 end
-    closed[#closed + 1] = best
+    for w = 1, self.n do if comp[w] then
+      local num = {}; local s = walk(w, num, 0); if not best or s < best then best, order = s, num end; number[w] = 0
+    end end
+    closed[#closed + 1] = best; orders[best] = orders[best] or {}; table.insert(orders[best], order)
   end end
   table.sort(closed)
+  self.order = {}                          -- equal networks have their tensors in the same order
+  for v, k in pairs(number) do if k > 0 then self.order[k] = v end end
+  for _, s in ipairs(closed) do
+    local at = #self.order
+    for v, k in pairs(table.remove(orders[s])) do self.order[at + k] = v end
+  end
   self.canon = table.concat(code, '\n') .. '\n' .. table.concat(closed, '\n') .. '\n' .. self.loops
   return self.canon
 end
@@ -319,15 +327,24 @@ local function rewrite(G, P, Q, map, cuts, env)
     local b = a
     while b and not seen[b] do seen[b] = true; local c = mate[b]; if not c then break end; seen[c] = true; b = glue(c); end
   end end
-  return H
+  return H, old, new
 end
 
 -- ---------------------------------------------------------------- searching
 -- Rules may be used in both directions; the search starts from both sides of the step.
+-- The answer is the list of rewrites from one side and from the other, up to where they meet.
 function C.search(src, dst, rules, vars, depth, limit)
   depth, limit = depth or 10, limit or 5000
-  local A, B = { [src:key()] = 0 }, { [dst:key()] = 0 }
-  if A[dst:key()] then return 0 end
+  local A, B = { [src:key()] = { net = src } }, { [dst:key()] = { net = dst } }
+  local function answer(k)
+    local function path(M)
+      local out, x = {}, M[k]
+      while x.from do table.insert(out, 1, x); x = M[x.from] end
+      return out
+    end
+    return { src = src, dst = dst, there = path(A), back = path(B), meet = { A[k].net, B[k].net } }
+  end
+  if A[dst:key()] then return answer(dst:key()) end
   local fa, fb, count, total = { src }, { dst }, 2, 0
   while (#fa > 0 or #fb > 0) and total < depth do
     local forward = #fa > 0 and (#fb == 0 or #fa <= #fb)
@@ -335,18 +352,19 @@ function C.search(src, dst, rules, vars, depth, limit)
     local nxt, found = {}, nil
     total = total + 1
     for _, G in ipairs(front) do
-      local d = mine[G:key()]
+      local here = G:key()
       for _, r in ipairs(rules) do
         matches(r[1], G, vars, function(map, cuts, env)
-          local H = rewrite(G, r[1], r[2], map, cuts, env)
+          local H, old, new = rewrite(G, r[1], r[2], map, cuts, env)
           local k = H:key()
           if mine[k] then return end
-          mine[k] = d + 1; count = count + 1; nxt[#nxt + 1] = H
-          if other[k] then found = d + 1 + other[k]; return true end
+          mine[k] = { from = here, start = G, net = H, rule = r, map = map, cuts = { table.unpack(cuts) }, env = env, old = old, new = new }
+          count = count + 1; nxt[#nxt + 1] = H
+          if other[k] then found = k; return true end
           return count > limit
         end)
-        if found then return found end
-        if count > limit then return nil, 'the search was stopped after ' .. limit .. ' networks' end
+        if found then return answer(found) end
+        if count > limit then return nil, 'no derivation among the first ' .. limit .. ' networks' end
       end
     end
     if forward then fa = nxt else fb = nxt end
@@ -424,6 +442,7 @@ local function pictures(s)
   return out
 end
 C.pictures = pictures
+C.substitute = substitute
 local MATH = { equation = true, align = true, gather = true, multline = true, alignat = true, flalign = true }
 local function blank(t)
   return (t:gsub('\\quad', ''):gsub('\\qquad', ''):gsub('\\[;,! ]', ''):gsub('\\label%s*{[^}]*}', ''):gsub('\\tag%s*{[^}]*}', ''):gsub('\\notag', ''):gsub('\\nonumber', ''):gsub('[&{}%s%.]', ''))
@@ -509,7 +528,7 @@ function C.step(w, rules, s)
   if s.rel ~= '=' then out.why = 'the relation is ' .. s.rel; return out end
   local cited, unknown = {}, {}
   for list in s.reason:gmatch('\\%a*ref%s*{([^}]*)}') do for _, l in ipairs(S.list(list)) do
-    if rules[l] then for _, r in ipairs(rules[l]) do cited[#cited + 1] = r end else unknown[#unknown + 1] = l end
+    if rules[l] then for k, r in ipairs(rules[l]) do cited[#cited + 1] = { r[1], r[2], name = l, part = k } end else unknown[#unknown + 1] = l end
   end end
   if #cited == 0 and s.reason ~= '' then
     out.why = #unknown > 0 and table.concat(unknown, ', ') .. ' is not a picture equation' or 'no picture equation is cited'; return out
@@ -526,9 +545,13 @@ function C.step(w, rules, s)
         for k = 0, more and 2 or 0 do
           local a, b = align(C.build(w, r[1], k), C.build(w, r[2], k))
           if not a then S.fail('a cited equation has different open legs on its two sides') end
-          both[#both + 1] = { a, b }; both[#both + 1] = { b, a }
+          local function use(x, y, bar)
+            both[#both + 1] = { x, y, law = r, copies = k, bar = bar }
+            both[#both + 1] = { y, x, law = r, copies = k, bar = bar, flip = true }
+          end
+          use(a, b)
           local x, y = a:bar(), b:bar()
-          if x:key() ~= a:key() or y:key() ~= b:key() then both[#both + 1] = { x, y }; both[#both + 1] = { y, x } end
+          if x:key() ~= a:key() or y:key() ~= b:key() then use(x, y, true) end
         end
       end
       local d, why = C.search(G, H, both, w.variables)
@@ -537,7 +560,7 @@ function C.step(w, rules, s)
         out.why = (why or 'the cited equations do not lead from one side to the other') .. (dots and ' (' .. n .. ' extra copies for the dots)' or '')
         return
       end
-      counts[#counts + 1] = d
+      counts[#counts + 1] = #d.there + #d.back; out.paths = out.paths or {}; out.paths[n] = d
     end
     out.status, out.rewrites = 'ok', counts
     if words ~= '' then out.why = 'factors are not checked' end

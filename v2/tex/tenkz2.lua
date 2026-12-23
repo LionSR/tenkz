@@ -37,7 +37,20 @@ function T.fresh(src)
 end
 
 -- ---------------------------------------------------------------- inside TeX
-local current
+-- drawn code is kept under its key and written to \jobname.tn for other engines
+local current, saved, order = nil, {}, {}
+local function save(key, code)
+  code = code:gsub('%%?\n', ' ')
+  if not saved[key] then order[#order + 1] = key end
+  saved[key] = code
+end
+function T.save(job)
+  local f = io.open((status.output_directory and status.output_directory .. '/' or '') .. job:gsub('"', '') .. '.tn', 'w')
+  if not f then return end
+  f:write('% Pictures of ' .. job .. ', compiled by tenkz2.  Submit this file with the source.\n')
+  for _, key in ipairs(order) do f:write('\\tnsaved{', key, '}{', saved[key], '}\n') end
+  f:close()
+end
 local function put(s) tex.sprint(luatexbase.registernumber('catcodetable@latex'), (s:gsub('%%?\n', ' '))) end
 local function report(e)
   local text = type(e) == 'table' and e.tenkz or tostring(e)
@@ -47,7 +60,7 @@ function T.run(command, ...)
   local ok, e = pcall(T.declare[command], T.world, ...)
   if not ok then report(e) end
 end
-function T.palette()                       -- colours of the theme, as TeX code
+function T.palette(key)                    -- colours of the theme, as TeX code
   local out, th = {}, V.theme(T.world, T.world.theme)
   local function read(name)
     for _, o in ipairs(T.world.themes[name]) do
@@ -57,7 +70,7 @@ function T.palette()                       -- colours of the theme, as TeX code
       end
     end
   end
-  read(T.world.theme); put(table.concat(out))
+  read(T.world.theme); local code = table.concat(out); save(key, code); put(code)
 end
 -- first half: read the picture and ask TeX to set its labels in boxes
 function T.read(options, body)
@@ -79,12 +92,9 @@ function T.size(i)
   current.M[t.style .. t.text] = { w = b.width / em, h = b.height / em, d = b.depth / em }
 end
 -- second half: lay out and draw
-function T.finish()
+function T.finish(key)
   if not current then return end
   local ok, code = pcall(V.draw, T.world, current.net, current.M)
-  if ok then
-    T.cache[#T.cache + 1] = code; put(code)
-  else report(code) end
+  if ok then save(key, code); put(code) else report(code) end
 end
-T.cache = {}
 return T

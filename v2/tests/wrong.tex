@@ -1,0 +1,24 @@
+% Every step here is false or badly typed; tests/run.sh expects each to be refused.
+\documentclass{article}\usepackage{amsmath,tenkz2}
+\tndeclare{A,B}{mps}\tndeclare{u}{gate}
+\begin{document}
+\begin{align}
+  \tn{u \\ A} &= \tn{V & A & V^\dagger} \label{pull} \\
+  \tn{V^\dagger & V} &= \tn{-} \label{unitary}
+\end{align}
+% V V = 1 is not what unitarity says
+\begin{tnproof} \tn{V & V} \by{\eqref{unitary}} \tn{-} \end{tnproof}
+% the symmetry moved to the wrong side
+\begin{tnproof} \tn{u \\ A} \by{\eqref{pull}} \tn{V^\dagger & A & V} \end{tnproof}
+% V^T in place of V^\dagger
+\begin{tnproof} \tn{V^T & V} \by{\eqref{unitary}} \tn{-} \end{tnproof}
+% isotopy does not exchange two matrices
+\begin{tnproof} \tn{X & Y} \by{} \tn{Y & X} \end{tnproof}
+% an open leg disappears
+\begin{tnproof} \tn{A & A} \by{} \tn{A} \end{tnproof}
+% transposing a trace of three matrices reverses their order
+\begin{tnproof} \tn[trace]{X & Y & Z} \by{} \tn[trace]{X & Z & Y} \end{tnproof}
+% true for the ring, false for the open chain
+\begin{align} \tn{B} &= \tn{X & A & X^{-1}} \label{gauge} \\ \tn{X^{-1} & X} &= \tn{-} \label{inverse} \end{align}
+\begin{tnproof} \tn{B & \cdots & B} \by{\eqref{gauge}, \eqref{inverse}} \tn{A & \cdots & A} \end{tnproof}
+\end{document}

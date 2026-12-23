@@ -1,6 +1,7 @@
 #!/usr/bin/env texlua
 -- tn: tensor networks from the command line.
 --   tn check paper.tex            verify every step of the graphical proofs
+--      --strict                   also fail when a step is not checked
 --   tn show  'V & A & V^\dagger'  print the network behind a picture
 kpse.set_program_name('lualatex')
 local here = arg[0]:match('^(.*/)') or ''
@@ -27,9 +28,13 @@ if command == 'check' then
       end
     end
     print(('%d verified, %d wrong, %d not checked'):format(count.ok, count.wrong, count.unchecked))
-    wrong = wrong or count.wrong > 0
+    wrong = wrong or count.wrong > 0 or flags.strict and count.unchecked > 0
   end
   os.exit(wrong and 1 or 0)
+elseif command == 'json' then              -- all pictures of all proofs, as networks
+  print(require_tenkz('export').json(require_tenkz('export').chains(T, C.load(T, files[1]), tonumber(files[2] or 0))))
+elseif command == 'lean' then              -- every proof as a Lean theorem with its proof
+  io.write(require_tenkz('lean').document(T, C.load(T, files[1]), tonumber(files[2] or 0)))
 elseif command == 'show' then
   local w = T.fresh('')
   local opt, body = '', files[1]

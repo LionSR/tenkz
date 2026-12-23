@@ -44,29 +44,56 @@
   }
 
 % ------------------------------------------------------------------ the compiler
-\sys_if_engine_luatex:F { \file_input:n { tenkz2-cached.tex } \file_input_stop: }
-\directlua { tenkz = dofile(kpse.find_file("tenkz2.lua", "tex")~or~kpse.find_file("tenkz2.lua", "lua")) }
-\cs_new:Npn \__tnz_str:n #1 { " \luaescapestring { \exp_not:n {#1} } " }
-\cs_new:Npn \__tnz_opt:n #1 { \IfNoValueTF {#1} { nil } { \__tnz_str:n {#1} } }
-\NewDocumentCommand \tntype    { o m +m O{} } { \directlua { tenkz.run("tntype", nil, \__tnz_str:n {#2}, \__tnz_str:n {#3}, \__tnz_str:n {#4}) } }
-\NewDocumentCommand \tndeclare { o m +m }     { \directlua { tenkz.run("tndeclare", \__tnz_opt:n {#1}, \__tnz_str:n {#2}, \__tnz_str:n {#3}) } }
-\NewDocumentCommand \tnlayout  { o m +m }     { \directlua { tenkz.run("tnlayout", nil, \__tnz_str:n {#2}, \__tnz_str:n {#3}) } }
-\NewDocumentCommand \tntheme   { o m +m }     { \directlua { tenkz.run("tntheme", nil, \__tnz_str:n {#2}, \__tnz_str:n {#3}) } }
+% LuaLaTeX runs the compiler and saves every drawn picture in \jobname.tn .  pdfLaTeX and
+% XeLaTeX read that file.  A picture is found by the hash of its source and of all
+% declarations before it, so a stale file is noticed.
+\str_new:N \g__tnz_state_str
+\cs_new:Npn \__tnz_str:n #1 { " \luaescapestring { \tl_to_str:n {#1} } " }
+\cs_new:Npn \__tnz_opt:n #1 { \tl_if_novalue:nTF {#1} { nil } { \__tnz_str:n {#1} } }
+\sys_if_engine_luatex:TF
+  {
+    \directlua { tenkz = dofile(kpse.find_file("tenkz2.lua", "tex")~or~kpse.find_file("tenkz2.lua", "lua")) }
+    \cs_new_protected:Npn \__tnz_run:nnnnn #1#2#3#4#5
+      { \directlua { tenkz.run("#1", \__tnz_opt:n {#2}, \__tnz_opt:n {#3}, \__tnz_opt:n {#4}, \__tnz_opt:n {#5}) } }
+    \cs_new_protected:Npn \__tnz_palette: { \directlua { tenkz.palette("\g__tnz_state_str") } }
+    \cs_new_protected:Npn \__tnz_picture:nnn #1#2#3
+      { \directlua { tenkz.read( \__tnz_str:n {#2}, \__tnz_str:n {#3} ) } \directlua { tenkz.finish("#1") } }
+    \AtEndDocument { \directlua { tenkz.save("\luaescapestring{\jobname}") } }
+  }
+  {
+    \cs_new_protected:Npn \__tnz_run:nnnnn #1#2#3#4#5 { }
+    \cs_new_protected:Npn \__tnz_palette: { \cs_if_exist_use:c { tnz@ \g__tnz_state_str } }
+    \cs_new_protected:Npn \__tnz_picture:nnn #1#2#3
+      { \cs_if_exist_use:cF { tnz@#1 } { \msg_error:nn { tenkz2 } { cache } \fbox { ? } } }
+    \cs_new_protected:Npn \tnsaved #1 { \cs_gset_protected:cpn { tnz@#1 } }
+    \msg_new:nnn { tenkz2 } { cache }
+      { This~picture~is~not~in~\c_sys_jobname_str.tn:~compile~the~document~once~with~lualatex. }
+    \file_if_exist_input:n { \c_sys_jobname_str .tn }
+  }
+\cs_generate_variant:Nn \__tnz_picture:nnn { e }
+\cs_new_protected:Npn \__tnz_declare:nnnnn #1#2#3#4#5
+  {
+    \str_gset:Ne \g__tnz_state_str { \str_mdfive_hash:e { \g__tnz_state_str \tl_to_str:n { #1|#2|#3|#4|#5 } } }
+    \__tnz_run:nnnnn {#1} {#2} {#3} {#4} {#5}
+  }
+\NewDocumentCommand \tntype    { o m +m O{} } { \__tnz_declare:nnnnn { tntype }    {#1} {#2} {#3} {#4} }
+\NewDocumentCommand \tndeclare { o m +m o }   { \__tnz_declare:nnnnn { tndeclare } {#1} {#2} {#3} {#4} }
+\NewDocumentCommand \tnlayout  { o m +m o }   { \__tnz_declare:nnnnn { tnlayout }  {#1} {#2} {#3} {#4} }
+\NewDocumentCommand \tntheme   { o m +m o }   { \__tnz_declare:nnnnn { tntheme }   {#1} {#2} {#3} {#4} }
 \NewDocumentCommand \tnshape   { o m +m }
-  { \directlua { tenkz.run("tnshape", \__tnz_opt:n {#1}, \__tnz_str:n {#2}) } \cs_gset_protected:cpn { tnshape@#2 } {#3} }
-\NewDocumentCommand \tnvar { m }  { \directlua { tenkz.run("tnvar", nil, \__tnz_str:n {#1}) } }
-\NewDocumentCommand \tnset { +m } { \directlua { tenkz.run("tnset", nil, \__tnz_str:n {#1}) tenkz.palette() } }
+  { \__tnz_declare:nnnnn { tnshape } {#1} {#2} { } { } \cs_gset_protected:cpn { tnshape@#2 } {#3} }
+\NewDocumentCommand \tnvar { o +m } { \__tnz_declare:nnnnn { tnvar } {#1} {#2} { } { } }
+\NewDocumentCommand \tnset { o +m } { \__tnz_declare:nnnnn { tnset } {#1} {#2} { } { } \__tnz_palette: }
 \NewDocumentCommand \tn { O{} +m }
   {
     \ensuremath
       {
         \begingroup
         \tnem = \fontdimen 6 \textfont 0 \scan_stop:
-        \directlua { tenkz.read( \__tnz_str:n {#1}, \__tnz_str:n {#2} ) }
-        \directlua { tenkz.finish() }
+        \__tnz_picture:enn { \str_mdfive_hash:e { \g__tnz_state_str \tl_to_str:n { #1|#2 } } } {#1} {#2}
         \endgroup
       }
-    \__tnz_boundary:
+    \sys_if_engine_luatex:T { \__tnz_boundary: }
   }
 
 % ------------------------------------------------------------------ proofs
