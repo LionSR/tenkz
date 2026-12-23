@@ -1,6 +1,6 @@
 -- tenkz2, cells: one cell becomes one tensor, one piece of wire or one remark.
 --
---   node   .kind             tensor, wire or mark
+--   node   .kind             tensor, wire, text or mark
 --          .text .label      what is written, and the same as a list of tokens
 --          .type             its declaration, for tensors and marks
 --          .lo .hi .boxes    the sites it covers, and the parts of a union
@@ -31,15 +31,35 @@ local WIRE = {
   ['\\dots'] = { { 'left', 'right' }, dots = true },
   ['\\vdots'] = { { 'above', 'below' }, dots = true },
 }
-local CROSSING = { perm = { 2, 1 }, wide = 2 }
+
+-- perm={2,3,1}  sends the first wire to the second place, ...;  in the plane of a row with  tall
+local function permutation(text, sideways)
+  local perm = {}
+  for i, x in ipairs(S.list(text)) do
+    perm[i] = tonumber(x) or S.fail('perm=%s is not a permutation', text)
+  end
+  return { perm = perm, sideways = sideways, wide = sideways and 1 or #perm, tall = sideways and #perm }
+end
+
+-- wires={left-up, right-down}  is any pairing of the sides, as curves that need not meet
+local function pairing(text)
+  local wire = { curved = true }
+  for i, x in ipairs(S.list(text)) do
+    local a, b = x:match '^%s*(%a+)%s*%-%s*(%a+)%s*$'
+    if not a then S.fail('wires=%s is not a list of pairs like  left-up', text) end
+    wire[i] = { a, b }
+  end
+  return wire
+end
 
 local function wire_of(net, cell)
-  for _, o in ipairs(cell.mods) do if o.key == 'perm' then
-    local perm = {}
-    for i, x in ipairs(S.list(o.value)) do perm[i] = tonumber(x) or S.fail('perm=%s is not a permutation', o.value) end
-    return { perm = perm, wide = #perm }
-  end end
-  if cell.text == '\\times' and net.scope == '' then return CROSSING end
+  local sideways
+  for _, o in ipairs(cell.mods) do sideways = sideways or o.key == 'tall' end
+  for _, o in ipairs(cell.mods) do
+    if o.key == 'perm' then return permutation(o.value, sideways)
+    elseif o.key == 'wires' then return pairing(o.value) end
+  end
+  if cell.text == '\\times' and net.scope == '' then return permutation('2,1', sideways) end
   return WIRE[cell.text]
 end
 
@@ -66,7 +86,7 @@ local function kind_of(net, cell)
 end
 
 -- can the cell have a leg to the left (right)?
-local function has_side(net, cell, side)
+function Cell.has_side(net, cell, side)
   local wire, found = WIRE[cell.text], false
   if wire then
     for _, p in ipairs(wire) do found = found or p[1] == side or p[2] == side end
@@ -84,7 +104,7 @@ local function depth_of_cup(net, cell, side)
   for row = cell.row + 1, #grid do
     if grid[row][cell.col] and grid[row][cell.col].text ~= '' then break end
     local c = grid[row][beside]
-    if c and c.text ~= '' and has_side(net, c, side) then return row - cell.row + 1 end
+    if c and c.text ~= '' and Cell.has_side(net, c, side) then return row - cell.row + 1 end
   end
   return 2
 end
@@ -92,11 +112,14 @@ end
 -- ---------------------------------------------------------------- reading
 local function read_wire(net, n, cell, wire, side)
   local mods = {}
-  for _, o in ipairs(cell.mods) do if o.key ~= 'perm' then mods[#mods + 1] = o end end
+  for _, o in ipairs(cell.mods) do
+    if o.key ~= 'perm' and o.key ~= 'wires' then mods[#mods + 1] = o end
+  end
   n.kind, n.wire, n.cup = 'wire', wire, side
   n.wide = wire and wire.wide or 1
   if side then n.tall = cell.site and 2 or depth_of_cup(net, cell, side) end
   W.apply(net.world, n, mods, true)
+  n.tall = wire and wire.tall or n.tall
   n.sty.wire = W.chain(W.chain(n.look.tint, n.sty.tensor), n.sty.wire)
   n.sty.tensor = nil
 end
@@ -115,7 +138,10 @@ local function read_tensor(net, n, cell)
   n.tinted = n.look.tint ~= nil                    -- was a colour asked for?
   n.look.tint = n.look.tint or tint
   if S.is_vector(n.text) then n.look.shape = n.look.shape or 'plain' end
-  if n.look.mark then                              -- a remark has no legs, so left is a side
+  -- words in a cell of the matrix, or with a name, take room like a tensor without legs
+  local thing = n.look.mark == 'text' and #n.asked == 0 and (not cell.free or n.look.name)
+  if thing then n.kind, n.look.shape = 'text', 'plain'
+  elseif n.look.mark then                          -- a remark has no legs, so left is a side
     n.kind = 'mark'
     for _, q in ipairs(n.asked) do n.look.label = q.dir end
   end
@@ -143,7 +169,9 @@ function Cell.place(net, n, rows)
     n.boxes = {}
     for i, part in ipairs(cell.over) do
       local p, q = part[1], part[2] or part[1]
-      if type(p) == 'string' or type(q) == 'string' then S.fail('a tensor stands over sites, not over  %s', S.key(p)) end
+      if type(p) == 'string' or type(q) == 'string' then
+        S.fail('a tensor stands over sites, not over  %s', type(p) == 'string' and p or q)
+      end
       n.boxes[i] = Space.box(Space.site(p, V), Space.site(q, V))
     end
     local all = Space.hull(n.boxes)
@@ -163,10 +191,10 @@ end
 local OPPOSITE = { left = 'right', right = 'left' }
 
 function Cell.wire_legs(net, n)
-  local word = { left = 'left', right = 'right',
-    above = net.V == 2 and 'back' or 'up', below = net.V == 2 and 'front' or 'down' }
+  local up, down = net.V == 2 and 'back' or 'up', net.V == 2 and 'front' or 'down'
+  local word = { above = up, up = up, below = down, down = down }
   local function legs(name)
-    local side = word[name]
+    local side = word[name] or W.DIR[name] and name or S.fail('a wire has no side  %s', name)
     local list = (n.cup and Space.ends or Space.face)(n, name, W.DIR[side], '*')
     for _, l in ipairs(list) do l.word = side; n.legs[#n.legs + 1] = l end
     return list
@@ -180,11 +208,12 @@ function Cell.wire_legs(net, n)
     l[1].index, l[2].index = 1, 1                  -- a matrix is read along the upper row
     l[1].port, l[2].port = side, n.cup
   elseif n.wire.perm then
-    local a, b = legs 'above', legs 'below'
+    local a = legs(n.wire.sideways and 'left' or 'above')
+    local b = legs(n.wire.sideways and 'right' or 'below')
     n.perm = true
     for i, j in ipairs(n.wire.perm) do n.pairs[i] = { a[i], b[j] } end
   else
-    n.dots = n.wire.dots
+    n.dots, n.curved = n.wire.dots, n.wire.curved
     for _, p in ipairs(n.wire) do
       local a = legs(p[1])
       if p[1] == p[2] then n.pairs[1], n.bend = { a[1], a[2] }, p[1]

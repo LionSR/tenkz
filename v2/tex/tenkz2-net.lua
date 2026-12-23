@@ -12,11 +12,14 @@
 --   cross  put tensors on the wires there will be
 --   done   everything is contracted: read off a meaning
 local S = require_tenkz 'syntax'
+local Number = require_tenkz 'number'
+local Read = require_tenkz 'read'
 local W = require_tenkz 'world'
 local Space = require_tenkz 'space'
 local Cell = require_tenkz 'cell'
 local Ports = require_tenkz 'ports'
 local Refer = require_tenkz 'refer'
+local Wires = require_tenkz 'wires'
 local N = {}
 
 local hooks = { join = {}, cross = {}, done = {} }
@@ -30,10 +33,10 @@ end
 -- ---------------------------------------------------------------- options of a picture
 local PICTURE = {}
 for word in ([[plane type shape scope empty trace periodic closed flat rowgap shear axis layer
-  view map turn cut draw theme title caption]]):gmatch('%a+') do PICTURE[word] = true end
+  view map turn cut draw theme title caption let]]):gmatch('%a+') do PICTURE[word] = true end
 
 local function new(world, options)
-  local net = { world = world, nodes = {}, marks = {}, strings = {}, names = {}, opt = {}, crossings = 0 }
+  local net = { world = world, nodes = {}, marks = {}, strings = {}, names = {}, opt = {} }
   local given, all = S.options(options), {}
   for _, o in ipairs(given) do if o.key == 'theme' then net.opt.theme = o.value end end
   net.st = W.theme(world, net.opt.theme or world.theme or 'soft')
@@ -41,9 +44,12 @@ local function new(world, options)
     for _, o in ipairs(list) do
       local layout = not o.value and world.layouts[o.key]
       if layout then set(layout)
-      elseif o.style then all[#all + 1] = o
-      elseif not (PICTURE[o.key] or net.st[o.key] or W.DIR[o.key]) then S.fail('a picture has no option  %s', o.key)
-      else net.opt[o.key] = o.value or true; all[#all + 1] = o end
+      else
+        local known = o.style or PICTURE[o.key] or net.st[o.key] or W.DIR[o.key]
+        if not known then S.fail('a picture has no option  %s', o.key) end
+        if not o.style then net.opt[o.key] = o.value or true end
+        all[#all + 1] = o
+      end
     end
   end
   set(world.options)
@@ -51,6 +57,7 @@ local function new(world, options)
   for _, o in ipairs(all) do if o.style or net.st[o.key] then W.setting(world, net.st, o) end end
   net.V = net.opt.plane == 'xy' and 2 or 3
   net.type, net.scope = net.opt.type, net.opt.scope or ''
+  if net.opt.let then net.env = Number.define(net.opt.let) end
   return net
 end
 
@@ -68,11 +75,11 @@ local function settle(net, n, rows, taken)
     Ports.ask(n)
   end
   net.nodes[#net.nodes + 1] = n
-  if n.look.name then net.names[n.look.name] = n end
+  if n.look.name then net.names[Refer.key(n.look.name)] = n end
   if not n.matrix then return end
   for x = n.lo[1], n.hi[1] do for v = n.lo[net.V], n.hi[net.V] do
     if taken[x .. ',' .. v] then S.fail('cell (row %d, column %d) is covered twice', rows + 1 - v, x) end
-    taken[x .. ',' .. v] = true
+    taken[x .. ',' .. v] = n
   end end
 end
 
@@ -96,8 +103,9 @@ local function brackets(net, cells, rows)
   end
   table.sort(list, function(a, b) return Space.precedes({ a.x1, a.x2, -a.top }, { b.x1, b.x2, -b.top }) end)
   for _, b in ipairs(list) do
-    local above = merged[#merged]
-    if above and above.type == b.type and above.x1 == b.x1 and above.x2 == b.x2 and above.low == b.top + 1 then
+    local above = merged[#merged] or {}
+    local goes_on = above.type == b.type and above.x1 == b.x1 and above.x2 == b.x2
+    if goes_on and above.low == b.top + 1 then
       above.low = b.low
       if b.note ~= '' then above.note = b.note end
     else merged[#merged + 1] = b end
@@ -110,6 +118,34 @@ local function brackets(net, cells, rows)
   end
 end
 
+-- With  empty=-  the wires of a row run on through cells that say nothing: from a cell with a
+-- leg to the right, and toward the first one if it has a leg to the left.  A vector between
+-- other cells begins a wire if it is a ket and ends one if it is a bra.
+local function runs_on(net, taken, x, v, cols)
+  local function nearest(from, to, step, side)
+    for k = from, to, step do
+      local n = taken[k .. ',' .. v]
+      if n and S.is_vector(n.text) and not n.look[side] then
+        return k == 1 or k == cols or (n.text:find '\\rangle' and 'right' or 'left') == side
+      elseif n then return Cell.has_side(net, n.cell, side) end
+    end
+  end
+  local left = nearest(x - 1, 1, -1, 'right')
+  if left ~= nil then return left end
+  return nearest(x + 1, cols, 1, 'left') ~= false
+end
+
+local function fill_empty(net, taken, rows, cols)
+  local list = {}
+  for r = 1, rows do for x = 1, cols do
+    local v = rows + 1 - r
+    if not taken[x .. ',' .. v] and runs_on(net, taken, x, v, cols) then
+      list[#list + 1] = Cell.read(net, { text = net.opt.empty, mods = {}, row = r, col = x })
+    end
+  end end
+  for _, n in ipairs(list) do settle(net, n, rows, taken) end
+end
+
 local function read_cells(net, cells)
   net.grid = grid_of(cells)
   local list, taken, rows = {}, {}, cells.rows
@@ -119,13 +155,7 @@ local function read_cells(net, cells)
     if not c.free then rows = math.max(rows, c.row + n.tall - 1) end
   end end
   for _, n in ipairs(list) do settle(net, n, rows, taken) end
-  if net.opt.empty then                            -- cells that say nothing carry the empty cell
-    for r = 1, rows do for x = 1, cells.cols do
-      if not taken[x .. ',' .. rows + 1 - r] then
-        settle(net, Cell.read(net, { text = net.opt.empty, mods = {}, row = r, col = x }), rows, taken)
-      end
-    end end
-  end
+  if net.opt.empty then fill_empty(net, taken, rows, cells.cols) end
   brackets(net, cells, rows)
 end
 
@@ -222,12 +252,12 @@ end
 -- ---------------------------------------------------------------- the passes in order
 function N.elaborate(world, options, body, copies)
   local net = new(world, options)
-  local cells = S.cells(body, copies)
+  local cells = Read.cells(body, { copies = copies, words = world.words, env = net.env })
   read_cells(net, cells)
   Ports.choose(net)
   Ports.touch(net)
   Refer.faces(net)
-  Refer.wires(net, cells.wires)
+  Wires.draw(net, cells.wires)
   net.lines = cells.lines
   run('join', net)
   run('cross', net)

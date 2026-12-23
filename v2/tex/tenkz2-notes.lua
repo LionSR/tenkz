@@ -10,8 +10,10 @@
 --          .from .to               the two ends of the first range, as they were written
 --          .corners .bulge .aim    of a face: its corners; two corners make a half disc toward .aim
 local S = require_tenkz 'syntax'
+local Number = require_tenkz 'number'
 local Space = require_tenkz 'space'
 local G = require_tenkz 'geometry'
+local Path = require_tenkz 'path'
 local L = require_tenkz 'layout'
 local Pen = require_tenkz 'pen'
 local Leader = require_tenkz 'leader'
@@ -24,7 +26,7 @@ local function line_style(pen, n)
   local tint = Pen.colour(n.look.tint)
   return chain(pen.st.sty.mark, tint and 'color=' .. tint, n.sty.tensor)
 end
-
+local function paled(tint, percent) return 'fill=' .. tint .. '!' .. num(percent) .. '!paper' end
 
 -- a text beside the point p, moved outward until it is free
 local function beside(pen, p, side, body, how)
@@ -43,13 +45,14 @@ end
 
 -- a wire that ends at no tensor
 function write.path(pen, n)
-  local q = {}
+  local q, wire = {}, n.wire
   for i, p in ipairs(n.corners) do q[i] = pen.frame:point(p) end
-  pen:wire(Pen.WIRE, G.polyline(q), n.sty.tensor)
-  local a, b = q[floor(#q / 2)], q[floor(#q / 2) + 1]
-  local d = unit { b[1] - a[1], b[2] - a[2] }
-  local side = abs(d[2]) < .05 and SIDE.above or abs(d[1]) < .05 and SIDE.right or { -abs(d[2]), abs(d[1]) }
-  pen:text({ (a[1] + b[1]) / 2, (a[2] + b[2]) / 2 }, side, n.text, { style = n.sty.label })
+  if n.closed and not wire.smooth then q[#q + 1] = q[1] end
+  local path = wire.smooth and Path.smooth(q, n.closed) or Path.line(q)
+  pen:wire(wire.over and Pen.OVER or Pen.WIRE, path, wire.style, wire.over)
+  if wire.arrow then pen:arrow(Pen.WIRE, path:at(.5), path:tangent(.5), wire.arrow, wire.style) end
+  local side = wire.side and Pen.side(wire.side) or Pen.beside(path:tangent(.5))
+  pen:text(path:at(.5), side, n.text, { style = wire.label_style })
 end
 
 function write.region(pen, n)
@@ -59,14 +62,25 @@ function write.region(pen, n)
     path = pt { cx, cy } .. ' ellipse[x radius=' .. num(w * .62) .. ',y radius=' .. num(h * .62) .. ']'
   end
   local tint = Pen.colour(n.look.tint)
-  local fill = tint and 'fill=' .. tint .. '!' .. num(min(pen.st.tint, 25)) .. '!paper,draw=' .. tint .. '!60!paper'
+  local fill = tint and chain(paled(tint, min(pen.st.tint, 25)), 'draw=' .. tint .. '!60!paper')
   local style = chain(pen.st.sty.mark, fill, n.sty.tensor)
-  pen:put(Pen.BACK - w * h, '\\tnregion[' .. style .. ']{' .. path .. '}')     -- the larger, the further back
+  pen:stroke(Pen.BACK - w * h, 'tnregion', style, path)      -- the larger, the further back
   if n.text == '' then return end
   local side = Pen.side(n.look.label or 'below')
   local function edge(d, lo, hi) return d > 0 and hi or d < 0 and lo or (lo + hi) / 2 end
   local p = { edge(side[1], b[1], b[3]), edge(side[2], b[2], b[4]) }
   beside(pen, p, side, n.text, { style = chain('tnhalo', text_style(n)) })
+end
+
+-- the half disc on the right of the way from p to q, or on the side of the point aim
+local function half_disc(p, q, aim)
+  local u = { q[1] - p[1], q[2] - p[2] }
+  if aim and u[1] * (aim[2] - p[2]) - u[2] * (aim[1] - p[1]) > 0 then
+    p, q, u = q, p, { -u[1], -u[2] }
+  end
+  local out = unit { u[2], -u[1] }
+  local x, y = (p[1] + q[1]) / 2, (p[2] + q[2]) / 2
+  return Path.connect(p, out, q, out):tikz(), x + .21 * u[2], y - .21 * u[1]
 end
 
 -- a polygon; two corners give a half disc on the right, or toward the corners left out
@@ -76,17 +90,10 @@ function write.face(pen, n)
     q[i] = pen.frame:point(p)
     x, y = x + q[i][1] / #n.corners, y + q[i][2] / #n.corners
   end
-  local path
-  if #q == 2 then
-    local a, p = n.bulge and pen.frame:point(n.aim), q[1]
-    if a and (q[2][1] - p[1]) * (a[2] - p[2]) - (q[2][2] - p[2]) * (a[1] - p[1]) > 0 then q = { q[2], q[1] } end
-    local u = { q[2][1] - q[1][1], q[2][2] - q[1][2] }
-    local out = unit { u[2], -u[1] }
-    x, y = x + .21 * u[2], y - .21 * u[1]
-    path = G.path_of(G.connect(q[1], out, q[2], out))
-  else path = G.polyline(q) end
-  local fill = 'fill=' .. (Pen.colour(n.look.tint) or 'gray') .. '!' .. num(min(100, 2 * pen.st.tint)) .. '!paper'
-  pen:put(Pen.BACK, '\\tnface[' .. chain(pen.st.sty.mark, fill, n.sty.tensor) .. ']{' .. path .. '--cycle}')
+  local path = G.polyline(q)
+  if #q == 2 then path, x, y = half_disc(q[1], q[2], n.bulge and pen.frame:point(n.aim)) end
+  local fill = paled(Pen.colour(n.look.tint) or 'gray', min(100, 2 * pen.st.tint))
+  pen:stroke(Pen.BACK, 'tnface', chain(pen.st.sty.mark, fill, n.sty.tensor), path .. '--cycle')
   pen:text({ x, y }, Pen.side(n.look.label or 'inside'), n.text, { style = n.sty.label })
 end
 
@@ -146,10 +153,33 @@ local function beside_range(pen, n)
 end
 write.brace, write.span = beside_range, beside_range
 
+-- ---------------------------------------------------------------- bands
+-- the way of a wire from the middle of its tensor to the middle of the other one
+local function through(l)
+  local c, a, b = l.curve, { l.node.x, l.node.y }, l.to and { l.to.node.x, l.to.node.y }
+  if not c then return Path.line { a, b or l.e } end
+  local function far(p) return abs(p[1] - a[1]) + abs(p[2] - a[2]) end
+  if far(c:first()) > far(c:last()) then c = c:reversed() end
+  local pieces = { { a, c:first() }, table.unpack(c) }
+  if b then pieces[#pieces + 1] = { c:last(), b } end
+  return Path.new(pieces)
+end
+
+-- a wide pale line behind wires and rows of tensors
+function write.band(pen, n)
+  local style = chain('band', 'color=' .. Pen.colour(n.look.tint) .. '!30!paper', n.sty.tensor)
+  for i, t in ipairs(n.on) do
+    local b = n.boxes[i]
+    local path = t.leg and through(t.leg) or Path.line { pen.frame:point(b.lo), pen.frame:point(b.hi) }
+    pen:stroke(Pen.WIRE - .8, 'tnwire', style, path:tikz())
+  end
+end
+function write.paint() end                         -- done before anything is drawn, see draw
+
 -- ---------------------------------------------------------------- badges
 -- a small number on a wire or at the corner of a tensor
 local function badge(pen, box, text, style)
-  pen:put(Pen.FRONT, '\\tnbadge[' .. style .. ']{' .. num(box[3]) .. '}{' .. num(box[4]) .. '}{' .. S.tex(text) .. '}')
+  pen:stroke(Pen.FRONT, 'tnbadge', style, box[3], box[4], S.tex(text))
 end
 function write.badge(pen, n)
   local tint = Pen.colour(n.look.tint)
@@ -180,7 +210,7 @@ local function cuts(pen)
   local X, rows = frame.R[1], frame.R[frame.V]
   for _, c in ipairs(S.list(net.opt.cut or '')) do
     local kv = S.split(c, ':', 2)
-    local at = S.value(kv[1], {})
+    local at = Number.value(kv[1], {})
     local x, i = X.at(at), floor(at)
     if X.room(i) and X.room(i + 1) then
       x = (X.at(i) + X.room(i) / 2 + X.at(i + 1) - X.room(i + 1) / 2) / 2
@@ -210,7 +240,8 @@ function Notes.write(pen)
   end
   for _, s in ipairs(net.strings) do string_name(pen, s) end
   for _, n in ipairs(net.nodes) do
-    if n.kind == 'tensor' and n.look.note then beside(pen, { n.x, n.y + n.h / 2 }, SIDE.above, n.look.note) end
+    local note = n.kind == 'tensor' and n.look.note
+    if note then beside(pen, { n.x, n.y + n.h / 2 }, SIDE.above, note) end
     if n.look.badge then badge(pen, Pen.box(n), n.look.badge, '') end
   end
   cuts(pen)

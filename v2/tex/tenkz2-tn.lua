@@ -1,26 +1,32 @@
--- tenkz2, tensor networks: strings of operators across the legs of a network, and the
--- reading of conjugate layers.  The types are declared in tenkz2-tn.tex.
+-- tenkz2, tensor networks: tensors that stand on wires, strings of operators across the legs
+-- of a network, and the reading of conjugate layers.  The types are in tenkz2-tn.tex.
 --
--- A string is a wire with a tensor, a bead, on every leg it crosses.  The beads sit between
--- the sites, so the ordinary rule contracts them with the leg.
+--   X \at A.right      X \at A--B            a tensor on a leg or on the wire between two others
+--   O \along (1,1).up, (2,1).up              a string: a wire with a tensor, a bead, on every leg
+--   O \around (1,1)..(2,1)                   it crosses, here all those that leave the box
+--
+-- Such tensors stand between the sites, so the ordinary rule contracts them with the leg.
 --
 --   string  .text .label .look .sty       as of a tensor
---           .along .around                what was written:   O \along (1,1).up, (2,1).up
+--           .along .around                what was written
 --           .path  .cyclic                stops; is the last one joined to the first?
---   stop    .leg .count .total            it crosses a leg, as the count-th string of that wire
+--   stop    .leg .wire .count             it crosses a leg, as the count-th thing on that wire
+--           .tensor                       what stands there
 --           .node  or  .point             it ends at a tensor, or anywhere
 --           .p .v                         its place, and the whole wire as a vector
 --           .enter .leave                 the legs of its bead along the string
 local S = require_tenkz 'syntax'
 local W = require_tenkz 'world'
+local Read = require_tenkz 'read'
 local Space = require_tenkz 'space'
+local Cell = require_tenkz 'cell'
 local Refer = require_tenkz 'refer'
 local N = require_tenkz 'net'
 local EPS, abs = Space.EPS, math.abs
 W.word('flow', 'loop')
 
-S.clause('along', function(line, arg) line.along = S.list(arg) end)
-S.clause('around', function(line, arg) line.around = arg end)
+Read.clause('along', 'references')
+Read.clause('around', 'ranges')
 
 -- ---------------------------------------------------------------- stops
 -- \around (1,1)..(2,1)  crosses every leg that leaves the box, clockwise from below left
@@ -47,7 +53,7 @@ local function stops_along(net, s)
   for _, item in ipairs(s.along) do
     local t = item ~= 'cycle' and Refer.target(net, item)
     if not t then s.cyclic = true
-    elseif t.word then for _, l in ipairs(Refer.legs(t)) do list[#list + 1] = { leg = l } end
+    elseif t.word or t.leg then for _, l in ipairs(Refer.legs(t)) do list[#list + 1] = { leg = l } end
     else list[#list + 1] = t.node and { node = t.node } or { point = t.site } end
   end
   return list
@@ -58,25 +64,44 @@ local function find_stops(net, s)
   s.cyclic = true
   if s.box then return stops_around(net, s.box) end
   local boxes = {}
-  for i, item in ipairs(S.split(s.around, '..')) do
-    boxes[i] = Refer.target(net, S.trim(item)).node or S.fail('there is no tensor at  %s', item)
-  end
+  for _, range in ipairs(s.around) do for _, item in ipairs(range) do
+    local t = Refer.target(net, item)
+    boxes[#boxes + 1] = t.node or S.fail('there is no tensor at  %s', t.name)
+  end end
   return stops_around(net, Space.hull(boxes))
 end
 
--- all crossings of one wire share it evenly
-local function place_stops(net, crossed)
-  for _, s in ipairs(net.strings) do for _, c in ipairs(s.path) do
-    if c.leg then
-      local l = c.leg
-      local a = Space.place(l)
-      local b = l.to and not l.wrap and Space.place(l.to) or Space.add(a, l.dir)
-      c.total = crossed[l] + (l.to and crossed[l.to] or 0)
-      c.v = Space.sub(b, a)
-      c.p = Space.add(a, c.v, c.count / (c.total + 1))
-      net.crossings = math.max(net.crossings, c.total)
-    else c.p = c.point or c.node.middle end
+-- Everything on one wire, in order from the leg .from .  A wire can be crossed on both of its
+-- legs; each of them counts from its own tensor.
+local function put_on_wires(stops)
+  local wires, all = {}, {}
+  for _, c in ipairs(stops) do if c.leg then
+    local l = c.leg
+    local w = wires[l]
+    if not w then
+      w = { from = l, near = {}, far = {} }
+      wires[l], all[#all + 1] = w, w
+      if l.to then wires[l.to] = w end
+    end
+    c.wire = w
+    table.insert(l == w.from and w.near or w.far, c)
   end end
+  for _, w in ipairs(all) do
+    for _, c in ipairs(Space.backwards(w.far)) do w.near[#w.near + 1] = c end
+    for i, c in ipairs(w.near) do w[i], c.count = c, c.leg == w.from and i or #w.near + 1 - i end
+  end
+end
+
+local function place_stop(c)
+  if not c.leg then
+    c.p = c.point or c.node.middle
+    return
+  end
+  local l = c.leg
+  local a = Space.place(l)
+  local b = l.to and not l.wrap and Space.place(l.to) or Space.add(a, l.dir)
+  c.v = Space.sub(b, a)
+  c.p = Space.add(a, c.v, c.count / (#c.wire + 1))
 end
 
 -- ---------------------------------------------------------------- beads
@@ -90,25 +115,38 @@ local function along(c, before, after, V)
   return tau, sign
 end
 
-local function bead(net, k, c, before, after)
-  local s, tau, sign = net.strings[k], along(c, before, after, net.V)
-  local far = not c.leg.wrap and c.leg.to
-  local n = {
-    kind = 'tensor', label = s.label, text = s.text, look = s.look, sty = s.sty, string = k,
-    lo = c.p, hi = c.p, middle = c.p, legs = {}, asked = {},
-    crossing = { leg = c.leg, far = far, t = c.count / (c.total + 1) },
-  }
+-- puts the tensor n on the wire of c; ahead and back are its ports along the wire
+local function stand(net, n, c, ahead, back)
+  n.lo, n.hi, n.middle, n.legs = c.p, c.p, c.p, {}
+  n.crossing = { leg = c.leg, far = not c.leg.wrap and c.leg.to, wire = c.wire, count = c.count }
+  c.tensor = n
   local function leg(port, dir, word)
     local l = Space.leg(n, port, 1, dir, c.p)
     l.word = word
     n.legs[#n.legs + 1] = l
     return l
   end
-  leg(sign > 0 and 'down' or 'up', c.v, c.leg.word)
-  leg(sign > 0 and 'up' or 'down', Space.neg(c.v), 'inner')
+  leg(ahead, c.v, c.leg.word)
+  leg(back, Space.neg(c.v), 'inner')
+  net.nodes[#net.nodes + 1] = n
+  return leg
+end
+
+local function bead(net, k, c, before, after)
+  local s, tau, sign = net.strings[k], along(c, before, after, net.V)
+  local n = {
+    kind = 'tensor', label = s.label, text = s.text, look = s.look, sty = s.sty, asked = {}, string = k,
+  }
+  local leg = stand(net, n, c, sign > 0 and 'down' or 'up', sign > 0 and 'up' or 'down')
   c.enter, c.leave = leg('left', Space.neg(tau), 'start'), leg('right', tau, 'end')
   c.enter.string, c.leave.string = k, k
-  net.nodes[#net.nodes + 1] = n
+end
+
+-- X \at A.right  is read like a cell; it has the two ports of its wire
+local function stand_alone(net, c)
+  local n, V = c.tensor, net.V
+  stand(net, n, c, Refer.toward(c.v, V), Refer.toward(Space.neg(c.v), V))
+  if n.look.name then net.names[Refer.key(n.look.name)] = n end
 end
 
 -- a string that ends at a tensor takes a leg there, which is no leg of the network
@@ -163,17 +201,21 @@ end
 -- To know the wires there will be, contract once, put the beads on them and start again.
 N.hook('cross', function(net)
   read_strings(net)
-  if #net.strings == 0 then return end
+  local alone, stops = {}, {}
+  for _, line in ipairs(net.lines) do if line.on then alone[#alone + 1] = line end end
+  if #net.strings + #alone == 0 then return end
   Space.contract(net)
-  local crossed = {}                               -- leg -> number of strings, seen from that leg
+  for i, line in ipairs(alone) do
+    alone[i] = { leg = Refer.legs(Refer.target(net, line.on))[1], tensor = Cell.read(net, line) }
+    stops[i] = alone[i]
+  end
   for _, s in ipairs(net.strings) do
     s.path = find_stops(net, s)
-    for _, c in ipairs(s.path) do if c.leg then
-      crossed[c.leg] = (crossed[c.leg] or 0) + 1
-      c.count = crossed[c.leg]
-    end end
+    table.move(s.path, 1, #s.path, #stops + 1, stops)
   end
-  place_stops(net, crossed)
+  put_on_wires(stops)
+  for _, c in ipairs(stops) do place_stop(c) end
+  for _, c in ipairs(alone) do stand_alone(net, c) end
   for k in ipairs(net.strings) do thread(net, k) end
   for _, n in ipairs(net.nodes) do for _, l in ipairs(n.legs) do
     if l.to and not l.routed and not l.link then l.to = nil end

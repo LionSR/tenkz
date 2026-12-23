@@ -8,12 +8,14 @@ A sample file holds entries of the form
 
 Lines before the first entry are declarations for this file (names.tex holds those of all).
 
-Usage: build.py [FILE ...]          (default: every *.txt here; writes build/NAME.pdf)
+Usage: build.py [FILE ...]          (default: every *.txt here; writes build/NAME.pdf,
+or build/NAME-1.pdf, ... for a long file)
 """
-import collections, pathlib, re, subprocess, sys, textwrap
+import collections, concurrent.futures, os, pathlib, re, subprocess, sys, textwrap
 
 HERE = pathlib.Path(__file__).resolve().parent
 OUT = HERE / "build"
+PART = 25                                         # samples in one document
 
 HEAD = r"""\documentclass[9pt]{extarticle}
 \usepackage[a4paper,margin=1.2cm]{geometry}
@@ -49,38 +51,47 @@ def verbatim(lines):
     return "\\begin{verbatim}\n" + "\n".join(out) + "\n\\end{verbatim}\n"
 
 
+def page(name, k, source, title, code):
+    return ("\\begin{minipage}{\\linewidth}{\\footnotesize\\textbf{%s-%d}\\enspace %s\\hfill\\textit{%s}}\n"
+            "\\[\\displaystyle %s\\]\n{\\fontsize{6}{7}\\selectfont %s}\\end{minipage}\\par\\medskip\\hrule\\medskip\n"
+            % (name, k, title, source, "\n".join(code), verbatim(code)))
+
+
+def words_of(text):
+    used = set(re.findall(r"\\(?:at|for|where|over|along|around|wire|face)\b", text))
+    return used | set(re.findall(r"[:,\[]\s*([a-z]+)\s*(?=[=,\]&\\}])", text))
+
+
+def typeset(name):
+    """The errors of build/name.tex."""
+    subprocess.run(["lualatex", "-interaction=nonstopmode", name + ".tex"], cwd=OUT, stdout=subprocess.DEVNULL,
+                   env={**os.environ, "TEXINPUTS": f"{HERE.parent / 'tex'}:"})
+    log = (OUT / (name + ".log")).read_text(errors="replace")
+    found = re.findall(r"^(?:! |.*tenkz2?: )(.*)$(?:\n(l\.\d+ .*))?", log, re.M)
+    return [f"{name}: {message} {line}" for message, line in found]
+
+
 def main():
     OUT.mkdir(exist_ok=True)
     files = [pathlib.Path(a).resolve() for a in sys.argv[1:]] or sorted(HERE.glob("*.txt"))
-    words, total, bad = collections.Counter(), 0, 0
-    jobs = []
+    words, total, parts = collections.Counter(), 0, []
     for path in files:
-        body = [HEAD % HERE, declarations(path)]
-        for k, (source, title, code) in enumerate(read(path), 1):
-            total += 1
-            text = "\n".join(code)
-            used = set(re.findall(r"\\(?:at|for|where|over|along|around|wire)\b", text))
-            used |= set(re.findall(r"[:,\[]\s*([a-z]+)\s*(?=[=,\]&\\}])", text))
-            words.update(used)
-            body.append(
-                "\\begin{minipage}{\\linewidth}{\\footnotesize\\textbf{%s-%d}\\enspace %s\\hfill\\textit{%s}}\n"
-                "\\[\\displaystyle %s\\]\n{\\fontsize{6}{7}\\selectfont %s}\\end{minipage}\\par\\medskip\\hrule\\medskip\n"
-                % (path.stem, k, title, source, text, verbatim(code)))
-        body.append("\\end{document}\n")
-        (OUT / (path.stem + ".tex")).write_text("".join(body))
-        jobs.append((path.stem, subprocess.Popen(
-            ["lualatex", "-interaction=nonstopmode", path.stem + ".tex"], cwd=OUT,
-            stdout=subprocess.DEVNULL, env={**__import__("os").environ, "TEXINPUTS": f"{HERE.parent / 'tex'}:"})))
-    for name, job in jobs:
-        job.wait()
-        log = (OUT / (name + ".log")).read_text(errors="replace")
-        errors = re.findall(r"^(?:! |.*tenkz2?: )(.*)$(?:\n(l\.\d+ .*))?", log, re.M)
-        bad += len(errors)
-        for message, line in errors:
-            print(f"{name}: {message} {line}")
-    print(f"{total} samples, {bad} errors")
-    print(", ".join(f"{w} {n}" for w, n in words.most_common()))
-    return bad > 0
+        entries = list(read(path))
+        total += len(entries)
+        for first in range(0, len(entries), PART):          # a part is one document
+            body = [HEAD % HERE, declarations(path)]
+            for k, (source, title, code) in enumerate(entries[first:first + PART], first + 1):
+                words.update(words_of("\n".join(code)))
+                body.append(page(path.stem, k, source, title, code))
+            name = path.stem + (f"-{first // PART + 1}" if len(entries) > PART else "")
+            (OUT / (name + ".tex")).write_text("".join(body) + "\\end{document}\n")
+            parts.append((len(body), name))
+    names = [name for _, name in sorted(parts, reverse=True)]
+    with concurrent.futures.ThreadPoolExecutor(os.cpu_count()) as pool:
+        errors = sum(pool.map(typeset, names), [])
+    print("\n".join(errors + [", ".join(f"{w} {n}" for w, n in words.most_common()),
+                              f"{total} samples, {len(errors)} errors"]))
+    return bool(errors)
 
 
 sys.exit(main())

@@ -40,7 +40,7 @@ function Size.texts(net)
     list[#list + 1] = { style = style, text = text }
   end
   for _, n in ipairs(net.nodes) do
-    if n.kind == 'tensor' then
+    if n.kind == 'tensor' or n.kind == 'text' then
       choose_shape(net, n)
       if n.class == 'label' or n.beside then add('T', n.text) end
       if n.class == 'label' and not n.beside then add('T', S.nucleus(n.text)) end
@@ -87,20 +87,26 @@ end
 local function room_of_label(n, sizes, size)
   if n.beside then return size, size end
   local m = sizes['T' .. n.text] or { w = 0, h = 0, d = 0 }
+  if n.kind == 'text' then return m.w + .3, max(size, m.h + m.d + .2) end
   if n.def.points then return grow_polygon(n, m, size) end
   if n.shape == 'plain' then return m.w + .3, size end
   return m.w + .72 < 1.2 * size and size or m.w + .72, size
 end
 
--- a permutation of wires: the further a wire goes, the higher the cell
+-- a permutation of wires: the further a wire goes, the longer the cell
 local function room_of_permutation(n, size)
-  local far = 0
-  for _, p in ipairs(n.pairs) do far = max(far, abs(Space.middle(p[1])[1] - Space.middle(p[2])[1])) end
-  return 1, size * (.55 + .4 * far)
+  local far, across = 0, n.wire.sideways and n.V or 1
+  for _, p in ipairs(n.pairs) do
+    far = max(far, abs(Space.middle(p[1])[across] - Space.middle(p[2])[across]))
+  end
+  local long = size * (.55 + .4 * far)
+  if n.wire.sideways then return long, 1 end
+  return 1, long
 end
 
 local function room(n, sizes, st)
   local size = st.size
+  if n.string then return .9 * st.dot, .9 * st.dot end
   if n.class == 'label' then return room_of_label(n, sizes, size)
   elseif n.class == 'dot' then return st.dot, st.dot
   elseif n.class then                              -- AxB, where * is as large as the cells
@@ -109,7 +115,8 @@ local function room(n, sizes, st)
   elseif n.dots then
     local m = sizes['T' .. n.text] or { w = 1 }
     return m.w + .2, n.text == '\\vdots' and 1.2 or .45
-  elseif n.perm then return room_of_permutation(n, size) end
+  elseif n.perm then return room_of_permutation(n, size)
+  elseif n.curved then return .8 * size, .8 * size end
   return 0, 0
 end
 
@@ -126,12 +133,14 @@ function Size.tensors(net, sizes)
   local size = st.size
   for _, n in ipairs(net.nodes) do
     n.rise = 0
-    if n.class == 'label' and not n.beside then size = max(size, raise_label(n, sizes)) end
+    local words = n.kind == 'text' and sizes['T' .. n.text]
+    if words then n.rise = (words.h - words.d) / 2
+    elseif n.class == 'label' and not n.beside then size = max(size, raise_label(n, sizes)) end
   end
   st.size = size
   for _, n in ipairs(net.nodes) do
     n.w, n.h = room(n, sizes, st)
-    if n.look.size and n.class then given_size(n) end
+    if n.look.size and n.class and not n.string then given_size(n) end
   end
 end
 

@@ -1,6 +1,6 @@
 #!/bin/sh
 # Compile the examples: LuaLaTeX computes the pictures, pdfLaTeX and XeLaTeX read them.
-root=$(cd "$(dirname "$0")/.." && pwd); out=${1:-$(mktemp -d)}; export TEXINPUTS="$root/tex:$root/examples:"
+root=$(cd "$(dirname "$0")/.." && pwd); out=${1:-$(mktemp -d)}; export TEXINPUTS=".:$root/tex:$root/examples:"
 mkdir -p "$out"; cp "$root"/examples/*.tex "$out"; cd "$out" || exit 2
 one() {
   lualatex -interaction=nonstopmode "$1.tex" >/dev/null 2>&1

@@ -1,0 +1,282 @@
+-- tenkz2, reading: the body of a picture becomes a list of cells and lines.
+--
+--   cell   .text .mods               the label, and options in the order they were written
+--          .row .col .bracket        of the matrix; the bracket [ ... ] or \{ ... \} it closes
+--          .free                     a line of its own, with one of these:
+--          .site                       \at    a point
+--          .over                       \over  ranges { a, b } of references
+--          .corners                    \face  references
+--          .on                         \at    the reference of a wire
+--
+-- A reference is a point or the name of something:  { 1, 2 } , 'A' , 'A.right' , 'A--B' .
+local S = require_tenkz 'syntax'
+local Number = require_tenkz 'number'
+local Read = {}
+
+-- ---------------------------------------------------------------- definitions
+-- \tndefine{\row}[2]{...}  gives a piece of a picture a name; the pieces are put in before
+-- anything else is read.
+local function definition_at(words, s, i)
+  local t, j = S.token(s, i)
+  local def = words[t]
+  if not def then return nil end
+  local args = {}
+  for k = 1, def.count do
+    j = s:match('^%s*()', j)
+    if j > #s then S.fail('%s needs %d arguments', t, def.count) end
+    local arg, next_one = S.token(s, j)
+    args[k], j = S.unbrace(arg), next_one
+  end
+  return def.body:gsub('#(%d)', function(k) return args[tonumber(k)] end), j
+end
+
+local function put_in(words, s, level)
+  if level > 50 then S.fail('a definition uses itself:  %s', s) end
+  local out, i, found = {}, 1, false
+  while i <= #s do
+    local text, j = definition_at(words, s, i)
+    if text then found = true
+    else
+      text, j = S.token(s, i)
+      if text:sub(1, 1) == '{' then text = '{' .. put_in(words, text:sub(2, -2), level) .. '}'
+      else text = s:sub(i, j - 1) end
+    end
+    out[#out + 1] = text
+    i = j
+  end
+  s = table.concat(out)
+  return found and put_in(words, s, level + 1) or s
+end
+
+-- ---------------------------------------------------------------- one line
+local CLAUSE = { ['\\at'] = 'at', ['\\for'] = 'for_', ['\\where'] = 'where',
+  ['\\over'] = 'over', ['\\wire'] = 'wire', ['\\face'] = 'face' }
+-- Clauses of modules:  Read.clause('along', 'references')  makes  line.along  the references
+-- behind  \along , and  'ranges'  the ranges.
+local extra = {}
+function Read.clause(name, kind)
+  CLAUSE['\\' .. name] = name
+  extra[name] = kind
+end
+
+-- The text before the first keyword, then every clause.  Options may also stand behind what a
+-- line is about:  T \at (1,2) : red .
+local PLACES = { at = true, over = true, wire = true, face = true }
+local function clauses(s)
+  local out, i, from, key = { options = '' }, 1, 1, 'head'
+  local function close(last)
+    local text = S.trim(s:sub(from, last))
+    if PLACES[key] or extra[key] then
+      local parts = S.divide(text, ':')
+      text = S.trim(table.remove(parts, 1))
+      if #parts > 0 then out.options = out.options .. ':' .. table.concat(parts, ':') end
+    end
+    out[key] = text
+  end
+  while i <= #s do
+    local t, j = S.token(s, i)
+    if CLAUSE[t] then
+      close(i - 1)
+      key, from = CLAUSE[t], j
+    end
+    i = j
+  end
+  close(#s)
+  return out
+end
+
+-- text : options : options
+local function head(s)
+  local parts = S.divide(s, ':')
+  local cell = { text = S.trim(parts[1]), mods = {} }
+  for k = 2, #parts do for _, o in ipairs(S.options(parts[k])) do table.insert(cell.mods, o) end end
+  return cell
+end
+
+-- ---------------------------------------------------------------- matrix rows
+-- [ ... ]_{text} marks a region and \{ ... \}_{text} a brace; the options of the last cell
+-- may stand before or after the bracket
+local BRACKET = {
+  { open = '[', close = ']', type = 'region' }, { open = '\\{', close = '\\}', type = 'brace' },
+}
+local function read_row(line)
+  local row, open = {}, nil
+  for j, raw in ipairs(S.split(line, '&')) do
+    raw = S.trim(raw)
+    for _, b in ipairs(BRACKET) do
+      if raw:sub(1, #b.open) == b.open then
+        open = { type = b.type, first = j, sign = b.close }
+        raw = S.trim(raw:sub(#b.open + 1))
+      end
+    end
+    local bracket, cut = open, open and S.split(raw, open.sign, 2) or {}
+    if cut[2] then
+      local after = S.split(cut[2], ':', 2)
+      raw = cut[1] .. (after[2] and ' : ' .. after[2] or '')
+      open.close, open = S.trim(after[1]), nil
+    end
+    row[j] = head(raw)
+    row[j].bracket = bracket and bracket.close and bracket or nil
+  end
+  return row
+end
+
+local function is_free(c)
+  for key in pairs(c) do if key ~= 'head' and key ~= 'options' then return true end end
+  return false
+end
+
+-- the rows of a picture: matrix rows (lists of cells) and free lines (clauses)
+local function read_lines(body)
+  local matrix, free = {}, {}
+  for _, line in ipairs(S.split(body, '\\\\')) do if S.trim(line) ~= '' then
+    if is_free(clauses(line)) then
+      for _, part in ipairs(S.split(line, '&')) do free[#free + 1] = clauses(part) end
+    else matrix[#matrix + 1] = read_row(line) end
+  end end
+  return matrix, free
+end
+
+-- ---------------------------------------------------------------- repeated columns
+local DOTS = { ['\\cdots'] = true, ['\\dots'] = true, ['\\ldots'] = true }
+
+-- what a column says, without the names of indices
+local function column_key(matrix, j)
+  local key = {}
+  for i, row in ipairs(matrix) do
+    local mods = {}
+    for k, o in ipairs(row[j].mods) do
+      mods[k] = o.key .. '=' .. ((o.value == 'none' or tonumber(o.value or '')) and o.value or '')
+    end
+    table.sort(mods)
+    key[i] = S.key(S.label(row[j].text)) .. ':' .. table.concat(mods, ',')
+  end
+  return table.concat(key, ' // ')
+end
+
+local function is_dots(matrix, j)
+  local dots = false
+  for _, row in ipairs(matrix) do
+    if DOTS[row[j].text] then dots = true elseif row[j].text ~= '' then return false end
+  end
+  return dots
+end
+
+-- the length of the shortest block that stands on both sides of column j
+local function period(matrix, j, width)
+  for p = 1, math.min(j - 1, width - j) do
+    local same = true
+    for k = 1, p do same = same and column_key(matrix, j - p + k - 1) == column_key(matrix, j + k) end
+    if same then return p end
+  end
+  S.fail('the columns beside the dots differ, so the repeated block is not known')
+end
+
+-- replace a column of dots by copies of the block beside it
+local function repeat_columns(matrix, copies)
+  local width = 0
+  for _, row in ipairs(matrix) do width = math.max(width, #row) end
+  for _, row in ipairs(matrix) do for j = #row + 1, width do row[j] = { text = '', mods = {} } end end
+  local j = 1
+  while j <= width do
+    if is_dots(matrix, j) then
+      local p = period(matrix, j, width)
+      for _, row in ipairs(matrix) do
+        table.remove(row, j)
+        for k = 0, p * copies - 1 do
+          local c = row[j - p + k % p]
+          table.insert(row, j + k, { text = c.text, mods = { table.unpack(c.mods) }, copied = true })
+        end
+      end
+      width, j = width - 1 + p * copies, j + p * copies
+    else j = j + 1 end
+  end
+end
+
+-- ---------------------------------------------------------------- references
+local function reference(s, env)
+  s = S.trim(s)
+  if Number.is_point(s, env) then return Number.point(s, env) end
+  return Number.fill(s, env)
+end
+
+-- A list of references;  { (45*k:2) \for k=0..7 }  stands for all that it makes.
+local function references(s, env)
+  local out = {}
+  for _, x in ipairs(S.list(s)) do
+    local c = x:sub(1, 1) == '{' and clauses(S.unbrace(x))
+    if c and c.for_ then
+      Number.each(c.for_, c.where, env, function(inner)
+        for _, y in ipairs(references(c.head, inner)) do out[#out + 1] = y end
+      end)
+    else out[#out + 1] = reference(S.unbrace(x), env) end
+  end
+  return out
+end
+
+-- A..C, (1,2)..(3,2), B.right
+local function ranges(s, env)
+  local out = {}
+  for i, part in ipairs(S.list(s)) do
+    local ends = S.split(part, '..', 2)
+    out[i] = { reference(ends[1], env), ends[2] and reference(ends[2], env) }
+  end
+  return out
+end
+
+-- ---------------------------------------------------------------- free lines
+-- A free line for one choice of its variables.  It is added to the cells, the wires or, when a
+-- module has to place it, the lines.
+local function add_line(out, c, env, vars)
+  local cell = head(Number.fill(c.head .. ' ' .. c.options, env))
+  cell.free = true
+  if c.wire then                                   -- \wire A.right, B, (3,2) : options
+    cell.path = references(c.wire, env)
+    out.wires[#out.wires + 1] = cell
+    return
+  end
+  for name, kind in pairs(extra) do if c[name] then
+    cell[name] = (kind == 'ranges' and ranges or references)(c[name], env)
+    out.lines[#out.lines + 1] = cell
+    return
+  end end
+  if c.face then cell.corners = references(c.face, env)
+  elseif c.over then cell.over = ranges(c.over, env)
+  elseif c.at then
+    local place = reference(c.at, env)
+    if type(place) == 'string' then
+      cell.on = place
+      out.lines[#out.lines + 1] = cell
+      return
+    end
+    cell.site = place
+  else
+    cell.site = {}
+    for k, v in ipairs(vars) do cell.site[k] = env[v.key] end
+  end
+  out[#out + 1] = cell
+end
+
+-- Every cell of a picture.  how.copies puts that many copies of a block in place of the dots;
+-- how.words are the definitions, how.env the variables of the whole picture.
+function Read.cells(body, how)
+  local matrix, free = read_lines(put_in(how.words or {}, body, 1))
+  if how.copies then repeat_columns(matrix, how.copies) end
+  local out = { rows = #matrix, cols = 0, lines = {}, wires = {} }
+  for i, row in ipairs(matrix) do
+    out.cols = math.max(out.cols, #row)
+    for j, cell in ipairs(row) do
+      cell.row, cell.col = i, j
+      out[#out + 1] = cell
+    end
+  end
+  for _, c in ipairs(free) do
+    if c.for_ then
+      Number.each(c.for_, c.where, how.env, function(env, vars) add_line(out, c, env, vars) end)
+    elseif c.where then S.fail('\\where needs a \\for:  %s', c.where)
+    else add_line(out, c, how.env, {}) end
+  end
+  return out
+end
+
+return Read

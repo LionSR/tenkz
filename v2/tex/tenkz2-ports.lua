@@ -1,5 +1,6 @@
 -- tenkz2, ports: the legs a type gives to a tensor, and what a cell says about its legs.
 local S = require_tenkz 'syntax'
+local Number = require_tenkz 'number'
 local W = require_tenkz 'world'
 local Space = require_tenkz 'space'
 local Ports = {}
@@ -9,7 +10,7 @@ function Ports.is_direction(word) return W.DIR[word] or W.DIAGONAL[word] or word
 -- a direction by its word or as a vector
 function Ports.vector(name, V)
   if W.DIR[name] then return W.DIR[name] end
-  return Space.site(W.DIAGONAL[name] or S.point(name), V)
+  return Space.site(W.DIAGONAL[name] or Number.point(name), V)
 end
 
 local function add(n, list, word)

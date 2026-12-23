@@ -20,6 +20,7 @@
   tnround/.style = { rounded~corners=.55em },
   tnshape/.style = { },
   tnhalo/.style = { preaction={fill=paper, fill~opacity=.85}, inner~sep=.08em },
+  band/.style = { line~width=.95em, line~cap=round },
   tnleader/.style = { color=note!55!paper, line~width=.035em },
   tnpoint/.style = { tnleader, {Circle[length=.26em]}- },
 }
@@ -96,16 +97,26 @@
 % XeLaTeX read that file.  A picture is found by the hash of its source and of all
 % declarations before it, so a stale file is noticed.
 \str_new:N \g__tnz_state_str
+\int_new:N \l__tnz_depth_int                % pictures inside the text of a picture
 \cs_new:Npn \__tnz_str:n #1 { " \luaescapestring { \tl_to_str:n {#1} } " }
 \cs_new:Npn \__tnz_opt:n #1 { \tl_if_novalue:nTF {#1} { nil } { \__tnz_str:n {#1} } }
 \sys_if_engine_luatex:TF
   {
-    \directlua { tenkz = dofile(kpse.find_file("tenkz2.lua", "tex")~or~kpse.find_file("tenkz2.lua", "lua")) }
+    \directlua
+      {
+        tenkz = dofile(kpse.find_file("tenkz2.lua", "tex")~or~kpse.find_file("tenkz2.lua", "lua"))
+        require_tenkz("tex").start(tenkz)
+      }
     \cs_new_protected:Npn \__tnz_run:nnnnn #1#2#3#4#5
       { \directlua { tenkz.run("#1", \__tnz_opt:n {#2}, \__tnz_opt:n {#3}, \__tnz_opt:n {#4}, \__tnz_opt:n {#5}) } }
     \cs_new_protected:Npn \__tnz_palette: { \directlua { tenkz.palette("\g__tnz_state_str") } }
     \cs_new_protected:Npn \__tnz_picture:nnn #1#2#3
-      { \directlua { tenkz.read( \__tnz_str:n {#2}, \__tnz_str:n {#3} ) } \directlua { tenkz.finish("#1") } }
+      {
+        \int_incr:N \l__tnz_depth_int
+        \directlua { tenkz.read( \__tnz_str:n {#2}, \__tnz_str:n {#3} ) }
+        \int_compare:nNnT \l__tnz_depth_int = 1 { \__tnz_boundary: }
+        \directlua { tenkz.finish("#1") }
+      }
     \AtEndDocument { \directlua { tenkz.save("\luaescapestring{\jobname}") } }
   }
   {
@@ -129,6 +140,7 @@
 \NewDocumentCommand \tntheme   { o m +m o }   { \__tnz_declare:nnnnn { tntheme }   {#1} {#2} {#3} {#4} }
 \NewDocumentCommand \tnshape   { o m +m }
   { \__tnz_declare:nnnnn { tnshape } {#1} {#2} {#3} { } \cs_gset_protected:cpn { tnshape@#2 } {#3} }
+\NewDocumentCommand \tndefine { m O{0} +m } { \__tnz_declare:nnnnn { tndefine } {#1} {#2} {#3} { } }
 \NewDocumentCommand \tnvar { o +m } { \__tnz_declare:nnnnn { tnvar } {#1} {#2} { } { } }
 \NewDocumentCommand \tnset { o +m } { \__tnz_declare:nnnnn { tnset } {#1} {#2} { } { } \__tnz_palette: }
 \NewDocumentCommand \tn { O{} +m }
@@ -140,7 +152,6 @@
         \__tnz_picture:enn { \str_mdfive_hash:e { \g__tnz_state_str \tl_to_str:n { #1|#2 } } } {#1} {#2}
         \endgroup
       }
-    \sys_if_engine_luatex:T { \__tnz_boundary: }
   }
 
 % outside of formulas, as in a figure, a picture has its full size
@@ -154,7 +165,7 @@
 \msg_new:nnn { tenkz2 } { boundary } { The~two~sides~of~a~step~have~different~open~legs:~#1~and~#2. }
 \cs_new_protected:Npn \__tnz_boundary:
   {
-    \tl_set:Ne \l__tnz_tmp_tl { \directlua { tex.sprint(tenkz.signature ~or~ "") } }
+    \tl_set:Ne \l__tnz_tmp_tl { \directlua { tex.sprint(tenkz.signature()) } }
     \bool_if:NT \g__tnz_step_bool
       { \str_if_eq:VVF \g__tnz_prev_tl \l__tnz_tmp_tl { \msg_warning:nnVV { tenkz2 } { boundary } \g__tnz_prev_tl \l__tnz_tmp_tl } }
     \bool_gset_false:N \g__tnz_step_bool

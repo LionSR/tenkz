@@ -1,10 +1,12 @@
 -- tenkz2, the world: what a document has declared, and the one rule for options.
 -- Types, names, shapes, layouts and themes are data; nothing here knows what they mean.
 local S = require_tenkz 'syntax'
+local Number = require_tenkz 'number'
 local W = {}
 
 W.DIR = {
-  left = { -1, 0, 0 }, right = { 1, 0, 0 }, back = { 0, 1, 0 }, front = { 0, -1, 0 }, up = { 0, 0, 1 }, down = { 0, 0, -1 },
+  left = { -1, 0, 0 }, right = { 1, 0, 0 }, back = { 0, 1, 0 }, front = { 0, -1, 0 },
+  up = { 0, 0, 1 }, down = { 0, 0, -1 },
 }
 W.DIAGONAL = { upleft = { -1, 1 }, upright = { 1, 1 }, downleft = { -1, -1 }, downright = { 1, -1 } }
 local DIR, DIAGONAL = W.DIR, W.DIAGONAL
@@ -12,7 +14,8 @@ local DIR, DIAGONAL = W.DIR, W.DIAGONAL
 -- ---------------------------------------------------------------- declarations
 -- A world holds everything a document declares; layouts may have names of their own.
 function W.new()
-  return { types = {}, names = { [''] = {} }, shapes = {}, layouts = {}, themes = {}, colours = {}, variables = {}, options = {} }
+  return { types = {}, names = { [''] = {} }, shapes = {}, layouts = {}, themes = {}, colours = {},
+    variables = {}, options = {}, words = {} }
 end
 
 -- legs:  left|up, right|down, up*2, up!, out>  -- alternatives (poses) and multiplicity
@@ -59,11 +62,19 @@ end
 --   a word of the list below, or a direction, with a value    wide=2, right=i
 --   a part with a style                                bond[red], label[scale=.8]=below
 --   everything else is an option of TikZ               dashed, opacity=.5
-local PART = { tensor = true, label = true, note = true, wire = true, bond = true, site = true, string = true, mark = true }
+local PART = {}
+for word in ('tensor label note wire bond site string mark'):gmatch '%a+' do PART[word] = true end
 local LOOK, NUMBER = {}, { wide = true, tall = true }
 function W.word(...) for _, k in ipairs { ... } do LOOK[k] = true end end   -- a module adds words of its own
 W.word('tint', 'shape', 'label', 'note', 'badge', 'name', 'pose', 'size', 'rotate', 'auto', 'fan')
 W.word('lying', 'mark', 'pad', 'extend', 'arrow', 'reach', 'passes')
+-- a colour, or a number that chooses one:  tint=mod(x-y,3)
+local COLOURS = { 'red', 'blue', 'green', 'violet', 'orange' }
+function W.colour(t)
+  if not t or not t:find '^%-?%d' and not t:find '%(' then return t end
+  return COLOURS[math.floor(Number.value(t)) % #COLOURS + 1]
+end
+
 local function chain(a, b) return a and a ~= '' and (b and b ~= '' and a .. ',' .. b or a) or b end
 W.chain = chain
 function W.apply(w, n, list, own)

@@ -5,17 +5,21 @@ import pathlib, re, sys
 TEX = pathlib.Path(__file__).resolve().parent.parent / "tex"
 MAY = {
     # core: text -> cells -> network
-    "syntax": "", "space": "", "world": "syntax",
-    "cell": "syntax world space", "ports": "syntax world space", "refer": "syntax space ports",
-    "net": "syntax world space cell ports refer",
+    "syntax": "", "number": "syntax", "space": "",
+    "read": "syntax number", "world": "syntax number",
+    "cell": "syntax world space", "ports": "syntax number world space",
+    "refer": "syntax number space ports", "wires": "syntax world space ports refer",
+    "net": "syntax number read world space cell ports refer wires",
     # core: network -> paper
-    "geometry": "syntax", "size": "syntax space geometry", "frame": "syntax space geometry",
-    "ends": "space geometry", "layout": "syntax space geometry size frame ends refer",
-    "pen": "syntax geometry", "leader": "syntax geometry pen",
-    "notes": "syntax space geometry layout pen leader",
-    "draw": "syntax space geometry layout pen notes",
+    "geometry": "number", "path": "geometry", "outline": "",
+    "size": "syntax space geometry", "frame": "syntax number space geometry",
+    "ends": "space geometry path", "layout": "syntax space geometry outline size frame ends refer",
+    "pen": "syntax geometry world", "leader": "syntax geometry path pen",
+    "notes": "syntax number space geometry path layout pen leader",
+    "draw": "syntax space geometry path layout pen notes",
+    "tex": "syntax net size draw",
     # modules: a step of the compiler each, by the hooks of net
-    "tn": "syntax world space refer net", "circuit": "syntax world space net", "code": "world net",
+    "tn": "syntax read world space cell refer net", "circuit": "syntax world space net", "code": "world net",
     # what is read off a network
     "check": "syntax net", "lean": "syntax check", "export": "syntax net check",
 }

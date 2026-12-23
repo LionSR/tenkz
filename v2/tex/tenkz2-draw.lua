@@ -5,6 +5,7 @@
 local S = require_tenkz 'syntax'
 local Space = require_tenkz 'space'
 local G = require_tenkz 'geometry'
+local Path = require_tenkz 'path'
 local L = require_tenkz 'layout'
 local Pen = require_tenkz 'pen'
 local Notes = require_tenkz 'notes'
@@ -32,6 +33,7 @@ local function rank_nodes(net)
 end
 
 local function wire_depth(pen, l)
+  if l.over then return Pen.OVER end
   if pen.rank then return min(pen.rank[l.node], pen.rank[l.to and l.to.node or l.node]) - .5 end
   return l.string and Pen.STRING or Pen.WIRE
 end
@@ -81,6 +83,20 @@ local function style_wires(net, sty)
   end end
 end
 
+-- paint: what is there gets another style
+local function paint(pen)
+  for _, mark in ipairs(pen.net.marks) do if mark.look.mark == 'paint' then
+    local style = chain(Pen.colour(mark.look.tint), mark.sty.wire, mark.sty.tensor)
+    for _, n in ipairs(pen.net.nodes) do
+      for _, l in ipairs(n.legs) do if mark.wires[l] then style_wire(l, style, {}) end end
+      if mark.tensors[n] then
+        n.look.tint, n.tinted = mark.look.tint or n.look.tint, n.tinted or mark.look.tint ~= nil
+        n.sty.tensor = chain(n.sty.tensor, mark.sty.tensor)
+      end
+    end
+  end end
+end
+
 -- ---------------------------------------------------------------- traces
 -- a rounded loop, above the first of several rows and below the others
 local function trace(pen, l)
@@ -94,7 +110,7 @@ local function trace(pen, l)
   local left = X.at(X.first) - (X.room(X.first) or 0) / 2 - .75
   local a, b = l.p, l.to.p
   local corners = { a, { right, a[2] }, { right, y }, { left, y }, { left, b[2] }, b }
-  pen:wire(Pen.WIRE - .5, G.polyline(corners), chain(l.line, 'tnround'))
+  pen:wire(Pen.WIRE - .5, Path.line(corners), chain(l.line, 'tnround'))
 end
 
 local function traces(pen)
@@ -113,8 +129,8 @@ end
 local function clip(pen, c, l, m)
   if not c then return nil end
   local corner = pen.st.corner
-  c = G.leave(c, l.node, corner)
-  return m and G.reversed(G.leave(G.reversed(c), m.node, corner)) or c
+  c = c:leave(l.node, corner)
+  return m and c:reversed():leave(m.node, corner):reversed() or c
 end
 
 local function facing_away(l, m)
@@ -132,7 +148,7 @@ local function around(l, m)
   local function at(x, along, across)
     return { x.p[1] + x.d[1] * along + s[1] * across, x.p[2] + x.d[2] * along + s[2] * across }
   end
-  return G.polyline { l.p, at(l, out, 0), at(l, out, off), at(m, out, off), at(m, out, 0), m.p }
+  return Path.line { l.p, at(l, out, 0), at(l, out, off), at(m, out, off), at(m, out, 0), m.p }
 end
 
 -- both ends turn away from the straight line by an angle
@@ -142,13 +158,22 @@ local function bent(l, m, angle)
   return { c * u[1] - s * u[2], s * u[1] + c * u[2] }, { -c * u[1] - s * u[2], s * u[1] - c * u[2] }
 end
 
+-- a wire through the corners that were given
+local function routed(pen, l, last)
+  local points = { l.p }
+  for _, p in ipairs(l.via) do points[#points + 1] = pen.frame:point(p) end
+  points[#points + 1] = last
+  return l.smooth and Path.smooth(points) or Path.line(points)
+end
+
 local function curve(pen, l, m)
+  if l.via then return clip(pen, routed(pen, l, m.p), l, m) end
   local d, e = l.d, m.d
   local plain = l.fan or m.fan or l.link or (pen.frame.solid and not l.string and not l.routed)
   local bend = l.bend or m.bend and -m.bend
   if bend and bend ~= 0 then d, e = bent(l, m, bend); plain = false end
   if l.node == m.node then plain = false; e = { e[1], e[2], loop = true } end
-  return clip(pen, G.connect(l.p, d, m.p, e, plain), l, m)
+  return clip(pen, Path.connect(l.p, d, m.p, e, plain), l, m)
 end
 
 -- the far neighbour of a periodic lattice: a stub at either end
@@ -157,15 +182,9 @@ local function stubs(pen, l, m, style)
     local len = pen.frame.size / 2 + pen.st.leg
     local e = { x.p[1] + x.d[1] * len, x.p[2] + x.d[2] * len }
     local depth, angle = wire_depth(pen, x), math.deg(math.atan(x.d[2], x.d[1]))
-    pen:wire(depth, G.polyline { x.p, e }, style)
-    pen:put(depth, '\\tnstub[' .. style .. ']{' .. pt(e) .. '}{' .. num(angle) .. '}')
+    pen:wire(depth, Path.line { x.p, e }, style)
+    pen:stroke(depth, 'tnstub', style, pt(e), angle)
   end
-end
-
--- a label stands above a wire, to the right of an upright one
-local function side_of_wire(d)
-  if abs(d[2]) < .05 then return SIDE.above elseif abs(d[1]) < .05 then return SIDE.right end
-  return { d[1] * d[2] > 0 and -abs(d[2]) or abs(d[2]), abs(d[1]) }
 end
 
 local function wire_texts(pen, l, m, path, style)
@@ -173,9 +192,10 @@ local function wire_texts(pen, l, m, path, style)
   if not (label or mark) then return end
   local mid = { (l.p[1] + m.p[1]) / 2, (l.p[2] + m.p[2]) / 2 }
   local d = unit { m.p[1] - l.p[1], m.p[2] - l.p[2] }
-  if type(path) == 'table' then mid, d = G.curve_at(path, .5), G.tangent(path) end
+  if path then mid, d = path:at(.5), path:tangent(.5) end
   if mark and path then pen:arrow(wire_depth(pen, l), mid, l.arrow and d or { -d[1], -d[2] }, mark, style) end
-  pen:text(mid, side_of_wire(d), label, { off = mark and .06 or 0, style = l.label_style or m.label_style })
+  local side = l.label_side and Pen.side(l.label_side) or Pen.beside(d)
+  pen:text(mid, side, label, { off = mark and .06 or 0, style = l.label_style or m.label_style })
 end
 
 local function joined(pen, l, m)
@@ -185,10 +205,10 @@ local function joined(pen, l, m)
     stubs(pen, l, m, style)
     return wire_texts(pen, l, m, nil, style)
   end
-  local detour = not l.link and facing_away(l, m)
+  local detour = not l.link and not l.via and facing_away(l, m)
   local path = detour and around(l, m) or curve(pen, l, m)
   local rows = frame.R[frame.V]
-  local over = frame.solid or pen.net.looped and abs(l.d[2]) > .9 and rows.last - rows.first > 1
+  local over = l.over or frame.solid or pen.net.looped and abs(l.d[2]) > .9 and rows.last - rows.first > 1
   pen:wire(wire_depth(pen, l), path, chain(style, detour and 'rounded corners=.32em'), over)
   l.curve, m.curve = path, path
   wire_texts(pen, l, m, path, style)
@@ -205,13 +225,16 @@ end
 local function open_leg(pen, l)
   local net, rows = pen.net, pen.frame.R[pen.frame.V]
   local e, upright = l.e, abs(l.d[2]) > .9
-  if net.looped and upright and (l.d[2] < 0 or rows.last > rows.first) then e = { e[1], e[2] + l.d[2] * .35 } end
-  local path = G.connect(l.p, l.d, e, { -l.d[1], -l.d[2] }, l.fan or l.port == 'wire')
+  local longer = net.looped and upright and (l.d[2] < 0 or rows.last > rows.first)
+  if longer then e = { e[1], e[2] + l.d[2] * .35 } end
+  local path = l.via and routed(pen, l, e)
+    or Path.connect(l.p, l.d, e, { -l.d[1], -l.d[2] }, l.fan or l.port == 'wire')
   path = clip(pen, path, l)
   if path then
     local depth = wire_depth(pen, l)
-    pen:wire(depth, path, l.line, pen.frame.solid or net.looped and upright)
-    if l.arrow then pen:arrow(depth, G.curve_at(path, .5), G.tangent(path), l.arrow, l.line) end
+    if l.begins == false then path = path:reversed() end
+    pen:wire(depth, path, l.line, l.over or pen.frame.solid or net.looped and upright)
+    if l.arrow then pen:arrow(depth, path:at(.5), path:tangent(.5), l.arrow, l.line) end
   end
   l.curve = path
   pen:text(e, side_of_end(l), l.label, { style = l.label_style })
@@ -223,6 +246,7 @@ local function wires(pen)
     local m = l.to
     if m and not done[l] and not l.loop then
       done[m] = true
+      if m.begins then l, m = m, l end
       joined(pen, l, m)
     elseif not m and not l.hidden and not l.tie and not n.dots and l.e then
       open_leg(pen, l)
@@ -234,11 +258,11 @@ end
 local function cell_wire(pen, n, i, a, b)
   local function inward(l) return { -l.d[1], -l.d[2] } end
   local apart = abs(a.p[1] - b.p[1]) + abs(a.p[2] - b.p[2]) > .01
-  if n.perm then pen:wire(Pen.WIRE + .1, G.connect(a.p, inward(a), b.p, inward(b)), a.line, true)
-  elseif n.bend then pen:wire(Pen.WIRE, G.connect(a.p, inward(a), b.p, inward(b)), a.line)
-  elseif apart then pen:wire(Pen.WIRE + (i - 1) * .1, G.polyline { a.p, b.p }, a.line, i > 1)
+  if n.perm then pen:wire(Pen.WIRE + .1, Path.connect(a.p, inward(a), b.p, inward(b)), a.line, true)
+  elseif n.bend or n.curved then pen:wire(Pen.WIRE, Path.connect(a.p, inward(a), b.p, inward(b)), a.line)
+  elseif apart then pen:wire(Pen.WIRE + (i - 1) * .1, Path.line { a.p, b.p }, a.line, i > 1)
   elseif n.crossing_wires and i == 2 then
-    pen:wire(Pen.WIRE + .1, G.polyline { { n.x, n.y + .32 }, { n.x, n.y - .32 } }, a.line, true)
+    pen:wire(Pen.WIRE + .1, Path.line { { n.x, n.y + .32 }, { n.x, n.y - .32 } }, a.line, true)
   end
 end
 
@@ -249,7 +273,7 @@ local function half_turn(pen, n)
   local x, k = a[1] + s * r, r * .5523
   local upper = { a, { a[1] + s * k, a[2] }, { x, a[2] - r + k }, { x, a[2] - r } }
   local lower = { { x, b[2] + r }, { x, b[2] + r - k }, { b[1] + s * k, b[2] }, b }
-  pen:wire(Pen.WIRE, G.path_of(upper) .. '--' .. G.path_of(lower), n.legs[1].line)
+  pen:wire(Pen.WIRE, Path.new { upper, { upper[4], lower[1] }, lower }, n.legs[1].line)
   n.x, n.w = x, n.lw                               -- a matrix on the wire stands at the turn
 end
 
@@ -274,31 +298,34 @@ local function fill_of(pen, n)
   return tint == 'none' and 'fill=none' or 'fill=' .. tint .. '!' .. num(pen.st.tint) .. '!paper'
 end
 
--- a union of boxes; the text stands in the largest of them
-local function union(pen, n, style)
+-- Each of these draws a shape at some depth and returns the place of its text.
+-- a union of boxes: the text stands in the largest of them
+local function union(pen, n, depth, style)
   local V, best, area = pen.frame.V, n, 0
   for _, b in ipairs(n.boxes or {}) do
     local k = (b.hi[1] - b.lo[1] + 1) * (b.hi[V] - b.lo[V] + 1)
     if k > area then best, area = b, k end
   end
   local p = pen.frame:point(Space.middle(best))
-  return '\\tnoutline[' .. style .. ']{' .. n.contour .. '}', p[1], p[2]
+  pen:stroke(depth, 'tnoutline', style, n.contour)
+  return p[1], p[2]
 end
 
-local function polygon(n, style)
+local function polygon(pen, n, depth, style)
   local c, t = {}, n.turn or { 1, 0, 0, 1 }
   for i, q in ipairs(n.points) do
     c[i] = { n.x + t[1] * q[1] + t[3] * q[2], n.y + t[2] * q[1] + t[4] * q[2] }
   end
-  return '\\tnoutline[' .. style .. ']{' .. G.polyline(c) .. '--cycle}', n.x + n.tx, n.y + n.ty
+  pen:stroke(depth, 'tnoutline', style, G.polyline(c) .. '--cycle')
+  return n.x + n.tx, n.y + n.ty
 end
 
-local function shape(pen, n, style)
+local function shape(pen, n, depth, style)
   local turn = 'rotate=' .. num((n.angle or 0) + (tonumber(n.look.rotate) or 0))
   local lean = n.look.lying and pen.frame.E[pen.frame.V]
   if lean then turn = 'cm={1,0,' .. num(lean[1]) .. ',' .. num(lean[2]) .. ',(0,0)}' end
-  local out = { '\\tnshapeat[' .. style .. ']', n.shape, num(n.x), num(n.y), num(n.w), num(n.h), turn }
-  return table.concat(out, '}{'):gsub('%]}{', ']{', 1) .. '}', n.x, n.y
+  pen:stroke(depth, 'tnshapeat', style, n.shape, n.x, n.y, n.w, n.h, turn)
+  return n.x, n.y
 end
 
 -- the first side of a small tensor that none of its legs takes
@@ -323,30 +350,27 @@ end
 
 local function label_beside(pen, n, style)
   local side = Pen.side(n.beside == 'auto' and empty_side(n) or n.beside)
-  local toward = { side[1] == 0 and 0 or side[1] / abs(side[1]), side[2] == 0 and 0 or side[2] / abs(side[2]) }
-  if side[1] ~= 0 and side[2] ~= 0 then toward = { .7 * toward[1], .7 * toward[2] } end
-  local p = { n.x + toward[1] * n.w / 2, n.y + toward[2] * n.h / 2 }
+  local function sign(x) return x > 0 and 1 or x < 0 and -1 or 0 end
+  local k = side[1] ~= 0 and side[2] ~= 0 and .7 or 1
+  local p = { n.x + k * sign(side[1]) * n.w / 2, n.y + k * sign(side[2]) * n.h / 2 }
   pen:text(p, side, n.text, { size = 'T', style = chain('text=label', style), off = -.06 })
 end
 
 local function tensor(pen, n)
   local style = chain(fill_of(pen, n), pen.st.sty.tensor, n.sty.tensor)
-  local draw = n.outline and union or n.points and function(_, ...) return polygon(...) end or shape
-  local code, x, y = draw(pen, n, style)
   local depth, label = tensor_depth(pen, n), chain(pen.st.sty.label, n.sty.label)
-  pen:put(depth, code)
+  local x, y = (n.outline and union or n.points and polygon or shape)(pen, n, depth, style)
   if n.beside then label_beside(pen, n, label)
   elseif n.class == 'label' then
-    pen:put(depth, '\\tnlabel[' .. label .. ']{' .. num(x) .. '}{' .. num(y - n.rise) .. '}{' .. S.tex(n.text) .. '}')
+    pen:stroke(depth, 'tnlabel', label, x, y - n.rise, S.tex(n.text))
   end
 end
 
 local function tensors(pen)
   for _, n in ipairs(pen.net.nodes) do
     if n.dots then
-      local y = n.y - (n.text == '\\vdots' and .45 or .25)
-      pen:put(Pen.NODE, '\\tnlabel[]{' .. num(n.x) .. '}{' .. num(y) .. '}{' .. n.text .. '}')
-    elseif n.kind == 'tensor' then tensor(pen, n) end
+      pen:stroke(Pen.NODE, 'tnlabel', '', n.x, n.y - (n.text == '\\vdots' and .45 or .25), n.text)
+    elseif n.kind ~= 'wire' then tensor(pen, n) end
   end
 end
 
@@ -372,6 +396,7 @@ function D.draw(net, sizes)
   local pen = Pen.new(net, sizes)
   pen.rank = net.frame.solid and rank_nodes(net)
   style_wires(net, net.st.sty)
+  paint(pen)
   traces(pen); wires(pen); wire_cells(pen); tensors(pen)
   Notes.write(pen)
   own_code(pen)

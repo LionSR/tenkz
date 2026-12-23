@@ -13,6 +13,7 @@
 --          .solid              wires have a depth, the near ones are drawn over the far ones
 --          .map                a function instead of rulers and axes
 local S = require_tenkz 'syntax'
+local Number = require_tenkz 'number'
 local Space = require_tenkz 'space'
 local G = require_tenkz 'geometry'
 local Frame = {}
@@ -23,10 +24,10 @@ local max, min, abs, floor, huge = math.max, math.min, math.abs, math.floor, mat
 local function integer(x) return abs(x - floor(x + .5)) < EPS end
 local function round(x) return floor(x + .5) end
 
--- tensors and pieces of wire; the beads of a string stand on wires, not on sites
+-- tensors and pieces of wire that stand on sites, not on wires
 local function placed(net)
   local list = {}
-  for _, n in ipairs(net.nodes) do if not n.string then list[#list + 1] = n end end
+  for _, n in ipairs(net.nodes) do if not n.crossing then list[#list + 1] = n end end
   return list
 end
 
@@ -53,13 +54,28 @@ function Frame:is_metric()
   return true
 end
 
--- Strings across a wire need room on it.  With several layers the rows are staggered, so
--- that no vertical wire crosses a tensor.
+-- the length of a wire with everything that stands on it
+function Frame:room_on(wire)
+  local sum = max(self.net.st.gap, .65)
+  for _, c in ipairs(wire) do sum = sum + c.tensor.w + .3 end
+  return sum
+end
+
+-- the length of the longest such wire along the axis a
+function Frame:crossed_wires(a)
+  local long = 0
+  for _, n in ipairs(self.net.nodes) do
+    local wire = n.crossing and n.crossing.wire
+    if wire and wire.from.to and abs(wire.from.dir[a]) > EPS then long = max(long, self:room_on(wire)) end
+  end
+  return long
+end
+
+-- With several layers the rows are staggered, so that no vertical wire crosses a tensor.
 function Frame:spacing()
   local net, st = self.net, self.net.st
-  local opt, crossings = net.opt, net.crossings
-  self.size, self.gap = st.size, st.gap
-  if crossings > 0 then self.gap = max(self.gap, .65) + .75 * crossings end
+  local opt = net.opt
+  self.size, self.gap = st.size, max(st.gap, self:crossed_wires(1))
   local rows = self.hi[2] - self.lo[2] + 1
   local stagger = self.layered and self.V == 2 and not opt.flat and max(2, min(4, rows))
   self.shear = tonumber(opt.shear or '') or 0
@@ -68,10 +84,10 @@ function Frame:spacing()
     self.shear = (self.size + self.gap) / stagger
     self.rowgap = .1 * self.size
   else
-    self.rowgap = tonumber(opt.rowgap or '') or .95 * self.gap
+    self.rowgap = max(tonumber(opt.rowgap or '') or .95 * st.gap, self:crossed_wires(self.V))
   end
-  if opt.rowgap and crossings > 0 then self.rowgap = self.rowgap + .75 * crossings end
   if (self.free[1] or self.free[self.V]) and not opt.rowgap or self:is_metric() then
+    self.gap = max(self.gap, self:crossed_wires(self.V))
     self.free[1], self.free[self.V], self.rowgap = true, true, self.gap
   end
 end
@@ -124,7 +140,9 @@ end
 
 -- does a wire run through the tensor from side to side
 local function is_level(n)
-  for _, l in ipairs(n.legs) do if not l.hidden and (l.word == 'left' or l.word == 'right') then return true end end
+  for _, l in ipairs(n.legs) do
+    if (l.word == 'left' or l.word == 'right') and not l.hidden then return true end
+  end
   return false
 end
 
@@ -211,13 +229,13 @@ function Frame:axes()
   local E = { { 1, 0 }, { 0, 1 }, { 0, 1 } }
   if self.V == 2 and self.shear > 0 then E[2] = { self.shear / (self.size + self.rowgap), 1 }
   else E[self.O] = { .5, .5 } end
-  for a, v in ipairs(S.list(opt.view or '')) do E[a] = S.point(v) end
+  for a, v in ipairs(S.list(opt.view or '')) do E[a] = Number.point(v) end
   if opt.map then
     local f = S.list(opt.map)
     self.map = function(p)
       local env = { x = p[1], y = p[self.V], z = p[self.O], X = self.hi[1], Y = self.hi[self.V],
         u = self.size + self.gap, size = self.size, gap = self.gap }
-      return { S.value(f[1], env), S.value(f[2], env) }
+      return { Number.value(f[1], env), Number.value(f[2], env) }
     end
   end
   self.E = E

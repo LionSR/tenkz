@@ -25,6 +25,11 @@ function Space.neg(v) return { -v[1], -v[2], -v[3] } end
 function Space.add(p, q, t) t = t or 1; return { p[1] + t * q[1], p[2] + t * q[2], p[3] + t * q[3] } end
 function Space.sub(p, q) return Space.add(p, q, -1) end
 function Space.distance(p, q) return abs(p[1] - q[1]) + abs(p[2] - q[2]) + abs(p[3] - q[3]) end
+function Space.backwards(list)
+  local out = {}
+  for i = #list, 1, -1 do out[#out + 1] = list[i] end
+  return out
+end
 local copy, neg, add, distance = Space.copy, Space.neg, Space.add, Space.distance
 
 -- (x), (x, v) or (x, y, z);  v counts along the axis V of the rows of the picture
@@ -194,7 +199,8 @@ function Space.contract(net)
     for _, M in ipairs(compass.facing(L)) do
       local t = Space.meets(L, M)
       if t and t <= L.reach + EPS then
-        candidates[#candidates + 1] = { L = L, M = M, rank = { t * norm(L.dir), offset(L, M), L.order, M.order } }
+        local rank = { t * norm(L.dir), offset(L, M), L.order, M.order }
+        candidates[#candidates + 1] = { L = L, M = M, rank = rank }
       end
     end
   end end

@@ -6,6 +6,7 @@
 --          .fan .at_line     it leaves the middle of a small tensor for its own column
 local Space = require_tenkz 'space'
 local G = require_tenkz 'geometry'
+local Path = require_tenkz 'path'
 local Ends = {}
 local EPS = Space.EPS
 local max, abs, sqrt = math.max, math.abs, math.sqrt
@@ -16,7 +17,7 @@ local function moved(p, d, t) return { p[1] + t * d[1], p[2] + t * d[2] } end
 -- where the ray from p along d leaves the tensor, and how far that is from its middle
 local function exit(frame, n, p, d)
   if n.w == 0 and n.h == 0 or d[1] == 0 and d[2] == 0 then return p end
-  return G.leave({ p, moved(p, d, n.w + n.h) }, n, frame.net.st.corner)[1]
+  return Path.line({ p, moved(p, d, n.w + n.h) }):leave(n, frame.net.st.corner):first()
 end
 local function reach(frame, n, d)
   if not n.def then return 0 end
@@ -33,7 +34,8 @@ local function slide(l)
   if not m or not a or slack(l) == 0 or l.node.centred then return end
   local more = slack(l) - slack(m)
   local n, k = l.node, m.node
-  if more > EPS or more > -EPS and n.hi[a] - n.lo[a] > k.hi[a] - k.lo[a] + EPS then l.at = Space.place(m)[a] end
+  local longer = n.hi[a] - n.lo[a] > k.hi[a] - k.lo[a] + EPS
+  if more > EPS or more > -EPS and longer then l.at = Space.place(m)[a] end
 end
 
 -- ---------------------------------------------------------------- the foot
@@ -80,9 +82,12 @@ end
 local function foot(frame, l)
   local n, site, V = l.node, Space.place(l), frame.V
   l.p, l.d = { n.x, n.y }, { 0, 0 }
-  if l.port == 'wire' then l.inside = true; return end
+  if l.port == 'wire' then
+    l.inside = true
+    return
+  end
   if not (l.string and is_nothing(l.dir)) then l.d = frame:toward(site, l.dir) end
-  if n.string then return end
+  if n.crossing then return end
   if n.look.fan then l.p = foot_of_fan(frame, l, site)
   elseif n.outline and frame:is_table() then l.p = foot_on_outline(frame, l, site)
   elseif has_side(frame, l) then l.p = foot_on_side(frame, l, site)
@@ -117,24 +122,36 @@ end
 
 local function open_end(frame, l)
   local n, len = l.node, frame.net.st.leg
-  if l.crossed then len = max(len, frame.gap) end
+  if l.crossed then len = max(len, frame:room_on(l.crossed)) end
   if l.fan then end_of_fan(frame, l, len)
-  elseif l.inside or n.string or frame.map then
+  elseif l.inside or n.crossing or frame.map then
     l.e = moved(l.p, l.d, (n.string and 0 or reach(frame, n, l.d)) + len)
   else end_beside(frame, l, len) end
 end
 
 -- ---------------------------------------------------------------- beads on wires
--- A tensor on a wire stands at a fraction of the visible wire.
+-- the part of the visible wire at which a tensor stands, with equal gaps between all on it
+local function part(crossing, length)
+  local w, i = crossing.wire, crossing.count
+  if crossing.leg ~= w.from then i = #w + 1 - i end
+  local taken, before = 0, 0
+  for k, c in ipairs(w) do
+    taken = taken + c.tensor.w
+    if k < i then before = before + c.tensor.w end
+  end
+  local gap = (length - taken) / (#w + 1)
+  local t = (before + i * gap + w[i].tensor.w / 2) / length
+  return crossing.leg == w.from and t or 1 - t
+end
+
 local function bead(frame, n)
   local l, m = n.crossing.leg, n.crossing.far
   if not m then open_end(frame, l) end
   local function visible(k) return k.inside and moved(k.p, k.d, reach(frame, k.node, k.d)) or k.p end
   local a = visible(l)
   local b = m and (l.inside and visible(m) or m.p) or l.e
-  local t = n.crossing.t
+  local t = part(n.crossing, math.sqrt((b[1] - a[1]) ^ 2 + (b[2] - a[2]) ^ 2))
   n.x, n.y = a[1] + t * (b[1] - a[1]), a[2] + t * (b[2] - a[2])
-  n.w, n.h = .9 * frame.net.st.dot, .9 * frame.net.st.dot
   for _, k in ipairs(n.legs) do
     foot(frame, k)
     if k.word == l.word and not k.to then k.e = l.e end
@@ -148,11 +165,11 @@ end
 function Ends.find(net, frame)
   each_leg(net, slide)
   for _, n in ipairs(net.nodes) do if n.crossing then
-    n.crossing.leg.crossed = true
-    if n.crossing.far then n.crossing.far.crossed = true end
+    n.crossing.leg.crossed = n.crossing.wire
+    if n.crossing.far then n.crossing.far.crossed = n.crossing.wire end
   end end
-  each_leg(net, function(l, n) if not n.string then foot(frame, l) end end)
-  for _, n in ipairs(net.nodes) do if n.string then bead(frame, n) end end
+  each_leg(net, function(l, n) if not n.crossing then foot(frame, l) end end)
+  for _, n in ipairs(net.nodes) do if n.crossing then bead(frame, n) end end
   each_leg(net, function(l)
     if l.to or l.e then return
     elseif type(l.outer) == 'string' then

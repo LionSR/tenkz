@@ -5,10 +5,11 @@
 -- wires and texts take on paper, so a text can look for a free place.
 local S = require_tenkz 'syntax'
 local G = require_tenkz 'geometry'
+local W = require_tenkz 'world'
 local max, min, abs, floor = math.max, math.min, math.abs, math.floor
 local num, pt = G.num, G.pt
 
-local Pen = { BACK = -1e6, WIRE = 0, STRING = 1, NODE = 2, FRONT = 1e6 }
+local Pen = { BACK = -1e6, WIRE = 0, STRING = 1, NODE = 2, OVER = 1e5, FRONT = 1e6 }
 Pen.__index = Pen
 
 -- where a text stands, seen from the thing it belongs to
@@ -21,6 +22,12 @@ local TIKZ = { ['above right'] = 'upright', ['above left'] = 'upleft',
 function Pen.side(name)
   return Pen.SIDE[TIKZ[name] or name]
     or S.fail('there is no side  %s : above, below, left, right, below left, ..., inside', name)
+end
+
+-- the side of a text beside a line: above, or to the right of an upright one
+function Pen.beside(d)
+  if abs(d[2]) < .05 then return Pen.SIDE.above elseif abs(d[1]) < .05 then return Pen.SIDE.right end
+  return { d[1] * d[2] > 0 and -abs(d[2]) or abs(d[2]), abs(d[1]) }
 end
 
 -- net has its layout; sizes[style .. text] are the measured texts
@@ -54,32 +61,32 @@ function Pen:code()
   return table.concat(out, '%\n')
 end
 
--- a colour, or a number that chooses one:  tint=mod(x-y,3)
-local COLOURS = { 'red', 'blue', 'green', 'violet', 'orange' }
-function Pen.colour(t)
-  if not t or not t:find('^%d') and not t:find('%(') then return t end
-  return COLOURS[floor(S.value(t, {})) % #COLOURS + 1]
+-- \command[style]{argument}{argument}... ; numbers are written with three digits
+function Pen:stroke(depth, command, style, ...)
+  local arguments = { ... }
+  for i, x in ipairs(arguments) do arguments[i] = type(x) == 'number' and num(x) or x end
+  self:put(depth, '\\' .. command .. '[' .. (style or '') .. ']{' .. table.concat(arguments, '}{') .. '}')
 end
 
+Pen.colour = W.colour
+
 -- ---------------------------------------------------------------- wires
+-- a path with its style;  over  makes a gap in what it crosses
 function Pen:wire(depth, path, style, over)
-  path = G.path_of(path)
   if not path then return end
-  local command = over and '\\tnwireover[' or '\\tnwire['
-  self:put(depth, command .. chain(self.st.sty.wire, style) .. ']{' .. path .. '}')
+  self:stroke(depth, over and 'tnwireover' or 'tnwire', chain(self.st.sty.wire, style), path:tikz())
 end
 
 -- a line of a remark, in front of everything
 function Pen:line(style, path)
-  self:put(Pen.FRONT, '\\tnline[' .. style .. ']{' .. path .. '}')
+  self:stroke(Pen.FRONT, 'tnline', style, path)
 end
 
 -- mark is > or < (along d or against it) or / (a stroke)
 function Pen:arrow(depth, p, d, mark, style)
-  local at = '{' .. num(p[1]) .. '}{' .. num(p[2]) .. '}'
-  if mark == '/' then return self:put(depth, '\\tnslash[' .. (style or '') .. ']' .. at) end
+  if mark == '/' then return self:stroke(depth, 'tnslash', style, p[1], p[2]) end
   local angle = math.deg(math.atan(d[2], d[1])) + (mark == '<' and 180 or 0)
-  self:put(depth, '\\tnarrow[' .. (style or '') .. ']' .. at .. '{' .. num(angle) .. '}')
+  self:stroke(depth, 'tnarrow', style, p[1], p[2], angle)
 end
 
 -- ---------------------------------------------------------------- texts
@@ -136,8 +143,8 @@ function Pen:text(p, d, body, how)
   self.texts[#self.texts + 1] = box
   if how.hang then hang(self, box) end
   local style = chain('anchor=' .. anchor, how.hang and 'overlay', self.st.sty.note, how.style)
-  self:put(self.FRONT, '\\tntext[' .. style .. ']{'
-    .. num(x) .. '}{' .. num(y) .. '}{' .. (size == 'T' and '\\textstyle ' or '\\scriptstyle ') .. S.tex(body) .. '}')
+  local set = size == 'T' and '\\textstyle ' or '\\scriptstyle '
+  self:stroke(Pen.FRONT, 'tntext', style, x, y, set .. S.tex(body))
   return box
 end
 
@@ -146,15 +153,21 @@ local function overlap(a, b, air)
   return a[1] < b[3] + air and b[1] < a[3] + air and a[2] < b[4] + air and b[2] < a[4] + air
 end
 
--- the straight pieces of all wires, with the legs they belong to
+-- the wires as straight segments, with the legs they belong to
 function Pen:lines()
-  if self.pieces then return self.pieces end
-  self.pieces = {}
+  if self.segments then return self.segments end
+  self.segments = {}
+  local seen = {}
   for _, n in ipairs(self.net.nodes) do for _, l in ipairs(n.legs) do
-    local far = l.to and l.to.p or not l.to and l.e
-    if far and not l.routed and not l.hidden then self.pieces[#self.pieces + 1] = { l.p, far, leg = l } end
+    if l.curve and not seen[l.curve] then
+      seen[l.curve] = true
+      for _, s in ipairs(l.curve:segments()) do
+        s.leg = l
+        self.segments[#self.segments + 1] = s
+      end
+    end
   end end
-  return self.pieces
+  return self.segments
 end
 
 function Pen.box(n) return { n.x - n.w / 2, n.y - n.h / 2, n.x + n.w / 2, n.y + n.h / 2 } end
@@ -164,8 +177,9 @@ function Pen:is_free(box, air)
   for _, n in ipairs(self.net.nodes) do
     if n.w > 0 and overlap(box, self.box(n), air) then return false end
   end
+  local x1, y1, x2, y2 = box[1] - air, box[2] - air, box[3] + air, box[4] + air
   for _, c in ipairs(self:lines()) do
-    if G.segment_meets(c[1], c[2], box[1] - air, box[2] - air, box[3] + air, box[4] + air) then return false end
+    if G.segment_meets(c[1], c[2], x1, y1, x2, y2) then return false end
   end
   return true
 end

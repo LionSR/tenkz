@@ -10,6 +10,7 @@
 --          .node or .leg          the thing itself
 local S = require_tenkz 'syntax'
 local G = require_tenkz 'geometry'
+local Path = require_tenkz 'path'
 local Pen = require_tenkz 'pen'
 local Leader = {}
 local max, min, abs, huge = math.max, math.min, math.abs, math.huge
@@ -32,7 +33,7 @@ function Leader.aim(pen, target)
   local p = pen.frame:point(target.site)
   if l then
     local far = l.to and l.to.p or l.e or l.p
-    p = type(l.curve) == 'table' and G.curve_at(l.curve, .5) or { (l.p[1] + far[1]) / 2, (l.p[2] + far[2]) / 2 }
+    p = l.curve and l.curve:at(.5) or { (l.p[1] + far[1]) / 2, (l.p[2] + far[2]) / 2 }
   end
   return { leg = l, box = function(side)
     local ahead = side and l and not l.to and l.e and l.d[1] * side[1] + l.d[2] * side[2] > .9
@@ -154,7 +155,8 @@ end
 local function candidates(box, side, aim)
   local b, out = aim.box(side), {}
   local cx, cy, flat = (b[1] + b[3]) / 2, (b[2] + b[4]) / 2, side[1] == 0
-  local inner = flat and (side[2] > 0 and box[2] - .1 or box[4] + .1) or side[1] > 0 and box[1] - .1 or box[3] + .1
+  local k = flat and 2 or 1
+  local inner = side[k] > 0 and box[k] - .1 or box[k + 2] + .1
   for _, f in ipairs(aim.node and { 0, .3, -.3 } or { 0 }) do
     local q = flat and { cx + f * (b[3] - b[1]), cy } or { cx, cy + f * (b[4] - b[2]) }
     for _, g in ipairs { 0, .6, -.6 } do
@@ -197,7 +199,7 @@ end
 local function best_line(pen, box, side, aim)
   local best, least = nil, huge
   for _, c in ipairs(candidates(box, side, aim)) do
-    if aim.node then c[1] = G.leave({ c[1], c[2] }, aim.node, pen.st.corner)[1] end
+    if aim.node then c[1] = Path.line({ c[1], c[2] }):leave(aim.node, pen.st.corner):first() end
     local x = cost(pen, c, aim)
     if x < least then best, least = c, x end
   end
@@ -254,7 +256,8 @@ local function write_side(pen, notes, side)
     pen:line(style, G.polyline(best_line(pen, line.boxes[k], side, aim)))
   end end
   for k, note in ipairs(notes) do
-    pen:text(line.points[k], side, note.text, { style = note.style, room = line.rooms[k], hang = along(side) == 1 })
+    local how = { style = note.style, room = line.rooms[k], hang = along(side) == 1 }
+    pen:text(line.points[k], side, note.text, how)
   end
 end
 

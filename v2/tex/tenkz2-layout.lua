@@ -7,6 +7,7 @@
 local S = require_tenkz 'syntax'
 local Space = require_tenkz 'space'
 local G = require_tenkz 'geometry'
+local Outline = require_tenkz 'outline'
 local Size = require_tenkz 'size'
 local Frame = require_tenkz 'frame'
 local Ends = require_tenkz 'ends'
@@ -126,7 +127,7 @@ local function loops_of(frame, n, pad)
       return Space.covers(n, q)
     end
     local box = { lo = { n.lo[1], n.lo[V] }, hi = { n.hi[1], n.hi[V] } }
-    return G.outlines(covers, box, ex, ey, air), on_paper
+    return Outline.of(covers, box, ex, ey, air), on_paper
   end
   local loops = {}
   for i, b in ipairs(boxes) do
