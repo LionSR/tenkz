@@ -11,6 +11,21 @@ which pdfLaTeX and XeLaTeX read.
 \[ \tn{ \bar A & \bar A \\ W & W \\ A & A } = \tn[trace]{ A & A & \cdots & A } \]
 ```
 
+Six commands for six kinds of pictures, with one grammar:
+
+| command | what one writes |
+|---|---|
+| `\tn{ A & B \\ C & D }` | a tensor network: tensors in rows, the wires follow from their types |
+| `\circuit{ H & \bullet \\ & \oplus }` | a quantum circuit: a row is a wire |
+| `\diagram{ A & B \\ f \wire A, B }` | a diagram: formulas or whole pictures, and arrows between them |
+| `\code{ : surface \face (1,1)..(5,5) }` | a stabilizer code: areas of qubits and checks, and holes |
+| `\braid{ s_1 s_2^{-1} }` | a word: what stands first is above |
+| `\tree{ ((a b)_e c)_d }` | a fusion tree: a bracket is a vertex |
+
+In all of them text before a colon is what one reads and words after it are options; `\\` ends a line,
+`\for` and `\where` repeat it, `{x : red}` gives options to a letter, and lines with `\wire`, `\at`, `\over`,
+`\face` may follow. `\usepackage[circuit,code]{tenkz2}` loads only these beside `\tn`; all are loaded without options.
+
 Start by copying from `examples/`: `tn.tex`, `algorithms.tex` (DMRG, TEBD, TDVP, CTMRG, TRG, MERA),
 `circuit.tex`, `code.tex` (stabilizer codes), `strings.tex`, `braiding.tex`, `equations.tex`, `annotate.tex`,
 `style.tex`, and `blueprint.tex`, `symmetry.tex` (proofs).
@@ -18,7 +33,8 @@ Start by copying from `examples/`: `tn.tex`, `algorithms.tex` (DMRG, TEBD, TDVP,
 [1 Cells](#1-cells) · [2 Types](#2-types-say-which-legs-a-tensor-has) · [3 Options](#3-one-rule-for-options) ·
 [4 Pictures](#4-options-of-a-picture) · [5 Wires](#5-wires) · [6 Programs](#6-programs) ·
 [7 Remarks](#7-remarks) · [8 Equations](#8-a-picture-is-a-symbol) · [9 Proofs](#9-proofs) ·
-[10 Circuits](#10-circuits) · [11 Codes](#11-stabilizer-codes) · [12 Inside](#12-who-does-what)
+[10 Circuits](#10-circuits) · [11 Codes](#11-stabilizer-codes) ·
+[12 Braids, trees, diagrams](#12-braids-trees-and-diagrams) · [13 Inside](#13-who-does-what)
 
 ## 1. Cells
 
@@ -144,7 +160,7 @@ After the rows a line may say what the cells cannot:
 | `\wire A.up, (1,2), (3,2), C.up` | from leg to leg through corners, rounded with `: smooth` |
 | `\wire (0,0), (2,1)`, `\wire (0,0)..(2,1)` | a line that meets no tensor, a rectangle; `, cycle` closes a line |
 | `X \at A--B`, `X \at A.right`, `X \at e` | a tensor on a wire: between two tensors, at a leg, on the one with `name=e` |
-| `: label=k`, `: start=i`, `: end=j` | texts at its middle and its ends |
+| `k \wire A, B`, `: start=i`, `: end=j` | texts at its middle and its ends; `: below` puts the first on the other side |
 | `: >`, `: bend=30`, `: red` | an arrow in the middle, a bow, a style |
 | `: over`, `: under`, `: alternate` | over or under all that it crosses, or in turn |
 | `X : joint \at (1,1)` | a point without a mark, where lines meet |
@@ -295,7 +311,7 @@ a tensor with three legs or more `^\dagger` is a part of its name.
 ## 10. Circuits
 
 ```tex
-\[ \tn[circuit]{ |\psi\rangle & \bullet & H & \meter & & \bullet : right=none & \\
+\[ \circuit{ |\psi\rangle & \bullet & H & \meter & & \bullet : right=none & \\
   |0\rangle & \oplus & & \meter & \bullet : right=none & & \\ |0\rangle & & & & X & Z & |\psi\rangle } \]
 ```
 
@@ -307,14 +323,31 @@ names a wire, and at `: none` there is none.
 
 ## 11. Stabilizer codes
 
-Points are qubits, faces are checks, wires are logical operators. A check keeps only the corners at which
-there is a qubit, so boundaries and holes need nothing but the condition that removes the qubits:
+Points are qubits, faces are checks, wires are logical operators. An area is a whole code:
 
 ```tex
-\[ \tn[code]{ \for x=1..5, y=1..5 \\
+\[ \code{ : surface \face (1,1)..(5,5) \\ \wire (0,3), (6,3) : red, heavy, start=\bar X } \quad
+   \code{ : surface \face (1,1)..(12,7) \\ : hole \at (3.5,3.5) \\ : hole, sides=Z \face (6,2)..(10,6) } \]
+```
+
+| | |
+|---|---|
+| `: surface \face (1,1)..(5,5)` | qubits on the sites, X and Z checks on the squares; any polygon of upright and level sides |
+| `: edges \face (0,0)..(6,4)` | qubits on the edges, stars and plaquettes |
+| `: hexagons \face (0,0), (9,0), (0,9)` | the colour code on hexagons, with the layout `triangular` |
+| `: hole \at (3.5,4.5)` | this check is not measured |
+| `: hole \face (3,3)..(6,6)` | the qubits inside and all checks there are removed; `sides=Z` keeps Z checks and cuts them |
+| `sides=ZXZX` | the checks that end at each side, in the order of the corners |
+
+A tensor, a text or a point at the place of a qubit stands for it, and an option such as `opacity=.5` of an area goes to
+its checks. All other codes are written check by check. A check keeps only the corners at which there is a qubit,
+so boundaries and holes need nothing but the condition that removes the qubits:
+
+```tex
+\[ \code{ \for x=1..5, y=1..5 \\
   : zcheck \face (x,y)..(x+1,y+1) \for x=1..4, y=0..5 \where mod(x+y,2)=0 \\
   : xcheck \face (x,y)..(x+1,y+1) \for x=0..5, y=1..4 \where mod(x+y,2)=1 } \quad
- \tn[code, periodic=xy]{ \for x=1..4, y=1..4 \\
+ \code[periodic=xy]{ \for x=1..4, y=1..4 \\
   : check, checks=ZXZX, tint=mod(x+y,2) \face (x,y)..(x+1,y+1) \for x=1..4, y=1..4 } \]
 ```
 
@@ -329,7 +362,30 @@ there is a qubit, so boundaries and holes need nothing but the condition that re
 Layouts: `code`, `triangular`. `texlua tex/tn.lua code FILE.tex` prints `[[n,k]]` of every patch and fails if two
 checks do not commute.
 
-## 12. Who does what
+## 12. Braids, trees and diagrams
+
+```tex
+\[ \braid{ s_1 s_2 s_1 } = \braid{ s_2 s_1 s_2 } \qquad \braid[trace]{ s_1^3 } \qquad
+   \braid{ s_1 } = A\, \braid[strands=2]{} + A^{-1}\, \braid{ e_1 } \]
+\[ \tree{ ((a b)_e c)_d } = \sum_f F_{ef}\, \tree{ (a (b c)_f)_d } \qquad \tree{ (a b)^\mu_c \to (a b) } \]
+\[ \diagram{ A & B \\ C & \tn{ V & W } \\ f \wire A, B \\ g : dashes \wire A, C \\ h : below \wire C, (2,1) } \]
+```
+
+A **braid** is a word: `s_i` crosses the strands i and i+1, `t_i` too, without saying which one is above, `e_i` cuts
+and joins them, `\cap_i` begins two strands and `\cup_i` ends them; any other letter is a gate that begins at strand
+i, as wide as it is declared (else 2). Powers and inverses are what they say, also of `( ... )`. Letters that do not meet
+stand beside each other, `\\` begins a new row. `strands=4` or `strands={red,,blue}` says how many there are and how
+they look, `trace` closes them.
+
+A **tree** is a formula with brackets: `(a b)^\mu_c` joins a and b to c in the vertex mu, and there may be more than
+two in a bracket. `root=above` turns it over. After `\to` comes a tree that is turned over and has the same leaves, then
+one with the same root, and so on.
+
+A **diagram** has formulas and pictures in its cells. Arrows are wires, from label to label or from place to place.
+
+`texlua tex/tn.lua text '\braid{ s_1 s_2 }'` prints what a picture is in the language of `\tn`.
+
+## 13. Who does what
 
 The core knows tensors, legs, contraction and drawing, and no physics. A module is a vocabulary, a file of
 declarations made with the public commands, and at most one step of the compiler. `tests/layers.py` keeps
@@ -340,13 +396,15 @@ this true, and the order of the files too: each uses only those before it.
 | **core** | `matrix block node point end`, remarks, shapes, themes | the four steps below |
 | **tn** | `mps mpo gate isometry peps corner ...`, layouts `lattice peps ring` | `route` `onwire` `string` `tn`: strings and what they cross; which layer is the conjugate one |
 | **circuit** | `op`, controls, `\meter`, `\times`, layout `circuit` | a control finds its gate |
-| **code** | `xcheck zcheck check`, layouts `code triangular` | checks end at boundaries and holes; `[[n,k]]`, commutation |
+| **code** | `xcheck zcheck check surface edges hexagons hole`, layouts `code triangular` | `tiling`: an area becomes qubits and checks; checks end at boundaries and holes; `[[n,k]]`, commutation |
+| **diagram** | `object`, layout `diagram` | |
+| **braid**, **tree** | layouts `braid`, `tree` | words and brackets become rows and lines |
 
 A picture goes through these files in this order:
 
 | step | files | result |
 |---|---|---|
-| **read** | `syntax` `number` `read` | the source as cells and lines, all loops carried out |
+| **read** | `syntax` `number` `read` `language` | the source as cells and lines, all loops carried out |
 | **contract** | `world` `cell` `ports` `refer` `way` `line` `cross` `net` | tensors with legs, which leg meets which, and which lines cross |
 | **lay out** | `size` `frame` `ends` `outline` `layout` | places and sizes on paper |
 | **draw** | `pen` `course` `weave` `tube` `strand` `leader` `notes` `draw` | strokes, written as TikZ code |
@@ -358,8 +416,12 @@ picture, every number of them with its meaning.
 `graph` `match` `isotopy` `source` `change` `check` (proofs), `formula` `calc` `lean`, `export` (JSON), and `tn`, the command line.
 
 Your own module is a file `tenkz2-NAME.tex` beside your paper (and `tenkz2-NAME.lua` if it computes),
-loaded with `\tnuse{NAME}`. The compiler calls it at three stages: `N.hook('join', f)` before contraction,
-`'cross'` to put tensors on wires, `'done'` to read off a meaning.
+loaded with `\tnuse{NAME}`. The compiler calls it at four stages: `N.hook('read', f)` when the text is a list of
+cells, `'join'` before contraction, `'cross'` to put tensors on wires, `'done'` to read off a meaning.
+
+`\tnlanguage{\zx}{zx}` makes a command `\zx` for pictures with the layout `zx`. That is all if they are written in rows
+and lines. If not, `Language.reader('zx', 'option option', f)` gives a function from their lines to rows of `\tn`, as
+`tenkz2-tree.lua` does.
 
 `examples/` is for users. `samples/` is for us: redrawn pictures of the literature, which decide what is a
 primitive and guard against regressions; `samples/build.py FILE.txt` typesets them. `tests/run.sh` runs

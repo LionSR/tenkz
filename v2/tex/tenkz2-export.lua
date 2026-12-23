@@ -42,7 +42,7 @@ end
 -- every chain of a document, with some number of extra copies in place of the dots
 function X.chains(T, src, copies)
   local w, out = T.fresh(src), {}
-  for i, proof in ipairs(Source.proofs(src)) do
+  for i, proof in ipairs(Source.proofs(w, src)) do
     local networks = {}
     local function add(formula)
       for _, picture in ipairs(Source.pictures_in(formula)) do

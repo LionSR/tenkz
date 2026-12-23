@@ -7,6 +7,7 @@
 local S = require_tenkz 'syntax'
 local W = require_tenkz 'world'
 local N = require_tenkz 'net'
+require_tenkz 'tiling'
 local Q = {}
 W.word('checks', 'letters', 'least')
 

@@ -8,5 +8,13 @@
 \tntype{check} {}[mark=face, green, checks={X,Z}]
 \tntype{arrow} {}[mark=line, arrow, ->]
 
+%   an area of the plane is filled with qubits and checks, see tenkz2-tiling.lua
+%   sides=ZXZX  the letter of the checks that each side of the area cuts
+\tntype{surface} {}[tiling=squares, sides=ZXZX]
+\tntype{edges}   {}[tiling=edges, sides=XZXZ]
+\tntype{hexagons}{}[tiling=hexagons]
+\tntype{hole}    {}[tiling=none]
+
 \tnlayout{code}   {plane=xy, type=point, gap=1.1, dot=.36}
 \tnlayout{triangular}{plane=xy, view={(1,0),(.5,.866)}}
+\tnlanguage{\code}{code}

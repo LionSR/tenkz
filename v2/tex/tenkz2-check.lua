@@ -29,7 +29,7 @@ local C = {}
 local MORE = 2                                     -- extra copies for the dots, at most
 
 function C.build(w, picture, copies)
-  return Graph.of(N.elaborate(w, picture.opt, picture.body, copies or 0))
+  return Graph.of(N.elaborate(w, picture, copies or 0))
 end
 
 local function has_dots(p, q) return S.has_dots(p.body) or S.has_dots(q.body) end
@@ -135,7 +135,7 @@ end
 -- Check a proof that is being typeset.  Returns the results of its steps, and for each of its
 -- pictures, in order, what the next step changes there; false if that is not known.
 function C.proof(w, rules, text)
-  local proof = Source.proofs(text)[1]
+  local proof = Source.proofs(w, text)[1]
   local results, changes = {}, {}
   for k, step in ipairs(proof and proof.steps or {}) do
     local result = C.step(w, rules, step)
@@ -152,8 +152,8 @@ end
 -- equations.
 function C.check(T, src)
   local w, report = T.fresh(src), {}
-  local rules, order = Source.rules(src)
-  for i, proof in ipairs(Source.proofs(src)) do
+  local rules, order = Source.rules(w, src)
+  for i, proof in ipairs(Source.proofs(w, src)) do
     local results = {}
     for k, step in ipairs(proof.steps) do results[k] = C.step(w, rules, step) end
     report[i] = { line = proof.line, steps = results }

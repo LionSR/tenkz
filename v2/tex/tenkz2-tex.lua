@@ -63,7 +63,7 @@ local function start_proofs(T)
 
   local function known_rules()
     if rules then return rules end
-    local ok, found = pcall(function() return (Source.rules(Source.load(main))) end)
+    local ok, found = pcall(function() return (Source.rules(T.world, Source.load(main))) end)
     rules = ok and found or {}
     return rules
   end
@@ -100,10 +100,10 @@ function Tex.start(T)
 
   -- .net .texts .sizes  of the pictures under way; false for one with an error
   local stack = {}
-  function T.read(options, body)
+  function T.read(command, options, body)
     local change = #stack == 0 and T.next_change()
     local ok, e = pcall(function()
-      local net = N.elaborate(T.world, options, body)
+      local net = N.elaborate(T.world, { command = command, opt = options, body = body })
       if change then Change.show(net, change) end
       stack[#stack + 1] = { net = net, texts = Size.texts(net), sizes = {} }
       for i, t in ipairs(stack[#stack].texts) do

@@ -15,6 +15,7 @@ return {
   detour = .32,                -- and of a wire that goes around its own tensors
   beside = .42,                -- how far from them it runs
   equal = .1,                  -- two pieces of a string whose lengths differ by less are equally long
+  end_text = .55,              -- how far from a tensor the text of that end of a wire stands
   name = .12,                  -- where the name of a closed string stands; a fraction of its length
   apart = .1,                  -- two things on a wire that are closer get equal gaps,
   margin = .02,                -- and none is closer to its end; fractions of its length

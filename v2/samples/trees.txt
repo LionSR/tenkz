@@ -1,7 +1,7 @@
 ## 2112.09091 | Two fusion trees and the move between them
-\tn{ | & | & | \\ i : vertex, blue, size=1 & & | \\ j : vertex, blue, wide=3, up*2, size=1 & & } = \sum F\; \tn{ | & | & | \\ | & k : vertex, blue, size=1 & \\ l : vertex, blue, wide=3, up*2, size=1 & & }
+\tree{ ((a b)_i c)_j } = \sum_k F\; \tree{ (a (b c)_k)_j }
 ## 2112.09091 | Trees with labels and arrows
-\tn{ : vertex, up={<\alpha,<\beta}, down=>\gamma & } 
+\tree[wire[>]]{ (\alpha \beta)_\gamma }
 ## 2112.09091 | A tree with free sites
 \tn[gap=.5]{ i : point, round, gray, size=1, label=inside \at (2,2) \\ l : point, round, gray, size=1, label=inside \at (3,1) \\ \wire (1,3), i, l, (5,3) \\ \wire (3,3), i \\ \wire l, (3,0) \\ \alpha : text \at (.8,3.4) \\ \beta : text \at (3,3.4) \\ \gamma : text \at (5.1,3.4) \\ \delta : text \at (3,-.5) }
 ## MERA | Three layers of a scale invariant network
@@ -13,9 +13,9 @@
 ## category | Three-leg vertices around a ring
 \tn[ring]{ \mu : mps \for x=1..6 }
 ## Yang--Baxter | Three lines cross in two ways
-\tn{ R : gate, wide=2 & & | \\ | & R : gate, wide=2 & \\ R : gate, wide=2 & & | } = \tn{ | & R : gate, wide=2 & \\ R : gate, wide=2 & & | \\ | & R : gate, wide=2 & }
+\braid{ R_1 R_2 R_1 } = \braid{ R_2 R_1 R_2 }
 ## braid | A braid relation
-\tn[gap=.5]{ \times & & | \\ | & \times & \\ \times & & | } = \tn[gap=.5]{ | & \times & \\ \times & & | \\ | & \times & }
+\braid{ t_1 t_2 t_1 } = \braid{ t_2 t_1 t_2 }
 ## snake | The snake identity
 \tn{ (  & \\ & ) } = \tn{ - }
 ## swap | A permutation of tensor factors

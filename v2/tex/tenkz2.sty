@@ -8,6 +8,13 @@
 \ExplSyntaxOff
 \usetikzlibrary{decorations.pathmorphing,arrows.meta}
 \ExplSyntaxOn
+% \usepackage[circuit]{tenkz2}  loads the core, tensor networks and circuits; without options
+% everything is there
+\cs_new:Npn \tnmodules { braid, tree, diagram, circuit, code }
+\clist_new:N \l__tnz_modules_clist
+\DeclareOption * { \clist_put_right:No \l__tnz_modules_clist \CurrentOption }
+\ProcessOptions \relax
+\clist_if_empty:NF \l__tnz_modules_clist { \cs_set_eq:NN \tnmodules \l__tnz_modules_clist }
 \newdimen\tnem \newbox\tnbox
 
 % ------------------------------------------------------------------ strokes
@@ -106,6 +113,7 @@
 \int_new:N \l__tnz_depth_int                % pictures inside the text of a picture
 \tl_new:N \l__tnz_options_tl  \str_new:N \l__tnz_context_str  \int_new:N \g__tnz_place_int
 \cs_new:Npn \__tnz_str:n #1 { " \luaescapestring { \tl_to_str:n {#1} } " }
+\cs_generate_variant:Nn \__tnz_str:n { V }
 \cs_new:Npn \__tnz_opt:n #1 { \tl_if_novalue:nTF {#1} { nil } { \__tnz_str:n {#1} } }
 \sys_if_engine_luatex:TF
   {
@@ -119,7 +127,7 @@
     \cs_new_protected:Npn \__tnz_palette: { \directlua { tenkz.palette("\g__tnz_state_str") } }
     \cs_new_protected:Npn \__tnz_picture:nnn #1#2#3
       {
-        \directlua { tenkz.read( \__tnz_str:n {#2}, \__tnz_str:n {#3} ) }
+        \directlua { tenkz.read( \__tnz_str:V \l__tnz_command_tl, \__tnz_str:n {#2}, \__tnz_str:n {#3} ) }
         \int_compare:nNnT \l__tnz_depth_int = 1 { \__tnz_boundary: }
         \directlua { tenkz.finish("#1") }
       }
@@ -152,22 +160,35 @@
 \NewDocumentCommand \tndefine { m O{0} +m } { \__tnz_declare:nnnnn { tndefine } {#1} {#2} {#3} { } }
 \NewDocumentCommand \tnvar { o +m } { \__tnz_declare:nnnnn { tnvar } {#1} {#2} { } { } }
 \NewDocumentCommand \tnset { o +m } { \__tnz_declare:nnnnn { tnset } {#1} {#2} { } { } \__tnz_palette: }
-\NewDocumentCommand \tn { O{} +m }
+% every language has a command; the first argument here is its name as a text
+\tl_new:N \l__tnz_command_tl
+\msg_new:nnnn { tenkz2 } { taken } { #1~is~defined~already~and~keeps~its~meaning. }
+  { Load~only~the~modules~you~need,~\token_to_str:N \usepackage[circuit]{tenkz2},~
+    or~choose~another~command,~\token_to_str:N \tnlanguage{\token_to_str:N \mybraid}{braid}. }
+\NewDocumentCommand \tnlanguage { o m m }
+  {
+    \__tnz_declare:nnnnn { tnlanguage } { } {#2} {#3} { }
+    \cs_if_exist:NTF #2
+      { \msg_warning:nnn { tenkz2 } { taken } { \token_to_str:N #2 } }
+      { \NewDocumentCommand #2 { O{} +m } { \__tnz_command:nnn { \token_to_str:N #2 } {##1} {##2} } }
+  }
+\cs_new_protected:Npn \__tnz_command:nnn #1#2#3
   {
     \mode_if_math:TF { \use:n } { \__tnz_alone:n }
       {
         \begingroup
+        \tl_set:Ne \l__tnz_command_tl {#1}
         \tnem = \fontdimen 6 \textfont 0 \scan_stop:
         \int_incr:N \l__tnz_depth_int
         \int_compare:nNnTF \l__tnz_depth_int = 1
           { \int_gincr:N \g__tnz_place_int \exp_args:NV \__tnz_place:nnn \l__tnz_options_tl }
           { \str_clear:N \l__tnz_context_str \__tnz_place:nnn { } }
-          {#1} {#2}
+          {#2} {#3}
         \endgroup
       }
   }
 \cs_new_protected:Npn \__tnz_place:nnn #1#2#3
-  { \__tnz_picture:enn { \str_mdfive_hash:e { \g__tnz_state_str \l__tnz_context_str \tl_to_str:n { #1#2|#3 } } } {#1#2} {#3} }
+  { \__tnz_picture:enn { \str_mdfive_hash:e { \g__tnz_state_str \l__tnz_context_str \l__tnz_command_tl \tl_to_str:n { #1#2|#3 } } } {#1#2} {#3} }
 
 % outside of formulas, as in a figure, a picture has its full size
 \cs_new_protected:Npn \__tnz_alone:n #1 { \mode_leave_vertical: $ \displaystyle #1 $ }
@@ -231,5 +252,6 @@
 \ExplSyntaxOff
 % the saved pictures are ordinary TeX, so they are read after \ExplSyntaxOff
 \ifdefined\tnsaved \InputIfFileExists{\jobname.tn}{}{}\fi
-\tnuse{core,tn,circuit,code}
+\tnuse{core,tn}
+\expandafter\tnuse\expandafter{\tnmodules}
 \endinput

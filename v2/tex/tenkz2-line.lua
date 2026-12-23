@@ -1,6 +1,6 @@
 -- tenkz2, lines: curves through a picture that are drawn on purpose.
 --
---   \wire A, (1,2), (2,2), B.left, C : options
+--   k \wire A, (1,2), (2,2), B.left, C : options
 --
 -- joins A to B and B to C.  Points between two tensors are corners of the wire, points at the
 -- ends of the line are open ends.  A line without a tensor is a wire by itself.
@@ -164,18 +164,16 @@ function Line.thread(net, line)
 end
 
 -- ---------------------------------------------------------------- wires
--- The options of a wire are those of a tensor, only its label is a text.
+-- The options of a wire are those of a tensor.
 local function read(net, line)
-  local rest = {}
-  for _, o in ipairs(line.mods) do
-    if o.key == 'label' then line.text, line.label_style = o.value or line.text, o.style
-    else rest[#rest + 1] = o end
-  end
   line.look, line.sty, line.asked = {}, {}, {}
   line.words, line.untyped = Line.WORDS, true
-  W.apply(net.world, line, rest)
+  W.apply(net.world, line, line.mods)
   local look, sty = line.look, line.sty
-  line.side = look.label
+  if look.label and line.text == '' and not (look.start or look['end']) then
+    S.fail('label=%s  is a side; the text of a wire stands in front of  \\wire', look.label)
+  end
+  line.side, line.label_style = look.label, sty.label
   for _, q in ipairs(line.asked) do line.side = q.dir end
   if look.bend then
     local angle = look.bend == true and 30 or look.bend
@@ -209,18 +207,35 @@ local function bundle(bundles, n, m)
   return bundles[#bundles]
 end
 
+-- the texts  start=i  and  end=j  of a line that begins, or ends, at a tensor
+local function write_ends(line)
+  local stops, look = line.stops, line.look
+  if stops.cyclic and (look.start or look['end']) then S.fail('a closed line has no start and no end') end
+  local function write(c, l, text)
+    if c.node and l and text then
+      l.beside = { text = text, side = line.side, style = line.label_style }
+    end
+  end
+  write(stops[1], stops[1].leave, look.start)
+  write(stops[#stops], stops[#stops].enter, look['end'])
+end
+
 local function draw(net, line, bundles)
   read(net, Line.new(net, line))
   line.stops = Line.stops(net, line.path, Line.pass_of(line))
   if #line.stops < 2 then S.fail('a wire needs two ends') end
   for i, c in ipairs(line.stops) do if c.node then Line.anchor(net, line.stops, i) end end
   Line.thread(net, line)
+  write_ends(line)
   local all = { line.first, line.last, table.unpack(line.pieces) }
   for _, l in pairs(all) do dress(line, l) end
   for _, l in ipairs(line.pieces) do
     if l.free and l.to.free and #l.way.via == 0 then table.insert(bundle(bundles, l.node, l.to.node), l) end
   end
-  if line.look.name then net.wires[Refer.key(line.look.name)] = line.pieces[1] or line.last or line.first end
+  local l = line.pieces[1] or line.last or line.first
+  if line.look.name then net.wires[Refer.key(line.look.name)] = l end
+  local label = Refer.key(line.text)
+  net.labelled[label] = net.labelled[label] or l
 end
 
 -- all lines  \wire ...

@@ -8,11 +8,11 @@ MAY = {
     "syntax": "", "spell": "syntax", "number": "syntax", "space": "", "measure": "", "outline": "",
     "geometry": "number", "path": "geometry", "way": "space geometry path",
     # core: text -> cells -> network
-    "read": "syntax number space", "world": "syntax spell number",
+    "read": "syntax number space", "language": "syntax read", "world": "syntax spell number",
     "cell": "syntax spell read world space", "ports": "syntax spell number world space",
     "refer": "syntax spell number space ports", "line": "syntax world space ports refer way",
     "cross": "measure space geometry path way",
-    "net": "syntax spell number read world space way cell ports refer line cross",
+    "net": "syntax spell number read language world space way cell ports refer line cross",
     # core: network -> paper
     "size": "syntax spell measure space geometry", "frame": "syntax number measure space geometry size",
     "course": "measure geometry path way", "ends": "measure space geometry path course",
@@ -25,14 +25,15 @@ MAY = {
     # modules: a step of the compiler each, by the hooks of net
     "onwire": "measure space way", "route": "syntax measure space path way refer line",
     "string": "syntax measure read world space cell refer line route onwire",
-    "tn": "world space cell refer onwire string net", "circuit": "syntax world space net", "code": "syntax world net",
+    "tn": "world space cell refer onwire string net", "circuit": "syntax world space net", "tiling": "syntax world space geometry net",
+    "code": "syntax world net tiling", "braid": "syntax language", "tree": "syntax language",
     # what is read off a network
     "graph": "syntax", "match": "syntax graph", "isotopy": "graph", "source": "syntax",
     "change": "space cell graph", "check": "syntax net graph match isotopy source change", "export": "syntax source check",
     "formula": "syntax graph", "calc": "syntax graph match formula",
     "lean": "syntax source match check formula calc",
 }
-MODULES = "onwire route string tn circuit code graph match isotopy source change check export formula calc lean".split()
+MODULES = "onwire route string tn circuit tiling code braid tree graph match isotopy source change check export formula calc lean".split()
 WORDS = r"qubit|\bmeter|measurement|stabilizer|\bmps\b|\bmpo\b|peps|circuit|controls|checks\b"
 bad = []
 for path in sorted(TEX.glob("tenkz2-*.lua")):

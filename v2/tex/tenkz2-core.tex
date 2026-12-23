@@ -16,9 +16,6 @@
 %   a vector at the end of a wire;  |0\rangle  and  \langle 0|  are ends without being told
 \tntype{end}   {right|left|up|down}[tint=orange]
 
-%   an object of a diagram: a formula, mostly a picture, between which arrows run
-\tntype{object}{}[shape=plain]
-
 % ------------------------------------------------------------------ remarks
 % Types without legs that are drawn behind or in front of the network.  A "text" in quotes is
 % a text by itself, and a note when it says what it is \over.
@@ -53,7 +50,7 @@
 \tnshape{sharp}  {\path[tnshape,sharp corners] (-.5*\tnw,-.5*\tnh) rectangle (.5*\tnw,.5*\tnh);}
 \tnshape[round]{round}{\path[tnshape,rounded corners={.499em*min(\tnw,\tnh)}] (-.5*\tnw,-.5*\tnh) rectangle (.5*\tnw,.5*\tnh);}
 \tnshape[ellipse]{ellipse}{\path[tnshape] ellipse[x radius=.5*\tnw,y radius=.5*\tnh];}
-\tnshape{plain}  {}
+\tnshape{plain}  {\path (-.5*\tnw,-.5*\tnh) rectangle (.5*\tnw,.5*\tnh);}      % nothing, but it takes its room
 \tnshape{diamond}  {(-w/2,0), (0,h/2), (w/2,0), (0,-h/2)}
 \tnshape{tri-right}{(-w/2,h/2), (w/2,0), (-w/2,-h/2)}
 \tnshape{tri-left} {(w/2,h/2), (-w/2,0), (w/2,-h/2)}
@@ -89,6 +86,5 @@
 \tntheme{dots}{theme=soft, size=.9, gap=.75, leg=.65, dot=.5, stroke=.06, tint=100, shape=dot}
 \tnset{theme=soft}
 
-% ------------------------------------------------------------------ diagrams
-% formulas, and pictures too, in rows; arrows between them are wires
-\tnlayout{diagram}{type=object, gap=3.2, rowgap=2, wire[->, shorten <=.3em, shorten >=.3em]}
+% ------------------------------------------------------------------ the language of rows
+\tnlanguage{\tn}{}

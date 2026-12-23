@@ -246,8 +246,9 @@ set_option maxHeartbeats 0]]
 
 -- every proof of a document, with some number of extra copies in place of the dots
 function L.document(T, src, copies)
-  local w, rules, out = T.fresh(src), Source.rules(src), { HEAD }
-  for _, proof in ipairs(Source.proofs(src)) do
+  local w, out = T.fresh(src), { HEAD }
+  local rules = Source.rules(w, src)
+  for _, proof in ipairs(Source.proofs(w, src)) do
     local ok, e = pcall(theorem, w, rules, proof, copies)
     if not ok then
       local why = S.reason(e)

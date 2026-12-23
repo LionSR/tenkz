@@ -3,7 +3,8 @@
 -- A tensor is called by its name, its label or a site it covers; a leg by the tensor and the
 -- word or the direction of the leg; the wire between two tensors by both:
 --   A   (2,1)   A.right   (2,1).up   A.(1,-1)   A--B
--- or by the name that  \wire ... : name=e  gave it.
+-- or by its name or its label, as a tensor.  A name comes before a label, and the label of a
+-- tensor before that of a wire.
 --
 --   target  .name .node .word       what was called, the tensor and the word for the leg
 --           .leg                    the leg, if a wire was called
@@ -70,7 +71,8 @@ end
 
 function Refer.target(net, item)
   if type(item) == 'table' then return at_point(net, item) end
-  local l = net.wires[Refer.key(item)]
+  local key = Refer.key(item)
+  local l = net.wires[key] or not Refer.named(net, item) and net.labelled[key]
   if l then return wire(item, l.node.middle, l.to and l.to.node.middle or l.way.end_at, l) end
   local a, b = item:match '^(.-)%-%-(.*)$'
   if a then return between(net, S.trim(a), S.trim(b)) end

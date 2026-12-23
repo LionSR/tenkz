@@ -3,7 +3,7 @@
 ## 1603.03039 HandWaving 1 | Tensors with several legs and names on the legs
 \tn{ A : matrix, right=i, down=j, left=none } \quad \tn{ B : point, box, up=i, (1,1)=j, right=k }\quad \tn{ D : point, round, left=i, (-1,-1)=j, down=k }
 ## 1603.03039 tensor network | A contraction of four tensors in the plane
-\tn{ B : point, round, label=inside & C : point, round \\ A : point, round & D : point, round \\ E : point, round \at (3,1.5) \\ \wire B, C : label=\gamma \\ \wire A, B : label=\alpha \\ \wire A, D : label=\beta \\ \wire C, D : label=\delta \\ \wire C, E : label=\epsilon }
+\tn{ B : point, round, label=inside & C : point, round \\ A : point, round & D : point, round \\ E : point, round \at (3,1.5) \\ \gamma \wire B, C \\ \alpha \wire A, B \\ \beta \wire A, D \\ \delta \wire C, D \\ \epsilon \wire C, E }
 ## 1603.03039 trace | Trace, transpose, product
 \operatorname{tr} M = \tn[trace]{ M : matrix } \qquad M^T = \tn{ (M & \\ & )}
 ## 1603.03039 cyclic | Cyclicity of the trace

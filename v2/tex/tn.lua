@@ -10,6 +10,7 @@ local S = require_tenkz 'syntax'
 local N = require_tenkz 'net'
 local Source = require_tenkz 'source'
 local C = require_tenkz 'check'
+local Language = require_tenkz 'language'
 
 -- ---------------------------------------------------------------- check
 local SIGN = { ok = '✓', wrong = '✗', unchecked = '·' }
@@ -47,7 +48,7 @@ end
 -- ---------------------------------------------------------------- code
 -- the parameters of a stabilizer code, if a picture shows one; false if two checks do not commute
 local function print_code(w, file, picture)
-  local ok, net = pcall(N.elaborate, w, picture.opt, picture.body)
+  local ok, net = pcall(N.elaborate, w, picture)
   if not ok then return true end                   -- not every \tn in a source is a picture
   local n, k, bad = require_tenkz('code').parameters(net)
   if not n then return true end
@@ -61,7 +62,7 @@ local function code(files)
   for _, file in ipairs(files) do
     local src = Source.load(file)
     local w = T.fresh(src)
-    for _, picture in ipairs(Source.pictures(src)) do good = print_code(w, file, picture) and good end
+    for _, picture in ipairs(Source.pictures(w, src)) do good = print_code(w, file, picture) and good end
   end
   return good
 end
@@ -79,11 +80,19 @@ end
 -- ---------------------------------------------------------------- show
 local function show(args)
   local opt, body = args[2] and args[1] or '', args[2] or args[1]
-  local G = C.build(T.fresh(''), { opt = opt, body = body })
+  local G = C.build(T.fresh(''), { command = '\\tn', opt = opt, body = body })
   for v = 1, G.n do print(('tensor %d  %s'):format(v, G:tensor(v))) end
   local wires = {}
   for i, wire in ipairs(G:wires()) do wires[i] = ('wire  %s -- %s'):format(wire[1], wire[2]) end
   print(table.concat(wires, '\n'))
+end
+
+-- the pictures of a formula, each as the text that the compiler reads
+local function text(args)
+  local w = T.fresh('')
+  for _, picture in ipairs(Source.pictures(w, args[1])) do
+    print(('\\tn[%s]{\n  %s }'):format(Language.translate(w, picture)))
+  end
 end
 
 -- ---------------------------------------------------------------- the command line
@@ -100,6 +109,8 @@ local COMMANDS = {
     'print the networks of all pictures of the proofs, with COPIES more copies in place of dots' } },
   { name = 'show', run = show, usage = "[OPTIONS] 'V & A & V^\\dagger'", help = {
     'print the network behind a picture' } },
+  { name = 'text', run = text, usage = "'\\braid{ s_1 s_2 }'", help = {
+    'print a picture of any language as rows and lines, the text of \\tn' } },
 }
 
 local function usage()

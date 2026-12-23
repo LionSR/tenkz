@@ -23,7 +23,6 @@ end
 local S = require_tenkz 'syntax'
 local W = require_tenkz 'world'
 local T = { dir = here, world = W.new() }
-local MODULES = { 'core', 'tn', 'circuit', 'code' }
 
 -- ---------------------------------------------------------------- declarations
 -- The same commands are executed by TeX and read from the source by the command line.
@@ -57,6 +56,7 @@ T.declare = {
   tnvar = function(w, _, names)
     for _, x in ipairs(S.list(names)) do w.variables[S.key(S.label(x))] = true end
   end,
+  tnlanguage = function(w, _, command, name) w.languages[S.trim(command)] = S.trim(name) end,
   -- the step of the compiler that belongs to a module, if it has one
   tnuse = function(_, _, name)
     if find(name, 'lua') then require_tenkz(name) end
@@ -66,6 +66,7 @@ T.declare = {
 T.arguments = {
   tntype = 'omme', tndeclare = 'omm', tnshape = 'omm', tnlayout = 'omm', tntheme = 'omm',
   tnset = 'om', tnvar = 'om', tnuse = 'om', tndefine = 'mom',
+  tnlanguage = 'omm',
 }
 
 -- ---------------------------------------------------------------- the world of a source text
@@ -79,6 +80,15 @@ local function vocabulary(name)
   return library[name]
 end
 
+-- The modules a document loads:  \usepackage[circuit]{tenkz2}  the core and circuits,  without
+-- options all of them.
+local ALWAYS, MORE = { 'core', 'tn' }, { 'braid', 'tree', 'diagram', 'circuit', 'code' }
+local function modules(src)
+  local chosen = src:match '\\usepackage%s*(%b[])%s*{tenkz2}'
+  local list = table.move(ALWAYS, 1, #ALWAYS, 1, {})
+  return table.move(chosen and S.list(chosen:sub(2, -2)) or MORE, 1, #MORE, #list + 1, list)
+end
+
 -- a new world with the library and the declarations of the text
 function T.fresh(src)
   local Source = require_tenkz 'source'
@@ -87,7 +97,7 @@ function T.fresh(src)
     T.declare.tnuse(w, nil, name)
     Source.declare(T, w, vocabulary(name))
   end
-  for _, name in ipairs(MODULES) do use(name) end
+  for _, name in ipairs(modules(src)) do use(name) end
   for list in src:gmatch '\\tnuse%s*{([^}]*)}' do
     for _, name in ipairs(S.list(list)) do use(name) end
   end

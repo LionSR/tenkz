@@ -208,6 +208,19 @@ local ACCENT = set [[\bar \overline \tilde \widetilde \hat \widehat \check \brev
   \underline \mathring]]
 local FONT = set [[\mathcal \mathbb \mathbf \mathrm \mathsf \mathfrak \mathscr \boldsymbol \bm
   \operatorname \mathit \text]]
+-- the place behind an optional argument [ ... ] at i, or i
+function S.behind_optional(s, i)
+  if s:sub(i, i) ~= '[' then return i end
+  local depth, j = 0, i
+  while j <= #s do
+    local t, after = token(s, j)
+    if t == '[' then depth = depth + 1 elseif t == ']' then depth = depth - 1 end
+    if depth == 0 then return after end
+    j = after
+  end
+  S.fail('a [ is not closed')
+end
+
 local BARE = { ['\\frac'] = 2, ['\\tfrac'] = 2, ['\\dfrac'] = 2, ['\\binom'] = 2, ['\\sqrt'] = 1 }
 function S.nucleus(s)
   s = S.trim(s)
@@ -218,6 +231,10 @@ function S.nucleus(s)
   if FONT[t] and i <= #s then
     local x = token(s, i)
     return t .. (x:sub(1, 1) == '{' and x or '{' .. x .. '}')
+  end
+  if #t > 1 and t:sub(1, 1) == '\\' then            -- \sqrt[3]{x}
+    local j = S.behind_optional(s, i)
+    t, i = t .. s:sub(i, j - 1), j
   end
   local bare = BARE[t] or 0                        -- \frac{1}{2} , \frac12 , \sqrt2
   while t:sub(1, 1) == '\\' and i <= #s and (s:sub(i, i) == '{' or bare > 0) do

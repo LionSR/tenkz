@@ -162,6 +162,24 @@ local function read_lines(body)
   return matrix, free
 end
 
+-- For a language with statements of its own: these, with loops carried out, and the free lines.
+-- What a loop makes of one statement stands in one line.
+function Read.statements(body, words)
+  local own, free = {}, {}
+  for _, line in ipairs(S.split(put_in(words, body, 1), '\\\\')) do if S.trim(line) ~= '' then
+    local c = clauses(line)
+    local loop, where = c.for_, c.where
+    c.for_, c.where = nil, nil
+    if is_free(c) then free[#free + 1] = line
+    elseif loop then
+      local made = {}
+      Number.each(loop, where, nil, function(env) made[#made + 1] = Number.fill(c.head, env) end)
+      own[#own + 1] = table.concat(made, ' ')
+    else own[#own + 1] = c.head end
+  end end
+  return own, free
+end
+
 -- ---------------------------------------------------------------- repeated columns
 local DOTS = { ['\\cdots'] = true, ['\\dots'] = true, ['\\ldots'] = true }
 
@@ -199,15 +217,15 @@ end
 
 -- replace a column of dots by copies of the block beside it
 local function repeat_columns(matrix, copies)
-  local width = 0
+  local width, one_lattice = 0, true
   for _, row in ipairs(matrix) do
-    if row.coarse ~= matrix[1].coarse then S.fail('dots cannot be repeated in rows of several lattices') end
-    width = math.max(width, #row)
+    width, one_lattice = math.max(width, #row), one_lattice and row.coarse == matrix[1].coarse
   end
   for _, row in ipairs(matrix) do for j = #row + 1, width do row[j] = { text = '', mods = {} } end end
   local j = 1
   while j <= width do
     if is_dots(matrix, j) then
+      if not one_lattice then S.fail('dots cannot be repeated in rows of several lattices') end
       local p = period(matrix, j, width)
       for _, row in ipairs(matrix) do
         table.remove(row, j)

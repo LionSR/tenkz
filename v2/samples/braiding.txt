@@ -1,15 +1,13 @@
-\newcommand\ltree[3]{\tn[unit=.7]{ \wire (0,2), (1.5,.5), (1.5,-.3) : start=#1 \\ \wire (1.5,2), (.75,1.25) : start=#2 \\ \wire (3,2), (1.5,.5) : start=#3 }}
-\newcommand\rtree[3]{\tn[unit=.7]{ \wire (0,2), (1.5,.5), (1.5,-.3) : start=#1 \\ \wire (1.5,2), (2.25,1.25) : start=#2 \\ \wire (3,2), (1.5,.5) : start=#3 }}
 ## 0707.1889 | The two generators, and that one undoes the other
-\sigma_i = \tn{ \times : over } \qquad \sigma_i^{-1} = \tn{ \times : under } \qquad \tn{ \times : over \\ \times : under } = \tn{ | & | \\ | & | }
+\sigma_i = \braid{ s_1 } \qquad \sigma_i^{-1} = \braid{ s_1^{-1} } \qquad \braid{ s_1 s_1^{-1} } = \braid[strands=2]{}
 ## 0707.1889 | The braid relation
-\tn{ | & \times : over & \\ \times : over & & | \\ | & \times : over & } = \tn{ \times : over & & | \\ | & \times : over & \\ \times : over & & | }
+\braid{ s_2 s_1 s_2 } = \braid{ s_1 s_2 s_1 }
 ## 0707.1889 | Generators far apart commute
-\tn{ \times : over & & | & | \\ | & | & \times : over & } = \tn{ | & | & \times : over & \\ \times : over & & | & | }
+\braid{ s_1 \\ s_3 } = \braid{ s_3 \\ s_1 }
 ## quant-ph/0505065 | A word of generators: weaving one strand through two others
-\tn{ | : red & \times : over & \\ \times : over & & | \\ \times : over & & | \\ | & \times : under & \\ | & \times : under & \\ \times : over & & | }
+\braid[strands={red,,}]{ s_2 s_1^2 s_2^{-2} s_1 }
 ## 0707.1889 | Two pairs of anyons are created, braided and fused
-\tn{ \cap & & \cap & \\ | & \times : over & & | \\ | & \times : over & & | \\ \cup & & \cup & }
+\braid{ \cap_1 \cap_3 s_2^2 \cup_1 \cup_3 }
 ## 0903.0340 | A braid of three strands drawn as lines
 \tn[string[->, heavy]]{ a \along (1,0), (1,1), (2,2), (3,3), (3,4) \\ b \along (2,0), (2,1), over, (1,2), (1,3), (2,4) \\ c \along (3,0), (3,2), over, (2,3), (1,4) }
 ## knots | The trefoil, the figure eight, the Hopf link and the rings of Borromeo
@@ -19,35 +17,36 @@
 ## 0908.3347 | The third move: a line below a crossing
 \tn{ \wire (1,1), (3,3) \\ \wire (3,1), (1,3) : over \\ \wire (1.6,.7), (1.2,2), (1.6,3.3) : under, smooth, red } = \tn{ \wire (1,1), (3,3) \\ \wire (3,1), (1,3) : over \\ \wire (2.4,.7), (2.8,2), (2.4,3.3) : under, smooth, red }
 ## quant-ph/0511096 | The bracket of Kauffman, and the value of a loop
-\tn{ \times : over } = A\; \tn{ | & | } + A^{-1}\; \tn{ \asymp & } \qquad \tn{ \cap & \\ \cup & } = -A^2 - A^{-2}
+\braid{ s_1 } = A\; \braid[strands=2]{} + A^{-1}\; \braid{ e_1 } \qquad \braid{ \cap_1 \cup_1 } = -A^2 - A^{-2}
 ## Temperley--Lieb | The relations of the generators
-\tn{ \asymp & \\ \asymp & } = d\; \tn{ \asymp & } \qquad \tn{ \asymp & & | \\ | & \asymp & \\ \asymp & & | } = \tn{ \asymp & & | }
+\braid{ e_1^2 } = d\; \braid{ e_1 } \qquad \braid{ e_1 e_2 e_1 } = \braid[strands=3]{ e_1 }
 ## quant-ph/0511096 | The projector of Jones and Wenzl on two strands, and the third one from it
-\tn{ P_2 : gate, wide=2 & } = \tn{ | & | } - \frac1d\; \tn{ \asymp & } \qquad \tn{ P_3 : gate, wide=3 & & } = \tn{ P_2 : gate, wide=2 & & | } - \frac{[2]}{[3]}\; \tn{ P_2 : gate, wide=2 & & | \\ | & \asymp & \\ P_2 : gate, wide=2 & & | }
+\tndeclare{P_2}{gate, wide=2} \tndeclare{P_3}{gate, wide=3} \braid{ {P_2}_1 } = \braid[strands=2]{} - \frac1d\; \braid{ e_1 } \qquad \braid{ {P_3}_1 } = \braid[strands=3]{ {P_2}_1 } - \frac{[2]}{[3]}\; \braid{ {P_2}_1 e_2 {P_2}_1 }
 ## quant-ph/0511096 | The projector absorbs a crossing, and its closure
-\tn{ \times : over & \\ P_2 : gate, wide=2 & } = A\; \tn{ P_2 : gate, wide=2 & } \qquad \tn{ \cap : wide=4 & & & \\ P_2 : gate, wide=2 & & | & | \\ \cup : wide=4 & & & } = d^2-1
+\tndeclare{P_2}{gate, wide=2} \braid{ s_1 {P_2}_1 } = A\; \braid{ {P_2}_1 } \qquad \braid[trace]{ {P_2}_1 } = d^2-1
 ## cond-mat/0506438 | Fusion and splitting vertices
-\tn{ : point, name=v \at (1,1) \\ \wire (0,2), v : >, start=a \\ \wire (2,2), v : >, start=b \\ \wire v, (1,0) : >, end=c \\ \mu : text \at (1.4,1) } \qquad \tn{ : point, name=v \at (1,1) \\ \wire v, (0,0) : >, end=a \\ \wire v, (2,0) : >, end=b \\ \wire (1,2), v : >, start=c \\ \mu : text \at (1.4,1) }
+\tree{ (a b)^\mu_c } \qquad \tree[root=above]{ (a b)^\mu_c }
 ## cond-mat/0506438 | A bubble is removed
-\tn{ : point, name=u \at (1,1) \\ : point, name=v \at (1,3) \\ \wire (1,4), v : start=c \\ \wire v, u : bend=60, label=a \\ \wire v, u : bend=-60, label=b \\ \wire u, (1,0) : end=c' } = \delta_{cc'} \sqrt{\frac{d_a d_b}{d_c}}\; \tn{ \wire (1,4), (1,0) : start=c }
+\tree[root=above]{ (a b)_c \to (a b)_{c'} } = \delta_{cc'} \sqrt{\frac{d_a d_b}{d_c}}\; \tree{ c }
 ## cond-mat/0506438 | Two lines are a sum over what they fuse to
-\tn{ \wire (0,3), (0,0) : start=a, > \\ \wire (1.5,3), (1.5,0) : start=b, > } = \sum_c \sqrt{\frac{d_c}{d_a d_b}}\; \tn{ : point, name=u \at (1,1) \\ : point, name=v \at (1,2) \\ \wire (.2,3), v : start=a, > \\ \wire (1.8,3), v : start=b, > \\ \wire v, u : label=c, > \\ \wire u, (.2,0) : end=a, > \\ \wire u, (1.8,0) : end=b, > }
+\tree{ a }\, \tree{ b } = \sum_c \sqrt{\frac{d_c}{d_a d_b}}\; \tree{ (a b)_c \to (a b) }
 ## cond-mat/0506438 | The F move
-\tn{ \wire (0,3), (1.5,1.5), (1.5,.5) : start=a, end=d \\ \wire (1.5,3), (.75,2.25) : start=b \\ \wire (3,3), (1.5,1.5) : start=c \\ e : text \at (.8,1.6) } = \sum_f \bigl(F^{abc}_d\bigr)_{ef}\; \tn{ \wire (0,3), (1.5,1.5), (1.5,.5) : start=a, end=d \\ \wire (1.5,3), (2.25,2.25) : start=b \\ \wire (3,3), (1.5,1.5) : start=c \\ f : text \at (2.2,1.6) }
+\tree{ ((a b)_e c)_d } = \sum_f \bigl(F^{abc}_d\bigr)_{ef}\; \tree{ (a (b c)_f)_d }
 ## cond-mat/0506438 | The R move
 \tn{ : point, name=v \at (1,1) \\ \wire v, (1,0) : end=c \\ \wire (0,3), (1.7,1.9), v : smooth, start=a, over \\ \wire (2,3), (.3,1.9), v : smooth, start=b } = R^{ab}_c\; \tn{ : point, name=v \at (1,1) \\ \wire v, (1,0) : end=c \\ \wire (0,3), v : start=a \\ \wire (2,3), v : start=b }
 ## cond-mat/0506438 | The spin of an anyon, and the S matrix
-\theta_a = \frac1{d_a}\; \tn{ \wire (0,0), (1,1), (2,.5), (1,0), (0,1), (-1,.5), cycle : smooth, alternate, label=a } \qquad S_{ab} = \frac1{\mathcal D}\; \tn[gap=.6]{ \wire (0,0), (1,1), (2,0), (1,-1), cycle : smooth, alternate, label=a \\ \wire (1.2,0), (2.2,1), (3.2,0), (2.2,-1), cycle : smooth, alternate, label=b }
+\theta_a = \frac1{d_a}\; \tn{ a \wire (0,0), (1,1), (2,.5), (1,0), (0,1), (-1,.5), cycle : smooth, alternate } \qquad S_{ab} = \frac1{\mathcal D}\; \tn[gap=.6]{ a \wire (0,0), (1,1), (2,0), (1,-1), cycle : smooth, alternate \\ b \wire (1.2,0), (2.2,1), (3.2,0), (2.2,-1), cycle : smooth, alternate }
 ## cond-mat/0506438 | A line around another one is a number
-\tn{ \wire (0,-1.5), (0,1.5) : end=b \\ \wire {(1.1*cos(t), .5*sin(t)) \for t=0..330..30}, cycle : smooth, alternate, red, label=a } = \frac{S_{ab}}{S_{0b}}\; \tn{ \wire (0,-1.5), (0,1.5) : end=b }
+\tn{ \wire (0,-1.5), (0,1.5) : end=b \\ a \wire {(1.1*cos(t), .5*sin(t)) \for t=0..330..30}, cycle : smooth, alternate, red } = \frac{S_{ab}}{S_{0b}}\; \tn{ \wire (0,-1.5), (0,1.5) : end=b }
 ## cond-mat/0506438 | The theta graph
-\tn{ : point, name=u \at (0,0) \\ : point, name=v \at (3,0) \\ \wire u, v : bend=60, label=a \\ \wire u, v : label=b \\ \wire u, v : bend=-60, label=c } = \sqrt{d_a d_b d_c}
+\tn{ : point, name=u \at (0,0) \\ : point, name=v \at (3,0) \\ a \wire u, v : bend=60 \\ b \wire u, v \\ c \wire u, v : bend=-60 } = \sqrt{d_a d_b d_c}
 ## cond-mat/0506438 | A string passes over a vertex
 \tn{ \wire (0,4), v, (4,4) \\ : point, name=v \at (2,2) \\ \wire v, (2,0) \\ \wire (0,.8), (4,.8) : over, red } = \tn{ \wire (0,4), v, (4,4) \\ : point, name=v \at (2,2) \\ \wire v, (2,0) \\ \wire (0,3.2), (4,3.2) : over, red }
 ## quant-ph/9707021 | The hexagon: two ways to move a line past two others
-\begin{array}{ccccccc} & & \ltree bac & \xrightarrow{F} & \rtree bac & & \\ & R \nearrow & & & & \searrow R & \\ \ltree abc & & & & & & \rtree bca \\ & F \searrow & & & & \nearrow F & \\ & & \rtree abc & \xrightarrow{R} & \ltree bca & & \end{array}
+\diagram{ & \tree{ ((b a) c) } & \tree{ (b (a c)) } & \\ \tree{ ((a b) c) } & & & \tree{ (b (c a)) } \\ & \tree{ (a (b c)) } & \tree{ ((b c) a) } & \\
+  R \wire (1,2), (2,3) \\ F \wire (2,3), (3,3) \\ R \wire (3,3), (4,2) \\ F \wire (1,2), (2,1) : below \\ R \wire (2,1), (3,1) : below \\ F \wire (3,1), (4,2) : below }
 ## cond-mat/0404617 | A string net on a honeycomb, and a loop that is fused into a hexagon
-\tn[unit=1.3]{ \wire (x*.866,y*1.5+.25*(-1)^(x+y)), ((x+1)*.866,y*1.5-.25*(-1)^(x+y)) \for x=1..6, y=1..4 \\ \wire (x*.866,y*1.5+.25), (x*.866,y*1.5+1.25) \for x=1..7, y=1..3 \where mod(x+y,2)=0 \\ \wire {(3*.866+.6*cos(60*t+30), 3.75+.6*sin(60*t+30)) \for t=0..5}, cycle : smooth, red, heavy, label=s }
+\tn[unit=1.3]{ \wire (x*.866,y*1.5+.25*(-1)^(x+y)), ((x+1)*.866,y*1.5-.25*(-1)^(x+y)) \for x=1..6, y=1..4 \\ \wire (x*.866,y*1.5+.25), (x*.866,y*1.5+1.25) \for x=1..7, y=1..3 \where mod(x+y,2)=0 \\ s \wire {(3*.866+.6*cos(60*t+30), 3.75+.6*sin(60*t+30)) \for t=0..5}, cycle : smooth, red, heavy }
 ## cond-mat/0404617 | A string operator: a line above the net is resolved into it
 \tn[unit=1.3]{ \wire (x*.866,y*1.5+.25*(-1)^(x+y)), ((x+1)*.866,y*1.5-.25*(-1)^(x+y)) \for x=1..6, y=1..3 \\ \wire (x*.866,y*1.5+.25), (x*.866,y*1.5+1.25) \for x=1..7, y=1..2 \where mod(x+y,2)=0 \\ \wire (.3,2.3), (2,2.2), (4,2.5), (6.6,2.2) : smooth, over, red, heavy, end=\alpha }
 ## 1511.08090 | Two strings of operators cross at a tensor of their own
@@ -65,7 +64,7 @@
 ## 1111.4022 | One hole is moved around another one
 \tn[unit=1.2]{ : region, sharp, gray \over (0,0)..(8,5) \\ : region, sharp, fill=paper, name=h \over (2,2)..(2.6,2.6), (5,2)..(5.6,2.6) \\ \wire (2.3,3), (3.4,4.2), (6,4.2), (7,2.3), (6,.6), (3.4,.6), (2.4,1.6) : smooth, ->, red }
 ## 1004.1838 | Twist defects: a line that ends on a cut comes back as another one
-\tn{ \wire (1,1), (4,1) : dashes \\ : point \at (1,1) \\ : point \at (4,1) \\ \wire (2.5,-.6), (2.5,1) : red, start=e \\ \wire (2.5,1), (2.5,2.6) : blue, end=m } \qquad \tn{ \wire (1,1), (3,1) : dashes \\ : point \at (1,1) \\ : point \at (3,1) \\ \wire (2,1), (.2,1.8), (.2,.2), (2,1) : smooth, red, label=e }
+\tn{ \wire (1,1), (4,1) : dashes \\ : point \at (1,1) \\ : point \at (4,1) \\ \wire (2.5,-.6), (2.5,1) : red, start=e \\ \wire (2.5,1), (2.5,2.6) : blue, end=m } \qquad \tn{ \wire (1,1), (3,1) : dashes \\ : point \at (1,1) \\ : point \at (3,1) \\ e \wire (2,1), (.2,1.8), (.2,.2), (2,1) : smooth, red }
 ## integrability | The equation of Yang and Baxter with a parameter on every line
 \tn[let={a=1.2}, point[orange]]{ : point, name=p \at (2,2) \\ : point, name=q \at (a,1.6) \\ : point, name=r \at (a,2.4) \\ \wire (0,1), q, p, (4,3) : start=u \\ \wire (0,3), r, p, (4,1) : start=v \\ \wire (a,.4), q, r, (a,3.6) : start=w } = \tn[let={a=2.8}, point[orange]]{ : point, name=p \at (2,2) \\ : point, name=q \at (a,1.6) \\ : point, name=r \at (a,2.4) \\ \wire (0,1), p, r, (4,3) : start=u \\ \wire (0,3), p, q, (4,1) : start=v \\ \wire (a,.4), q, r, (a,3.6) : start=w }
 ## category | The snake identities

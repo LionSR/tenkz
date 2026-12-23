@@ -1,6 +1,6 @@
 -- tenkz2, sources: the declarations, equations and proofs of a TeX document, read without TeX.
 --
---   picture   .opt .body   \tn[opt]{body}
+--   picture   .command .opt .body    \tn[opt]{body} , \braid[opt]{body} , ...  (see language)
 --             .at          where it begins in the text it was read from
 --             .line        its line in the document, only from Source.pictures
 --   formula   { text, picture, text, ... , text }: texts at odd places, pictures at even ones
@@ -66,15 +66,9 @@ end
 
 local function optional(s, i)                      -- [argument]
   i = s:match('^%s*()', i)
-  if s:sub(i, i) ~= '[' then return nil, i end
-  local depth, j = 0, i
-  while j <= #s do
-    local t, after = S.token(s, j)
-    if t == '[' then depth = depth + 1 elseif t == ']' then depth = depth - 1 end
-    if depth == 0 then return s:sub(i + 1, j - 1), after end
-    j = after
-  end
-  S.fail('a [ is not closed')
+  local after = S.behind_optional(s, i)
+  if after == i then return nil, i end
+  return s:sub(i + 1, after - 1):match '^(.*)%]', after
 end
 
 -- ---------------------------------------------------------------- declarations
@@ -111,17 +105,24 @@ function Source.declare(T, w, src)
 end
 
 -- ---------------------------------------------------------------- pictures
-function Source.formula(s)
+-- the next command of a language of the world w from i on, and the place behind it
+local function next_command(w, s, i)
+  for a, command, b in s:sub(i):gmatch '()(\\%a+)()' do
+    if w.languages[command] then return i + a - 1, command, i + b - 1 end
+  end
+end
+
+function Source.formula(w, s)
   local out, from = {}, 1
   while true do
-    local a, b = s:find('\\tn%f[%A]', from)
+    local a, command, b = next_command(w, s, from)
     if not a then break end
     local opt, body, i
-    opt, i = optional(s, b + 1)
+    opt, i = optional(s, b)
     body, i = mandatory(s, i)
-    if not body then S.fail('\\tn without a body') end
+    if not body then S.fail('%s without a body', command) end
     out[#out + 1] = s:sub(from, a - 1)
-    out[#out + 1] = { opt = opt or '', body = body, at = a }
+    out[#out + 1] = { command = command, opt = opt or '', body = body, at = a }
     from = i
   end
   out[#out + 1] = s:sub(from)
@@ -142,9 +143,9 @@ local function blank_verbatim(src)
 end
 
 -- every picture of a document that is typeset
-function Source.pictures(src)
+function Source.pictures(w, src)
   src = blank_verbatim(src)
-  local out = Source.pictures_in(Source.formula(src))
+  local out = Source.pictures_in(Source.formula(w, src))
   for _, picture in ipairs(out) do picture.line = line_at(src, picture.at) end
   return out
 end
@@ -173,14 +174,14 @@ local function equal_pairs(formula)
 end
 
 -- the picture equations with a label, and their labels in order
-function Source.rules(src)
+function Source.rules(w, src)
   local rules, order = {}, {}
   for env, first in src:gmatch('\\begin%s*{(%a+)}()') do if DISPLAY[env] then
     local stop = src:find('\\end{' .. env .. '}', first, true) or S.fail('\\begin{%s} is not closed', env)
     local body = src:sub(first, stop - 1)
     for _, line in ipairs(ONE_EQUATION[env] and { body } or S.split(body, '\\\\')) do
       local name = line:match('\\label%s*{([^}]*)}')
-      local found = name and equal_pairs(Source.formula((line:gsub('\\label%s*{[^}]*}', ''))))
+      local found = name and equal_pairs(Source.formula(w, (line:gsub('\\label%s*{[^}]*}', ''))))
       if found and #found > 0 then rules[name], order[#order + 1] = found, name end
     end
   end end
@@ -209,17 +210,17 @@ end
 
 -- The proof in a display from first to last; nothing if there is no \by .  The options of
 -- tnproof  are options of all its pictures.
-local function read_proof(src, first, last)
+local function read_proof(w, src, first, last)
   local options, from = optional(src, first)
   local chain = links(src:sub(from, last))
   if #chain == 1 then return nil end
-  local steps, before = {}, with_options(Source.formula(chain[1].text), options)
+  local steps, before = {}, with_options(Source.formula(w, chain[1].text), options)
   for k = 2, #chain do
     local text, by = chain[k].text, chain[k].by
     local rel, reason, i
     rel, i = optional(text, 1)
     reason, i = mandatory(text, i)
-    local after = with_options(Source.formula(text:sub(i)), options)
+    local after = with_options(Source.formula(w, text:sub(i)), options)
     steps[#steps + 1] = { before = before, after = after, rel = S.trim(rel or '='),
                           reason = S.trim(reason or ''), line = line_at(src, from + by - 1) }
     before = after
@@ -244,11 +245,11 @@ local function next_display(src, i)
   end
 end
 
-function Source.proofs(src)
+function Source.proofs(w, src)
   local out, signs = {}, hide_newlines(src)
   local first, last, after = next_display(signs, 1)
   while first do
-    local ok, proof = pcall(read_proof, src, first, last)
+    local ok, proof = pcall(read_proof, w, src, first, last)
     if not ok then S.fail('proof at line %d: %s', line_at(src, first - 1), S.reason(proof)) end
     out[#out + 1] = proof
     first, last, after = next_display(signs, after)

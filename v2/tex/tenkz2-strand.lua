@@ -98,9 +98,16 @@ local function write_on(pen, l, m, path, style)
   local d = unit { m.p[1] - l.p[1], m.p[2] - l.p[2] }
   if path then mid, d = path:at(.5), path:tangent(.5) end
   if mark and path then pen:arrow(depth_of(pen, l), mid, l.arrow and d or { -d[1], -d[2] }, mark, style) end
-  local side = l.label_side or m.label_side
-  pen:text(mid, side and Pen.side(side) or Pen.beside(d), label,
+  pen:text(mid, Pen.beside(d, l.label_side or m.label_side), label,
     { off = mark and .06 or 0, style = l.label_style or m.label_style })
+end
+
+-- the text at the end of a wire that is at the leg l of a tensor; the curve begins there
+local function write_at_end(pen, l, path)
+  local b = l.beside
+  if not b then return end
+  local t = min(M.end_text / path:length(), .5)
+  pen:text(path:at(t), Pen.beside(path:tangent(t), b.side), b.text, { style = b.style })
 end
 
 -- ---------------------------------------------------------------- pieces
@@ -122,6 +129,8 @@ local function between(pen, l, m)
   local path = Course.between(pen.frame, l, m)
   l.curve, m.curve = path, path
   write_on(pen, l, m, path, style)
+  write_at_end(pen, l, path)
+  write_at_end(pen, m, path:reversed())
   return { path = path, style = style, depth = depth_of(pen, l), of = l.piece,
            starts = l.node.kind == 'tensor', ends = m.node.kind == 'tensor' }
 end
@@ -143,6 +152,7 @@ local function open_end(pen, l)
     local way = Way.runs(l) == false and path:reversed() or path
     pen:arrow(depth, way:at(.5), way:tangent(.5), l.arrow, l.style)
   end
+  write_at_end(pen, l, path)
   if l.label then
     pen:text(l.e, Pen.straighten(outward(pen, l, path)), l.label, { style = l.label_style })
   end

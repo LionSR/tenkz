@@ -24,9 +24,9 @@
 \begin{example}{Anyons: vertices, a bubble, a move of a tree, and what a line around another one gives}
 \tn{ : point, name=v \at (1,1) \\ \wire (0,2), v : >, start=a \\ \wire (2,2), v : >, start=b \\ \wire v, (1,0) : >, end=c } \qquad
 \tn{ : point, name=u \at (1,1) \\ : point, name=v \at (1,3) \\ \wire (1,4), v : start=c \\ \wire u, (1,0) : end=c' \\
-  \wire v, u : bend=60, label=a \\ \wire v, u : bend=-60, label=b } = \delta_{cc'} \sqrt{\frac{d_a d_b}{d_c}}\;
+  a \wire v, u : bend=60 \\ b \wire v, u : bend=-60 } = \delta_{cc'} \sqrt{\frac{d_a d_b}{d_c}}\;
   \tn{ \wire (1,4), (1,0) : start=c } \qquad
-\tn{ \wire (0,-1.5), (0,1.5) : end=b \\ \wire {(1.1*cos(t), .5*sin(t)) \for t=0..330..30}, cycle : smooth, alternate, red, label=a }
+\tn{ \wire (0,-1.5), (0,1.5) : end=b \\ a \wire {(1.1*cos(t), .5*sin(t)) \for t=0..330..30}, cycle : smooth, alternate, red }
   = \frac{S_{ab}}{S_{0b}}\, \tn{ \wire (0,-1.5), (0,1.5) : end=b }
 \end{example}
 \begin{example}{Tubes and ribbons are wires with a width; where they meet they are open to each other}

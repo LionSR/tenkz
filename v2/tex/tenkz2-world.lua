@@ -17,7 +17,7 @@ local DIR, DIAGONAL = W.DIR, W.DIAGONAL
 --   .is_tikz(key)   does TikZ know this option?  Set where TikZ is at hand.
 function W.new()
   return { types = {}, names = { [''] = {} }, shapes = {}, layouts = {}, themes = {}, colours = {},
-    variables = {}, options = {}, words = {}, is_tikz = function() return true end }
+    variables = {}, options = {}, words = {}, languages = {}, is_tikz = function() return true end }
 end
 
 -- legs:  left|up, right|down, up*2, up!, out>  -- alternatives (poses) and multiplicity

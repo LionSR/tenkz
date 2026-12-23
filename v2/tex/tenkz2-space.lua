@@ -136,7 +136,8 @@ function Space.face(node, port, dir, count)
   local lines = floor(last - first + 1.5)
   if count == '*' then
     if a == 3 and node.V == 2 and node.hi[2] > node.lo[2] then return face_of_plane(node, port, dir) end
-    count = node.centred and across == node.V and 1 or lines / (node.grain or Space.SITE)[across == 1 and 1 or 2]
+    local grain = (node.grain or Space.SITE)[across == 1 and 1 or 2]
+    count = node.centred and across == node.V and 1 or lines / grain
   end
   local legs = {}
   for i = 1, count do

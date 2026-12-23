@@ -11,9 +11,11 @@
 --         .opt .st           options of the picture; numbers and styles of its theme
 --         .V                 the axis of the rows: 3 seen from the side, 2 from above
 --         .names .wires      tensors, and legs of wires, with a name of their own
+--         .labelled          legs of the wires with a label
 --         .open .signature   the open legs in order, and what a proof compares
 --
--- Modules take part at three stages, through  N.hook(stage, f)  with  f(net) :
+-- Modules take part at four stages, through  N.hook(stage, f)  with  f(net) :
+--   read   the text is a list of cells, the second argument of f: put others in their place
 --   join   tensors have their legs, nothing is contracted: add legs and wires
 --   cross  everything is contracted: put tensors on wires
 --   done   everything is contracted: read off a meaning
@@ -29,14 +31,15 @@ local Refer = require_tenkz 'refer'
 local Way = require_tenkz 'way'
 local Line = require_tenkz 'line'
 local Cross = require_tenkz 'cross'
+local Language = require_tenkz 'language'
 local N = {}
 
-local hooks = { join = {}, cross = {}, done = {} }
+local hooks = { read = {}, join = {}, cross = {}, done = {} }
 function N.hook(stage, f)
   table.insert(hooks[stage] or S.fail('there is no stage  %s', stage), f)
 end
-local function run(stage, net)
-  for _, f in ipairs(hooks[stage]) do f(net) end
+local function run(stage, net, cells)
+  for _, f in ipairs(hooks[stage]) do f(net, cells) end
 end
 
 -- ---------------------------------------------------------------- options of a picture
@@ -47,7 +50,7 @@ for word in ([[plane type shape scope empty trace periodic closed flat rowgap sh
 
 local function new(world, options)
   local net = { world = world, opt = {}, nodes = {}, marks = {}, drawn = {}, divided = {} }
-  net.names, net.wires = {}, {}
+  net.names, net.wires, net.labelled = {}, {}, {}
   local given, all = S.options(options), {}
   for _, o in ipairs(given) do if o.key == 'theme' then net.opt.theme = o.value end end
   net.st = W.theme(world, net.opt.theme or world.theme or 'soft')
@@ -274,10 +277,13 @@ function N.boundary(net)
 end
 
 -- ---------------------------------------------------------------- the passes in order
-function N.elaborate(world, options, body, copies)
+-- a picture is what stands in the source, see source
+function N.elaborate(world, picture, copies)
+  local options, body = Language.translate(world, picture)
   local net = new(world, options)
   local cells = Read.cells(body, { copies = copies, words = world.words, env = net.env,
                                    coarse = net.opt.coarse, plane = net.V == 2 })
+  run('read', net, cells)
   read_cells(net, cells)
   Ports.choose(net)
   Ports.touch(net)

@@ -22,6 +22,15 @@
 \tn{A & (  : foo}                    % there is no option foo
 \tn{A & B \\ \wire A, B : gate}      % there is no option gate
 \tn{\cup : wide=3 & & }              % an even number of columns is needed for \cup
+\tn{A & B \\ \wire A, B : label=k}   % label=k is a side; the text of a wire stands in front of \wire
+\code{: surface, sides=ZY \face (1,1)..(3,3)}  % sides=ZY has letters other than X and Z
+\code{: surface}                     % surface needs \face
+\code{: surface \face A, B, C}       % an area has points as corners, not A
+\braid{ s }                          % s needs the number of a strand: s_1
+\braid{ s_1^x }                      % x is not a number, so it is no power of s
+\braid{ \cap_1 \cup_1 (s_1 }         % a ( is not closed in \cap_1 \cup_1 (s_1
+\tree{ (a b)_c d }                   % a tree is one bracket or one line; behind it stands d
+\tree{ (a b)_c \to (a b) \to (a b e)_c } % 2 lines cannot go on as 3
 \tn{A : dashed, line width=1pt, draw=teal, opacity=.5, rounded corners, red!50}
 \tn{A : red!50 & \bullet : red!50 & B : bond[->, teal], label[scale=.8]=below}
 \end{document}

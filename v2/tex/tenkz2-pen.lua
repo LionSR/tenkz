@@ -26,10 +26,15 @@ function Pen.side(name)
     or Spell.fail('side', name, Pen.SIDE, TIKZ)
 end
 
--- the side of a text beside a line: above, or to the right of an upright one
-function Pen.beside(d)
-  if abs(d[2]) < .05 then return Pen.SIDE.above elseif abs(d[1]) < .05 then return Pen.SIDE.right end
-  return { d[1] * d[2] > 0 and -abs(d[2]) or abs(d[2]), abs(d[1]) }
+-- The side of a text beside a line of direction d: above, or to the right of an upright one.  A
+-- word, as in  label=below , chooses between the two sides of the line, or  inside , on it.
+function Pen.beside(d, word)
+  local wish = word and Pen.side(word)
+  if word == 'inside' then return wish end
+  local side = { d[1] * d[2] > 0 and -abs(d[2]) or abs(d[2]), abs(d[1]) }
+  if abs(d[2]) < .05 then side = Pen.SIDE.above elseif abs(d[1]) < .05 then side = Pen.SIDE.right end
+  if wish and wish[1] * side[1] + wish[2] * side[2] < -.05 then return { -side[1], -side[2] } end
+  return side
 end
 
 -- net has its layout; sizes[style .. text] are the measured texts

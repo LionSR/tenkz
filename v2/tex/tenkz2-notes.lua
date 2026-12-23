@@ -238,7 +238,7 @@ end
 local function wire_name(pen, line)
   local curve = line.last and line.last.curve or line.pieces[1] and line.pieces[1].curve
   if not (line.joint and curve) then return end
-  local side = line.side and Pen.side(line.side) or Pen.beside(curve:tangent(.5))
+  local side = Pen.beside(curve:tangent(.5), line.side)
   pen:text(curve:at(.5), side, line.text, { style = line.label_style })
 end
 
