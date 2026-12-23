@@ -21,16 +21,16 @@
 ## brickwork | A brickwork circuit
 \tn{ U : gate, wide=2 & & U : gate, wide=2 & & U : gate, wide=2 & \\ | & U : gate, wide=2 & & U : gate, wide=2 & & | \\ U : gate, wide=2 & & U : gate, wide=2 & & U : gate, wide=2 & }
 ## light cone | The past of one qubit
-\tn{ U : gate, wide=2, gray & & U : gate, wide=2 & & U : gate, wide=2, gray & \\ | & U : gate, wide=2 & & U : gate, wide=2 & & | \\ U : gate, wide=2 & & U : gate, wide=2 & & U : gate, wide=2 & \\ : region \over (3,3)..(4,3), (2,2)..(5,2), (1,1)..(6,1) }
+\tn{ U : gate, wide=2, gray & & U : gate, wide=2 & & U : gate, wide=2, gray & \\ | & U : gate, wide=2 & & U : gate, wide=2 & & | \\ U : gate, wide=2 & & U : gate, wide=2 & & U : gate, wide=2 & \\ : region \on (3,3)..(4,3), (2,2)..(5,2), (1,1)..(6,1) }
 ## fault propagation | An error spreads through two gates
 \circuit{ & \bullet & X : point, plain, label=inside & \bullet & X : red, note=\text{error} \\ & \oplus & & \oplus & X : red }
 ## circuit identity | A gate moves through a control
 \circuit{ X & \bullet & \\ & \oplus & } = \circuit{ \bullet & X & \\ \oplus & X & }
 ## surface code | A patch with two kinds of checks
-\tn[gap=.9, dot=.35]{ : region, red, sharp, pad=0, label=none \over (x,y)..(x+1,y+1) \for x=1..4, y=1..4 \where mod(x+y,2)=0 \\ : region, blue, sharp, pad=0 \over (x,y)..(x+1,y+1) \for x=1..4, y=1..4 \where mod(x+y,2)=1 \\ : point \for x=1..5, y=1..5 }
+\tn[gap=.9, dot=.35]{ : region, red, sharp, pad=0, label=none \on (x,y)..(x+1,y+1) \for x=1..4, y=1..4 \where mod(x+y,2)=0 \\ : region, blue, sharp, pad=0 \on (x,y)..(x+1,y+1) \for x=1..4, y=1..4 \where mod(x+y,2)=1 \\ : point \for x=1..5, y=1..5 }
 ## surface code | Logical operators
 \tn[gap=.9, dot=.35]{ : point \for x=1..5, y=1..5 \\  \wire (x,3), (x+1,3) : red, heavy \for x=1..4 \\ \wire (3,y), (3,y+1) : blue, heavy \for y=1..4 \\ \bar X : text, red \at (6,3) \\ \bar Z : text, blue \at (3,6) }
 ## ZX calculus | Fusion of spiders
-\tn[tint=45]{ \alpha : point, round, green, label=inside \at (1,1) \\ \beta : point, round, green, label=inside \at (2,2) \\ \wire (1,1), (2,2) \\ \wire (0,.5), (1,1), (0,1.5) \\ \wire (3,1.5), (2,2), (3,2.5) } = \tn[tint=45]{ \alpha+\beta : point, round, green, label=inside \at (1,1) \\ \wire (-.4,.5), (1,1), (-.4,1.5) \\ \wire (2.4,.5), (1,1), (2.4,1.5) }
+\tn[colour=45]{ \alpha : point, round, green, label=inside \at (1,1) \\ \beta : point, round, green, label=inside \at (2,2) \\ \wire (1,1), (2,2) \\ \wire (0,.5), (1,1), (0,1.5) \\ \wire (3,1.5), (2,2), (3,2.5) } = \tn[colour=45]{ \alpha+\beta : point, round, green, label=inside \at (1,1) \\ \wire (-.4,.5), (1,1), (-.4,1.5) \\ \wire (2.4,.5), (1,1), (2.4,1.5) }
 ## detectors | A graph of detectors in space and time
 \tn[peps, gap=.7, layer=2]{ : point \at (x,y,z) \for x=1..3, y=1..3, z=1..3 \\ \wire (x,y,z), (x+1,y,z) \for x=1..2, y=1..3, z=1..3 \\ \wire (x,y,z), (x,y+1,z) \for x=1..3, y=1..2, z=1..3 \\ \wire (x,y,z), (x,y,z+1) \for x=1..3, y=1..3, z=1..2 }

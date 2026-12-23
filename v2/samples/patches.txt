@@ -75,9 +75,9 @@
   \wire (2,1), (2,4), (5,4) : red, heavy \\ \wire (2,1), (4,1) : orange, heavy, dashes \\ \wire (4,1), (4,3), (5,3) : orange, heavy, dashes \\ \wire (5,3), (5,4) : orange, heavy, dashes \\ e : node, round, red, size=.9 \at (2,1) \\ e : node, round, red, size=.9 \at (5,4) \\ E : text, red \at (1.4,3.5) \\ E' : text, orange \at (4.4,2) }
 ## quant-ph/0110143 Fig. 9 | History of a repetition code, time upward: errors are horizontal, wrong measurements vertical
 \code[gap=1.4]{ \wire (x,0), (x,6) : gray \for x=1..8 \\ \wire (0,y), (9,y) : gray \for y=0..6 \\ \wire (2,1), (4,1) : red, heavy \\ \wire (6,2), (7,2) : red, heavy \\ \wire (7,2), (7,4) : red, heavy \\ \wire (7,4), (8,4) : red, heavy \\ \wire (0,5), (3,5) : red, heavy \\ \wire (5,4), (5,5) : red, heavy \\
-  : point \at (2,1) \\ : point \at (4,1) \\ : point \at (6,2) \\ : point \at (8,4) \\ : point \at (3,5) \\ : point \at (5,4) \\ : point \at (5,5) \\ t : arrow \over (-1,0)..(-1,6) }
+  : point \at (2,1) \\ : point \at (4,1) \\ : point \at (6,2) \\ : point \at (8,4) \\ : point \at (3,5) \\ : point \at (5,4) \\ : point \at (5,5) \\ t : arrow \on (-1,0)..(-1,6) }
 ## quant-ph/0110143 Fig. 10 | The random-bond Ising model: spins on faces, wrong bonds across E, a domain wall E'
-\code[gap=1.6]{ : region, orange, sharp, pad=0 \over (3,2)..(6,4) \\ \wire (x,0), (x,6) : gray \for x=0..8 \\ \wire (0,y), (8,y) : gray \for y=0..6 \\
+\code[gap=1.6]{ : region, orange, sharp, pad=0 \on (3,2)..(6,4) \\ \wire (x,0), (x,6) : gray \for x=0..8 \\ \wire (0,y), (8,y) : gray \for y=0..6 \\
   \uparrow : text \at (x+.5,y+.5) \for x=0..7, y=0..5 \where x<3 or x>5 or y<2 or y>3 \\ \downarrow : text, red \at (x+.5,y+.5) \for x=3..5, y=2..3 \\
   \wire (3,2), (6,2), (6,4) : red, heavy \\ \wire (3,2), (3,4), (6,4) : blue, heavy, dashes \\ : point, size=.6 \at (3,2) \\ : point, size=.6 \at (6,4) \\ E : text, red, scale=.8 \at (6.35,3) \\ E' : text, blue, scale=.8 \at (2.7,3) }
 ## 2108.10457 Fig. 1 | The honeycomb code as a brick wall: XX, YY, ZZ are measured on red, green, blue edges in turn
@@ -105,10 +105,10 @@
   \wire (3,0), (3,1) : heavy, red \\ \wire (3,0), (4.5,0) : heavy, dashes, blue \\ \wire (4.5,0), (6,0) : heavy, red \\ \wire (6,0), (6,1) : heavy, dashes, blue \\ \wire (6,1), (4.5,1) : heavy, red \\ \wire (4.5,1), (3,1) : heavy, dashes, blue \\
   X : text, red \at (1.3,.5) \\ Z : text, blue \at (.5,1.3) \\ X_1 : text, red \at (2.65,.5) \\ Z_1 : text, blue \at (3.75,-.3) \\ X_1X_2 : text, red \at (5.25,-.3) \\ Z_2 : text, blue \at (6.35,.5) \\ X_2 : text, red \at (5.25,1.3) \\ Z_1Z_2 : text, blue \at (3.75,1.3) }
 ## 1808.02892 Fig. 8 | A product of operators on nine patches is measured by one long ancilla that ends at a magic state
-\tn[lattice, gap=.15, size=1.6]{ q_{x} : node, sharp, orange \at (x,3) \for x=1..5 \\ q_{x+5} : node, sharp, orange \at (x,1) \for x=1..4 \\ : node, sharp, gray \at (x,3) \for x=6..7 \\ : node, sharp, gray \at (x,1) \for x=5..7 \\ a : block, sharp, violet \over (1,2)..(6,2) \\ m : node, sharp, green \at (7,2) }
+\tn[lattice, gap=.15, size=1.6]{ q_{x} : node, sharp, orange \at (x,3) \for x=1..5 \\ q_{x+5} : node, sharp, orange \at (x,1) \for x=1..4 \\ : node, sharp, gray \at (x,3) \for x=6..7 \\ : node, sharp, gray \at (x,1) \for x=5..7 \\ a : block, sharp, violet \on (1,2)..(6,2) \\ m : node, sharp, green \at (7,2) }
 ## 1808.02892 Fig. 2 | A patch moves: it is stretched over free tiles, then the old tiles are measured out
 \tn[lattice, gap=.15, size=1.6]{ q : node, sharp, orange & : node, sharp, gray & : node, sharp, gray \\ : node, sharp, gray & : node, sharp, gray & : node, sharp, gray } \;\to\;
-\tn[lattice, gap=.15, size=1.6]{ : node, sharp, gray \for x=1..2 \\ q : block, sharp, orange \over (1,2)..(3,2), (3,1)..(3,2) } \;\to\;
+\tn[lattice, gap=.15, size=1.6]{ : node, sharp, gray \for x=1..2 \\ q : block, sharp, orange \on (1,2)..(3,2), (3,1)..(3,2) } \;\to\;
 \tn[lattice, gap=.15, size=1.6]{ : node, sharp, gray & : node, sharp, gray & : node, sharp, gray \\ : node, sharp, gray & : node, sharp, gray & q : node, sharp, orange }
 ## 1808.02892 Fig. 23 | Floor plan of a computer: rows of data patches, routing space, and factories of magic states on both sides
 \tn[lattice, gap=0, size=.7]{ : node, sharp, orange \for x=9..20, y=2..14 \where mod(y,3)!=2 \\ : node, sharp, gray \for x=9..20, y=2..14..3 \\ : node, sharp, gray \for x=8..21..13, y=2..14 \\
@@ -120,7 +120,7 @@
 \code[gap=1.5, zcheck[fill=blue!10], xcheck[fill=paper]]{ : surface \face (1,1)..(7,7) \\
   : zcheck, fill=orange!70 \face (x,y)..(x+1,y+1) \for x=1..5, y=1..5 \where (x=3 and y=5) or (x=5 and y=3) or (x=1 and y=1) \\ \wire (3.5,5.5), (5.5,3.5) : heavy, green \\ \wire (1.5,1.5), (.5,2.5) : heavy, green \\ X : node, round, red, size=.9, label[scale=.7] \at (4,5) \\ X : node, round, red, size=.9, label[scale=.7] \at (5,4) \\ X : node, round, red, size=.9, label[scale=.7] \at (1,2) }
 ## 2009.14226 | Clusters around the lit checks grow until each holds an even number of them
-\code[gap=1.2]{ \wire (x,1), (x,7) : gray \for x=1..11 \\ \wire (1,y), (11,y) : gray \for y=1..7 \\ : region, orange \over (2,2)..(4,3), (3,4) \\ : region, violet \over (7,4)..(9,6) \\ : point, size=.6 \at (2,3) \\ : point, size=.6 \at (3,3) \\ : point, size=.6 \at (3,4) \\ : point, size=.6 \at (4,2) \\ : point, size=.6 \at (7,5) \\ : point, size=.6 \at (9,5) }
+\code[gap=1.2]{ \wire (x,1), (x,7) : gray \for x=1..11 \\ \wire (1,y), (11,y) : gray \for y=1..7 \\ : region, orange \on (2,2)..(4,3), (3,4) \\ : region, violet \on (7,4)..(9,6) \\ : point, size=.6 \at (2,3) \\ : point, size=.6 \at (3,3) \\ : point, size=.6 \at (3,4) \\ : point, size=.6 \at (4,2) \\ : point, size=.6 \at (7,5) \\ : point, size=.6 \at (9,5) }
 ## 1907.09528 | The heavy-hexagon lattice: data qubits (dark), flags on the edges, syndrome qubits between them
 \code[gap=1.2]{ \wire (0,y), (8,y) : gray \for y=0..6..2 \\ \wire (x,y), (x,y+2) : gray \for x=0..8..4, y=0..4..4 \\ \wire (x,2), (x,4) : gray \for x=2..6..4 \\
   : ring \at (x,y) \for x=1..7..2, y=0..6..2 \\ : point \at (x,y) \for x=0..8..2, y=0..6..2 \\ : node, sharp, green, size=.5 \at (x,y) \for x=0..8..4, y=1..5..4 \\ : node, sharp, green, size=.5 \at (x,3) \for x=2..6..4 }
@@ -148,7 +148,7 @@
   \wire (x,y), (x+1,y) : blue, heavy \for x=0..5, y=0..4..2 \\ \wire (x,y), (x,y+1) : blue, heavy \for x=1..5..2, y=0..3 \\ \wire (x,y), (x+1,y) : red, heavy \for x=0..5, y=1..3..2 \\ \wire (x,y), (x,y+1) : red, heavy \for x=0..6..2, y=0..3 }
 ## 1809.10704 Fig. 2 | Correlated noise: an ellipse around two qubits makes a coupling between the checks that they violate
 \code[gap=1.3]{ \wire (0,y), (12,y) : gray \for y=1..7..2 \\ \wire (x,0), (x,8) : gray \for x=1..11..2 \\ \at (x,y) \for x=0..12, y=0..8 \where mod(x+y,2)=1 \\ : ring \at (x,y) \for x=1..11..2, y=1..7..2 \\
-  \wire (3,5), (5,5), (5,7), (3,5) : blue, heavy \\ : region, ellipse, green, fill=none \over (4,5)..(5,6) \\ \wire (7,3), (7,1), (9,1), (9,3), (7,3) : blue, heavy \\ : region, ellipse, green, fill=none \over (7,2)..(9,2) }
+  \wire (3,5), (5,5), (5,7), (3,5) : blue, heavy \\ : region, ellipse, green, fill=none \on (4,5)..(5,6) \\ \wire (7,3), (7,1), (9,1), (9,3), (7,3) : blue, heavy \\ : region, ellipse, green, fill=none \on (7,2)..(9,2) }
 ## 1808.06709 Fig. 11 | A patch grows: new qubits start in product states, then the whole patch is measured; $[[9,1]]\to[[49,1]]$
 \code{ : surface \face (1,5)..(3,7) \\ {+} : text, red, scale=.8 \at (x,y) \for x=1..7, y=1..7 \where x>3 and x+y>7 \\ 0 : text, blue, scale=.8 \at (x,y) \for x=1..7, y=1..4 \where x+y<8 } \;\to\;
 \code[axis=c]{ : point, name=c \at (4,6) \\ : surface \face (1,1)..(7,7) }

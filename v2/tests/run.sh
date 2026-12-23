@@ -9,6 +9,8 @@ job layers  python3 tests/layers.py
 job codes   python3 tests/codes.py
 job errors  python3 tests/errors.py
 job style   python3 tests/style.py
+job words   texlua tests/words.lua
+job grammar python3 tests/grammar.py
 job readme  python3 tests/readme.py
 job examples tests/examples.sh
 job samples python3 samples/build.py

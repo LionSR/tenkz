@@ -123,7 +123,7 @@ function Refer.toward(d, V)
   return best
 end
 
--- ---------------------------------------------------------------- \face and \over
+-- ---------------------------------------------------------------- \face and \on
 -- after how many sites a periodic direction begins again
 local function periods(net)
   local period = {}
@@ -196,10 +196,10 @@ local function box_of(t)
   return t.block or Space.box(t.site, t.site)
 end
 
--- \over A..C, (1,2)..(3,2), B.right :  the boxes of a remark and the things it is about
+-- \on A..C, (1,2)..(3,2), B.right :  the boxes of a remark and the things it is about
 local function targets(net, mark)
   mark.on, mark.boxes = {}, {}
-  for i, part in ipairs(mark.cell.over) do
+  for i, part in ipairs(mark.cell.area) do
     local ends = {}
     for k, item in ipairs(part) do
       ends[k] = Refer.target(net, item)
@@ -233,14 +233,14 @@ end
 
 function Refer.faces(net)
   local period = periods(net)
-  for _, mark in ipairs(net.marks) do
+  for _, mark in ipairs(net.remarks) do
     if mark.cell and mark.cell.corners then corners(net, mark, period) end
   end
 end
 
 function Refer.targets(net)
-  for _, mark in ipairs(net.marks) do
-    if mark.cell and mark.cell.over then
+  for _, mark in ipairs(net.remarks) do
+    if mark.cell and mark.cell.area then
       targets(net, mark)
       covered(net, mark)
     elseif mark.cell and mark.cell.site then mark.on = { Refer.target(net, mark.cell.site) } end

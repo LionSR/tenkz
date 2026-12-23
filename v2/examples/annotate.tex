@@ -5,34 +5,34 @@
 
 \begin{example}{A note is a text and the thing it is about}
 \tn{ A & \Lambda & B \\
-  "orthogonality\\ center" \over \Lambda }
+  "orthogonality\\ center" \on \Lambda }
 \end{example}
 
 \begin{example}{Tensors and wires; the notes of one side share a line}
 \tn[type=mps]{ A & B & C & D \\
-  "left environment" \over A \\
-  "bond dimension $D$" \over B.right \\
-  "physical index" : \over C.up }
+  "left environment" \on A \\
+  "bond dimension $D$" \on B.right \\
+  "physical index" : \on C.up }
 \end{example}
 
 \begin{example}{Regions, braces, cuts and numbers go over the same things}
 \tn[closed]{ A & B & C & D & E \\
-  "system" : region, above \over B..D \\
-  "environment" : brace, below \over A..B \\
-  : cut \over D.right \\
-  1 : badge \over A \\  2 : badge \over B }
+  "system" : region, above \on B..D \\
+  "environment" : brace, below \on A..B \\
+  : cut \on D.right \\
+  1 : badge \on A \\  2 : badge \on B }
 \end{example}
 
 \begin{example}{One note about several things; colours and TikZ options as everywhere}
 \tn{ A & B & A & B & A \\
-  "the same tensor" : red \over A, (3,1), (5,1) \\
-  "$X$ acts here" : below, dashed \over B.right }
+  "the same tensor" : red \on A, (3,1), (5,1) \\
+  "$X$ acts here" : below, dashed \on B.right }
 \end{example}
 
 \begin{example}{In the plane}
 \tn[lattice]{ T & T & T & T \\ T & A & T & T \\ T & T & T & T \\
-  "impurity" : right \over A \\  "bond dimension $\chi$" \over (3,2).up \\
-  "row transfer matrix" : region, blue, left \over (1,1)..(4,1) }
+  "impurity" : right \on A \\  "bond dimension $\chi$" \on (3,2).up \\
+  "row transfer matrix" : region, blue, left \on (1,1)..(4,1) }
 \end{example}
 
 \begin{example}{A title and a caption}

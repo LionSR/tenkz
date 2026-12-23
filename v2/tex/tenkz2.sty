@@ -70,7 +70,7 @@
 \cs_new_protected:Npn \tnoutline  [#1] #2
   { \path [draw=ink, line~width=\tnstroke em, line~join=round, rounded~corners=1.3*\tncorner em, even~odd~rule, #1] #2 ; }
 \cs_new_protected:Npn \tnregion   [#1] #2
-  { \path [fill=mark, draw=markline, line~width=.035em, rounded~corners=.35em, even~odd~rule, #1] #2 ; }
+  { \path [fill=ground, draw=groundline, line~width=.035em, rounded~corners=.35em, even~odd~rule, #1] #2 ; }
 \cs_new_protected:Npn \tnface     [#1] #2
   { \path [draw=ink, line~width=.6*\tnstroke em, line~join=round, #1] #2 ; }
 \cs_new_protected:Npn \tnline     [#1] #2 { \draw [tnink, line~width=.8*\tnstroke em, #1] #2 ; }

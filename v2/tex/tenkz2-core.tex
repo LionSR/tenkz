@@ -7,7 +7,7 @@
 %   a|b   the tensor may stand in several poses; it takes the one that contracts most
 %   up    one leg for every column the tensor covers;  up! one leg;  up*3 three legs
 \tntype{matrix}{left|up|back, right|down|front}[tint=orange]
-%   a block has a leg wherever a neighbour points at it; with \over it may have any form
+%   a block has a leg wherever a neighbour points at it; with \on it may have any form
 \tntype{block} {}[tint=blue, shape=box, auto]
 %   node, point: legs come from \wire only; a point is small, its label stands beside
 \tntype{node}  {}[tint=blue, shape=round]
@@ -18,21 +18,22 @@
 
 % ------------------------------------------------------------------ remarks
 % Types without legs that are drawn behind or in front of the network.  A "text" in quotes is
-% a text by itself, and a note when it says what it is \over.
-\tntype{text}  {}[mark=text]
-\tntype{region}{}[mark=region]
-\tntype{brace} {}[mark=brace]
-\tntype{span}  {}[mark=span, <->]
-\tntype{cut}   {}[mark=line, red, dashes]
-\tntype{face}  {}[mark=face, gray]
+% a text by itself, and a note when it says what it is \on.
+\tntype{text}  {}[remark=text]
+\tntype{region}{}[remark=region]
+\tntype{brace} {}[remark=brace]
+\tntype{span}  {}[remark=span, <->]
+\tntype{cut}   {}[remark=cut, red, dashes]
+\tntype{arrow} {}[remark=arrow, ->]
+\tntype{face}  {}[remark=face, gray]
 %   a note stands outside and points at tensors and wires; a badge is a small number on them
-\tntype{note}  {}[mark=note]
-\tntype{badge} {}[mark=badge]
+\tntype{note}  {}[remark=note]
+\tntype{badge} {}[remark=badge]
 %   paint gives another style to tensors and wires that are there, a band lies behind them
-\tntype{paint} {}[mark=paint, red]
-\tntype{band}  {}[mark=band, red]
+\tntype{paint} {}[remark=paint, red]
+\tntype{band}  {}[remark=band, red]
 %   what the next step of a proof replaces;  change=none  does not show it
-\tntype{change}{}[mark=region]
+\tntype{change}{}[remark=region]
 \tikzset{
   dashes/.style = {dash pattern=on .28em off .2em},
   wavy/.style = {decorate, decoration={snake, amplitude=.09em, segment length=.62em}},
@@ -75,15 +76,15 @@
 % ------------------------------------------------------------------ themes
 % Lengths are in em.  A tint is a percentage of a colour; type, name and cell choose which.
 % `strong' is the percentage of a colour that was asked for, if it is another one.
-\tntheme{soft}{size=1.5, gap=.8, leg=.6, dot=.45, stroke=.05, corner=.22, tint=17,
-  palette={ink=1F2933, label=1F2933, note=1F2933, paper=FFFFFF, reason=5B6673, mark=FFF0B8, markline=E3C35A,
+\tntheme{soft}{size=1.5, gap=.8, leg=.6, dot=.45, stroke=.05, rounding=.22, colour=17,
+  palette={ink=1F2933, label=1F2933, note=1F2933, paper=FFFFFF, reason=5B6673, ground=FFF0B8, groundline=E3C35A,
            red=B8413A, blue=2C6FB0, green=3B8552, violet=7A55A8, orange=C9822B, gray=5B6673}}
-\tntheme{ink}{theme=soft, stroke=.055, corner=0, tint=0, strong=30,
-  palette={ink=000000, label=000000, note=000000, mark=EDEDED, markline=A0A0A0}}
-\tntheme{slides}{theme=soft, size=1.6, stroke=.07, corner=.3, tint=100, palette={label=FFFFFF}}
+\tntheme{ink}{theme=soft, stroke=.055, rounding=0, colour=0, strong=30,
+  palette={ink=000000, label=000000, note=000000, ground=EDEDED, groundline=A0A0A0}}
+\tntheme{slides}{theme=soft, size=1.6, stroke=.07, rounding=.3, colour=100, palette={label=FFFFFF}}
 \tntheme{compact}{theme=soft, size=1.25, gap=.55, leg=.42}
 % small dots with the labels beside them, as in many papers
-\tntheme{dots}{theme=soft, size=.9, gap=.75, leg=.65, dot=.5, stroke=.06, tint=100, shape=dot}
+\tntheme{dots}{theme=soft, size=.9, gap=.75, leg=.65, dot=.5, stroke=.06, colour=100, shape=dot}
 \tnset{theme=soft}
 
 % ------------------------------------------------------------------ the language of rows

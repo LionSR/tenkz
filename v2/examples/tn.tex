@@ -31,8 +31,8 @@ A^i_{\alpha\beta} = \tn{ A : left=\alpha, right=\beta, up=i } \qquad
 \end{example}
 \begin{example}{Regions of a lattice}
 \tn[lattice, gap=.5]{ T : dot, label=none \for x=1..8, y=1..6 \\
-  A : region, red, label=left \over (2,2)..(4,5) \\
-  B : region, blue, label=right \over (5,2)..(7,5) }
+  A : region, red, label=left \on (2,2)..(4,5) \\
+  B : region, blue, label=right \on (5,2)..(7,5) }
 \end{example}
 \begin{example}{Two layers with an operator between them, and a hole: a condition}
 \tn[peps]{ P \at (x,y,1) \for x=1..3, y=1..2 \\ \bar P \at (x,y,0) \for x=1..3, y=1..2 \\
@@ -47,7 +47,7 @@ A^i_{\alpha\beta} = \tn{ A : left=\alpha, right=\beta, up=i } \qquad
 \tn[gap=.4]{ \coarse{2^k} : isometry \at (2*x-1,-k) \for k=0..2, x=1..2^(2-k) }
 \end{example}
 \begin{example}{Rings}
-\tn[ring]{ A \at (x,2) \for x=1..8 \\ \bar A \at (x,1) \for x=1..8 }
+\tn[circle]{ A \at (x,2) \for x=1..8 \\ \bar A \at (x,1) \for x=1..8 }
 \end{example}
 \begin{example}{One word changes the style, for a picture or with \texttt{\textbackslash tnset} for the document}
 \tn[theme=ink]{ V & A & A & V^\dagger } \qquad

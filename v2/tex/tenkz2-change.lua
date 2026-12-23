@@ -104,15 +104,15 @@ end
 local function remark(net, mark, boxes)
   local n = Cell.read(net, { text = '', mods = { { key = 'change' } } })
   local all = Space.hull(boxes)
-  n.look.mark, n.boxes, n.lo, n.hi = mark, boxes, all.lo, all.hi
-  table.insert(net.marks, 1, n)
+  n.look.remark, n.boxes, n.lo, n.hi = mark, boxes, all.lo, all.hi
+  table.insert(net.remarks, 1, n)
   return n
 end
 
 -- Put a coloured ground behind what changes, unless the picture has one already.
 function Change.show(net, change)
   if net.opt.change == 'none' then return end
-  for _, m in ipairs(net.marks) do if m.look.mark == 'region' then return end end
+  for _, m in ipairs(net.remarks) do if m.look.remark == 'region' then return end end
   local boxes = {}
   for _, n in ipairs(net.nodes) do
     if change.tensors[n.id] or n.dots and goes_through(net, change, n) then

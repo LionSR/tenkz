@@ -3,7 +3,7 @@
 %   controls  joined to a gate of its column; `equal' to another of its kind; target: chosen first
 \tntype{control}    {left, right}[shape=dot, controls, passes]
 \tntype{opencontrol}{left, right}[shape=ring, controls, passes]
-\tntype{not}        {left, right}[shape=target, target]
+\tntype{not}        {left, right}[shape=oplus, target]
 \tntype{exchange}   {left, right}[shape=swap, controls=equal]
 %   the name of a wire at its end, and a place without a wire
 \tntype{qubit}      {right|left}[shape=plain]
@@ -15,7 +15,7 @@
 \tndeclare[circuit]{\times}{exchange, label=none}
 \tndeclare[circuit]{\meter}{measurement, label=none}
 \providecommand\meter{\mathrm{M}}
-\tnshape[.85x.85, round]{target}{\path[tnshape,sharp corners,fill=paper] circle[radius=.5*\tnw]; \draw[tnink] (-.5*\tnw,0)--(.5*\tnw,0) (0,-.5*\tnh)--(0,.5*\tnh);}
+\tnshape[.85x.85, round]{oplus}{\path[tnshape,sharp corners,fill=paper] circle[radius=.5*\tnw]; \draw[tnink] (-.5*\tnw,0)--(.5*\tnw,0) (0,-.5*\tnh)--(0,.5*\tnh);}
 \tnshape[.5x.5]{swap}{\draw[tnink] (-.5*\tnw,-.5*\tnh)--(.5*\tnw,.5*\tnh) (-.5*\tnw,.5*\tnh)--(.5*\tnw,-.5*\tnh);}
 \tnshape[2x1.5]{meter}{\path[tnshape] (-.5*\tnw,-.5*\tnh) rectangle (.5*\tnw,.5*\tnh);
   \draw[tnink] (-.32*\tnw,-.22*\tnh) arc[start angle=165,end angle=15,radius=.33*\tnw] (0,-.27*\tnh)--(.24*\tnw,.3*\tnh);}

@@ -48,17 +48,17 @@ end
 
 N.hook('join', function(net)
   local kept = {}
-  for _, m in ipairs(net.marks) do
+  for _, m in ipairs(net.remarks) do
     if not (m.corners and m.look.checks) or cut_off(m) then kept[#kept + 1] = m end
   end
-  net.marks = kept
+  net.remarks = kept
 end)
 
 -- ---------------------------------------------------------------- the code of a picture
 -- the number of qubits, and the checks
 local function checks_of(net)
   local index, n, checks = {}, 0, {}
-  for _, m in ipairs(net.marks) do for _, letters in ipairs(m.paulis or {}) do
+  for _, m in ipairs(net.remarks) do for _, letters in ipairs(m.paulis or {}) do
     local c = { mark = m, x = {}, z = {} }
     for k, q in ipairs(m.at) do
       if not index[q] then n = n + 1; index[q] = n end

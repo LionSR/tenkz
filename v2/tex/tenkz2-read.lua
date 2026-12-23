@@ -5,7 +5,7 @@
 --          .grain                    \coarse{2}  its lattice, see space
 --          .free                     a line of its own, with one of these:
 --          .site                       \at    a point
---          .over                       \over  ranges { a, b } of references
+--          .area                       \on    ranges { a, b } of references
 --          .corners                    \face  ranges too: the corners of a rectangle
 --          .on                         \at    the reference of a wire
 --
@@ -52,7 +52,8 @@ end
 
 -- ---------------------------------------------------------------- one line
 local CLAUSE = { ['\\at'] = 'at', ['\\for'] = 'for_', ['\\where'] = 'where',
-  ['\\over'] = 'over', ['\\wire'] = 'wire', ['\\face'] = 'face' }
+  ['\\on'] = 'area', ['\\wire'] = 'wire', ['\\face'] = 'face' }
+Read.CLAUSE = CLAUSE
 -- Clauses of modules:  Read.clause 'along'  makes  line.along  the ranges behind  \along .
 local extra = {}
 function Read.clause(...)
@@ -61,7 +62,7 @@ end
 
 -- The text before the first keyword, then every clause.  Options may also stand behind what a
 -- line is about:  T \at (1,2) : red .
-local PLACES = { at = true, over = true, wire = true, face = true }
+local PLACES = { at = true, area = true, wire = true, face = true }
 local function clauses(s)
   local out, i, from, key = { options = '' }, 1, 1, 'head'
   local function close(last)
@@ -106,6 +107,8 @@ end
 -- text : options : options
 local function head(s)
   local parts = S.divide(s, ':')
+  local inner = S.divide(S.unbrace(S.trim(parts[1])), ':')         -- {label : options}
+  if #inner > 1 then parts = table.move(parts, 2, #parts, #inner + 1, inner) end
   local cell = { text = S.trim(parts[1]), mods = {} }
   for k = 2, #parts do for _, o in ipairs(S.options(parts[k])) do table.insert(cell.mods, o) end end
   return cell
@@ -294,7 +297,7 @@ local function add_line(out, c, env, vars, how)
     return
   end end
   if c.face then cell.corners = places(c.face)
-  elseif c.over then cell.over = places(c.over)
+  elseif c.area then cell.area = places(c.area)
   elseif c.at then
     local place = reference(c.at, env)
     if type(place) == 'string' then

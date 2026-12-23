@@ -11,7 +11,7 @@
 ## 1511.08090 | A line with a loop
 \tn{ : split & - & : fuse \\ & - & } = \tn{ - : wide=3 }
 ## category | Three-leg vertices around a ring
-\tn[ring]{ \mu : mps \for x=1..6 }
+\tn[circle]{ \mu : mps \for x=1..6 }
 ## Yang--Baxter | Three lines cross in two ways
 \braid{ R_1 R_2 R_1 } = \braid{ R_2 R_1 R_2 }
 ## braid | A braid relation

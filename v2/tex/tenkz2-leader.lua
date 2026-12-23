@@ -206,7 +206,7 @@ end
 local function best_line(pen, box, side, aim)
   local best, least = nil, huge
   for _, c in ipairs(candidates(box, side, aim)) do
-    if aim.node then c[1] = Path.line({ c[1], c[2] }):leave(aim.node, pen.st.corner):first() end
+    if aim.node then c[1] = Path.line({ c[1], c[2] }):leave(aim.node, pen.st.rounding):first() end
     local x = cost(pen, c, aim)
     if x < least then best, least = c, x end
   end

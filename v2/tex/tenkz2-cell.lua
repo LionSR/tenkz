@@ -2,7 +2,7 @@
 --
 --   node   .kind             tensor, wire, text or mark
 --          .text .label      what is written, and the same as a list of tokens
---          .type             its declaration, for tensors and marks
+--          .type             its declaration, for tensors and remarks
 --          .lo .hi .boxes    the sites it covers, and the parts of a union
 --          .wide .tall       how many columns and rows
 --          .grain            how many of them are one site of its own lattice
@@ -87,7 +87,7 @@ local function kind_of(net, cell)
   local own = names[S.key(S.label(text))] or names[S.key(S.label(S.nucleus(text)))] or {}
   local kind = net.type or 'matrix'
   if S.is_vector(text) then own = w.names[''][S.key { 'end' }] or own; kind = 'end'
-  elseif S.is_words(text) then kind = cell.over and 'note' or 'text'
+  elseif S.is_words(text) then kind = cell.area and 'note' or 'text'
   elseif cell.corners then kind = 'face' end
   for _, list in ipairs { own, cell.mods } do for _, o in ipairs(list) do
     if not o.value and not o.style and w.types[o.key] then kind = o.key end
@@ -140,7 +140,7 @@ end
 -- coarse=2  makes the tensor a site of a coarser lattice; its size was given in these sites
 function Cell.coarsen(net, n)
   n.grain = Read.grain(n.look.coarse, net.V == 2, net.env) or n.cell.grain or Space.SITE
-  n.single = n.grain[1] * n.grain[2] > 1 and n.wide == 1 and n.tall == 1 and not n.cell.over
+  n.single = n.grain[1] * n.grain[2] > 1 and n.wide == 1 and n.tall == 1 and not n.cell.area
   n.wide = n.wide * n.grain[1]
   if not n.cup then n.tall = n.tall * n.grain[2] end
 end
@@ -167,12 +167,12 @@ local function read_tensor(net, n, cell)
   if S.is_vector(n.text) then n.look.shape = n.look.shape or 'plain' end
   -- Words in a cell of the matrix, or with a name, take room like a tensor; with legs or a
   -- shape they are one.
-  local words = n.look.mark == 'text' and (not cell.free or n.look.name)
+  local words = n.look.remark == 'text' and (not cell.free or n.look.name)
   if words then
     if #n.asked == 0 and not n.look.shape then n.kind = 'text' end
-    n.look.mark, n.look.shape = nil, n.look.shape or 'plain'
-  elseif n.look.mark then                          -- a remark has no legs, so left is a side
-    n.kind = 'mark'
+    n.look.remark, n.look.shape = nil, n.look.shape or 'plain'
+  elseif n.look.remark then                          -- a remark has no legs, so left is a side
+    n.kind = 'remark'
     for _, q in ipairs(n.asked) do n.look.label = q.dir end
   end
 end
@@ -194,13 +194,13 @@ end
 -- rows count upwards from 1, like coordinates;  `rows' is their number
 function Cell.place(net, n, rows)
   local cell, V = n.cell, net.V
-  if n.kind == 'mark' and (cell.over or cell.corners) then return end          -- see refer
-  if cell.over then
+  if n.kind == 'remark' and (cell.area or cell.corners) then return end          -- see refer
+  if cell.area then
     n.boxes = {}
-    for i, part in ipairs(cell.over) do
+    for i, part in ipairs(cell.area) do
       local p, q = part[1], part[2] or part[1]
       if type(p) == 'string' or type(q) == 'string' then
-        S.fail('a tensor stands over sites, not over  %s', type(p) == 'string' and p or q)
+        S.fail('a tensor stands on sites, not on  %s', type(p) == 'string' and p or q)
       end
       n.boxes[i] = Space.box(Space.block(p, V).lo, Space.block(q, V).hi)
     end

@@ -20,7 +20,7 @@ local function moved(p, d, t) return { p[1] + t * d[1], p[2] + t * d[2] } end
 -- where the ray from p along d leaves the tensor, and how far that is from its middle
 local function exit(frame, n, p, d)
   if n.w == 0 and n.h == 0 or d[1] == 0 and d[2] == 0 then return p end
-  return Path.line({ p, moved(p, d, n.w + n.h) }):leave(n, frame.net.st.corner):first()
+  return Path.line({ p, moved(p, d, n.w + n.h) }):leave(n, frame.net.st.rounding):first()
 end
 local function reach(frame, n, d)
   if not n.def then return 0 end

@@ -7,7 +7,7 @@
 ## 2011.12127 | A braid: the string of one anyon goes around the other
 \tn[peps, theme=rmp]{ T \at (1,1) \\ i : peps, blue, label=upleft \at (1,2) \\ b : dot, green \along (1.3,.5), (1.3,1), (1,2).front, (1,2).left, (1,2).back, (1,2).right, (2.1,1), (2.1,.5) \\ a : dot, blue \along (1.7,.5), (1.7,1), (1,2) }
 ## 2011.12127 | The same with the tensor R that exchanges the strings
-\tn[peps, theme=rmp]{ T \at (1,1) \\ i : peps, blue, label=upleft \at (1,2) \\ \mathcal R_{i,b} : block \over (1.4,1.5)..(2.2,1.5) \\ b : dot, green \along (1.3,.5), (1.3,1), (1.4,1.5) \\ a : dot, blue \along (1.7,.5), (1.7,1), (1.8,1.5) \\ b : dot, green \along (2.1,.5), (2.1,1), (2.2,1.5) \\ k : label=none \along (1,2), (1.8,1.5) }
+\tn[peps, theme=rmp]{ T \at (1,1) \\ i : peps, blue, label=upleft \at (1,2) \\ \mathcal R_{i,b} : block \on (1.4,1.5)..(2.2,1.5) \\ b : dot, green \along (1.3,.5), (1.3,1), (1.4,1.5) \\ a : dot, blue \along (1.7,.5), (1.7,1), (1.8,1.5) \\ b : dot, green \along (2.1,.5), (2.1,1), (2.2,1.5) \\ k : label=none \along (1,2), (1.8,1.5) }
 ## 2011.12127 | A central idempotent around an anyon
 \tn[peps, theme=rmp]{ i : peps, blue, label=upleft \\ j : node, square, lying, name=j, blue, label=below \at (1.5,.6) \\ O : label=none \along i.front, j, i.right, i.back, i.left, cycle \\ k : label=none \along i, j, (2,.2) }
 ## 2011.12127 | A ground state on the torus: two strings that cross in one tensor

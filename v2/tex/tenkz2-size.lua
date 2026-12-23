@@ -49,7 +49,7 @@ function Size.texts(net)
     for _, l in ipairs(n.legs) do add('S', l.label) end
   end
   for _, line in ipairs(net.drawn) do add('S', line.text) end
-  for _, m in ipairs(net.marks) do add(m.look.mark == 'text' and 'T' or 'S', m.text) end
+  for _, m in ipairs(net.remarks) do add(m.look.remark == 'text' and 'T' or 'S', m.text) end
   for _, c in ipairs(S.list(net.opt.cut or '')) do add('S', S.trim(S.split(c, ':', 2)[2] or '')) end
   add('S', net.opt.title)
   add('S', net.opt.caption)

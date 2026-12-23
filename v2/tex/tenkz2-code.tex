@@ -3,10 +3,9 @@
 % A check keeps only the corners at which there is a qubit; two corners give a half disc.
 %   checks={X,Z}  two checks on the same qubits      checks=XZZX  a letter for each corner
 %   letters       write the letters at the corners   least=3      only with three corners or more
-\tntype{xcheck}{}[mark=face, red, checks=X]
-\tntype{zcheck}{}[mark=face, blue, checks=Z]
-\tntype{check} {}[mark=face, green, checks={X,Z}]
-\tntype{arrow} {}[mark=line, arrow, ->]
+\tntype{xcheck}{}[remark=face, red, checks=X]
+\tntype{zcheck}{}[remark=face, blue, checks=Z]
+\tntype{check} {}[remark=face, green, checks={X,Z}]
 
 %   an area of the plane is filled with qubits and checks, see tenkz2-tiling.lua
 %   sides=ZXZX  the letter of the checks that each side of the area cuts

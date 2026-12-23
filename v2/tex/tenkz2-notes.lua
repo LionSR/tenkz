@@ -4,7 +4,7 @@
 -- type: a region is filled, a range gets a brace, a tensor or a wire a thin line (see leader).
 -- Texts stand where nothing else stands.
 --
---   mark   .text .look .sty        as of a tensor;  .look.mark  is the kind, .look.label the side
+--   remark .text .look .sty        as of a tensor;  .look.remark  is the kind, .look.label the side
 --          .on                     what it speaks about, see refer
 --          .lo .hi .boxes          the sites of all that
 --          .from .to               the two ends of the first range, as they were written
@@ -12,7 +12,6 @@
 --          .bulge                  two corners make a half disc toward .aim
 --          .corner_texts           a text for each corner
 local S = require_tenkz 'syntax'
-local Number = require_tenkz 'number'
 local Space = require_tenkz 'space'
 local G = require_tenkz 'geometry'
 local Path = require_tenkz 'path'
@@ -27,7 +26,7 @@ local SIDE, text_style = Pen.SIDE, Leader.text_style
 
 local function line_style(pen, n)
   local tint = Pen.colour(n.look.tint)
-  return chain(pen.st.sty.mark, tint and 'color=' .. tint, n.sty.tensor)
+  return chain(pen.st.sty.remark, tint and 'color=' .. tint, n.sty.tensor)
 end
 local function paled(tint, percent) return 'fill=' .. tint .. '!' .. num(percent) .. '!paper' end
 
@@ -65,8 +64,8 @@ function write.region(pen, n)
       .. ',y radius=' .. num(h * M.region.ellipse) .. ']'
   end
   local tint = Pen.colour(n.look.tint)
-  local fill = tint and chain(paled(tint, min(pen.st.tint, 25)), 'draw=' .. tint .. '!60!paper')
-  local style = chain(pen.st.sty.mark, fill, n.sty.tensor)
+  local fill = tint and chain(paled(tint, min(pen.st.colour, 25)), 'draw=' .. tint .. '!60!paper')
+  local style = chain(pen.st.sty.remark, fill, n.sty.tensor)
   pen:stroke(Pen.BACK - w * h, 'tnregion', style, path)      -- the larger, the further back
   if n.text == '' then return end
   local side = Pen.side(n.look.label or 'below')
@@ -96,8 +95,8 @@ function write.face(pen, n)
   end
   local path = G.polyline(q)
   if #q == 2 then path, x, y = half_disc(q[1], q[2], n.bulge and pen.frame:point(n.aim)) end
-  local fill = paled(Pen.colour(n.look.tint) or 'gray', min(100, 2 * pen.st.tint))
-  pen:stroke(Pen.BACK, 'tnface', chain(pen.st.sty.mark, fill, n.sty.tensor), path .. '--cycle')
+  local fill = paled(Pen.colour(n.look.tint) or 'gray', min(100, 2 * pen.st.colour))
+  pen:stroke(Pen.BACK, 'tnface', chain(pen.st.sty.remark, fill, n.sty.tensor), path .. '--cycle')
   for i, t in ipairs(n.at) do                      -- on a torus the tensor may stand elsewhere
     if t and not Space.same(t.middle, n.corners[i]) then
       pen:stroke(Pen.NODE - .5, 'tnshapeat', 'draw=ink!50!paper', 'ring', q[i][1], q[i][2], t.w, t.h, '')
@@ -112,13 +111,28 @@ function write.face(pen, n)
 end
 
 -- ---------------------------------------------------------------- lines and braces
+-- a site on paper; between two columns, or rows, of a table the middle of what they leave free
+local function in_gap(frame, p)
+  local q = frame:point(p)
+  for k, a in ipairs(frame:is_table() and { 1, frame.V } or {}) do
+    local R, i = frame.R[a], floor(p[a])
+    local before, behind = R.room(i), R.room(i + 1)
+    if p[a] > i and before and behind then
+      q[k] = (R.at(i) + before / 2 + R.at(i + 1) - behind / 2) / 2
+    end
+  end
+  return q
+end
+
 -- a cut across the wires, or an arrow from one site to another
-function write.line(pen, n)
+local function line(pen, n)
   local st, frame = pen.st, pen.frame
-  local a, b = frame:point(n.from), frame:point(n.to)
+  local arrow = n.look.remark == 'arrow'
+  local place = arrow and frame.point or in_gap
+  local a, b = place(frame, n.from), place(frame, n.to)
   local wide = abs(b[1] - a[1]) >= abs(b[2] - a[2])
   local up = n.look.label == 'above' or n.look.label == 'left'
-  local extend = n.look.arrow and 0 or tonumber(n.look.extend) or frame.size / 2 + st.leg
+  local extend = arrow and 0 or tonumber(n.look.extend) or frame.size / 2 + st.leg
   local d = unit { b[1] - a[1], b[2] - a[2] }
   if d[1] == 0 and d[2] == 0 then d = { 0, 1 } end
   a = { a[1] - extend * d[1], a[2] - extend * d[2] }
@@ -128,6 +142,7 @@ function write.line(pen, n)
   if wide then p = { (a[1] + b[1]) / 2, a[2] } end
   pen:text(p, up and SIDE.above or SIDE.below, n.text, { style = text_style(n) })
 end
+write.cut, write.arrow = line, line
 
 -- a brace of length len along one axis, its tip at height h; P maps (along, across) to paper
 local function brace(P, len, h)
@@ -143,7 +158,7 @@ end
 
 -- a brace or a double arrow along one side of a range of sites, clear of what stands there
 local function beside_range(pen, n)
-  local kind = n.look.mark
+  local kind = n.look.remark
   local _, b = L.contour(pen.frame, n, 0)
   local wide = b[3] - b[1] >= b[4] - b[2]
   local side = Pen.side(n.look.label or wide and 'below' or 'right')
@@ -182,7 +197,7 @@ end
 -- a wide pale line behind wires and rows of tensors
 function write.band(pen, n)
   local tint = Pen.colour(n.look.tint)
-  local style = chain('band', 'color=' .. (tint and tint .. '!30!paper' or 'mark'), n.sty.tensor)
+  local style = chain('band', 'color=' .. (tint and tint .. '!30!paper' or 'ground'), n.sty.tensor)
   for i, t in ipairs(n.on) do
     local b = n.boxes[i]
     local path = t.leg and through(t.leg) or Path.line { pen.frame:point(b.lo), pen.frame:point(b.hi) }
@@ -242,24 +257,6 @@ local function wire_name(pen, line)
   pen:text(curve:at(.5), side, line.text, { style = line.label_style })
 end
 
--- cut=2.5:D, 3.5  a dashed line between two columns, its text below
-local function cuts(pen)
-  local net, st, frame = pen.net, pen.st, pen.frame
-  local X, rows = frame.R[1], frame.R[frame.V]
-  for _, c in ipairs(S.list(net.opt.cut or '')) do
-    local kv = S.split(c, ':', 2)
-    local at = Number.value(kv[1], {})
-    local x, i = X.at(at), floor(at)
-    if X.room(i) and X.room(i + 1) then
-      x = (X.at(i) + X.room(i) / 2 + X.at(i + 1) - X.room(i + 1) / 2) / 2
-    end
-    local reach = frame.size / 2 + st.leg
-    local foot = { x, rows.at(rows.first) - reach }
-    pen:line('red, dashes', G.polyline { { x, rows.at(rows.last) + reach }, foot })
-    pen:text(foot, SIDE.below, S.trim(kv[2] or ''))
-  end
-end
-
 -- title={...} above and caption={...} below the whole picture
 local function headings(pen)
   local opt = pen.net.opt
@@ -272,10 +269,10 @@ end
 
 function Notes.write(pen)
   local net, pointing = pen.net, {}
-  for _, n in ipairs(net.marks) do
+  for _, n in ipairs(net.remarks) do
     if n.look.label == 'none' then n.text = '' end
-    if n.look.mark == 'note' then pointing[#pointing + 1] = n
-    elseif not n.look.hidden then write[n.look.mark](pen, n) end
+    if n.look.remark == 'note' then pointing[#pointing + 1] = n
+    elseif not n.look.hidden then write[n.look.remark](pen, n) end
   end
   for _, line in ipairs(net.drawn) do (line.acts and string_name or wire_name)(pen, line) end
   for _, n in ipairs(net.nodes) do
@@ -283,7 +280,6 @@ function Notes.write(pen)
     if note then beside(pen, { n.x, n.y + n.h / 2 }, SIDE.above, note) end
     if n.look.badge then badge(pen, Pen.box(n), n.look.badge, '') end
   end
-  cuts(pen)
   Leader.write(pen, pointing)
   headings(pen)
 end

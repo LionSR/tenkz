@@ -1,6 +1,6 @@
 -- tenkz2, the network: the text of a picture becomes tensors with contracted legs.
 --
---   net   .nodes .marks      tensors and wire cells; remarks and faces       (see cell)
+--   net   .nodes .remarks    tensors and wire cells; remarks and faces       (see cell)
 --         .lines             lines of the text that a module has to read
 --         .drawn             wires and strings that were drawn on purpose         (see line)
 --         .crossings         where one wire passes over another                   (see cross)
@@ -45,11 +45,12 @@ end
 -- ---------------------------------------------------------------- options of a picture
 local PICTURE = {}
 for word in ([[plane type shape scope empty trace periodic closed flat rowgap shear axis layer
-  view map turn unit cut draw theme title caption let
+  view map turn unit draw theme title caption let
   change coarse]]):gmatch('%a+') do PICTURE[word] = true end
+N.PICTURE = PICTURE
 
 local function new(world, options)
-  local net = { world = world, opt = {}, nodes = {}, marks = {}, drawn = {}, divided = {} }
+  local net = { world = world, opt = {}, nodes = {}, remarks = {}, drawn = {}, divided = {} }
   net.names, net.wires, net.labelled = {}, {}, {}
   local given, all = S.options(options), {}
   for _, o in ipairs(given) do if o.key == 'theme' then net.opt.theme = o.value end end
@@ -88,7 +89,7 @@ end
 
 local function settle(net, n, rows, taken)
   Cell.place(net, n, rows)
-  if n.kind == 'mark' then net.marks[#net.marks + 1] = n; return end
+  if n.kind == 'remark' then net.remarks[#net.remarks + 1] = n; return end
   n.middle = Space.middle(n)
   if n.wire or n.cup then
     Cell.wire_legs(net, n)
@@ -139,7 +140,7 @@ local function brackets(net, cells, rows)
     local n = Cell.read(net, { text = S.unbrace(b.note:sub(2)), mods = { { key = b.type } } })
     n.lo, n.hi = Space.site({ b.x1, b.low }, net.V), Space.site({ b.x2, b.top }, net.V)
     n.look.label = b.note:sub(1, 1) == '^' and 'above' or 'below'
-    net.marks[#net.marks + 1] = n
+    net.remarks[#net.remarks + 1] = n
   end
 end
 
@@ -261,7 +262,8 @@ function N.boundary(net)
   end)
   net.open = {}
   for _, l in ipairs(open) do
-    if net.opt.closed and CLOSED[l.side] and not l.outer then l.hidden = true
+    local bare = net.opt.closed and CLOSED[l.side] or net.opt[l.side] == 'none'
+    if bare and not l.outer then l.hidden = true
     else
       count[l.side] = (count[l.side] or 0) + 1
       l.number = count[l.side]

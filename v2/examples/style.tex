@@ -11,14 +11,14 @@
 \tn[theme=slides]{ V & A & W & V^\dagger } \quad \tn[theme=compact]{ V & A & W & V^\dagger } \quad \tn[theme=dots]{ V & A & W & V^\dagger } \quad \tn[theme=rmp]{ V & A & W & V^\dagger }
 \end{example}
 \begin{example}{Numbers of a picture, in em: \texttt{size gap leg stroke corner tint}}
-\tn{ A & B & A } \quad \tn[gap=.3]{ A & B & A } \quad \tn[size=1.2, corner=0]{ A & B & A } \quad
-\tn[tint=60, stroke=.09]{ A & B & A } \quad \tn[leg=1.2]{ A & B & A }
+\tn{ A & B & A } \quad \tn[gap=.3]{ A & B & A } \quad \tn[size=1.2, rounding=0]{ A & B & A } \quad
+\tn[colour=60, stroke=.09]{ A & B & A } \quad \tn[leg=1.2]{ A & B & A }
 \end{example}
 \begin{example}{A type in one picture, or one tensor}
 \tn[mps[red, round]]{ V & A & B & V^\dagger } \qquad \tn{ A & A : green & A : violet, sharp & A : fill=none, draw=red, dashed }
 \end{example}
 \begin{example}{Wires: all bonds, the legs of one tensor, one leg}
-\tn[bond[heavy, blue]]{ A & B & A } \qquad \tn{ A & W : site[wavy] & A } \qquad
+\tn[bond[heavy, blue]]{ A & B & A } \qquad \tn{ A & W : physical[wavy] & A } \qquad
 \tn{ A & B : up[red, dashes]=i & A : right=>\beta }
 \end{example}
 \begin{example}{Indices: on the open legs in order, or where they belong}
@@ -29,9 +29,9 @@
 \tn{ A : dot, label=below & B : dot, label=below, note=g & \lambda : diamond, gray, label=below & C : mps, dot, label=upright, red }
 \end{example}
 \begin{example}{Remarks: regions, braces, cuts, arrows}
-\tn{ A & A & A & A & A & A \\ \text{block} : region, label=below \over (1,1)..(2,1) \\
-  L : brace \over (3,1)..(6,1) \\ : cut, red \over (2.5,1) } \qquad
-\tn{ A & A & A & A \\ \text{sweep} : arrow, red, label=above \over (1,2)..(4,2) }
+\tn{ A & A & A & A & A & A \\ \text{block} : region, label=below \on (1,1)..(2,1) \\
+  L : brace \on (3,1)..(6,1) \\ : cut, red \on (2.5,1) } \qquad
+\tn{ A & A & A & A \\ \text{sweep} : arrow, red, label=above \on (1,2)..(4,2) }
 \end{example}
 \begin{example}{Shapes: the words of the library, or a list of points}
 \tnshape{house}{(-w/2,-h/2), (w/2,-h/2), (w/2,.15*h), (0,h*.6), (-w/2,.15*h)}

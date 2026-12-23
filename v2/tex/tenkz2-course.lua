@@ -10,7 +10,7 @@ local max, abs = math.max, math.abs
 -- the part of a path outside the tensors at which it begins and ends
 function Course.clip(frame, path, l, m)
   if not path then return nil end
-  local corner = frame.net.st.corner
+  local corner = frame.net.st.rounding
   path = path:leave(l.node, corner)
   return m and path:reversed():leave(m.node, corner):reversed() or path
 end

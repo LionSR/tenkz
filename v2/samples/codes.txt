@@ -7,7 +7,7 @@
 ## a hole | Qubits are removed: around the hole Z checks are cut, X checks are dropped
 \code{ : surface \face (1,1)..(11,7) \\ : hole, sides=Z \face (4,2)..(8,6) }
 ## 1202.0082 | Defects of two kinds in a large patch, drawn without the lattice
-\tn[gap=.35, dot=.25]{ : region, sharp, blue \over (1,1)..(14,8) \\ : region, sharp, fill=paper \over (3,5)..(4,6), (10,5)..(11,6) \\ \wire (3.5,5.5), (10.5,5.5) }
+\tn[gap=.35, dot=.25]{ : region, sharp, blue \on (1,1)..(14,8) \\ : region, sharp, fill=paper \on (3,5)..(4,6), (10,5)..(11,6) \\ \wire (3.5,5.5), (10.5,5.5) }
 ## 6.6.6 colour code | Qubits on the honeycomb, faces in three colours, distance seven
 \code[view={(1,0),(.5,.866)}]{ : hexagons \face (0,0), (9,0), (0,9) }
 ## 4.8.8 colour code | Squares and octagons

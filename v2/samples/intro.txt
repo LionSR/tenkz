@@ -19,15 +19,15 @@
 ## 1603.03039 expectation value | An operator between two layers
 \tn[closed]{ A & A & A & A \\ & h : gate, wide=2 & & \\ \bar A & \bar A & \bar A & \bar A }
 ## 1603.03039 contraction order | Order of contraction, bubbles around the network
-\tn[closed]{ A & A & A \\ \bar A & \bar A & \bar A \\ : region, fill=none, dashes \over (1,1)..(1,2) }\quad
-\tn[closed]{ A & A & A \\ \bar A & \bar A & \bar A \\ : region, fill=none, dashes \over (1,1)..(2,2), (3,2) }
+\tn[closed]{ A & A & A \\ \bar A & \bar A & \bar A \\ : region, fill=none, dashes \on (1,1)..(1,2) }\quad
+\tn[closed]{ A & A & A \\ \bar A & \bar A & \bar A \\ : region, fill=none, dashes \on (1,1)..(2,2), (3,2) }
 ## 1603.03039 hexagon | A graph of small tensors
 \tn{ : point \at (1,1) \\ : point \at (2,2.2) \\ : point \at (3.5,2) \\ : point \at (3.2,.6) \\ \wire (1,1), (2,2.2), (3.5,2), (3.2,.6), (1,1) \\ \wire (2,2.2), (3.2,.6)}
 ## 1603.03039 tree | Tree tensor network and MERA
 \tn{ w : isometry & & w : isometry & \\ \coarse{2} v : isometry & } \quad
 \tn{ | & u : gate, wide=2 & & | \\ w : isometry & & w : isometry & \\ \coarse{2} v : isometry & }
 ## 1603.03039 MERA causal cone | The past of a site
-\tn{ | & u : gate, wide=2 & & | \\ w : isometry & & w : isometry & \\ \coarse{2} v : isometry & \\ : region \over (2,3)..(3,3), (1,1)..(4,2) }
+\tn{ | & u : gate, wide=2 & & | \\ w : isometry & & w : isometry & \\ \coarse{2} v : isometry & \\ : region \on (2,3)..(3,3), (1,1)..(4,2) }
 ## 1306.2164 PEPS | A PEPS and its norm
 \tn[peps]{ T : peps \for x=1..4, y=1..3 } \quad \tn[peps]{ T : peps \at (x,y,1) \for x=1..3, y=1..3 \\ \bar T : peps \at (x,y,0) \for x=1..3, y=1..3}
 ## 1306.2164 effective tensor | A double tensor

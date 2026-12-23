@@ -40,7 +40,7 @@ end
 -- ---------------------------------------------------------------- tensors
 -- paint: what is there gets another style
 local function paint(pen)
-  for _, mark in ipairs(pen.net.marks) do if mark.look.mark == 'paint' then
+  for _, mark in ipairs(pen.net.remarks) do if mark.look.remark == 'paint' then
     local seen, style = {}, chain(Pen.colour(mark.look.tint), mark.sty.wire, mark.sty.tensor)
     for _, n in ipairs(pen.net.nodes) do
       for _, l in ipairs(n.legs) do if mark.wires[l] then Strand.style(l, style, seen) end end
@@ -57,7 +57,7 @@ local function fill_of(pen, n)
   if dot then                                  -- black, or the full colour that was asked for
     return n.tinted and tint ~= 'none' and 'fill=' .. tint .. ',draw=' .. tint or ''
   end
-  local percent = n.tinted and pen.st.strong or pen.st.tint
+  local percent = n.tinted and pen.st.strong or pen.st.colour
   return tint == 'none' and 'fill=none' or 'fill=' .. tint .. '!' .. num(percent) .. '!paper'
 end
 
@@ -166,7 +166,7 @@ function D.draw(net, sizes)
   Notes.write(pen)
   own_code(pen)
   local st, colours = net.st, net.opt.theme and D.palette(net.world, net.opt.theme) or ''
-  return '\\begin{tnpicture}{' .. num(st.stroke) .. '}{' .. num(st.corner) .. '}{' .. num(net.axis)
+  return '\\begin{tnpicture}{' .. num(st.stroke) .. '}{' .. num(st.rounding) .. '}{' .. num(net.axis)
     .. '}{' .. colours .. '}' .. pen:code() .. '\\end{tnpicture}'
 end
 

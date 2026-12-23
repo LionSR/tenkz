@@ -8,7 +8,7 @@
 -- A language changes only what a statement is.  Everything else is one for all of them:
 --   \\  ends a line          {x : options}  is a cell, wherever a label may stand
 --   \for \where             repeat a statement
---   \at \over \wire \face ...   are lines about places, with the same meaning everywhere
+--   \at \on \wire \face ...   are lines about places, with the same meaning everywhere
 local S = require_tenkz 'syntax'
 local Read = require_tenkz 'read'
 local Language = {}

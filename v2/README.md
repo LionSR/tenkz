@@ -23,7 +23,7 @@ Six commands for six kinds of pictures, with one grammar:
 | `\tree{ ((a b)_e c)_d }` | a fusion tree: a bracket is a vertex |
 
 In all of them text before a colon is what one reads and words after it are options; `\\` ends a line,
-`\for` and `\where` repeat it, `{x : red}` gives options to a letter, and lines with `\wire`, `\at`, `\over`,
+`\for` and `\where` repeat it, `{x : red}` gives options to a letter, and lines with `\wire`, `\at`, `\on`,
 `\face` may follow. `\usepackage[circuit,code]{tenkz2}` loads only these beside `\tn`; all are loaded without options.
 
 Start by copying from `examples/`: `tn.tex`, `algorithms.tex` (DMRG, TEBD, TDVP, CTMRG, TRG, MERA),
@@ -102,7 +102,7 @@ Everywhere (theme, picture, type, name, cell, wire, remark) an option is
 * a **type**, a **shape**, a **colour**: `mpo`, `round`, `red`, `blue!50!green`
 * a word about the look: `label=above` (`below left right upright ... inside none`), `note=x` (small,
   above), `badge=1` (a small number), `size=2`, `rotate=30`, `name=q`, `hidden`, `wide tall link`
-* a **part with a style**: `bond[red]` (left and right legs), `site[wavy]` (up and down legs),
+* a **part with a style**: `bond[red]` (left and right legs), `physical[wavy]` (up and down legs),
   `up[blue]=i`, `label[scale=.8]`, `tensor[...]`, `wire[...]`
 * **anything else goes to TikZ**: `dashes`, `heavy`, `wavy`, `fill=none`, `opacity=.4`, `<->`
 
@@ -117,7 +117,7 @@ list of points or TikZ code: `\tnshape{kite}{(-w/2,0), (0,h/2), (w/2,0), (0,-h)}
 Themes: `soft` (default), `ink`, `slides`, `compact`, `dots` (small dots, labels beside), `rmp` (the look of
 the review arXiv:2011.12127: white boxes, black dots in a plane, thick red strings with tiles). Numbers of a
 theme, in em, are also picture options: `size` of a tensor (1.5), `gap` between two (.8), `rowgap`, `leg`
-(.6), `dot` (.45), `stroke`, `corner`, and in percent `tint` of all colours and `strong` of those you ask for.
+(.6), `dot` (.45), `stroke`, `rounding` of the corners, and in percent `colour` for all colours and `strong` for those you ask for.
 `\tntheme{mine}{theme=soft, gap=1, mps[round], string[heavy]}` makes one, with looks for types and parts.
 
 ## 4. Options of a picture
@@ -126,9 +126,8 @@ theme, in em, are also picture options: `size` of a tensor (1.5), `gap` between 
 |---|---|
 | `trace`, `trace=y`, `trace=xy` | close the rows, the columns, both |
 | `periodic=xy` | the ends are neighbours too, drawn as stubs |
-| `closed` | hide the open legs at the sides |
+| `left=none`, `closed` | hide the open legs of one side, of all sides but above and below |
 | `left={i,j}`, `up={...}` | labels of the open legs, in order |
-| `cut=2.5:D` | a cut between the columns 2 and 3 with its label |
 | `title="..."`, `caption="..."` | a text above, below |
 | `axis=A`, `axis=middle` | what stands on the axis of the formula |
 | `let={r=1.6, a=30}` | constants for the coordinates |
@@ -139,7 +138,7 @@ and the layouts
 
 * `lattice`: the plane seen from above, legs left, right, back, front;
 * `peps`: the plane seen from the side, with physical legs up or down; `\at (x,y,z)` stacks layers;
-* `ring`: rows become circles;
+* `circle`: rows become circles;
 * `circuit`, `code`: see below.
 
 `view={(1,0),(.5,.866)}` gives the plane other axes, `shear` leans it, `layer` is the height of a layer.
@@ -221,7 +220,7 @@ right, y up (back in space) and z up. Loops, conditions and arithmetic are ordin
 | | |
 |---|---|
 | `T : mods \at (x,y) \for x=1..4, y=1..3 \where x<y` | tensors; `\at` may be left out when the variables are the site |
-| `T : mods \over (1,1)..(2,2), (3,1)` | one tensor over a union of boxes |
+| `T : mods \on (1,1)..(2,2), (3,1)` | one tensor over a union of boxes |
 | `: red \face (0,0), (1,0), (1,1)`, `\face (0,0)..(2,1)` | a polygon, a rectangle |
 | `(x+1/2,y)`, `(45*k:2)`, `A_{k+1}` | arithmetic in points, polar points, in names |
 | `1..9..2`, `(0,0),(1,2)`, `{(45*k:2) \for k=0..7}` | ranges with a step, lists, a list made by a loop |
@@ -235,7 +234,7 @@ tensor of the fine lattice has two. The same text is then the next layer:
 ```tex
 \[ \tn{ A & A } = \tn{ U : isometry & \\ \coarse{2} A } \qquad
    \tn[gap=.4]{ \coarse{2^k} w : isometry \at (2*x-1,-k) \for k=0..2, x=1..2^(2-k) } \qquad
-   \tn[lattice]{ \coarse{2} : region \over (x,y) \for x=1..2, y=1..2 \\ T : site \for x=1..4, y=1..4 } \to
+   \tn[lattice]{ \coarse{2} : region \on (x,y) \for x=1..2, y=1..2 \\ T : site \for x=1..4, y=1..4 } \to
    \tn[lattice, coarse=2]{ T : site & T : site \\ T : site & T : site } \]
 ```
 
@@ -247,19 +246,19 @@ a block, for tensors, regions and wires alike.
 A remark is a text, the thing it is about, and perhaps a side. The compiler finds a free place for it.
 
 ```tex
-\[ \tn[title="one step"]{ A & \Lambda & B & B \\ "orthogonality\\ center" \over \Lambda \\ "bond $D$" : red \over B.right \\
-  "right block" : brace, below \over (3,1)..(4,1) \\ : region \over A..\Lambda } \]
+\[ \tn[title="one step"]{ A & \Lambda & B & B \\ "orthogonality\\ center" \on \Lambda \\ "bond $D$" : red \on B.right \\
+  "right block" : brace, below \on (3,1)..(4,1) \\ : region \on A..\Lambda } \]
 ```
 
 | remark | meaning |
 |---|---|
-| `"text" \over A` | a note outside, with a thin line to the tensor if that is needed |
-| `"text" \over A, B.right, A--B` | one note about several things |
-| `"text" : region \over A..C` | a coloured background; also `\face A, B, C` for a polygon |
-| `"text" : brace \over A..C`, `: span` | a brace, a double arrow |
-| `: cut \over A.right`, `: arrow \over (1,2)..(4,2)` | a line across the wires, an arrow |
-| `1 : badge \over A` | a small number |
-| `: paint, red \over A..C`, `: band, blue \over A..C` | other colours for what is there, a wide line behind it |
+| `"text" \on A` | a note outside, with a thin line to the tensor if that is needed |
+| `"text" \on A, B.right, A--B` | one note about several things |
+| `"text" : region \on A..C` | a coloured background; also `\face A, B, C` for a polygon |
+| `"text" : brace \on A..C`, `: span` | a brace, a double arrow |
+| `D : cut \on A.right`, `: arrow \on (1,2)..(4,2)` | a line across the wires, an arrow |
+| `1 : badge \on A` | a small number |
+| `: paint, red \on A..C`, `: band, blue \on A..C` | other colours for what is there, a wide line behind it |
 | `"text" \at (2,3)` | a text at a place |
 
 The side is a word: `"text" : below`. In rows, `[ A & B ]_{\Lambda}` marks a region and `\{ A & B \}^{n}` a
@@ -318,8 +317,8 @@ a tensor with three legs or more `^\dagger` is a part of its name.
 A wire runs from the first cell to the last, starts at a ket and ends at a bra or a `right=none`; after a
 `\meter` it is classical. `\bullet` and `\circ` join the nearest gate of their column, `\oplus` first;
 `\times` joins the other `\times`; two `\bullet` join each other. `link=2` names a gate two rows below,
-`link=none` none. `U : tall=2` covers two wires, `left=/n` draws a bundle, `cut=3.5` a slice, `q_1 : qubit`
-names a wire, and at `: none` there is none.
+`link=none` none. `U : tall=2` covers two wires, `left=/n` draws a bundle, `t : cut \on (3.5,1)..(3.5,3)`
+a slice through three wires, `q_1 : qubit` names a wire, and at `: none` there is none.
 
 ## 11. Stabilizer codes
 
