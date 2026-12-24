@@ -16,10 +16,7 @@ end
 local OTHER = { CNOT = 'CX', ZCX = 'CX', ZCY = 'CY', ZCZ = 'CZ', SQRT_Z = 'S', SQRT_Z_DAG = 'S_DAG',
                 H_XZ = 'H', MZ = 'M', RZ = 'R', MRZ = 'MR', SWAPCZ = 'CZSWAP', CORRELATED_ERROR = 'E' }
 local CONTROLLED = { CX = 'x', CY = 'y', CZ = 'z' }
-local BACKWARDS = { XCZ = 'x', YCZ = 'y' }         -- the second qubit is the control
-local PAIRS = words [[XCX XCY YCX YCY CXSWAP SWAPCX CZSWAP ISWAP_DAG SQRT_YY SQRT_XX_DAG SQRT_YY_DAG
-  SQRT_ZZ_DAG]]
-local SINGLES = words 'H_NXY H_NXZ H_NYZ C_NXYZ C_NZYX C_XNYZ C_XYNZ C_ZNYX C_ZYNX'
+local BACKWARDS = { XCZ = 'CX', YCZ = 'CY', YCX = 'XCY', SWAPCX = 'CXSWAP' }    -- on qubits  b a
 local NOISE = { X_ERROR = 1, Y_ERROR = 1, Z_ERROR = 1, DEPOLARIZE1 = 1, DEPOLARIZE2 = 2, PAULI_CHANNEL_1 = 1,
                 PAULI_CHANNEL_2 = 2, HERALDED_ERASE = 1, I_ERROR = 1 }
 
@@ -124,20 +121,23 @@ end
 
 function Reader:instruction(name, args, targets)
   name = OTHER[name] or name
-  local known, controlled, back, noise = Set.stim[name], CONTROLLED[name], BACKWARDS[name], NOISE[name]
+  if BACKWARDS[name] then
+    local pairs_of = {}
+    each_pair(targets, function(a, b) table.move({ b, a }, 1, 2, #pairs_of + 1, pairs_of) end)
+    name, targets = BACKWARDS[name], pairs_of
+  end
+  local known, controlled, noise = Set.stim[name], CONTROLLED[name], NOISE[name]
   if DO[name] then DO[name](self, args, targets)
   elseif controlled then each_pair(targets, function(a, b) self:controlled(controlled, a, b) end)
-  elseif back then each_pair(targets, function(a, b) self:controlled(back, b, a) end)
   elseif self:basis(name, args, targets) then return
-  elseif known or noise or PAIRS[name] or SINGLES[name] then
-    local op = { gate = known and known.name or name }
-    if noise then op = { gate = 'noise', kind = name, args = args } end
+  elseif known or noise then
+    local op = known and { gate = known.name } or { gate = 'noise', kind = name, args = args }
     local function add(...)
       local on = {}
       for k, t in ipairs { ... } do on[k] = self:on(t) end
       self.program:add { gate = op.gate, kind = op.kind, args = op.args, on = on }
     end
-    if noise == 2 or known and known.qubits == 2 or PAIRS[name] then each_pair(targets, add)
+    if noise == 2 or known and known.qubits == 2 then each_pair(targets, add)
     else for _, t in ipairs(targets) do add(t) end end
   else S.fail('Stim: the instruction  %s  cannot be drawn', name) end
 end
@@ -195,21 +195,9 @@ function Stim.read(src)
 end
 
 -- ---------------------------------------------------------------- writing
--- the rotations by multiples of a right angle
-local TURNS = { rx = { [0] = 'I', 'SQRT_X', 'X', 'SQRT_X_DAG' },
-                ry = { [0] = 'I', 'SQRT_Y', 'Y', 'SQRT_Y_DAG' },
-                rz = { [0] = 'I', 'S', 'Z', 'S_DAG' }, p = { [0] = 'I', 'S', 'Z', 'S_DAG' } }
-
 local function clifford(op)
-  local turns, angle = TURNS[op.gate], op.args[1] and Angle.value(op.args[1])
-  if turns and angle then
-    local k = angle / (math.pi / 2)
-    if math.abs(k - math.floor(k + .5)) < 1e-9 then return turns[math.floor(k + .5) % 4] end
-  end
-  local known = Set.named[op.gate]
-  if known and known.stim then return known.stim end
-  if PAIRS[op.gate] or SINGLES[op.gate] then return op.gate end
-  S.fail('Stim has only Clifford gates, not  %s', Set.label(op.gate, op.args))
+  local gate = Set.named[(Set.turn(op.gate, op.args))]
+  return gate and gate.stim or S.fail('Stim has only Clifford gates, not  %s', Set.label(op.gate, op.args))
 end
 
 --   writer   .names         the numbers of the qubits

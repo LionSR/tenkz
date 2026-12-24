@@ -11,17 +11,25 @@
 --   \at \on \wire \face ...   are lines about places, with the same meaning everywhere
 local S = require_tenkz 'syntax'
 local Read = require_tenkz 'read'
+local W = require_tenkz 'world'
 local Language = {}
 local languages = {}
 
--- read(lines, given, world)  gets the statements and returns a list of rows and lines and, perhaps,
--- options of the picture.
+-- read(lines, given, world, time)  gets the statements and returns a list of rows and lines and, perhaps,
+-- options of the picture;  time  is the way in which the picture is read.
 -- `words' are options of the language and not of the picture:  given  holds those that are there;
 -- `between' stands between the statements that a loop makes.
 function Language.reader(name, words, read, between)
   local known = {}
   for word in words:gmatch '%a+' do known[word] = true end
   languages[name] = { words = known, read = read, between = between or ' ' }
+end
+
+-- A language whose text is no picture but says where one is:  find(body, given)  returns this picture, as
+-- its command, options and body.
+function Language.finder(name, words, find)
+  Language.reader(name, words)
+  languages[name].find = find
 end
 
 local function sort_out(options, words)
@@ -33,6 +41,12 @@ local function sort_out(options, words)
   return given, others
 end
 
+local function time_of(w, options)
+  local time = 'right'
+  for _, o in ipairs(W.options(w, S.options(options))) do if o.key == 'time' then time = o.value end end
+  return time
+end
+
 -- the options and the text that a picture has as a picture of  \tn
 function Language.translate(w, picture)
   local name = w.languages[picture.command]
@@ -40,11 +54,16 @@ function Language.translate(w, picture)
   local language = languages[name]
   if not language then return name .. ', ' .. picture.opt, picture.body end
   local given, others = sort_out(picture.opt, language.words)
+  if language.find then
+    local found = language.find(picture.body, given)
+    found.opt = table.concat({ found.opt, table.unpack(others) }, ', ')
+    return Language.translate(w, found)
+  end
   local own, free = Read.statements(picture.body, w.words, language.between)
-  local lines, more = language.read(own, given, w)
-  table.move(free, 1, #free, #lines + 1, lines)
-  if more then table.insert(others, 1, more) end
   table.insert(others, 1, name)
+  local lines, more = language.read(own, given, w, time_of(w, table.concat(others, ', ')))
+  table.move(free, 1, #free, #lines + 1, lines)
+  if more then table.insert(others, 2, more) end
   return table.concat(others, ', '), table.concat(lines, ' \\\\ ')
 end
 

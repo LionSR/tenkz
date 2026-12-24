@@ -22,6 +22,20 @@ function W.new()
     variables = {}, options = {}, words = {}, languages = {}, is_tikz = function() return true end }
 end
 
+-- the options of a picture behind those of all pictures, with those of a layout in its place
+function W.options(w, given)
+  local out = {}
+  local function add(list)
+    for _, o in ipairs(list) do
+      local layout = not o.value and w.layouts[o.key]
+      if layout then add(layout) else out[#out + 1] = o end
+    end
+  end
+  add(w.options)
+  add(given)
+  return out
+end
+
 -- legs:  left|up, right|down, up*2, up!, out>  -- alternatives (poses) and multiplicity
 local function read_port(s)
   local p = { alt = {}, count = '*' }

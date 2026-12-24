@@ -2,7 +2,7 @@
 # Compile the examples: LuaLaTeX computes the pictures, pdfLaTeX and XeLaTeX read them.  No leg may
 # end in front of a tensor that has none there.
 root=$(cd "$(dirname "$0")/.." && pwd); out=${1:-$(mktemp -d)}; export TEXINPUTS=".:$root/tex:$root/examples:"
-mkdir -p "$out"; cp "$root"/examples/*.tex "$out"; cd "$out" || exit 2
+mkdir -p "$out"; cp -r "$root"/examples/*.tex "$root"/examples/files "$out"; cd "$out" || exit 2
 one() {
   lualatex -interaction=nonstopmode "$1.tex" >/dev/null 2>&1
   cp "$1.log" "$1.lua.log"

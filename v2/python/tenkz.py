@@ -62,7 +62,8 @@ def gates():
 def matrix(gate, args=()):
     """the matrix of a gate; its first qubit is the first factor"""
     import numpy as np
-    words = {w: getattr(np, w) for w in ("cos", "sin", "exp", "diag", "eye")} | {"r": math.sqrt(.5), "t": .5 + .5j, "u": .5 - .5j}
+    words = {w: getattr(np, w) for w in ("cos", "sin", "exp", "diag", "eye", "kron")} | dict(
+        r=math.sqrt(.5), t=.5 + .5j, u=.5 - .5j, X=np.array([[0, 1], [1, 0]]), Y=np.array([[0, -1j], [1j, 0]]), Z=np.diag([1, -1]))
     return np.array(eval(gates()[gate]["matrix"], words | dict(zip("abc", args))), complex)   # our own table
 
 

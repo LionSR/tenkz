@@ -339,8 +339,7 @@ and a step that does not follow gives a warning.
 | `texlua tex/tn.lua` | |
 |---|---|
 | `check FILE.tex` | does every step follow from the labelled equations it cites? A column of dots is checked with 0, 1 and 2 more copies |
-| `lean FILE.tex` | the proofs as theorems of Lean |
-| `to json FILE.tex` | their networks; also `tex svg qasm stim`, see section 12 |
+| `to json FILE.tex` | their networks; also `tex svg qasm stim lean`, see section 12 |
 | `show 'A & B'` | the network of one picture |
 | `code FILE.tex` | the parameters of the stabilizer codes |
 
@@ -410,7 +409,11 @@ the names of its inputs in the box, `out[inside]={x, y\oplus f(x)}` of its outpu
 The last bracket of a cell holds its wires, `U(a,c)` or `H(1..4)`. Cells side by side are one operation, `;` ends it, and
 `\\` lets everything that follows come later. A ket begins its wire, or begins it again after a measurement. `X^{c}(b)` waits
 for the bit that `{\meter : bit=c}(a)` writes. `wires={a,b,c}` puts the wires in this order, `names=none` leaves the names out.
-A cell is one of `\circuit`, with all its options, and so are remarks and lines behind the gates.
+A cell is one of `\circuit`, with all its options, and so are remarks and lines behind the gates. `\gates[upward]`,
+`downward` and `time=left` need no other text.
+
+Cells of one operation are joined. `\bullet(a) \oplus(b) \oplus(c)` are two gates with one control, `\times(a) \times(b)` is one
+gate, since it has a name for two wires, and `U[1](c) U[2](a)` are the two parts of one gate, in this order.
 
 `\circuit[upward]{ ... }` is read upward: a column is a wire, the last row comes first, and `U : wide=2 &` covers two
 wires. Nothing else changes, since a gate has its legs `in` and `out` and not left and right; `downward` and `time=left`
@@ -488,13 +491,18 @@ logical operator on the qubits it runs through: it must commute with all checks 
 Every picture is a network, and every network can be a picture. One format stands between all that is read and all that is
 written:
 
-    OpenQASM  Stim  quimb  Qiskit  Lean  \tn  \gates   ->   network   ->   \tn  \gates  SVG  OpenQASM  Stim  quimb  Qiskit
+    OpenQASM  Stim  quimb  Qiskit  Lean  \tn  \gates   ->   network   ->   \tn  \gates  SVG  OpenQASM  Stim  quimb  Qiskit  Lean
 
 ```sh
 texlua tex/tn.lua to tex  bell.stim           # a picture of a circuit
 texlua tex/tn.lua to qasm paper.tex           # the circuits of a paper as programs; also stim, json, svg
 texlua tex/tn.lua to svg  paper.tex --picture=3
+texlua tex/tn.lua to lean paper.tex           # its proofs as theorems, or its circuits as those of FTQCLean
 ```
+
+In a document `\tninput{bell.stim}` is a picture of the circuit or network in a file `.stim .qasm .json`, with options as for
+any picture: `\tninput[upward, picture=2]{paper.json}`.
+
 
 ```python
 import tenkz                                  # python/tenkz.py
@@ -506,6 +514,10 @@ tenkz.read(r"\gates{ H(a); \bullet(a) \oplus(b) }").stim()
 A network without places gets some: distances on paper follow those along the wires, and a chain, a ladder or a lattice
 comes out straight. `net.tex` is the source, to go on from by hand. `tests/exchange.py` sends random circuits and
 networks through all of this and lets Qiskit, Stim and quimb say whether they are still the same.
+
+**Lean.** `lean/Picture.lean` prints a circuit of FTQCLean as `\gates`, so the picture shows what the theorems are about, and
+`tn to lean` writes the circuit of a picture as a `MomentCircuit`, whose moments are lists of gates that do not touch each
+other. `tests/lean.sh` goes there and back again.
 
 **The format** is JSON: `{"format": "tenkz-network", "version": 1, "networks": [...], "proofs": [[1, 2], ...]}`. A proof lists
 the networks, by number, that are equal. A network has
@@ -607,4 +619,4 @@ and lines. If not, `Language.reader('flow', 'option option', f)` gives a functio
 `examples/` is for users. `samples/` is for us: redrawn pictures of the literature, which decide what is a
 primitive and guard against regressions; `samples/build.py FILE.txt` typesets them, with `--series` each in the sheet of
 its source. `tests/run.sh` runs
-every check, `tests/lean.sh FTQCLEAN` lets Lean check the proofs that `tn lean` writes and write the circuits again.
+every check, `tests/lean.sh FTQCLEAN` lets Lean check the proofs that `tn to lean` writes and write the circuits again.

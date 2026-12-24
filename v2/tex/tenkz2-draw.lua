@@ -113,14 +113,12 @@ local function label_beside(pen, n, style)
 end
 
 -- The label stands in the middle of its tensor; between names of legs it moves aside, and if a wire passes
--- there it stands between the first two rows.
+-- there it stands beside it.
 local function place_of_label(pen, n, x, y)
-  local V = pen.frame.V
-  for _, v in ipairs(n.passed or {}) do if v == Space.middle(n)[V] then
-    local p = Space.middle(n)
-    p[V] = n.hi[V] - .5
-    y = pen.frame:point(p)[2]
-  end end
+  if n.label_at then
+    local p, middle = pen.frame:point(n.label_at), pen.frame:point(Space.middle(n))
+    x, y = x + p[1] - middle[1], y + p[2] - middle[2]
+  end
   return x + (n.shift or 0), y
 end
 

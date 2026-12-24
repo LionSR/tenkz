@@ -1,8 +1,17 @@
 #!/bin/sh
-# Every check of tenkz 2, side by side:  tests/run.sh
+# Every check of tenkz 2, side by side:  tests/run.sh , or only some:  tests/run.sh style layers check-right
+# A line is printed when a check is done.  PYTHON is one that has quimb, Stim and Qiskit, for  exchange .
 cd "$(dirname "$0")/.." || exit 2
+only=" $* "
 log=$(mktemp -d); trap 'rm -rf "$log"' EXIT
-job() { name=$1; shift; ( "$@" >"$log/$name" 2>&1; echo $? >"$log/$name.code" ) & }
+job() {
+  name=$1; shift
+  case "$only" in "  " | *" $name "*) ;; *) return ;; esac
+  {
+    if "$@" >"$log/$name" 2>&1; then echo "ok    $name: $(tail -1 "$log/$name" | cut -c1-100)"
+    else touch "$log/$name.bad"; echo "FAIL  $name"; tail -15 "$log/$name"; fi
+  } &
+}
 # wrong.tex holds derivations that must be refused
 refused() { texlua tex/tn.lua check tests/wrong.tex | tail -1 | tee /dev/stderr | grep -q '^0 verified'; }
 job layers  python3 tests/layers.py
@@ -28,9 +37,5 @@ for f in examples/blueprint examples/symmetry examples/strings examples/braiding
   job "check-${f#*/}" texlua tex/tn.lua check --strict "$f.tex"
 done
 wait
-bad=0
-for c in "$log"/*.code; do
-  n=$(basename "$c" .code)
-  if [ "$(cat "$c")" = 0 ]; then echo "ok    $n: $(tail -1 "$log/$n" | cut -c1-100)"; else bad=1; echo "FAIL  $n"; tail -15 "$log/$n"; fi
-done
-exit $bad
+set -- "$log"/*.bad
+[ ! -e "$1" ]

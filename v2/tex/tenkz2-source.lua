@@ -39,7 +39,7 @@ local function open(path)
 end
 
 -- The text of a file with its \input and \include files, without comments; each of them is read once.  In
--- the count of lines a whole \input is one line.
+-- the count of lines a whole \input is one line.  Files beside it get its folder.
 function Source.load(path)
   local seen, text = {}, nil
   local dir = path:match('^(.*/)') or ''
@@ -54,7 +54,8 @@ function Source.load(path)
     if not f then return nil end
     local s = strip_comments(f:read('a')):gsub('(\\begin) +{', '%1{'):gsub('(\\end) +{', '%1{')
     f:close()
-    return (s:gsub('\\input%s*{([^}]*)}', included):gsub('\\include%s*{([^}]*)}', included))
+    s = s:gsub('\\input%s*{([^}]*)}', included):gsub('\\include%s*{([^}]*)}', included)
+    return (s:gsub('(\\tninput%s*%b[]%s*{)', '%1' .. dir):gsub('(\\tninput%s*{)', '%1' .. dir))
   end
   return text(path) or S.fail('there is no file %s', path)
 end

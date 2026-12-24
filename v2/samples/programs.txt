@@ -16,3 +16,7 @@
 \gates{ {X : pauli, bit=a}(1) {X : pauli}(2) {Z : pauli}(3); {-Z : pauli, bit=b}(1) {Z : pauli}(2) \\ Z^{a+b}(3) }
 ## noise | Faults stand on the wires, their rates above them
 \gates{ H(1); {\mathcal D : fault, noise=p}(1); \bullet(1) \oplus(2); {\mathcal D : fault, noise=p_2}(1) {\mathcal D : fault}(2); {\meter : noise=q}(1); {\meter : noise=q}(2) }
+## read upward | The same text; only the option differs
+\gates[upward]{ U(1,3); H(2); V(2,4); \bullet(1) W(3,4) \\ \meter(1); \langle 0|(2); \bullet(1) X(3) }
+## one control for many | A logical operator that waits for a qubit
+\gates[wires={a,1,2,3,4,5}]{ H(a); \bullet(a) X(1) Z(2) Z(3) X(4); H(a); \meter(a) }

@@ -1,0 +1,17 @@
+\documentclass{article}
+\usepackage{tenkz2}
+\usepackage[margin=2.5cm]{geometry}
+\setlength{\parindent}{0pt}
+\begin{document}
+\section*{Pictures of files}
+
+A circuit in OpenQASM, \verb|\tninput{files/teleport.qasm}|:
+\[ \tninput{files/teleport.qasm} \]
+A circuit in Stim, with its noise, \verb|\tninput[names=none]{files/parity.stim}|:
+\[ \tninput{files/parity.stim} \]
+A tensor network of quimb, saved by \verb|tenkz.read(net)| in the format of README, section~12. It has no places, so
+they are found from its wires, \verb|\tninput{files/ring.json}|:
+\[ \tninput{files/ring.json} \]
+All options are those of any other picture, \verb|\tninput[upward]{files/teleport.qasm}|:
+\[ \tninput[upward]{files/teleport.qasm} \]
+\end{document}

@@ -1,28 +1,25 @@
-% written by lean/Circuit.lean, do not edit
+% written by lean/Samples.lean, do not edit
 ## FTQCLean bellCircuit | A circuit of the library, printed by Lean
-\circuit{ 0 : qubit & H & \bullet : link=1 &  & M_Z : right=none \\
-  1 : qubit & H & \bullet : link=none & H & M_Z : right=none \\
-  2 : qubit & H & \bullet : link=1 &  & M_Z : right=none \\
-  3 : qubit & H & \bullet : link=none & H & M_Z : right=none }
+\gates[wires={0, 1, 2, 3}]{
+  H(0); H(1); H(2); H(3) \\
+  \bullet(0) \bullet(1); \bullet(2) \bullet(3) \\
+  H(1); H(3) \\
+  \meter(0); \meter(1); \meter(2); \meter(3) }
 ## FTQCLean circ | Two rounds of syndrome extraction for the repetition code
-\circuit{ 0 : qubit & \bullet & \bullet &  & M_Z : right=none \\
-  1 : qubit &  &  & \bullet & \bullet : link=3 &  & \bullet &  & \bullet &  & M_Z : right=none \\
-  2 : qubit &  &  &  &  &  &  & \bullet &  &  & \bullet : link=4 & M_Z : right=none \\
-  Z_{0}^{0} : qubit, blue & \oplus &  & \oplus &  & M_Z : right=none \\
-  Z_{1}^{0} : qubit, blue &  &  &  & \oplus &  &  & \oplus &  & M_Z : right=none \\
-  Z_{0}^{1} : qubit, blue &  & \oplus &  &  &  & \oplus &  &  & M_Z : right=none \\
-  Z_{1}^{1} : qubit, blue &  &  &  &  &  &  &  & \oplus &  & \oplus & M_Z : right=none }
+\gates[wires={0, 1, 2, {Z_{0}^{0} : blue}, {Z_{1}^{0} : blue}, {Z_{0}^{1} : blue}, {Z_{1}^{1} : blue}}]{
+  \bullet(0) \oplus(Z_{0}^{0}); \bullet(1) \oplus(Z_{0}^{0}); \bullet(1) \oplus(Z_{1}^{0});
+  \bullet(2) \oplus(Z_{1}^{0}); \meter(Z_{0}^{0}); \meter(Z_{1}^{0}); \bullet(0) \oplus(Z_{0}^{1});
+  \bullet(1) \oplus(Z_{0}^{1}); \bullet(1) \oplus(Z_{1}^{1}); \bullet(2) \oplus(Z_{1}^{1});
+  \meter(Z_{0}^{1}); \meter(Z_{1}^{1}); \meter(0); \meter(1); \meter(2) }
 ## FTQCLean circ | Syndrome extraction for the code of Steane
-\circuit{ 0 : qubit & \oplus &  &  & \bullet &  &  &  & M_Z : right=none \\
-  1 : qubit &  & \oplus &  &  & \bullet &  &  & M_Z : right=none \\
-  2 : qubit &  &  &  &  &  & \oplus &  & \oplus &  & \bullet &  &  &  & \bullet &  &  &  &  & M_Z : right=none \\
-  3 : qubit &  &  & \oplus &  &  &  & \bullet &  & M_Z : right=none \\
-  4 : qubit &  &  &  &  &  &  &  &  & \oplus &  & \oplus &  &  &  & \bullet &  &  &  & \bullet : link=8 &  &  &  & M_Z : right=none \\
-  5 : qubit &  &  &  &  &  &  &  &  &  &  &  & \oplus &  &  &  & \oplus &  &  &  & \bullet &  &  & \bullet : link=7 &  &  & M_Z : right=none \\
-  6 : qubit &  &  &  &  &  &  &  &  &  &  &  &  & \oplus &  &  &  & \oplus &  &  &  & \oplus &  &  & \bullet &  & \bullet : link=5 &  & \bullet &  & M_Z : right=none \\
-  X_{0}^{0} : qubit, red & \bullet &  &  &  &  & \bullet &  &  & \bullet : link=-3 &  &  &  & \bullet &  &  &  &  & M_X : right=none \\
-  X_{1}^{0} : qubit, red &  & \bullet &  &  &  &  &  & \bullet : link=-6 &  &  &  & \bullet &  &  &  &  & \bullet &  &  &  &  & M_X : right=none \\
-  X_{2}^{0} : qubit, red &  &  & \bullet &  &  &  &  &  &  &  & \bullet &  &  &  &  & \bullet &  &  &  &  & \bullet &  &  &  & M_X : right=none \\
-  Z_{0}^{0} : qubit, blue &  &  &  & \oplus &  &  &  &  &  & \oplus &  &  &  &  & \oplus &  &  &  &  &  &  &  &  & \oplus &  &  & M_Z : right=none \\
-  Z_{1}^{0} : qubit, blue &  &  &  &  & \oplus &  &  &  &  &  &  &  &  & \oplus &  &  &  &  &  & \oplus &  &  &  &  &  & \oplus &  &  & M_Z : right=none \\
-  Z_{2}^{0} : qubit, blue &  &  &  &  &  &  & \oplus &  &  &  &  &  &  &  &  &  &  &  & \oplus &  &  &  & \oplus &  &  &  &  & \oplus &  & M_Z : right=none }
+\gates[wires={0, 1, 2, 3, 4, 5, 6, {X_{0}^{0} : red}, {X_{1}^{0} : red}, {X_{2}^{0} : red}, {Z_{0}^{0} : blue}, {Z_{1}^{0} : blue}, {Z_{2}^{0} : blue}}]{
+  \bullet(X_{0}^{0}) \oplus(0); \bullet(X_{0}^{0}) \oplus(2); \bullet(X_{0}^{0}) \oplus(4);
+  \bullet(X_{0}^{0}) \oplus(6); \bullet(X_{1}^{0}) \oplus(1); \bullet(X_{1}^{0}) \oplus(2);
+  \bullet(X_{1}^{0}) \oplus(5); \bullet(X_{1}^{0}) \oplus(6); \bullet(X_{2}^{0}) \oplus(3);
+  \bullet(X_{2}^{0}) \oplus(4); \bullet(X_{2}^{0}) \oplus(5); \bullet(X_{2}^{0}) \oplus(6);
+  \bullet(0) \oplus(Z_{0}^{0}); \bullet(2) \oplus(Z_{0}^{0}); \bullet(4) \oplus(Z_{0}^{0});
+  \bullet(6) \oplus(Z_{0}^{0}); \bullet(1) \oplus(Z_{1}^{0}); \bullet(2) \oplus(Z_{1}^{0});
+  \bullet(5) \oplus(Z_{1}^{0}); \bullet(6) \oplus(Z_{1}^{0}); \bullet(3) \oplus(Z_{2}^{0});
+  \bullet(4) \oplus(Z_{2}^{0}); \bullet(5) \oplus(Z_{2}^{0}); \bullet(6) \oplus(Z_{2}^{0});
+  M_X(X_{0}^{0}); M_X(X_{1}^{0}); M_X(X_{2}^{0}); \meter(Z_{0}^{0}); \meter(Z_{1}^{0});
+  \meter(Z_{2}^{0}); \meter(0); \meter(1); \meter(2); \meter(3); \meter(4); \meter(5); \meter(6) }

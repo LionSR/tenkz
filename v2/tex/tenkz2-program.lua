@@ -127,25 +127,28 @@ local function write_gate(op)
   local args = {}
   for k, a in ipairs(op.args) do args[k] = Angle.tex(a) end
   local out, known, on = {}, Set.named[op.gate], op.on
-  if known then                                    -- those that have a name treat their qubits alike
+  if known and not known.ordered then              -- its qubits play the same part
     on = { table.unpack(on) }
     table.sort(on)
   end
   if is_one_box(op, on) then return { { Set.label(op.gate, args), on } } end
-  for k, q in ipairs(on) do out[k] = { Set.label(op.gate, args, not known and k), { q } } end
+  for k, q in ipairs(on) do out[k] = { Set.label(op.gate, args, k), { q } } end
   return out
 end
 
 -- The bits that decide about it: a dot on the wire of a bit that is still there, else a power.  .wire
 -- are the wires of the bits, .named the bits in powers, whose measurement has to say its name.
 local function write_bits(op, cells, bits)
-  local rest, first, last = {}, math.min(table.unpack(op.on)), math.max(table.unpack(op.on))
+  local rest, dots = {}, {}
+  local first, last = math.min(table.unpack(op.on)), math.max(table.unpack(op.on))
   for _, bit in ipairs(op.when or {}) do
     local wire = bits.wire[bit]
-    if wire and (wire < first or last < wire) then table.insert(cells, 1, { '\\bullet', { bits.wire[bit] } })
+    if wire and (wire < first or last < wire) then dots[#dots + 1] = { '\\bullet', { wire } }
     else rest[#rest + 1], bits.named[bit] = bit, true end
   end
-  if #rest > 0 then cells[#cells][1] = cells[#cells][1] .. '^{' .. table.concat(rest, '+') .. '}' end
+  if #rest > 0 then cells[1][1] = cells[1][1] .. '^{' .. table.concat(rest, '+') .. '}' end
+  table.move(cells, 1, #cells, #dots + 1)
+  table.move(dots, 1, #dots, 1, cells)
 end
 
 local function write_cells(op, bits)
@@ -187,14 +190,12 @@ function Program:lines(named)
   return lines
 end
 
---  \gates{ ... } ; options  are more options of the picture
-function Program:text(options)
+-- the picture, as its command, options and body
+function Program:picture()
   local named = {}
   self:lines(named)                                -- first the powers, which stand behind the measurements
-  local given = { 'wires={' .. table.concat(self.qubits, ', ') .. '}' }
-  if options and options ~= '' then given[2] = options end
-  local lines = table.concat(self:lines(named), ' \\\\\n  ')
-  return ('\\gates[%s]{\n  %s }'):format(table.concat(given, ', '), lines)
+  return { command = '\\gates', opt = 'wires={' .. table.concat(self.qubits, ', ') .. '}',
+           body = table.concat(self:lines(named), ' \\\\\n  ') }
 end
 
 return Program

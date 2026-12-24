@@ -1,0 +1,29 @@
+{
+  "format": "tenkz-network",
+  "networks": [
+    {
+      "loops": 0,
+      "names": {"!open.1": "p", "!open.2": "q", "!open.3": "r", "!open.4": "s", "!open.5": "t"},
+      "tensors": [
+        {"label": "A", "ports": ["p1", "p2", "p3"]},
+        {"label": "B", "ports": ["p1", "p2", "p3"]},
+        {"label": "C", "ports": ["p1", "p2", "p3"]},
+        {"label": "D", "ports": ["p1", "p2", "p3"]},
+        {"label": "E", "ports": ["p1", "p2", "p3"]}
+      ],
+      "wires": [
+        ["1.p1", "5.p2"],
+        ["1.p2", "2.p1"],
+        ["1.p3", "!open.1"],
+        ["2.p2", "3.p1"],
+        ["2.p3", "!open.2"],
+        ["3.p2", "4.p1"],
+        ["3.p3", "!open.3"],
+        ["4.p2", "5.p1"],
+        ["4.p3", "!open.4"],
+        ["5.p3", "!open.5"]
+      ]
+    }
+  ],
+  "version": 1
+}

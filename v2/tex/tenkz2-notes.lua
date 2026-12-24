@@ -326,6 +326,14 @@ local function headings(pen)
   pen:text({ x, b[2] - M.text.heading }, SIDE.below, opt.caption, { hang = true })
 end
 
+-- Does the tensor above say the same?  Then once is enough for a column.
+local function is_said_above(net, n)
+  for _, m in ipairs(net.nodes) do
+    if m.lo[1] == n.lo[1] and m.lo[net.V] == n.hi[net.V] + 1 then return m.look.note == n.look.note end
+  end
+  return false
+end
+
 function Notes.write(pen)
   local net, pointing = pen.net, {}
   for _, n in ipairs(net.remarks) do
@@ -337,7 +345,7 @@ function Notes.write(pen)
   for _, n in ipairs(net.nodes) do
     end_names(pen, n)
     local note = n.kind == 'tensor' and n.look.note
-    if note then beside(pen, { n.x, n.y + n.h / 2 }, SIDE.above, note) end
+    if note and not is_said_above(net, n) then beside(pen, { n.x, n.y + n.h / 2 }, SIDE.above, note) end
     if n.look.badge then badge(pen, Pen.box(n), n.look.badge, '') end
   end
   Leader.write(pen, pointing)

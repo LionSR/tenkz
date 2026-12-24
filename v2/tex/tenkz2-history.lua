@@ -171,15 +171,41 @@ function READ.fault(_, cells)
   return { gate = 'noise', kind = kind, args = arguments(cells[1]), on = on }
 end
 
-local function read_gate(self, cells)
-  local op = { on = all_qubits(cells), args = {} }
-  local text = cells[1].text:gsub('%[1%]%f[%z(]', '')      -- the first part of a gate that is taken apart
-  local base, bits = Set.power(text, self.known)
-  if base then text, op.when = base, bits end
-  local name, args = Set.read(text, #op.on)
-  op.gate = name
-  for k, a in ipairs(args) do op.args[k] = Angle.plain(a) end
-  return op
+-- a gate on all wires of some cells
+local function merged(cells)
+  local out = { text = cells[1].text, on = all_qubits(cells) }
+  for _, c in ipairs(cells) do out.when = out.when or c.when end
+  return out
+end
+
+-- The gates that these cells are.  The parts  U[1] U[2]  of a gate are one, in this order, and so are cells
+-- with the name of a gate on so many qubits,  \times \times ; else every cell is a gate,  \oplus \oplus .
+function History:gates(cells)
+  local out, parts, same = {}, {}, true
+  for k, c in ipairs(cells) do
+    local base, bits = Set.power(c.text, self.known)
+    local text = base or c.kind == 'not' and 'X' or c.text
+    local head, part, tail = text:match '^(.-)%[(%d+)%]%f[%z(](.*)$'
+    out[k] = { text = part and head .. tail or text, on = c.on, when = bits }
+    if part then parts[tonumber(part)] = out[k] end
+    same = same and key(out[k].text) == key(out[1].text)
+  end
+  if next(parts) then
+    if #parts < #cells or not same then
+      S.fail('the parts of  %s  are not  1  to  %d', out[1].text, #cells)
+    end
+    return { merged(parts) }
+  end
+  local one = merged(out)
+  local known = Set.named[(Set.read(one.text, #one.on))]
+  return same and known and known.qubits == #one.on and { one } or out
+end
+
+-- X^{c}  waits for the bit  c
+local function read_gate(gate)
+  local name, args = Set.read(gate.text, #gate.on)
+  for k, a in ipairs(args) do args[k] = Angle.plain(a) end
+  return { gate = name, args = args, on = gate.on, when = gate.when }
 end
 
 -- A dot is a control, on the wire of a bit one by this bit.  Dots alone are a controlled Z.
@@ -202,15 +228,25 @@ function History:operation(cells)
   if #gates == 0 then
     local last = table.remove(controls)
     gates[1] = { text = 'Z', kind = 'op', on = last.on, look = {} }
-  elseif gates[1].kind == 'not' then gates[1].text = 'X' end
+  end
   if S.is_vector(gates[1].text) then return self:prepare(gates[1].text, gates[1].on[1]) end
-  local op = (READ[gates[1].kind] or read_gate)(self, gates)
-  op.controls, op.open = {}, {}
-  self:controls(op, controls)
-  self.program:add(op)
-  -- a bit is on its wire until a gate acts there
-  local bit = op.gate == 'measure' and #op.on == 1 and op.bit
-  for _, q in ipairs(Program.touched(op)) do self.bit[q] = bit or nil end
+  local read, ops = READ[gates[1].kind], {}
+  if read then ops[1] = read(self, gates)
+  else for k, gate in ipairs(self:gates(gates)) do ops[k] = read_gate(gate) end end
+  for _, op in ipairs(ops) do
+    op.controls, op.open = {}, {}
+    self:controls(op, controls)
+    self.program:add(op)
+  end
+  self:keep_bits(ops)
+end
+
+-- a bit is on its wire until a gate acts there
+function History:keep_bits(ops)
+  for _, op in ipairs(ops) do
+    local bit = op.gate == 'measure' and #op.on == 1 and op.bit
+    for _, q in ipairs(Program.touched(op)) do self.bit[q] = bit or nil end
+  end
 end
 
 -- ---------------------------------------------------------------- following the wires

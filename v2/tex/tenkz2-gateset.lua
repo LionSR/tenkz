@@ -4,65 +4,108 @@
 --   gate   .name      in OpenQASM, if it is in stdgates.inc; else a name of the same kind
 --          .label     as it is drawn;  #1 #2  are its arguments
 --          .stim      in Stim
---          .matrix    in Python, with the arguments a b c and r = sqrt(1/2)
+--          .matrix    in Python, with the arguments a b c , r = sqrt(1/2) , t = (1 + i)/2 , u = (1 - i)/2
 --          .steps     the same up to a phase, by gates of stdgates.inc on its qubits 1 2
+--          .ordered   its qubits play different parts
 --          .args .qubits   how many it has
 --
 -- A gate with controls is the gate and the controls, so  cx cz ccx cp cswap  are not here; see  Set.join .
 local S = require_tenkz 'syntax'
+local Angle = require_tenkz 'angle'
 local Set = { named = {}, stim = {}, list = {} }
 
 local ONE = [==[
-id    | I                | I          | [[1, 0], [0, 1]]
-x     | X                | X          | [[0, 1], [1, 0]]
-y     | Y                | Y          | [[0, -1j], [1j, 0]]
-z     | Z                | Z          | [[1, 0], [0, -1]]
-h     | H                | H          | [[r, r], [r, -r]]
-s     | S                | S          | [[1, 0], [0, 1j]]
-sdg   | S^\dagger        | S_DAG      | [[1, 0], [0, -1j]]
-t     | T                |            | [[1, 0], [0, r + 1j*r]]
-tdg   | T^\dagger        |            | [[1, 0], [0, r - 1j*r]]
-sx    | \sqrt{X}         | SQRT_X     | [[.5 + .5j, .5 - .5j], [.5 - .5j, .5 + .5j]]
-sxdg  | \sqrt{X}^\dagger | SQRT_X_DAG | [[.5 - .5j, .5 + .5j], [.5 + .5j, .5 - .5j]]
-sy    | \sqrt{Y}         | SQRT_Y     | [[.5 + .5j, -.5 - .5j], [.5 + .5j, .5 + .5j]]
-sydg  | \sqrt{Y}^\dagger | SQRT_Y_DAG | [[.5 - .5j, .5 - .5j], [-.5 + .5j, .5 - .5j]]
-hxy   | H_{XY}           | H_XY       | [[0, r - 1j*r], [r + 1j*r, 0]]
-hyz   | H_{YZ}           | H_YZ       | [[r, -1j*r], [1j*r, -r]]
-cxyz  | C_{XYZ}          | C_XYZ      | [[.5 - .5j, -.5 - .5j], [.5 - .5j, .5 + .5j]]
-czyx  | C_{ZYX}          | C_ZYX      | [[.5 + .5j, .5 + .5j], [-.5 + .5j, .5 - .5j]]
-p     | P(#1)            |            | [[1, 0], [0, exp(1j*a)]]
-rx    | R_x(#1)          |            | [[cos(a/2), -1j*sin(a/2)], [-1j*sin(a/2), cos(a/2)]]
-ry    | R_y(#1)          |            | [[cos(a/2), -sin(a/2)], [sin(a/2), cos(a/2)]]
-rz    | R_z(#1)          |            | [[exp(-.5j*a), 0], [0, exp(.5j*a)]]
-u     | U(#1,#2,#3) | | [[cos(a/2), -exp(1j*c)*sin(a/2)], [exp(1j*b)*sin(a/2), exp(1j*(b + c))*cos(a/2)]]
+id      | I                    | I           | [[1, 0], [0, 1]]
+x       | X                    | X           | [[0, 1], [1, 0]]
+y       | Y                    | Y           | [[0, -1j], [1j, 0]]
+z       | Z                    | Z           | [[1, 0], [0, -1]]
+h       | H                    | H           | [[r, r], [r, -r]]
+s       | S                    | S           | [[1, 0], [0, 1j]]
+sdg     | S^\dagger            | S_DAG       | [[1, 0], [0, -1j]]
+t       | T                    |             | [[1, 0], [0, r + 1j*r]]
+tdg     | T^\dagger            |             | [[1, 0], [0, r - 1j*r]]
+sx      | \sqrt{X}             | SQRT_X      | [[.5 + .5j, .5 - .5j], [.5 - .5j, .5 + .5j]]
+sxdg    | \sqrt{X}^\dagger     | SQRT_X_DAG  | [[.5 - .5j, .5 + .5j], [.5 + .5j, .5 - .5j]]
+sy      | \sqrt{Y}             | SQRT_Y      | [[.5 + .5j, -.5 - .5j], [.5 + .5j, .5 + .5j]]
+sydg    | \sqrt{Y}^\dagger     | SQRT_Y_DAG  | [[.5 - .5j, .5 - .5j], [-.5 + .5j, .5 - .5j]]
+hxy     | H_{XY}               | H_XY        | [[0, r - 1j*r], [r + 1j*r, 0]]
+hyz     | H_{YZ}               | H_YZ        | [[r, -1j*r], [1j*r, -r]]
+cxyz    | C_{XYZ}              | C_XYZ       | [[.5 - .5j, -.5 - .5j], [.5 - .5j, .5 + .5j]]
+czyx    | C_{ZYX}              | C_ZYX       | [[.5 + .5j, .5 + .5j], [-.5 + .5j, .5 - .5j]]
+hnxy    | H_{\bar XY}          | H_NXY       | [[0, r + 1j*r], [r - 1j*r, 0]]
+hnxz    | H_{\bar XZ}          | H_NXZ       | [[-r, r], [r, r]]
+hnyz    | H_{\bar YZ}          | H_NYZ       | [[-r, -1j*r], [1j*r, r]]
+cnxyz   | C_{\bar XYZ}         | C_NXYZ      | [[t, u], [-t, u]]
+cxnyz   | C_{X\bar YZ}         | C_XNYZ      | [[t, -u], [t, u]]
+cxynz   | C_{XY\bar Z}         | C_XYNZ      | [[u, t], [-u, t]]
+cnzyx   | C_{\bar ZYX}         | C_NZYX      | [[t, -t], [u, u]]
+cznyx   | C_{Z\bar YX}         | C_ZNYX      | [[u, u], [-t, t]]
+czynx   | C_{ZY\bar X}         | C_ZYNX      | [[u, -u], [t, t]]
+p       | P(#1)                |             | [[1, 0], [0, exp(1j*a)]]
+rx      | R_x(#1)              |             | [[cos(a/2), -1j*sin(a/2)], [-1j*sin(a/2), cos(a/2)]]
+ry      | R_y(#1)              |             | [[cos(a/2), -sin(a/2)], [sin(a/2), cos(a/2)]]
+rz      | R_z(#1)              |             | [[exp(-.5j*a), 0], [0, exp(.5j*a)]]
+u       | U(#1,#2,#3) | | [[cos(a/2), -exp(1j*c)*sin(a/2)], [exp(1j*b)*sin(a/2), exp(1j*(b + c))*cos(a/2)]]
 ]==]
 
 local TWO = [==[
-swap  | \times           | SWAP       | [[1, 0, 0, 0], [0, 0, 1, 0], [0, 1, 0, 0], [0, 0, 0, 1]]
-iswap | \mathrm{iSWAP}   | ISWAP      | [[1, 0, 0, 0], [0, 0, 1j, 0], [0, 1j, 0, 0], [0, 0, 0, 1]]
-sxx   | \sqrt{XX}        | SQRT_XX    | [[t, 0, 0, u], [0, t, u, 0], [0, u, t, 0], [u, 0, 0, t]]
-szz   | \sqrt{ZZ}        | SQRT_ZZ    | diag([1, 1j, 1j, 1])
-rxx   | R_{xx}(#1)       |            | cos(a/2)*eye(4) - 1j*sin(a/2)*eye(4)[::-1]
-ryy   | R_{yy}(#1)       |            | cos(a/2)*eye(4) + 1j*sin(a/2)*diag([1, -1, -1, 1])[::-1]
-rzz   | R_{zz}(#1)       |            | diag([exp(-.5j*a), exp(.5j*a), exp(.5j*a), exp(-.5j*a)])
+swap    | \times               | SWAP        | [[1, 0, 0, 0], [0, 0, 1, 0], [0, 1, 0, 0], [0, 0, 0, 1]]
+iswap   | \mathrm{iSWAP}       | ISWAP       | [[1, 0, 0, 0], [0, 0, 1j, 0], [0, 1j, 0, 0], [0, 0, 0, 1]]
+iswapdg | \mathrm{iSWAP}^\dagger | ISWAP_DAG   | [[1, 0, 0, 0], [0, 0, -1j, 0], [0, -1j, 0, 0], [0, 0, 0, 1]]
+sxx     | \sqrt{XX}            | SQRT_XX     | t*eye(4) + u*kron(X, X)
+syy     | \sqrt{YY}            | SQRT_YY     | t*eye(4) + u*kron(Y, Y)
+szz     | \sqrt{ZZ}            | SQRT_ZZ     | t*eye(4) + u*kron(Z, Z)
+sxxdg   | \sqrt{XX}^\dagger    | SQRT_XX_DAG | u*eye(4) + t*kron(X, X)
+syydg   | \sqrt{YY}^\dagger    | SQRT_YY_DAG | u*eye(4) + t*kron(Y, Y)
+szzdg   | \sqrt{ZZ}^\dagger    | SQRT_ZZ_DAG | u*eye(4) + t*kron(Z, Z)
+xcx     | \mathrm{XCX}         | XCX         | eye(4) - kron(eye(2) - X, eye(2) - X)/2
+xcy     | \mathrm{XCY}         | XCY         | eye(4) - kron(eye(2) - X, eye(2) - Y)/2
+ycy     | \mathrm{YCY}         | YCY         | eye(4) - kron(eye(2) - Y, eye(2) - Y)/2
+czswap  | \mathrm{CZSWAP}      | CZSWAP      | [[1, 0, 0, 0], [0, 0, 1, 0], [0, 1, 0, 0], [0, 0, 0, -1]]
+cxswap  | \mathrm{CXSWAP}      | CXSWAP      | [[1, 0, 0, 0], [0, 0, 0, 1], [0, 1, 0, 0], [0, 0, 1, 0]]
+rxx     | R_{xx}(#1)           |             | cos(a/2)*eye(4) - 1j*sin(a/2)*kron(X, X)
+ryy     | R_{yy}(#1)           |             | cos(a/2)*eye(4) - 1j*sin(a/2)*kron(Y, Y)
+rzz     | R_{zz}(#1)           |             | cos(a/2)*eye(4) - 1j*sin(a/2)*kron(Z, Z)
 ]==]
 
 -- what stdgates.inc does not have, by what it has
 local STEPS = [==[
-sxdg  | h 1; sdg 1; h 1
-sy    | z 1; h 1
-sydg  | h 1; z 1
-hxy   | x 1; s 1
-hyz   | h 1; s 1; h 1; z 1
-cxyz  | sdg 1; h 1
-czyx  | h 1; s 1
-iswap | s 1; s 2; h 1; cx 1 2; cx 2 1; h 2
-sxx   | h 1; cx 1 2; h 2; s 1; s 2; h 1; h 2
-szz   | cx 1 2; s 2; cx 1 2
-rxx   | h 1; h 2; cx 1 2; rz(#1) 2; cx 1 2; h 1; h 2
-ryy   | sx 1; sx 2; cx 1 2; rz(#1) 2; cx 1 2; h 1; sdg 1; h 1; h 2; sdg 2; h 2
-rzz   | cx 1 2; rz(#1) 2; cx 1 2
+sxdg    | h 1; sdg 1; h 1
+sy      | z 1; h 1
+sydg    | h 1; z 1
+hxy     | x 1; s 1
+hyz     | h 1; s 1; h 1; z 1
+cxyz    | sdg 1; h 1
+czyx    | h 1; s 1
+hnxy    | s 1; x 1
+hnxz    | h 1; x 1; z 1
+hnyz    | s 1; h 1; sdg 1
+cnxyz   | sdg 1; h 1; z 1
+cxnyz   | s 1; h 1
+cxynz   | s 1; h 1; z 1
+cnzyx   | h 1; s 1; x 1
+cznyx   | h 1; sdg 1
+czynx   | h 1; sdg 1; x 1
+iswap   | s 1; s 2; h 1; cx 1 2; cx 2 1; h 2
+iswapdg | h 2; cx 2 1; cx 1 2; h 1; sdg 1; sdg 2
+sxx     | h 1; cx 1 2; h 2; s 1; s 2; h 1; h 2
+syy     | sdg 1; sdg 2; h 1; h 2; cx 1 2; s 2; cx 1 2; h 1; h 2; s 1; s 2
+szz     | cx 1 2; s 2; cx 1 2
+sxxdg   | h 1; h 2; cx 1 2; sdg 2; cx 1 2; h 1; h 2
+syydg   | sdg 1; sdg 2; h 1; h 2; cx 1 2; sdg 2; cx 1 2; h 1; h 2; s 1; s 2
+szzdg   | cx 1 2; sdg 2; cx 1 2
+xcx     | h 1; cx 1 2; h 1
+xcy     | h 1; cy 1 2; h 1
+ycy     | sdg 1; h 1; cy 1 2; h 1; s 1
+czswap  | cz 1 2; swap 1 2
+cxswap  | cx 1 2; swap 1 2
+rxx     | h 1; h 2; cx 1 2; rz(#1) 2; cx 1 2; h 1; h 2
+ryy     | sx 1; sx 2; cx 1 2; rz(#1) 2; cx 1 2; h 1; sdg 1; h 1; h 2; sdg 2; h 2
+rzz     | cx 1 2; rz(#1) 2; cx 1 2
 ]==]
+
+-- all others of two qubits treat them alike
+local ORDERED = { 'xcy', 'cxswap' }
 
 -- ---------------------------------------------------------------- names with controls in them
 -- cx = x with one control;  u1 u2 u3  are older names, with the arguments that they stand for
@@ -102,6 +145,7 @@ end
 for line in ONE:gmatch '[^\n]+' do add_line(line, 1) end
 for line in TWO:gmatch '[^\n]+' do add_line(line, 2) end
 for name, steps in STEPS:gmatch '(%w+) *| ([^\n]+)' do Set.named[name].steps = steps end
+for _, name in ipairs(ORDERED) do Set.named[name].ordered = true end
 for name, gate, controls in WITH:gmatch '(%w+) (%w+) (%d)' do
   SPLIT[name] = { gate, tonumber(controls) }
   local key = gate .. ' ' .. controls
@@ -151,6 +195,40 @@ function Set.power(text, known)
   return base, bits
 end
 
+-- A rotation by right angles is the gate that is such a rotation:  rz, { 'pi/2' }  ->  s ; any other gate is
+-- itself.
+local TURNS = { rx = { [0] = 'id', 'sx', 'x', 'sxdg' }, ry = { [0] = 'id', 'sy', 'y', 'sydg' },
+                rz = { [0] = 'id', 's', 'z', 'sdg' }, p = { [0] = 'id', 's', 'z', 'sdg' } }
+function Set.turn(name, args)
+  local angle = TURNS[name] and Angle.value(args[1])
+  local quarters = angle and angle / (math.pi / 2)
+  local whole = quarters and math.floor(quarters + .5)
+  if whole and math.abs(quarters - whole) < 1e-9 then return TURNS[name][whole % 4], {} end
+  return name, args
+end
+
+-- h 1; rz(#1) 2  as a list of  { name, arguments, qubits }
+function Set.read_steps(text, args)
+  local out = {}
+  for step in text:gmatch '[^;]+' do
+    local head, qubits = step:match '^%s*(%S+)%s+(.-)%s*$'
+    local base, inner = split_label(head)
+    for k, a in ipairs(inner) do
+      inner[k] = a:gsub('#(%d)', function(n) return args[tonumber(n)] end)
+    end
+    local on = {}
+    for q in qubits:gmatch '%d' do on[#on + 1] = tonumber(q) end
+    out[#out + 1] = { base, inner, on }
+  end
+  return out
+end
+
+-- the steps of a gate; nothing if it has none
+function Set.steps(name, args)
+  local gate = Set.named[name]
+  return gate and gate.steps and Set.read_steps(gate.steps, args)
+end
+
 -- the names of the controlled gates:  { cx = { 'x', 1 }, ... }
 function Set.controlled() return SPLIT end
 
@@ -158,7 +236,8 @@ function Set.controlled() return SPLIT end
 function Set.label(name, args, part)
   local gate = Set.named[name]
   if gate and #args == gate.args then
-    return (gate.label:gsub('#(%d)', function(n) return args[tonumber(n)] end))
+    local label = gate.label:gsub('#(%d)', function(n) return args[tonumber(n)] end)
+    return part and gate.ordered and label .. '[' .. part .. ']' or label
   end
   local label = name:find '^%l[%w_]+$' and '\\mathrm{' .. name:gsub('_', '\\_') .. '}' or name
   if part then label = label .. '[' .. part .. ']' end

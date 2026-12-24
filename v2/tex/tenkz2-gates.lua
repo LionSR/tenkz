@@ -13,6 +13,7 @@
 --              [column]       the text of its cells
 --              .passed        { [column] = true } where a gate on other wires stands over it
 --              .last          the column of the last one;  .measured .closed  say what it was
+--   gates      its wires;  .across  is the word for a gate on several of them:  tall  or  wide
 local S = require_tenkz 'syntax'
 local Read = require_tenkz 'read'
 local Cell = require_tenkz 'cell'
@@ -165,25 +166,25 @@ end
 
 -- the place between a wire that has ended and its new beginning
 function Gates:interrupt(wire, column)
-  if wire[wire.last] and wire.measured then wire[wire.last] = wire[wire.last] .. ' : right=none' end
+  if wire[wire.last] and wire.measured then wire[wire.last] = wire[wire.last] .. ' : out=none' end
   for t = wire.last + 1, column - 1 do if not wire.passed[t] then wire[t] = ': none' end end
 end
 
--- the options of a gate on several wires; it lets those between them pass
-function Gates:tall(cell, column)
+-- how many wires a gate covers, and on which of them it has legs; it lets the others pass
+function Gates:legs(cell, column)
   local first, last, on = cell.on[1], cell.on[#cell.on], {}
   for k, row in ipairs(cell.on) do on[k] = row - first + 1 end
-  if last - first + 1 == #on then return 'tall=' .. #on end
+  if last - first + 1 == #on then return #on end
   for row = first + 1, last do self[row].passed[column] = true end
   on = table.concat(on, ',')
-  return ('tall=%d, in*{%s}, out*{%s}'):format(last - first + 1, on, on)
+  return ('%d, in*{%s}, out*{%s}'):format(last - first + 1, on, on)
 end
 
 function Gates:put(cell, column)
   local more, row = {}, cell.on[1]
   local wire = self[row]
   if cell.link then more[1] = 'link=' .. cell.link end
-  if #cell.on > 1 then more[#more + 1] = self:tall(cell, column) end
+  if #cell.on > 1 then more[#more + 1] = self.across .. '=' .. self:legs(cell, column) end
   if cell.ket and wire.begun then
     if wire.measured or wire.closed then self:interrupt(wire, column) else more[#more + 1] = 'op' end
   end
@@ -206,13 +207,26 @@ function Gates:add(cells, from)
 end
 
 -- ---------------------------------------------------------------- rows
+-- the cells of a wire; behind its end there is nothing
 function Gates:line(wire, width, named)
-  local out = {}
   if not wire[1] then wire[1] = named and wire.name.source .. ' : qubit' or '' end
-  local open = not (wire.closed or wire.measured)
-  if wire.measured then wire[wire.last] = wire[wire.last] .. ' : right=none' end
-  for t = 1, open and width + 1 or wire.last do out[t] = wire[t] or '' end
-  return table.concat(out, ' & ')
+  local ends = wire.closed or wire.measured
+  if wire.measured then wire[wire.last] = wire[wire.last] .. ' : out=none' end
+  for t = 1, width + 1 do wire[t] = wire[t] or ends and t > wire.last and ': none' or '' end
+  return wire
+end
+
+-- The rows of the picture.  Its wires are rows if time runs to the right or to the left, else columns.
+local BACKWARDS = { left = true, up = true }
+function Gates:rows_of(width, time)
+  local level, out = self.across == 'tall', {}
+  local function at(t) return BACKWARDS[time] and width + 2 - t or t end
+  for i = 1, level and #self or width + 1 do
+    local row = {}
+    for k = 1, level and width + 1 or #self do row[k] = level and self[i][at(k)] or self[k][at(i)] end
+    out[i] = table.concat(row, ' & ')
+  end
+  return out
 end
 
 -- The operations of every moment, as cells_of gives them.
@@ -238,18 +252,19 @@ local function wires_of(moments)
   return out
 end
 
-local function read(lines, given, world)
+local function read(lines, given, world, time)
   local self = setmetatable({ row = {}, taken = {}, bits = {}, known = {},
+                              across = (time == 'right' or time == 'left') and 'tall' or 'wide',
                               scope = { world = world, scope = 'circuit', type = 'op' } }, Gates)
   local moments = moments_of(lines)
   for _, name in ipairs(given.wires and names_in(given.wires) or wires_of(moments)) do self:add_wire(name) end
-  local from, width, rows = 2, 1, {}
+  local from, width = 2, 1
   for _, moment in ipairs(moments) do
     for _, cells in ipairs(moment) do self:add(self:operation(cells), from) end
     for _, wire in ipairs(self) do width = math.max(width, wire.last) end
     from = width + 1
   end
-  for k, wire in ipairs(self) do rows[k] = self:line(wire, width, given.names ~= 'none') end
-  return rows
+  for _, wire in ipairs(self) do self:line(wire, width, given.names ~= 'none') end
+  return self:rows_of(width, time)
 end
 Language.reader('gates', 'wires names', read, ';')

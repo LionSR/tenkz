@@ -56,27 +56,15 @@ N.PICTURE = PICTURE
 local function new(world, options)
   local net = { world = world, opt = {}, nodes = {}, remarks = {}, drawn = {}, divided = {} }
   net.names, net.wires, net.labelled = {}, {}, {}
-  local given, all = S.options(options), {}
+  local given = S.options(options)
   for _, o in ipairs(given) do if o.key == 'theme' then net.opt.theme = o.value end end
   net.st = Theme.looks(world, net.opt.theme or world.theme or 'soft')
-  local function set(list)
-    for _, o in ipairs(list) do
-      local layout = not o.value and world.layouts[o.key]
-      if layout then set(layout)
-      else
-        local known = o.style or PICTURE[o.key] or Theme.NUMBER[o.key] or W.DIR[o.key]
-        if not known then
-          Spell.fail('option of a picture', o.key, world.layouts, PICTURE, Theme.NUMBER, W.DIR)
-        end
-        if not o.style then net.opt[o.key] = o.value or true end
-        if o.key == 'gap' then net.opt.unit = nil end        -- of two words for one distance the last
-        all[#all + 1] = o
-      end
+  for _, o in ipairs(W.options(world, given)) do
+    if not (o.style or PICTURE[o.key] or Theme.NUMBER[o.key] or W.DIR[o.key]) then
+      Spell.fail('option of a picture', o.key, world.layouts, PICTURE, Theme.NUMBER, W.DIR)
     end
-  end
-  set(world.options)
-  set(given)
-  for _, o in ipairs(all) do
+    if not o.style then net.opt[o.key] = o.value or true end
+    if o.key == 'gap' then net.opt.unit = nil end            -- of two words for one distance the last
     if o.style or net.st[o.key] or Theme.NUMBER[o.key] then Theme.set(world, net.st, o) end
   end
   net.V = net.opt.plane == 'xy' and 2 or 3

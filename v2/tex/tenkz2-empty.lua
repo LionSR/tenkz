@@ -58,6 +58,14 @@ local function is_on_a_wire(net, nodes, p, box)
   return not after or reaches(net, after, 'in', p, box)
 end
 
+-- If a wire passes through the middle of a gate, its label goes between the first two wires.
+local function make_way(across, gate, p)
+  local middle = Space.middle(gate)
+  if p.lo[across] > middle[across] or middle[across] > p.hi[across] then return end
+  middle[across] = across == 1 and gate.lo[1] + .5 or gate.hi[across] - .5
+  gate.label_at = middle
+end
+
 -- The cells for the wires;  matrix  is the box of the rows and columns that were written.
 function Empty.cells(net, matrix)
   local nodes, V, out, grains = on_sites(net), net.V, {}, {}
@@ -77,7 +85,7 @@ function Empty.cells(net, matrix)
       end end
       if p.lo[V] == v and not taken and is_on_a_wire(net, nodes, p, box) then
         local cell = { text = net.time.wire, mods = {}, grain = grain, site = site, over = over }
-        if over then over.passed = table.move({ v }, 1, 1, #(over.passed or {}) + 1, over.passed or {})
+        if over then make_way(net.time.across, over, p)
         elseif matrix and Space.touches(matrix, p) then
           cell.site, cell.row, cell.col = nil, matrix.hi[V] + 1 - p.hi[V], p.lo[1]
         end

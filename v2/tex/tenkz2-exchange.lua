@@ -32,8 +32,7 @@ local function read_tex(src, T, copies)
   local function add(picture, line)
     local ok, result = pcall(network, w, picture, copies)
     if ok then
-      result.line, networks[#networks + 1] = line, result
-      result.source = ('%s[%s]{%s}'):format(picture.command, picture.opt, picture.body)
+      result.line, result.source, networks[#networks + 1] = line, picture, result
       return #networks
     end
     skipped[#skipped + 1] = { line = line, why = S.reason(result) }
@@ -55,7 +54,7 @@ local function read_tex(src, T, copies)
     for _, step in ipairs(proof.steps) do add_all(step.after) end
   end
   local document = Format.document(networks, #chains > 0 and chains or nil)
-  document.skipped = skipped
+  document.skipped, document.copies = skipped, copies
   return document
 end
 
@@ -72,24 +71,42 @@ function Exchange.read(src, kind, T, copies)
 end
 
 -- ---------------------------------------------------------------- writing
+local function program_of(network)
+  local why = network.why and ': ' .. network.why or ''
+  return Format.program(network) or S.fail('this network is no circuit%s', why)
+end
+
 -- for what holds one circuit in a file
 local function one_circuit(name)
   return function(document)
-    local program = #document.networks == 1 and Format.program(document.networks[1])
-    if program then return require_tenkz(name).write(program) end
-    if #document.networks == 1 then
-      local why = document.networks[1].why
-      S.fail('this network is no circuit%s', why and ': ' .. why or '')
-    end
+    if #document.networks == 1 then return require_tenkz(name).write(program_of(document.networks[1])) end
     S.fail('there are %d pictures; choose one with  --picture=1', #document.networks)
   end
+end
+
+-- the proofs of a document as theorems, or if there are none its circuits as definitions
+local function write_lean(document, T, src)
+  if document.proofs then
+    if not src then S.fail 'Lean needs the equations of the proofs, which are only in the  .tex' end
+    return require_tenkz('lean').document(T, src, document.copies)
+  end
+  local Moments = require_tenkz 'moments'
+  local out = { Moments.HEAD }
+  for k, n in ipairs(document.networks) do out[k + 1] = Moments.write(program_of(n), 'circuit' .. k) end
+  return table.concat(out, '\n')
+end
+
+-- a network as a picture:  { command =, opt =, body = }
+function Exchange.picture(network)
+  return (Format.program(network) or require_tenkz('draft').of(network)):picture()
 end
 
 -- the source of a picture for every network
 local function sources(document)
   local out = {}
   for k, n in ipairs(document.networks) do
-    out[k] = n.source or (Format.program(n) or require_tenkz('draft').of(n)):text()
+    local p = n.source or Exchange.picture(n)
+    out[k] = ('%s[%s]{\n  %s }'):format(p.command, p.opt, S.trim(p.body))
   end
   return out
 end
@@ -105,13 +122,14 @@ end
 
 -- as data a network is what it means, and not how it was written
 local function write_json(document)
-  document.skipped = nil
+  document.skipped, document.copies = nil, nil
   for _, n in ipairs(document.networks) do n.source, n.why = nil, nil end
   return Format.write(document)
 end
 
 Exchange.WRITE = {
-  tex = write_tex, json = write_json, qasm = one_circuit 'qasm', stim = one_circuit 'stim', svg = write_svg,
+  tex = write_tex, json = write_json, svg = write_svg, lean = write_lean,
+  qasm = one_circuit 'qasm', stim = one_circuit 'stim',
 }
 
 -- A text, or a list of them for what holds one picture in a file.   src  is the text that the document was

@@ -2,7 +2,7 @@
 """Circuits go through tenkz and come back: OpenQASM is compared by Qiskit, Stim by Stim, networks by quimb.
 Random circuits are read, drawn, read off the picture and written again, and must do the same as before.
 It needs a Python that has these programs:  tests/exchange.py [NUMBER]"""
-import multiprocessing, pathlib, random, sys
+import multiprocessing, pathlib, random, re, sys
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent.parent / "python"))
 try:
     import numpy as np, quimb.tensor as qtn, stim
@@ -22,11 +22,34 @@ def ways(source):
 def test_table(rng):
     for g in tenkz.gates().values():
         u = tenkz.matrix(g["name"], [.3, .5, .7][:g["args"]])
-        if "stim" in g: assert np.allclose(u, stim.gate_data(g["stim"]).unitary_matrix), f"Stim has another matrix for {g['name']}"
+        if "stim" in g:
+            order = [0, 2, 1, 3] if g["qubits"] == 2 else [0, 1]       # in Stim the first qubit is the last factor
+            assert np.allclose(u, stim.gate_data(g["stim"]).unitary_matrix[np.ix_(order, order)]), f"Stim has another matrix for {g['name']}"
         qubits = ", ".join(f"q[{k}]" for k in range(g["qubits"]))
         args = "(0.3, 0.5, 0.7)" if g["args"] == 3 else "(0.3)" if g["args"] else ""
-        c = tenkz.read(f"qubit[{g['qubits']}] q; {g['name']}{args} {qubits};", kind="qasm").qiskit()
+        c = tenkz.read(f"qubit[{g['qubits']}] q; {g['name']}{args} {qubits};", kind="qasm").qiskit().reverse_bits()       # first qubit, last factor
         assert Operator(c).equiv(Operator(u)), f"Qiskit has another matrix for {g['name']}"
+
+# ---------------------------------------------------------------- what is written by hand
+WRITTEN = [
+    (r"\gates{ \bullet(a) \oplus(b) \oplus(c) }", "cx q[0], q[1]; cx q[0], q[2];"),
+    (r"\gates{ \bullet(a) X(b) Z(c) }", "cx q[0], q[1]; cz q[0], q[2];"),
+    (r"\gates[wires={a,b,c}]{ \bullet(b) X(a) X(c) }", "cx q[1], q[0]; cx q[1], q[2];"),
+    (r"\gates{ \circ(a) \bullet(b) \oplus(c) }", "x q[0]; ccx q[0], q[1], q[2]; x q[0];"),
+    (r"\gates{ \bullet(a) \bullet(b) \bullet(c) }", "ctrl(2) @ z q[0], q[1], q[2];"),
+    (r"\gates{ \bullet(a) \times(b) \times(c) }", "cswap q[0], q[1], q[2];"),
+    (r"\gates[upward]{ H(1); \bullet(1) \oplus(3); \sqrt{ZZ}(2,4) }", "h q[0]; cx q[0], q[2]; cx q[1], q[3]; s q[3]; cx q[1], q[3];"),
+    (r"\gates[time=left]{ S(1); \bullet(1) H(2); T(2) }", "s q[0]; ch q[0], q[1]; t q[1];"),
+    (r"\gates[wires={a,b}]{ \mathrm{CXSWAP}[1](b) \mathrm{CXSWAP}[2](a) }", "cx q[1], q[0]; swap q[0], q[1];"),
+    (r"\gates[wires={a,b,c}]{ \sqrt{XX}(a,c); R_z(\pi/2)(b) }", "h q[0]; h q[2]; cx q[0], q[2]; s q[2]; cx q[0], q[2]; h q[0]; h q[2]; s q[1];"),
+    (r"\circuit{ & S^\dagger & : perm={2,1}, tall=2 & T^\dagger & \\ & H & & & }", "sdg q[0]; h q[1]; swap q[0], q[1]; tdg q[0];"),
+    (r"\circuit{ & X & : perm={2,3,1}, tall=3 & T & \\ & S & & & \\ & H & & & }", "x q[0]; s q[1]; h q[2]; swap q[0], q[1]; swap q[0], q[2]; t q[0];"),
+]
+def test_written(rng):
+    for picture, program in WRITTEN:
+        c = tenkz.read(picture).qiskit()
+        want = tenkz.read(f"qubit[{c.num_qubits}] q; {program}", kind="qasm").qiskit()
+        assert Operator(c).equiv(Operator(want)), f"{picture} is not {program}"
 
 # ---------------------------------------------------------------- unitary circuits
 ONE = "h x y z s sdg t tdg sx sxdg".split()
@@ -57,8 +80,8 @@ def test_unitary(rng):
         assert Operator(u).equiv(want), f"another network\n{c}\n{net}"
 
 # ---------------------------------------------------------------- circuits of Stim
-CLIFFORD = "H X Y Z S S_DAG SQRT_X SQRT_X_DAG SQRT_Y SQRT_Y_DAG H_XY H_YZ C_XYZ C_ZYX".split()
-PAIR = "CX CY CZ SWAP ISWAP XCZ YCZ SQRT_XX SQRT_ZZ".split()
+CLIFFORD = [n for n, g in stim.gate_data().items() if g.is_unitary and g.is_single_qubit_gate]
+PAIR = [n for n, g in stim.gate_data().items() if g.is_unitary and g.is_two_qubit_gate and n not in ("II", "SPP", "SPP_DAG")]
 
 def random_stim(rng, qubits, size):
     """After a measurement comes a TICK, so that a picture shows in which order the measurements are."""
@@ -117,7 +140,35 @@ def test_network(rng):
     def pairs(n): return sorted(sorted(e.split(".")[0] if e[0] != "!" else "" for e in w) for w in n.data["wires"])
     assert pairs(drawn) == pairs(net), f"another network\n{net}"
 
-TESTS = {test_table: 0, test_unitary: 1, test_stim: 1, test_code: .2, test_network: 1}
+# ---------------------------------------------------------------- Lean
+GATE = {"H": "H", "S": "S", "CNOT": "CX", "CZ": "CZ"}
+
+def of_lean(text):
+    """a circuit of FTQCLean in the words of Stim, and the order of its outcomes"""
+    lines = []
+    for gate, product in re.findall(r"\.gate \(\.(.*?)\)(?=[,\]])|\.mpp \((.*?)\)(?=[,\]])", text):
+        if product:
+            sign = "!" if product.startswith("-") else ""
+            lines.append("MPP " + sign + "*".join(p + q for p, q in re.findall(r"Pauli\.(\w) (\d+)", product)))
+        elif pauli := re.match(r"pauli \(Pauli\.(\w) (\d+)", gate): lines.append(" ".join(pauli.groups()))
+        elif gate != "pauli 1":
+            name, *on = gate.replace("(by decide)", "").split()
+            lines.append(" ".join([GATE[name], *on]))
+    return stim.Circuit("\n".join(lines))
+
+def test_lean(rng):
+    """The unitary part of a random circuit, and products of Pauli operators that are measured at its end."""
+    n = 4
+    lines = []
+    for _ in range(12):
+        q = rng.sample(range(n), 2)
+        lines.append(f"{rng.choice(CLIFFORD)} {q[0]}" if rng.random() < .5 else f"{rng.choice(PAIR)} {q[0]} {q[1]}")
+    lines += ["TICK", "MPP X0*Y1 !Z2*Z3", "TICK", "M 1"]
+    circuit = stim.Circuit("\n".join(lines))
+    text = tenkz.read(circuit)._write("lean")
+    assert of_lean(text).has_all_flows(circuit.flow_generators()), f"another circuit\n{circuit}\n{text}"
+
+TESTS = {test_table: 0, test_written: 0, test_unitary: 1, test_stim: 1, test_code: .2, test_lean: .5, test_network: 1}
 
 def run(job):
     test, seed = job

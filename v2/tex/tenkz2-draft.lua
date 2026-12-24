@@ -128,7 +128,8 @@ function Draft.of(network)
   return self
 end
 
-function Draft:text()
+-- the picture, as its command, options and body
+function Draft:picture()
   local out = {}
   for v, t in ipairs(self.network.tensors) do
     if t.label == '\\braid' then S.fail 'a network with crossings is not drawn' end
@@ -136,7 +137,7 @@ function Draft:text()
     out[v] = ('%s : %s \\at %s'):format(label, table.concat(self.options[v], ', '), point(self.places[v]))
   end
   table.move(self.lines, 1, #self.lines, #out + 1, out)
-  return '\\tn[type=mps, legs=none]{\n  ' .. table.concat(out, ' \\\\\n  ') .. ' }'
+  return { command = '\\tn', opt = 'type=block, legs=none', body = table.concat(out, ' \\\\\n  ') }
 end
 
 return Draft

@@ -238,7 +238,7 @@ local HEAD = [[
 import Mathlib.Analysis.Complex.Basic
 import Mathlib.Tactic.Ring
 
-/-! Written by `tn lean` from the pictures of a document. -/
+/-! Proofs in pictures, written by `tn to lean`. -/
 
 open scoped BigOperators
 set_option linter.all false

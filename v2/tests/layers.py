@@ -8,7 +8,7 @@ MAY = {
     "syntax": "", "spell": "syntax", "time": "syntax", "number": "syntax", "space": "", "measure": "", "outline": "",
     "geometry": "number", "path": "geometry", "way": "space geometry path",
     # core: text -> cells -> network
-    "read": "syntax number space", "language": "syntax read", "world": "syntax spell number",
+    "read": "syntax number space", "language": "syntax read world", "world": "syntax spell number",
     "theme": "syntax spell world", "cell": "syntax spell read world space", "ports": "syntax spell number world space",
     "empty": "syntax space ports", "refer": "syntax spell number space ports", "line": "syntax world space ports refer way",
     "cross": "measure space geometry path way",
@@ -32,15 +32,15 @@ MAY = {
     "linear": "", "factor": "syntax linear", "sum": "syntax meaning linear factor", "derive": "meaning match linear factor sum",
     "change": "space cell meaning", "check": "syntax net meaning sum derive isotopy source change", 
     # networks as data
-    "json": "syntax", "angle": "syntax number", "gateset": "syntax", "program": "syntax angle gateset",
+    "json": "syntax", "angle": "syntax number", "gateset": "syntax angle", "program": "syntax angle gateset",
     "gates": "syntax read cell language gateset", "history": "syntax angle gateset program meaning space",
     "qasm": "syntax angle gateset program", "stim": "syntax angle gateset program", "format": "syntax meaning program gateset json",
     "arrange": "", "draft": "syntax world meaning arrange", "svg": "syntax program format",
-    "exchange": "syntax net source check meaning history format qasm stim draft svg",
+    "moments": "syntax gateset program", "exchange": "syntax net source check meaning history format qasm stim moments draft svg lean", "file": "syntax language exchange",
     "formula": "syntax meaning", "calc": "syntax meaning match formula",
     "lean": "syntax source match check formula calc",
 }
-MODULES = "cone onwire route string tn circuit tiling code logical braid tree meaning match linear factor sum derive isotopy source change check formula calc lean json angle gateset program gates history qasm stim format arrange draft svg exchange".split()
+MODULES = "cone onwire route string tn circuit tiling code logical braid tree meaning match linear factor sum derive isotopy source change check formula calc lean json angle gateset program gates history qasm stim format moments arrange draft svg exchange file".split()
 WORDS = r"qubit|\bmeter|measurement|stabilizer|\bmps\b|\bmpo\b|peps|circuit|controls|checks\b"
 bad = []
 listed = [re.findall(r"\w+", re.search(pattern, (TEX / name).read_text())[1])

@@ -72,11 +72,7 @@ local function code(files)
   return good
 end
 
--- ---------------------------------------------------------------- lean and exchange
-local function lean(args)
-  io.write(require_tenkz('lean').document(T, Source.load(args[1]), tonumber(args[2] or 0)))
-end
-
+-- ---------------------------------------------------------------- exchange
 -- a file of any kind as networks; its name ends with the kind
 local function document_of(file, flags)
   local X = require_tenkz 'exchange'
@@ -157,10 +153,9 @@ local COMMANDS = {
   { name = 'code', run = code, usage = 'FILE.tex ...', help = {
     'print [[n,k]] of every stabilizer code; fail if two of its checks do not commute',
     'or if a line named \\bar X or \\bar Z is no logical operator' } },
-  { name = 'lean', run = lean, usage = 'FILE.tex [COPIES]', help = {
-    'write the proofs as theorems of Lean, with COPIES more copies in place of dots' } },
   { name = 'to', run = to, usage = 'KIND FILE', help = {
-    'write the circuits and networks of a  .tex .qasm .stim .json  as  tex svg json qasm stim',
+    'write the circuits and networks of a  .tex .qasm .stim .json  as  tex svg json qasm stim lean ;',
+    'in Lean proofs are theorems, and circuits are those of FTQCLean',
     '--picture=3  only the third one',
     '--copies=2   two more copies in place of dots' } },
   { name = 'gates', run = gates, usage = '', alone = true, help = {

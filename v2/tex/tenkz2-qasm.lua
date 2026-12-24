@@ -273,17 +273,18 @@ end
 
 -- the lines of one gate on its qubits;  q  gives their names
 local function write_gate(op, q, line)
-  local on, known = {}, Set.named[op.gate]
+  local on, known, steps = {}, Set.named[op.gate], Set.steps(op.gate, op.args)
   for i, k in ipairs(Program.touched(op)) do on[i] = q(k) end
-  if not (known and known.steps) then
-    local args = #op.args > 0 and '(' .. table.concat(op.args, ', ') .. ')' or ''
-    return line(name_with_controls(op, known) .. args .. ' ' .. table.concat(on, ', '))
+  local function write(name, args, qubits)
+    if #args > 0 then name = name .. '(' .. table.concat(args, ', ') .. ')' end
+    line(name .. ' ' .. table.concat(qubits, ', '))
   end
+  if not steps then return write(name_with_controls(op, known), op.args, on) end
   if #on > known.qubits then S.fail('OpenQASM has no name for  %s  with controls', op.gate) end
-  for step in known.steps:gmatch '[^;]+' do
-    local gate, qubits = step:match '^%s*(%S+)%s+(.-)%s*$'
-    gate = gate:gsub('#(%d)', function(n) return op.args[tonumber(n)] end)
-    line(gate .. ' ' .. qubits:gsub('%s+', ', '):gsub('%d', function(n) return on[tonumber(n)] end))
+  for _, step in ipairs(steps) do
+    local qubits = {}
+    for i, k in ipairs(step[3]) do qubits[i] = on[k] end
+    write(step[1], step[2], qubits)
   end
 end
 
