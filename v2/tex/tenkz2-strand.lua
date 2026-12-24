@@ -4,8 +4,7 @@
 -- between.  It is made of pieces, one behind the other; neighbours that look the same are
 -- drawn in one stroke, so that a line has one arrow head and dashes run on.
 --
--- A strand runs as one reads, from the tensor that was written first, or from an open end on
--- the left or above, unless a \wire says otherwise.
+-- A strand runs as one reads, to the right or downward, unless a \wire says otherwise.
 --
 --   leg     .style              its style
 --           .curve              the path of its wire
@@ -78,6 +77,17 @@ function Strand.style_all(net)
   end end
 end
 
+-- the mark  > < /  that a style puts in the middle of its strand, and the style without it
+local MARK = { ['>'] = true, ['<'] = true, ['/'] = true }
+local function marked(style)
+  if not (style and style:find '[></]') then return nil, style end
+  local mark, rest = nil, {}
+  for _, part in ipairs(S.list(style)) do
+    if MARK[part] then mark = part else rest[#rest + 1] = part end
+  end
+  return mark, table.concat(rest, ',')
+end
+
 -- ---------------------------------------------------------------- depth
 -- a line that passes over everything or under it does so also at tensors
 local function depth_of(pen, l)
@@ -90,7 +100,7 @@ local function depth_of(pen, l)
 end
 
 -- ---------------------------------------------------------------- texts on a wire
--- the label and the mark  > < /  in the middle of the wire from l to m
+-- the label in the middle of the wire from l to m, and the mark  > < /  that one of them gives it
 local function write_on(pen, l, m, path, style)
   local label, mark = l.label or m.label, l.arrow or m.arrow
   if not (label or mark) then return end
@@ -99,7 +109,7 @@ local function write_on(pen, l, m, path, style)
   if path then mid, d = path:at(.5), path:tangent(.5) end
   if mark and path then pen:arrow(depth_of(pen, l), mid, l.arrow and d or { -d[1], -d[2] }, mark, style) end
   pen:text(mid, Pen.beside(d, l.label_side or m.label_side), label,
-    { off = M.text.mark[mark] or 0, style = l.label_style or m.label_style })
+    { off = M.text.mark[mark or marked(style)] or 0, style = l.label_style or m.label_style })
 end
 
 -- the text at the end of a wire that is at the leg l of a tensor; the curve begins there
@@ -203,9 +213,17 @@ local function runs_toward(l)
   return first and l.along ~= (l.on.to ~= nil or not comes_in(first))
 end
 
+-- 1 if one reads along this leg, away from its tensor, and -1 if against it
+local function reading(pen, l)
+  local along, up = l.dir[1], l.dir[pen.frame.V]
+  if abs(along) > Space.EPS then return along > 0 and 1 or -1 end
+  return abs(up) < Space.EPS and 0 or up < 0 and 1 or -1
+end
+
 -- the pieces from the leg l on, in order; against: the strand runs the other way round
 local function follow(pen, l, done)
-  local pieces, against = {}, runs_toward(l)
+  local pieces, against, first = {}, runs_toward(l), l
+  local told = Way.runs(l) ~= nil or l.on
   local function add(p) if p and p.path then pieces[#pieces + 1] = p end end
   repeat
     local m = l.to
@@ -219,6 +237,8 @@ local function follow(pen, l, done)
     done[m] = true
     add(between(pen, l, m))
     local next = across(m)
+    told = told or l.wrap or Way.runs(l) ~= nil
+    if not next and not told then against = reading(pen, first) < reading(pen, m) end
     if next then add(inside(pen, m.node, m, next)) end
     l = next
   until not l or done[l]
@@ -261,7 +281,11 @@ local function draw(pen, pieces)
     else strokes[#strokes + 1] = p end
   end
   for i, s in ipairs(strokes) do
-    local parts = s.path:without(s.cuts)
+    local parts, mark = s.path:without(s.cuts), nil
+    mark, s.style = marked(s.style)
+    if mark and i == (#strokes + 1) // 2 then
+      pen:arrow(s.depth, s.path:at(.5), s.path:tangent(.5), mark, s.style)
+    end
     for k, path in ipairs(parts) do
       local style = without_tips(s.style, i == 1 and k == 1, i == #strokes and k == #parts)
       Tube.draw(pen, s.depth, path, style, s.starts and k == 1, s.ends and k == #parts)

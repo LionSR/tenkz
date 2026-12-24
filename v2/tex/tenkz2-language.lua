@@ -42,7 +42,7 @@ function Language.translate(w, picture)
   local own, free = Read.statements(picture.body, w.words)
   local lines, more = language.read(own, given, w)
   table.move(free, 1, #free, #lines + 1, lines)
-  table.insert(others, 1, more)
+  if more then table.insert(others, 1, more) end
   table.insert(others, 1, name)
   return table.concat(others, ', '), table.concat(lines, ' \\\\ ')
 end

@@ -29,8 +29,8 @@
 \begin{tnproof} \tn{ \times : over & } \by{isotopy} \tn{ \times : under & } \end{tnproof}
 \begin{tnproof} \tn{ \times : over & \\ \times : over & } \by{isotopy} \tn{ | & | \\ & } \end{tnproof}
 % two lines that are linked are not pulled apart
-\begin{tnproof} \tn{ a \along (1,1), over, (2,2), (1,3) \\ b \along (2,1), (1,2), (2,3) } \by{isotopy}
-  \tn{ a \along (1,1), (1,3) \\ b \along (2,1), (2,3) } \end{tnproof}
+\begin{tnproof} \braid{ s_1^2 } \by{isotopy}
+  \braid[strands=2]{} \end{tnproof}
 % a line over a vertex does not come out under it
 \begin{tnproof} \tn{ \wire (0,4), v, (4,4) \\ : point, name=v \at (2,2) \\ \wire v, (2,0) \\ \wire (0,.8), (4,.8) : over } \by{isotopy}
   \tn{ \wire (0,4), v, (4,4) \\ : point, name=v \at (2,2) \\ \wire v, (2,0) \\ \wire (0,3.2), (4,3.2) : under } \end{tnproof}

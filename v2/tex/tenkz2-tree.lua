@@ -2,8 +2,9 @@
 --
 --   tree     x                  a line with the label x
 --            (tree tree ...)_e  a vertex; e labels the line below it and ^\mu the vertex itself
---   text     tree               its lines are fused from above; root=above  turns it around
---            tree \to tree      they are fused, then split again:  (a b)_c \to (a' b')
+--   text     tree               its lines are fused, downward or along  time=right|left|up
+--            tree \to tree      they are fused, then split:  (a b)_c \to (a' b')
+--            c \to tree         the line c is split
 --
 -- {x : red}  is a line with options, in the place of a label.
 --
@@ -13,10 +14,11 @@
 --            [1] [2] ...        its branches; none for a leaf
 --
 -- The vertex below the leaves i to k stands at ((i+k)/2, -(k-i)/2) , so in every tree the lines to
--- the first and the last leaf have the same slope.
+-- the first and the last leaf have the same slope.  All is computed for time that runs downward
+-- and turned when it is written.
 local S = require_tenkz 'syntax'
 local Language = require_tenkz 'language'
-local TRUNK = .7                                   -- the length of the line at the root
+local TRUNK, BETWEEN = .7, 1                       -- the line at the root, and between names of vertices
 
 local function read_tree(s, i, count)
   if s:sub(i, i) ~= '(' then
@@ -61,78 +63,107 @@ local function place(tree, x, y, split)
 end
 
 -- ---------------------------------------------------------------- lines
+-- how a place is turned for time in another direction, and the sides: along time, against it, that of
+-- the names of vertices, the other one
+local TURN = {
+  down = { place = function(x, y) return x, y end, 'down', 'up', 'right', 'left' },
+  up = { place = function(x, y) return x, -y end, 'up', 'down', 'right', 'left' },
+  right = { place = function(x, y) return -y, -x end, 'right', 'left', 'down', 'up' },
+  left = { place = function(x, y) return y, -x end, 'left', 'right', 'down', 'up' },
+}
+
+-- the text of a tree for one direction of time
+local Text = {}
+Text.__index = Text
+
+local function text_for(time)
+  local turn = TURN[time] or S.fail('time=%s: time runs  right ,  left ,  up  or  down', time)
+  return setmetatable({ turn = turn }, Text)
+end
+
+function Text:place(node) return ('(%g,%g)'):format(self.turn.place(node.x, node.y)) end
+
+-- beside the vertex, away from its lines
+function Text:side(split)
+  local along, beside = self.turn[split and 2 or 1], self.turn[3]
+  return beside == 'right' and along .. beside or beside .. along
+end
+
 -- A line through some points.  `text' is its label with options; it stands at the start or the
 -- end, if that is open, else in the middle.
-local function wire(text, points, open)
+function Text:wire(text, points, open)
   local parts, at = S.divide(text or '', ':'), {}
   local label, options = S.trim(parts[1]), { table.unpack(parts, 2) }
   if open and label ~= '' then options[#options + 1], label = open .. '={' .. label .. '}', '' end
   if #points > 2 then options[#options + 1] = 'smooth' end
-  for i, p in ipairs(points) do at[i] = ('(%g,%g)'):format(p.x, p.y) end
-  return label .. ' \\wire ' .. table.concat(at, ', ') .. ' : ' .. table.concat(options, ',')
+  for i, p in ipairs(points) do at[i] = self:place(p) end
+  self[#self + 1] = label .. ' \\wire ' .. table.concat(at, ', ') .. ' : ' .. table.concat(options, ',')
 end
 
-local function vertex(node, split)
-  local look = node.mark and 'point, label=' .. (split and 'upright' or 'downright') or 'joint'
-  return ('%s : %s \\at (%g,%g)'):format(node.mark or '', look, node.x, node.y)
+function Text:vertex(node, split)
+  local look = node.mark and 'point, label=' .. self:side(split) or 'joint'
+  self[#self + 1] = ('%s : %s \\at %s'):format(node.mark or '', look, self:place(node))
 end
 
 -- The vertices of a tree and the lines between them.  The leaves are open ends, or  meet(leaf, node)
 -- says what becomes of the line between a leaf and its vertex.
-local function draw(out, node, split, meet)
-  if #node > 0 then out[#out + 1] = vertex(node, split) end
+function Text:draw(node, split, meet)
+  if #node > 0 then self:vertex(node, split) end
   for _, b in ipairs(node) do
-    draw(out, b, split, meet)
+    self:draw(b, split, meet)
     if #b == 0 and meet then meet(b, node)
-    elseif split then out[#out + 1] = wire(b.label, { node, b }, #b == 0 and 'end')
-    else out[#out + 1] = wire(b.label, { b, node }, #b == 0 and 'start') end
+    elseif split then self:wire(b.label, { node, b }, #b == 0 and 'end')
+    else self:wire(b.label, { b, node }, #b == 0 and 'start') end
   end
 end
 
 -- the lines from the leaves of a split tree to those of the next one, which is fused
-local function join_leaves(out, trees, k)
-  local T, U, above = trees[k], trees[k + 1], {}
+function Text:join_leaves(T, U)
+  local above = {}
   if T.last ~= U.last then S.fail('%d lines cannot go on as %d', T.last, U.last) end
-  draw(out, T, true, function(leaf, node) above[leaf.first] = { leaf, node } end)
-  draw(out, U, false, function(leaf, node)
+  self:draw(T, true, function(leaf, node) above[leaf.first] = { leaf, node } end)
+  self:draw(U, false, function(leaf, node)
     local upper, from = table.unpack(above[leaf.first])
-    out[#out + 1] = wire(leaf.label or upper.label, { from, upper, node })
+    self:wire(leaf.label or upper.label, { from, upper, node })
   end)
 end
 
 -- the line at the root, between two trees or with an open end
-local function trunk(T, U, y)
+function Text:trunk(T, U, y)
   local root = T or U
   local above = T or { x = root.x, y = y }
   local below = U or { x = root.x, y = y }
   local open = not (T and #T > 0) and 'start' or not (U and #U > 0) and 'end' or nil
-  return wire(T and T.label or U and U.label, { above, below }, open)
+  local label = T and T.label or U and U.label
+  if label and not open and T.mark and U.mark then label = label .. ':' .. self.turn[4] end
+  self:wire(label, { above, below }, open)
 end
 
-Language.reader('tree', 'root', function(lines, given)
-  local out = {}
-  for _, line in ipairs(lines) do
-    local trees, y, split = S.split(line, '\\to'), 0, given.root == 'above'
-    for k, text in ipairs(trees) do trees[k] = whole_tree(text) end
-    local x = (trees[1].last + 1) / 2
-    if split then
-      out[1] = trunk(nil, place(trees[1], x, -TRUNK, true) and trees[1], 0)
-      y = -TRUNK
+-- trees that are fused and split in turn; the first one is fused
+function Text:chain(trees)
+  local x, y, split = (trees[1].last + 1) / 2, 0, false
+  for k, T in ipairs(trees) do
+    local after = trees[k + 1]
+    y = place(T, x, y, split)
+    if split and after then
+      place(after, x, y, false)
+      self:join_leaves(T, after)
+    elseif split or k == 1 then self:draw(T, split) end
+    if not split then
+      y = y - (T.mark and after and after.mark and BETWEEN or TRUNK)
+      if after then place(after, x, y, true) end
+      self:trunk(T, after, y)
     end
-    for k, T in ipairs(trees) do
-      local after = trees[k + 1]
-      y = place(T, x, y, split)
-      if split and after then
-        place(after, x, y, false)
-        join_leaves(out, trees, k)
-      elseif split or k == 1 or not trees[k - 1] then draw(out, T, split) end
-      if not split then
-        y = y - TRUNK
-        if after then place(after, x, y, true) end
-        out[#out + 1] = trunk(T, after, y)
-      end
-      split = not split
-    end
+    split = not split
   end
-  return out
+end
+
+Language.reader('tree', 'time', function(lines, given)
+  local text = text_for(given.time or 'down')
+  for _, line in ipairs(lines) do
+    local trees = S.split(line, '\\to')
+    for k, tree in ipairs(trees) do trees[k] = whole_tree(tree) end
+    text:chain(trees)
+  end
+  return text
 end)

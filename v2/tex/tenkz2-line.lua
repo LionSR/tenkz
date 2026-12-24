@@ -180,13 +180,13 @@ local function read(net, line)
     line.bend = tonumber(angle) or S.fail('bend=%s is not a number', angle)
   end
   line.style = W.chain(look.tint and W.colour(look.tint), W.chain(sty.wire, sty.tensor))
+  for mark in ('></'):gmatch '.' do if look[mark] then line.style = W.chain(line.style, mark) end end
 end
 
 local function dress(line, l)
   l.sty = line.style
   if line.text ~= '' and not (line.joint or l.way.text) then l.label = line.text end
   l.label_style, l.label_side = line.label_style, line.side
-  for mark in ('></'):gmatch '.' do if line.look[mark] then l.arrow = mark end end
 end
 
 -- several straight wires between the same two tensors bend apart

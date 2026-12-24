@@ -150,7 +150,7 @@ and the layouts
 * `upward`, `downward`: read in this direction, and wires run on through empty cells;
 * `circuit`, `code`: see below.
 
-`view={(1,0),(.5,.866)}` gives the plane other axes, `shear` leans it, `layer` is the height of a layer.
+`view={(1,0),(.5,.866)}` says where the axes x, y (and z) point on paper, `shear` leans it, `layer` is the height of a layer.
 `\tnlayout{mine}{lattice, gap=1}` gives a list of options a name.
 
 ## 5. Wires
@@ -170,6 +170,7 @@ After the rows a line may say what the cells cannot:
 | `X \at A--B`, `X \at A.right`, `X \at e` | a tensor on a wire: between two tensors, at a leg, on the one with `name=e` |
 | `k \wire A, B`, `: start=i`, `: end=j` | texts at its middle and its ends; `: below` puts the first on the other side |
 | `: >`, `: bend=30`, `: red` | an arrow in the middle, a bow, a style |
+| `: >`, `: <`, `: /` | an arrow, or a stroke, in the middle; also in a style, `bond[>]` |
 | `: over`, `: under`, `: alternate` | over or under all that it crosses, or in turn |
 | `X : joint \at (1,1)` | a point without a mark, where lines meet |
 
@@ -442,8 +443,8 @@ stand beside each other, `\\` begins a new row. `strands=4` or `strands={red,,bl
 they look, `trace` closes them.
 
 A **tree** is a formula with brackets: `(a b)^\mu_c` joins a and b to c in the vertex mu, and there may be more than
-two in a bracket. `root=above` turns it over. After `\to` comes a tree that is turned over and has the same leaves, then
-one with the same root, and so on.
+two in a bracket. After `\to` it is split again into a tree with the same root, then fused from the same leaves, and so
+on; `\tree{ c \to (a b)^\mu }` only splits. `time=right`, `left` or `up` is the direction in which one reads it.
 
 A **diagram** has formulas and pictures in its cells. Arrows are wires, from label to label or from place to place.
 

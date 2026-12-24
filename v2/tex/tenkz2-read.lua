@@ -154,8 +154,9 @@ local function read_lines(body)
     local line, coarse = coarse_line(text)
     if is_free(clauses(line)) then
       for _, part in ipairs(S.split(line, '&')) do
-        free[#free + 1] = clauses(part)
-        free[#free].coarse = coarse
+        local c = clauses(part)
+        if not is_free(c) then S.fail('is a \\\\ missing behind  %s ? A line has no cells', S.trim(part)) end
+        c.coarse, free[#free + 1] = coarse, c
       end
     else
       matrix[#matrix + 1] = read_row(line)

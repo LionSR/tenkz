@@ -27,6 +27,11 @@ Read.clause('along', 'around')
 -- ---------------------------------------------------------------- reading
 local COLOURS = { 'red', 'blue', 'green', 'violet', 'orange' }
 
+local function has_wires(net)
+  for _, n in ipairs(net.nodes) do if #n.legs > 0 then return true end end
+  return false
+end
+
 function String.read(net)
   local strings, w = {}, net.world
   for _, s in ipairs(net.lines) do if s.along or s.around then
@@ -35,6 +40,9 @@ function String.read(net)
   for _, n in ipairs(net.nodes) do if n.look.loop then        -- loop=O  is a string around one tensor
     strings[#strings + 1] = { text = n.look.loop, mods = {}, around = '', box = n }
   end end
+  if #strings > 0 and not has_wires(net) then
+    S.fail('the string  %s  has no network to go through; a line of its own is a  \\wire', strings[1].text)
+  end
   for k, s in ipairs(strings) do
     s.label, s.look, s.sty, s.asked, s.words = S.label(s.text), {}, {}, {}, Line.WORDS
     Cell.dress(net, s, 'bead', (w.names[net.scope] or {})[S.key(s.label)] or {}, s.mods)

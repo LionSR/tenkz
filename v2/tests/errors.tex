@@ -16,6 +16,8 @@
 \tn{A : left=@x}                     % the wire @x has only one end
 \tn{A : wide=2 & B}                  % cell (row 1, column 2) is covered twice
 \tn{A \\ O \along (1,1)}             % the string O goes nowhere
+\tn{ a \along (1,1), (2,2) }        % the string a has no network to go through; a line of its own is a \wire
+\braid[time=up]{ s_1 }              % a braid is read downward, not time=up
 \tn[lattice]{A & B \\ O \along (.5,.5), (1.5,1.5)}  % O runs into the tensor at (1,1); let it pass between tensors, or end there
 \tn[peps]{T \\ O \along T.up, T.left}  % no string can cross the leg up , which leaves its plane
 \tn{A \\ X \at (1,2;3)}              % cannot read the expression 2;3
@@ -27,6 +29,7 @@
 \code{: surface}                     % surface needs \face
 \code{: surface \face A, B, C}       % an area has points as corners, not A
 \tn{ A \at (1,1) \\ B \at (1,1) }    % A and B stand on the same place
+\tn{ A & B \wire (0,1), (2,1) }      % is a \\ missing behind A ? A line has no cells
 \braid{ s }                          % s needs the number of a strand: s_1
 \braid{ s_1^x }                      % x is not a number, so it is no power of s
 \braid{ \cap_1 \cup_1 (s_1 }         % a ( is not closed in \cap_1 \cup_1 (s_1

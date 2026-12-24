@@ -152,8 +152,9 @@ local function looks(strands)
   return list, tonumber(strands) or #list
 end
 
-Language.reader('braid', 'strands trace', function(lines, given, world)
+Language.reader('braid', 'strands trace time', function(lines, given, world)
   local words = {}
+  if (given.time or 'down') ~= 'down' then S.fail('a braid is read downward, not  time=%s', given.time) end
   for i, line in ipairs(lines) do words[i] = read_word(world, line) end
   local rows, styles, count = stack(words), looks(given.strands)
   for _, row in ipairs(rows) do for _, x in ipairs(row) do count = math.max(count, x.last) end end

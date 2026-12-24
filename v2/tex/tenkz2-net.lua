@@ -66,6 +66,7 @@ local function new(world, options)
         local known = o.style or PICTURE[o.key] or net.st[o.key] or W.DIR[o.key]
         if not known then Spell.fail('option of a picture', o.key, world.layouts, PICTURE, net.st, W.DIR) end
         if not o.style then net.opt[o.key] = o.value or true end
+        if o.key == 'gap' then net.opt.unit = nil end        -- of two words for one distance the last
         all[#all + 1] = o
       end
     end

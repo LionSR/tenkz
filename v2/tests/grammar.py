@@ -25,7 +25,7 @@ LINES = [                                            # behind any picture, and w
 CELLS = [                                            # alone in a picture: a colour fills or is that of the text
     r"X : violet", r"X : plain, violet", r'"word" : violet', r"|0\rangle : violet", r"X : text, violet \at (1,1)",
     r"X : point, violet \at (1,1)", r"X : round, violet"]
-OPTIONS = ["theme=ink", "wire[blue]", "gap=2", 'title="t"', "axis=middle", "unit=2"]
+OPTIONS = ["theme=ink", "wire[blue]", "gap=2", 'title="t"', "unit=2", "wire[>]"]        # each changes the picture
 
 cases = []
 for command, (body, coloured) in PICTURES.items():
@@ -33,7 +33,9 @@ for command, (body, coloured) in PICTURES.items():
     cases += [(rf"{command}{{ {body} \\ {line} }}", drawn) for line, drawn in LINES]
     if command in (r"\tn", r"\circuit", r"\diagram", r"\code"):
         cases += [(f"{command}{{ {cell} }}", "violet") for cell in CELLS]
-    cases += [(f"{command}[{option}]{{ {body} }}", "") for option in OPTIONS]
+    changed = r"\wire (0,-1), (2,-1)"                 # a picture with a line
+    cases += [(rf"{command}{{ {body} \\ {changed} }}", "")]
+    cases += [(rf"{command}[{option}]{{ {body} \\ {changed} }}", None) for option in OPTIONS]
 document = "\\documentclass{article}\\usepackage{tenkz2}\\begin{document}\n%s\n\\end{document}\n" % "\n".join(
     code for code, _ in cases)
 with tempfile.TemporaryDirectory() as d:
@@ -45,7 +47,11 @@ with tempfile.TemporaryDirectory() as d:
 bad = re.findall(r"g\.tex:(\d+): Package tenkz2 Error: (.*)", out)
 bad = [f"{cases[int(line) - 2][0]}\n     {text}" for line, text in bad]
 if not bad:
-    bad = [f"{code}\n     not drawn" for (code, drawn), tikz in zip(cases, saved[1:], strict=True) if not re.search(drawn, tikz)]
+    plain = None
+    for (code, drawn), tikz in zip(cases, saved[1:], strict=True):
+        if drawn is None and tikz == plain: bad.append(f"{code}\n     the option changes nothing")
+        elif drawn and not re.search(drawn, tikz): bad.append(f"{code}\n     not drawn")
+        if drawn == "": plain = tikz
 print("\n".join(bad))
 print(f"grammar: {len(PICTURES)} languages, {len(cases)} pictures, {len(bad)} wrong")
 sys.exit(bool(bad))

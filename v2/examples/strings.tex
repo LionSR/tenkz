@@ -18,9 +18,9 @@
 \end{example}
 \begin{example}{Over and under: a line without operators; of two strings the later one is above}
 \tn[lattice]{ T \for x=1..4, y=1..3 \\ a : over \along (.5,1.5), (4.5,1.5) \\ b : under \along (2.5,.5), (2.5,3.5) } \qquad
-\tn[string[->]]{ a \along (1,1), (2,2), (1,3) \\ b \along (2,1), (1,2), (2,3) }
-= \tn[string[->]]{ a \along (1,1), (1,3) \\ b \along (2,1), (2,3) } \ne
-\tn[string[->]]{ a \along (1,1), over, (2,2), (1,3) \\ b \along (2,1), (1,2), (2,3) }
+\braid[wire[->]]{ s_1 s_1^{-1} }
+= \braid[wire[->], strands=2]{} \ne
+\braid[wire[->]]{ s_1^2 }
 \end{example}
 \begin{example}{Large beads: a layer of gates or matrices on the bonds}
 \tn[lattice]{ T \for x=1..3, y=1..2 \\ X_g : box \along (.5,1.5), (3.5,1.5) } \qquad
