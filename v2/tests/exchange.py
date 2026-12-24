@@ -10,7 +10,7 @@ try:
     from qiskit.quantum_info import Operator
 except ImportError as e:
     print(f"exchange: not run, {e}")
-    sys.exit(0)
+    sys.exit(77)
 import tenkz
 
 def ways(source):

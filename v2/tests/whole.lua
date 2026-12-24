@@ -6,7 +6,7 @@
 --
 --   texlua tests/whole.lua 2 3     the second third of the documents
 kpse.set_program_name 'lualatex'
-dofile 'tex/tenkz2.lua'
+loadfile 'tex/tenkz2.lua' 'tex/tenkz2.lua'
 local Source, Exchange, C = require_tenkz 'source', require_tenkz 'exchange', require_tenkz 'check'
 
 local files = { 'tests/right.tex', 'tests/braids.tex', 'tests/wrong.tex' }

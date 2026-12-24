@@ -5,8 +5,8 @@
 --             .run(args, flags)       returns false if the program is to fail
 --             .alone                  it needs no arguments
 kpse.set_program_name('lualatex')
-local here = arg[0]:match('^(.*/)') or ''
-dofile(here .. 'tenkz2.lua')
+local compiler = (arg[0]:match '^(.*/)' or '') .. 'tenkz2.lua'
+loadfile(compiler)(compiler)
 local S = require_tenkz 'syntax'
 local N = require_tenkz 'net'
 local Source = require_tenkz 'source'

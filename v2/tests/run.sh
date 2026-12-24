@@ -1,6 +1,7 @@
 #!/bin/sh
 # Every check of tenkz 2, side by side:  tests/run.sh , or only some:  tests/run.sh style layers check-right
-# A line is printed when a check is done.  PYTHON is one that has quimb, Stim and Qiskit, for  exchange .
+# A line is printed when a check is done.  PYTHON is one that has the packages of requirements.txt .  A check
+# that finds something missing ends with 77 and is skipped, but one that was asked for by its name must run.
 cd "$(dirname "$0")/.." || exit 2
 only=" $* "
 log=$(mktemp -d); trap 'rm -rf "$log"' EXIT
@@ -8,7 +9,9 @@ job() {
   name=$1; shift
   case "$only" in "  " | *" $name "*) ;; *) return ;; esac
   {
-    if "$@" >"$log/$name" 2>&1; then echo "ok    $name: $(tail -1 "$log/$name" | cut -c1-100)"
+    "$@" >"$log/$name" 2>&1; code=$? last=$(tail -1 "$log/$name" | cut -c1-100)
+    if [ $code = 0 ]; then echo "ok    $name: $last"
+    elif [ $code = 77 ] && [ "$only" = "  " ]; then echo "skip  $name: $last"
     else touch "$log/$name.bad"; echo "FAIL  $name"; tail -15 "$log/$name"; fi
   } &
 }
@@ -36,7 +39,7 @@ job module  tests/module.sh
 job tikz    tests/tikz.sh
 job warnings tests/warnings.sh
 job time    python3 tests/time.py
-job values  python3 tests/values.py
+job values  ${PYTHON:-python3} tests/values.py
 job exchange ${PYTHON:-python3} tests/exchange.py
 job refused refused
 for f in examples/blueprint examples/symmetry examples/strings examples/braiding examples/renormalization examples/fundamental examples/dualunitary tests/right tests/braids; do

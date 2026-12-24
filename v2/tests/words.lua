@@ -2,7 +2,7 @@
 -- are about the same thing.  Those are listed here with what they are about.  Names of themes are no
 -- words, they stand only behind  theme= .
 kpse.set_program_name 'lualatex'
-dofile 'tex/tenkz2.lua'
+loadfile 'tex/tenkz2.lua' 'tex/tenkz2.lua'
 local W, Space = require_tenkz 'world', require_tenkz 'space'
 local Read, Line = require_tenkz 'read', require_tenkz 'line'
 local SAME = {

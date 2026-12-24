@@ -4,7 +4,10 @@ The checker rewrites graphs; this file knows nothing about rewriting.  It reads 
 printed by `tn to json`, fills them with tensors that satisfy the hypotheses, contracts them,
 and compares all pictures of a chain."""
 import json, subprocess, sys, pathlib
-import numpy as np
+try: import numpy as np
+except ImportError as e:
+    print(f"values: not run, {e}")
+    sys.exit(77)
 HERE = pathlib.Path(__file__).parent
 rng = np.random.default_rng(7)
 def cplx(*s): return rng.normal(size=s) + 1j * rng.normal(size=s)

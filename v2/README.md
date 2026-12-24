@@ -685,4 +685,5 @@ and lines. If not, `Language.reader('flow', 'option option', f)` gives a functio
 primitive and guard against regressions; `samples/build.py FILE.txt` typesets them, with `--series` each in the sheet of
 its source. `tests/networks.txt` records what every sample means, so a change of the compiler that joins other legs is
 seen even if the picture still looks fine; `texlua tests/networks.lua --write` accepts new samples. `tests/run.sh` runs
-every check, `tests/lean.sh FTQCLEAN` lets Lean check the proofs that `tn to lean` writes and write the circuits again.
+every check, on GitHub in TeX Live 2023, 2024, 2025 and the newest; `tests/lean.sh FTQCLEAN` lets Lean check the
+proofs that `tn to lean` writes and write the circuits again.

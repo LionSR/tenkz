@@ -1,13 +1,16 @@
 -- tenkz2: one compiler, used inside LuaLaTeX (tenkz2-tex.lua) and from the command line (tn.lua).
 --
--- This file finds the others.  require_tenkz 'NAME'  is what the file  tenkz2-NAME.lua  returns, and
+-- Whoever opens this file says where it is, for new versions of LuaTeX let no file ask that:
+--     local path = 'tex/tenkz2.lua'
+--     loadfile(path)(path)
+-- It finds the others.  require_tenkz 'NAME'  is what the file  tenkz2-NAME.lua  returns, and
 -- require_tenkz 'files'  is this:
 --
 --   .here                the folder of the compiler
 --   .find(name, kind)    the path of  tenkz2-NAME.KIND : beside the compiler, in one of its parts, beside the
 --                        paper, or where TeX looks
 --   .themes()            the names of the themes that have a file
-local Files = { here = debug.getinfo(1, 'S').source:match '^@(.*)tenkz2%.lua$' or '' }
+local Files = { here = (...):match '^(.*)tenkz2%.lua$' }
 
 -- The parts of the compiler are folders.  What they do, and through which files they are used, says
 -- tests/layers.py .

@@ -7,7 +7,7 @@
 --   world      what names.tex, the head of the file and the sample itself declare
 --   pictures   those of the sample, see source
 kpse.set_program_name 'lualatex'
-dofile 'tex/tenkz2.lua'
+loadfile 'tex/tenkz2.lua' 'tex/tenkz2.lua'
 local Declare, Source = require_tenkz 'declare', require_tenkz 'source'
 
 local function text(path)

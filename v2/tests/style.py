@@ -8,7 +8,7 @@ import pathlib, re, subprocess, sys, tempfile
 TEX = pathlib.Path(__file__).resolve().parent.parent / "tex"
 LINE, BODY = 110, 60
 GLOBALS = {"require_tenkz"}                       # set on purpose, by tenkz2.lua
-KNOWN = GLOBALS | set("""getmetatable rawset ipairs pairs next select type tostring tonumber setmetatable pcall error load dofile print
+KNOWN = GLOBALS | set("""getmetatable rawset ipairs pairs next select type tostring tonumber setmetatable pcall error load loadfile dofile print
   table string math utf8 io os debug arg kpse lfs tex token node status luatexbase""".split())
 OPEN = re.compile(r"\b(function|do|then|repeat)\b|\b(end|until)\b|\belseif\b")
 
@@ -73,7 +73,7 @@ def missing(sources):
     """what a file takes from a module, itself or another one, though it is not there"""
     names = {file: re.sub(r"tenkz2-|\.lua", "", file) for file in sources if file.startswith("tenkz2-")}
     del names["tenkz2-tex.lua"]                   # which runs only in LuaLaTeX
-    ask = "kpse.set_program_name 'lualatex' dofile(arg[1]) for i = 2, #arg do local m = require_tenkz(arg[i]) if type(m) == 'table' then " \
+    ask = "kpse.set_program_name 'lualatex' loadfile(arg[1])(arg[1]) for i = 2, #arg do local m = require_tenkz(arg[i]) if type(m) == 'table' then " \
           "for k in pairs(m) do print(arg[i] .. '.' .. tostring(k)) end end end"
     with tempfile.NamedTemporaryFile("w", suffix=".lua") as f:
         f.write(ask)

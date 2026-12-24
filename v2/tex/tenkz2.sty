@@ -33,7 +33,8 @@
     \newattribute \tnmark
     \directlua
       {
-        dofile(kpse.find_file("tenkz2.lua", "tex")~or~kpse.find_file("tenkz2.lua", "lua"))
+        local ~ path = kpse.find_file("tenkz2.lua", "tex") ~ or ~ kpse.find_file("tenkz2.lua", "lua")
+        loadfile(path)(path)
         tenkz = require_tenkz("tex")
       }
     \cs_new_protected:Npn \__tnz_run:nnnnn #1#2#3#4#5
