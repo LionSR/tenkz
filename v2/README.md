@@ -86,6 +86,9 @@ turn to where its neighbour is, `up!` is one leg however wide the tensor, `up*2`
 | `op` (default in circuits) | left, right | | `node` `point` | only those of `\wire` |
 | `copy` | left, right, or turned, and wherever a neighbour points at it | | | |
 
+`fuse`, `split`, `isometry` and the like join the legs of one side. They have one for every row or column there, and if the
+neighbours send fewer, as another `fuse` two rows high does, they have those: `V : fuse & W : fuse, tall=3 \\ & \\ - &`.
+
 A leg that ends in front of a tensor without a leg there looks like a contraction and is none. The compiler
 gives a warning that names both tensors.
 
@@ -176,7 +179,7 @@ picture has the same network, and a proof the same meaning, under every sheet.
 | `left={i,j}`, `up={...}` | labels of the open legs, in order |
 | `title="..."`, `caption="..."` | a text above, below |
 | `axis=A`, `axis=middle` | what stands on the axis of the formula |
-| `let={r=1.6, a=30}` | constants for the coordinates |
+| `let={r=1.6, p(k)=(60*k:r)}` | constants and functions for the coordinates |
 | `unit=1` | the step of the coordinates, in em |
 | `draw={...}` | TikZ code on top; `1-2` is the tensor in column 1 of line 2, `q` one with `name=q` |
 
@@ -191,6 +194,7 @@ and the layouts
 * `circuit`, `code`: see below.
 
 `view={(1,0),(.5,.866)}` says where the axes x, y (and z) point on paper, `shear` leans it, `layer` is the height of a layer.
+`map={1.3*x, .75*y+.2*cos(180*x)}` says it for every site: a lattice that is not square keeps whole numbers as its sites.
 `\tnlayout{mine}{lattice, gap=1}` gives a list of options a name.
 
 ## 5. Wires
@@ -211,6 +215,7 @@ After the rows a line may say what the cells cannot:
 | `k \wire A, B`, `: start=i`, `: end=j` | its name, once and where there is room, and texts at its ends, beyond a point; `: below` is a side of it |
 | `: >`, `: bend=30`, `: red` | an arrow in the middle, a bow, a style |
 | `: >`, `: <`, `: /` | an arrow, or a stroke, in the middle; also in a style, `bond[>]` |
+| `: blue, paint` | the tensors that it runs through get its colour, as qubits on a string |
 | `: over`, `: under`, `: alternate` | over or under all that it crosses, or in turn |
 | `X : joint \at (1,1)` | a point without a mark, where lines meet |
 
@@ -275,12 +280,29 @@ right, y up (back in space) and z up. Loops, conditions and arithmetic are ordin
 | `\circ \at left, down`, `a : dot \at down*{3}` | a tensor with one leg at every open leg of a side, another one at the third of them |
 | `: red \face (0,0), (1,0), (1,1)`, `\face (0,0)..(2,1)` | a surface: a polygon, a rectangle, or with `: ellipse` the ellipse in it |
 | `(x+1/2,y)`, `(45*k:2)`, `A_{k+1}` | arithmetic in points, polar points, in names |
-| `1..9..2`, `(0,0),(1,2)`, `{(45*k:2) \for k=0..7}` | ranges with a step, lists, a list made by a loop |
+| `p+(0,1)`, `(p+q)/2`, `(4,4)+(30:1.7)` | points are values: sums, multiples, the middle of two |
+| `let={p(k)=(60*k:2), f(x,y)=x+y}` | functions of your own, for points and numbers |
+| `1..9..2`, `x=1,3, s=-1,1`, `{(45*k:2) \for k=0..7}` | ranges with a step, lists, a list made by a loop |
 
 On one place stands one tensor or text. One that is written for that place takes it from one of a `\for`, and of two
 with a `\for` the later one counts: `T \for x=1..5, y=1..3 \\ E \at (3,2)` is a plane with one other tensor.
 
-`\tndefine{\row}[2]{A : up=#1 & B : up=#2}` gives a piece of a picture a name; `\row{i}{j}` puts it in.
+**Words of your own.** `\tndefine{\row}[2]{A : up=#1 & B : up=#2}` gives a word to rows and lines. `\row{i}{j}` puts them in,
+and `\row{i}{j} \at (1,3)` puts a copy where you say. Such a word takes what a tensor takes: options, a name, a list of
+places, a loop. It may use other words, and other words may use it:
+
+```tex
+\tndefine{\hexagon}{ \circ \at (60*k:1) \for k=0..5 \\ \wire {(60*k:1) \for k=0..6} }
+\tndefine{\flake}{ \hexagon : blue \at (0,0) \\ \hexagon \at (60*k+30:1.7320508) \for k=0..5 }
+\tndefine{\cell}{ A : mps & B : mps }
+\[ \graph[unit=1.6]{ \flake \at (0,0) } \qquad
+   \tn{ \cell : red, name=p \at (1,1) \\ \cell : name=q \at (1,3) \\ \wire p.B, q.B : bend=-60 } \]
+```
+
+* The first cell of the first row stands at the place, or the point `(0,0)` if the word has no rows.
+* The options are those of everything in the copy, unless it says otherwise itself.
+* Names are local. `p.B` is the `B` in the copy `p`, and `p.q.B` that of a copy in it.
+* What two copies share, a site or a wire, is there once: a lattice is copies of its cell.
 
 **Coarse sites.** Renormalization makes one site of several. A line that begins with `\coarse{2}` is written on a
 lattice of blocks: each of its cells covers two columns, in a plane two by two sites, and has one leg where a
@@ -583,8 +605,9 @@ two in a bracket. After `\to` it is split again into a tree with the same root, 
 on; `\tree{ c \to (a b)^\mu }` only splits. `time=right`, `left` or `up` is the direction in which one reads it.
 
 A **graph** has vertices in rows, or `\at` their places. A vertex is a point with its name beside it, or a tensor of any
-type, `type=node` for all of them; it has no legs but those that edges give it and those that it names, `a : left`. An edge
-from a vertex to itself, `\wire b, b`, is a loop; several edges between the same two part, and `bend=40` bends one.
+type, `type=node` for all of them; `\bullet` and `\circ` have no name. It has no legs but those that edges give it and
+those that it names, `a : left`. An edge from a vertex to itself, `\wire b, b`, is a loop; several edges between the same
+two part, and `bend=40` bends one.
 
 A **diagram** has formulas and pictures in its cells. Arrows are wires, from label to label or from place to place.
 
@@ -611,7 +634,7 @@ A picture goes through these files in this order:
 
 | step | files | result |
 |---|---|---|
-| **read** | `syntax` `number` `read` `language` | the source as cells and lines, all loops carried out |
+| **read** | `syntax` `number` `copy` `read` `language` | the source as cells and lines, all loops carried out |
 | **contract** | `world` `theme` `time` `cell` `ports` `empty` `refer` `way` `line` `rim` `cross` `net` | tensors with legs, which leg meets which, and which lines cross |
 | **lay out** | `size` `frame` `ends` `outline` `layout` | places and sizes on paper |
 | **draw** | `pen` `course` `weave` `tube` `strand` `leader` `notes` `draw` | strokes, written as TikZ code |
@@ -635,5 +658,6 @@ and lines. If not, `Language.reader('flow', 'option option', f)` gives a functio
 
 `examples/` is for users. `samples/` is for us: redrawn pictures of the literature, which decide what is a
 primitive and guard against regressions; `samples/build.py FILE.txt` typesets them, with `--series` each in the sheet of
-its source. `tests/run.sh` runs
+its source. `tests/networks.txt` records what every sample means, so a change of the compiler that joins other legs is
+seen even if the picture still looks fine; `texlua tests/networks.lua --write` accepts new samples. `tests/run.sh` runs
 every check, `tests/lean.sh FTQCLEAN` lets Lean check the proofs that `tn to lean` writes and write the circuits again.

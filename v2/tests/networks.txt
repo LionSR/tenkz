@@ -1,0 +1,609 @@
+algebras | 1611.08519 Fig. 12 | Yang-Baxter: three transfer matrices and the matrices R that exchange them: 18 things, 22 wires, 16 ends, c7f8e6c8
+algebras | 1611.08519 Fig. 16 | Fusion of three operators does not depend on the order: 18 things, 24 wires, 8 ends, 44317746
+algebras | 1611.08519 Fig. 17 | An F symbol is a closed network of four fusion tensors, and the pentagon has such boxes in it: 7 things, 7 wires, 4 ends, 40f0d3d8
+algebras | 2008.11187 (13) | Tensors of a module category: the lines carry objects of one category, the regions of others: 2 things, 0 wires, 4 ends, 56d5d3b6
+algebras | 2008.11187 (14) | An operator is pulled through a vertex: 5 things, 4 wires, 10 ends, 644064e3
+algebras | 2008.11187 (26) | A closed operator grows until it covers the torus and leaves a network of operators: 70 things, 138 wires, 2 ends, bb1b583a
+algebras | 2008.11187 (6) | The pentagon: five trees and the moves between them: 5 things, 5 wires, 0 ends, 19c04290
+algebras | 2008.11187 Fig. 1 | Two representations of one ground state, and the operator between them: 28 things, 45 wires, 22 ends, d9fcd483
+algebras | 2008.11187 Fig. 5 | The evaluation of a graph on a sphere: 4 things, 6 wires, 0 ends, da927ae8
+algebras | 2203.12563 (16) | A symmetry acts on a state: the block g x is all that is left of the product: 5 things, 3 wires, 10 ends, 89acb920
+algebras | 2203.12563 (17) | The L symbol: two symmetries act one after the other, or fused into one: 6 things, 4 wires, 8 ends, 1e12d2f6
+algebras | 2203.12563 (5) | The F symbol relates two ways to split one string into three: 6 things, 4 wires, 8 ends, c13d6c59
+algebras | 2204.05940 (5.12) | Two representations are fused in one order and split in the other: 10 things, 9 wires, 8 ends, d963cc48
+algebras | 2204.05940 (5.22) | A bent leg of a fusion tensor is another fusion tensor: 5 things, 3 wires, 6 ends, f51f8449
+algebras | 2204.05940 (6.4) | An operator is pulled through a closed one: the filled tensor becomes an open one: 13 things, 15 wires, 18 ends, 34ddcc71
+algebras | 2204.05940 Def. 5.6 | A group-like element goes through a fusion tensor and is doubled: 10 things, 6 wires, 12 ends, d1ebbf42
+algebras | 2204.05940 Prop. 5.2 | The antipode turns a representation around: 4 things, 2 wires, 4 ends, 6783d657
+algebras | 2204.05940 Sec. 2 | Arrows say what is a vector and what a functional; a reversed arrow is the dual space: 4 things, 0 wires, 12 ends, d779e12a
+algebras | 2204.05940 Sec. 7 | An operator around a vertex: filled where a wire leaves, open where it comes in: 9 things, 12 wires, 12 ends, 8edec399
+algebras | 2204.05940 Sec. 7 | The group-like element may stand anywhere around a face: 10 things, 10 wires, 16 ends, a0f6942d
+algebras | 2204.05940 Thm 3.1 | A repeated coproduct is a matrix product state with a matrix on its closed bond: 5 things, 5 wires, 3 ends, 5d397fd5
+algebras | 2204.05940 Thm 5.2 | A projector: the sum of all closed representations with their dimensions: 4 things, 4 wires, 6 ends, de17b2ed
+algorithms | 0707.1454 Fig. 4 | Isometries and disentanglers cancel: 7 things, 4 wires, 12 ends, f0ba3c6d
+algorithms | 0707.1454 Fig. 9 | An operator moves up by one layer: 19 things, 24 wires, 4 ends, 891b0266
+algorithms | 1008.3477 Fig. 5 | A state becomes a matrix product state by singular value decompositions: 6 things, 3 wires, 20 ends, 39f65358
+algorithms | 1412.0732 | A disentangler between four tensors: 10 things, 12 wires, 16 ends, fe44add2
+algorithms | 1901.05824 Fig. 10 | Order of contraction, nested regions: 18 things, 27 wires, 0 ends, af39bacc
+algorithms | 1901.05824 Fig. 4 | Normalization of triangles: 8 things, 6 wires, 8 ends, 82683c53
+algorithms | 1901.05824 Fig. 5 | Triangles for normalized tensors, one active site: 7 things, 6 wires, 7 ends, dced614e
+algorithms | 1901.05824 Fig. 6 | Singular value decomposition moves the active site: 8 things, 5 wires, 12 ends, c1ddbbcc
+algorithms | 1901.05824 Fig. 9 | Zip-up application of an operator: 15 things, 19 wires, 16 ends, 783c6939
+algorithms | CTMRG | A corner grows, then is truncated: 5 things, 4 wires, 6 ends, fdc03b1b
+algorithms | CTMRG | Projectors on the grown corner: 6 things, 6 wires, 5 ends, fb048dd8
+algorithms | DMRG | A sweep: 6 things, 5 wires, 8 ends, 9e12a516
+algorithms | DMRG | An environment grows by one site: 5 things, 5 wires, 6 ends, a4fb8c5f
+algorithms | DMRG | Energy as a contraction of three layers: 15 things, 22 wires, 0 ends, b39c2d0e
+algorithms | DMRG | Environments and the effective Hamiltonian of two sites: 8 things, 9 wires, 8 ends, 4d0d0b74
+algorithms | TDVP | Projector on the tangent space at a site: 12 things, 9 wires, 14 ends, a1c7c917
+algorithms | TEBD | A gate on two sites and a truncation: 7 things, 5 wires, 12 ends, a60e76a4
+algorithms | TEBD | Second-order splitting of a time step: 11 things, 15 wires, 6 ends, a3b34860
+algorithms | TRG | A tensor splits along a diagonal: 3 things, 1 wires, 8 ends, 3209cbbc
+algorithms | TRG | Four parts around a plaquette become one tensor: 5 things, 4 wires, 8 ends, 5599ca3a
+algorithms | belief propagation | Messages on the edges of a graph: 5 things, 3 wires, 2 ends, 24e6096c
+algorithms | finite automaton | The Hamiltonian as a matrix product operator: 3 things, 2 wires, 0 ends, b257e201
+algorithms | power method | A boundary state is multiplied by a row and compressed: 12 things, 13 wires, 14 ends, 5a0d9c7a
+algorithms | purification | A thermal state from pairs: 6 things, 7 wires, 10 ends, f188f414
+algorithms | variational compression | Overlap with one tensor removed: 9 things, 10 wires, 1 ends, 5810e244
+braiding | 0707.1889 | Generators far apart commute: 12 things, 8 wires, 16 ends, f4abaca1
+braiding | 0707.1889 | The braid relation: 12 things, 12 wires, 12 ends, 46dfc825
+braiding | 0707.1889 | The two generators, and that one undoes the other: 6 things, 2 wires, 16 ends, b0f78b41
+braiding | 0707.1889 | Two pairs of anyons are created, braided and fused: 10 things, 12 wires, 0 ends, 7fdfa347
+braiding | 0903.0340 | A braid of three strands drawn as lines: 6 things, 6 wires, 6 ends, 77f824a3
+braiding | 0908.3347 | The third move: a line below a crossing: 6 things, 0 wires, 12 ends, ac5d52ce
+braiding | 0908.3347 | The three moves of Reidemeister: 6 things, 0 wires, 12 ends, ac5d52ce
+braiding | 1004.1838 | Twist defects: a line that ends on a cut comes back as another one: 7 things, 2 wires, 6 ends, 5ce10393
+braiding | 1006.4395 | Two Majorana modes are exchanged at a junction of wires: 15 things, 0 wires, 18 ends, 250ec5ab
+braiding | 1111.4022 | One hole is moved around another one: 1 things, 0 wires, 2 ends, 1cadfd0a
+braiding | 1410.4540 | A defect of a symmetry, and a line that changes when it passes: 2 things, 0 wires, 4 ends, 56d5d3b6
+braiding | 1511.08090 | One string above the other: a pair of anyons on a cylinder: 25 things, 38 wires, 22 ends, 65afc69c
+braiding | 1511.08090 | Two strings of operators cross at a tensor of their own: 25 things, 40 wires, 20 ends, 17b5224e
+braiding | 1905.02167 | A braid on a torus: a line around each of the two cycles: 36 things, 70 wires, 2 ends, 1b28e710
+braiding | 2-category | A ribbon is twisted by a full turn, and two ribbons are braided: 3 things, 2 wires, 6 ends, 8a50554a
+braiding | Temperley--Lieb | The relations of the generators: 11 things, 8 wires, 20 ends, 219dfb2a
+braiding | category | The snake identities: 9 things, 6 wires, 6 ends, 06faecee
+braiding | cond-mat/0010440 | A swap gate for fermions where two lines cross: 3 things, 0 wires, 8 ends, a00fa81f
+braiding | cond-mat/0404617 | A string net on a honeycomb, and a loop that is fused into a hexagon: 36 things, 1 wires, 70 ends, a0132eac
+braiding | cond-mat/0404617 | A string operator: a line above the net is resolved into it: 26 things, 0 wires, 52 ends, c225723a
+braiding | cond-mat/0506438 | A bubble is removed: 3 things, 2 wires, 4 ends, 8cb79001
+braiding | cond-mat/0506438 | A line around another one is a number: 3 things, 1 wires, 4 ends, bcd0ac69
+braiding | cond-mat/0506438 | A string passes over a vertex: 4 things, 0 wires, 10 ends, d06b577f
+braiding | cond-mat/0506438 | Fusion and splitting vertices: 2 things, 0 wires, 6 ends, adfc7c79
+braiding | cond-mat/0506438 | The F move: 4 things, 2 wires, 8 ends, feb7fbd5
+braiding | cond-mat/0506438 | The R move: 2 things, 0 wires, 6 ends, 5dcecb39
+braiding | cond-mat/0506438 | The spin of an anyon, and the S matrix: 3 things, 3 wires, 0 ends, f5f6e623
+braiding | cond-mat/0506438 | The theta graph: 2 things, 3 wires, 0 ends, d17101d1
+braiding | cond-mat/0506438 | Two lines are a sum over what they fuse to: 4 things, 1 wires, 8 ends, cfd417ba
+braiding | integrability | The equation of Yang and Baxter with a parameter on every line: 6 things, 6 wires, 12 ends, f0544007
+braiding | knots | The trefoil, the figure eight, the Hopf link and the rings of Borromeo: 7 things, 7 wires, 0 ends, 8eec0d96
+braiding | quant-ph/0505065 | A word of generators: weaving one strand through two others: 15 things, 18 wires, 6 ends, 488397dc
+braiding | quant-ph/0511096 | The bracket of Kauffman, and the value of a loop: 6 things, 2 wires, 12 ends, 4afc0b29
+braiding | quant-ph/0511096 | The projector absorbs a crossing, and its closure: 8 things, 10 wires, 8 ends, 0f0ed41f
+braiding | quant-ph/0511096 | The projector of Jones and Wenzl on two strands, and the third one from it: 13 things, 6 wires, 30 ends, ebd7150d
+braiding | quant-ph/9707021 | The hexagon: two ways to move a line past two others: 6 things, 6 wires, 0 ends, 044537c5
+braiding | topological field theory | A tube, a cap and a pair of pants: 5 things, 2 wires, 8 ends, b61bf188
+braiding | world lines | Four anyons in time: created in pairs, exchanged twice, measured: 10 things, 12 wires, 0 ends, 7fdfa347
+circuits | Bell pair | Preparation of a Bell pair: 8 things, 7 wires, 2 ends, 4eebaf26
+circuits | Fourier transform | Three qubits: 27 things, 28 wires, 6 ends, c16c6d63
+circuits | Steane | Transversal gates on two code blocks: 8 things, 7 wires, 2 ends, b69e4f71
+circuits | Toffoli | Toffoli gate from one- and two-qubit gates: 30 things, 31 wires, 12 ends, 67d84ea0
+circuits | ZX calculus | Fusion of spiders: 3 things, 1 wires, 8 ends, 46416683
+circuits | block encoding | Prepare, select, unprepare: 10 things, 9 wires, 1 ends, 0f093870
+circuits | brickwork | A brickwork circuit: 10 things, 12 wires, 12 ends, dbcb524d
+circuits | circuit identity | A gate moves through a control: 12 things, 10 wires, 8 ends, 3d8f447f
+circuits | detectors | A graph of detectors in space and time: 27 things, 54 wires, 0 ends, 6835701d
+circuits | fault propagation | An error spreads through two gates: 10 things, 10 wires, 4 ends, 47f11c35
+circuits | light cone | The past of one qubit: 10 things, 12 wires, 12 ends, dbcb524d
+circuits | magic states | Injection of a T gate: 8 things, 8 wires, 2 ends, 8a66c686
+circuits | phase estimation | A register and controlled powers: 26 things, 27 wires, 4 ends, 29990762
+circuits | repetition code | Two rounds of syndrome extraction: 40 things, 41 wires, 5 ends, 032a5578
+circuits | surface code | A patch with two kinds of checks: 25 things, 0 wires, 0 ends, 809ce340
+circuits | surface code | Logical operators: 25 things, 2 wires, 0 ends, 0750d2ab
+circuits | syndrome extraction | Measuring one check of weight four: 35 things, 34 wires, 5 ends, 6aaa2237
+circuits | teleportation | Teleportation, corrections controlled by classical bits: 18 things, 18 wires, 0 ends, 95dee7c2
+codes | 1202.0082 | Defects of two kinds in a large patch, drawn without the lattice: 1 things, 0 wires, 2 ends, 1cadfd0a
+codes | 2009.07851 | The XZZX surface code: every check has the same four letters; [[9,1]]: 9 things, 0 wires, 0 ends, b31eeda0
+codes | 4.8.8 colour code | Squares and octagons: 48 things, 0 wires, 0 ends, 8560d284
+codes | 6.6.6 colour code | Qubits on the honeycomb, faces in three colours, distance seven: 37 things, 0 wires, 0 ends, cfae5e4c
+codes | a hole | A Z check is not measured: the loop around the hole is a logical operator: 56 things, 4 wires, 0 ends, e1e06504
+codes | a hole | Qubits are removed: around the hole Z checks are cut, X checks are dropped: 68 things, 0 wires, 0 ends, 72f96a7c
+codes | planar code | Qubits on the edges, smooth and rough boundaries: 50 things, 0 wires, 0 ends, 5d0aff43
+codes | rotated surface code | Distance five, checks end at the boundary by themselves: 25 things, 0 wires, 0 ends, 809ce340
+codes | rotated surface code | Logical operators: 25 things, 2 wires, 0 ends, 0750d2ab
+codes | toric code | A torus: periodic faces, a qubit beyond the boundary is drawn as a ring; [[16,2]]: 16 things, 0 wires, 0 ends, 0a3b79ec
+dmrg | 0707.1454 Fig. 11 | Duality: the same closed network, read as an ascending or as a descending map: 44 things, 52 wires, 0 ends, 6dc3ffe4
+dmrg | 0707.1454 Fig. 7 | A square lattice: disentanglers on the corners of the blocks, isometries on the blocks: 208 things, 0 wires, 0 ends, 937ba446
+dmrg | 1008.3477 Fig. 7 | The superblock of the first DMRG: 8 things, 6 wires, 0 ends, 654453c7
+dmrg | 1412.0732 Fig. 1 | Tensor network renormalization: disentanglers and isometries enter a plaquette: 34 things, 40 wires, 16 ends, e23fd8ce
+dmrg | 1412.0732 Fig. 2 | Renormalization of a lattice: two kinds of tensors, then a coarser lattice: 61 things, 96 wires, 52 ends, 134594ee
+dmrg | 1412.0732 Fig. 7 | Corner double lines: a tensor of wires, and loops that no blocking removes: 30 things, 0 wires, 40 ends, 9d33d422
+dmrg | 1603.03039 DMRG | One tensor is removed from the energy and from the norm: its legs point outward: 40 things, 41 wires, 18 ends, d423f617
+dmrg | 1603.03039 DMRG | The energy of one tensor written as a vector: 6 things, 12 wires, 0 ends, 4f109d26
+dmrg | 1603.03039 MERA | An isometry made of wires and controlled phases: 16 things, 16 wires, 6 ends, c346d1c9
+dmrg | 1603.03039 MERA | The tensors that act on an interval alone; around them runs the shortest cut: 26 things, 32 wires, 20 ends, 84a2c5cf
+dmrg | 1603.03039 PEPS | A part of a square lattice and the bonds that it cuts: 36 things, 69 wires, 24 ends, 9de93fa5
+dmrg | 1603.03039 SVD | A tensor of many legs is split between two groups of them: 4 things, 2 wires, 10 ends, 546e43ba
+dmrg | 1603.03039 channels | A channel is a tensor with a hole; Kraus operators; a unitary with an environment: 23 things, 22 wires, 6 ends, 694098b1
+dmrg | 1603.03039 colouring | The number of colourings is a network: a tensor on every vertex and one on every edge: 9 things, 10 wires, 0 ends, 49949e62
+dmrg | 1603.03039 contraction order | Two orders: along the rows, along the columns; the contracted part is red: 33 things, 40 wires, 0 ends, 87b6ea80
+dmrg | 1603.03039 fixed points | A state made of pairs, and two rounds of commuting gates that prepare it: 26 things, 24 wires, 8 ends, d258b979
+dmrg | 1603.03039 graphs | A graph without triangles that needs four colours: 11 things, 20 wires, 0 ends, 8068cd63
+dmrg | 1603.03039 phases | The Cauchy--Schwarz inequality: a network is cut into two vectors: 33 things, 36 wires, 0 ends, 7846cdd7
+dmrg | 1603.03039 phases | The swap of two replicas: the trace of the square of a reduced state, every column is closed: 44 things, 62 wires, 0 ends, 45d47580
+dmrg | 1603.03039 teleportation | Teleportation: the state runs along one wire that is bent twice: 18 things, 14 wires, 4 ends, 2c7632a2
+dmrg | 1603.03039 toric code | Closed loops on the edges of a lattice, a star where the next move acts: 26 things, 0 wires, 52 ends, c225723a
+dmrg | 1603.03039 toric code | Four sites on one tensor: the bonds carry sums of neighbours: 1 things, 0 wires, 8 ends, b9f7948f
+dmrg | 1611.08519 Fig. 11 | An R-matrix moves through a column and exchanges two tensors: 6 things, 6 wires, 12 ends, 960444c9
+dmrg | 1611.08519 Fig. 18 | An operator is a staircase of gates: 30 things, 28 wires, 20 ends, 3d127a00
+dmrg | 1708.00006 Boolean tensors | De Morgan's law with logic gates: 5 things, 3 wires, 6 ends, ed836bc9
+dmrg | 1708.00006 determinant | A matrix slides off an antisymmetric tensor: 13 things, 6 wires, 16 ends, cc5ba6d4
+dmrg | 1708.00006 graph colourings | A graph with three kinds of edges: the contraction counts colourings with signs: 6 things, 9 wires, 0 ends, 7f1d0c87
+dmrg | 1711.05881 CTMRG | A move to the left: a column is absorbed, projectors truncate the bonds: 25 things, 32 wires, 6 ends, 4ef9a4d9
+dmrg | 1810.07006 (176) | A particle: one tensor is changed, and its place is summed with a momentum: 7 things, 6 wires, 5 ends, 5a135e00
+dmrg | 1810.07006 (194) | A geometric series of transfer matrices is an inverse: 14 things, 16 wires, 6 ends, 6befa2a8
+dmrg | 1810.07006 (197) | The effective Hamiltonian acts on a particle: many positions of the same tensors: 44 things, 44 wires, 24 ends, 8dc5b510
+dmrg | 1810.07006 (250) | Fixed points of the channels, and the two maps whose leading vectors are the new tensors: 15 things, 14 wires, 12 ends, 729f6f8d
+dmrg | 1810.07006 (254) | The error of a boundary state: a row of the network, then the projector on the tangent space: 50 things, 59 wires, 25 ends, c8cc40d7
+dmrg | 1810.07006 Algorithm 8 | Pictures beside pseudo-code: 12 things, 11 wires, 13 ends, cc6a2ea0
+dmrg | 1901.05824 Fig. 11 | Time steps with gates on three sites, written as operators; dotted bonds have dimension one: 72 things, 126 wires, 12 ends, 672df99d
+dmrg | 1901.05824 Fig. 15 | A projector moves the centre of a state; the shaded part is contracted: 22 things, 24 wires, 6 ends, b5856263
+dmrg | 1901.05824 Fig. 16 | Two projected Hamiltonians on four sites, and the environments that are stored: 82 things, 96 wires, 8 ends, 8aaeafdd
+dmrg | 1901.05824 Fig. 17 | The equation for one tensor: rows with names, open legs dashed: 28 things, 31 wires, 5 ends, 59f1d298
+dmrg | 1901.05824 Fig. 19 | A correlator out of time order: operators along a closed line, opened at two pairs: 22 things, 22 wires, 0 ends, f3f3c735
+dmrg | 1901.05824 Fig. 21 | Large physical spaces, drawn thick, are thinned by isometries: 7 things, 6 wires, 5 ends, 006100a1
+dmrg | 1901.05824 Fig. 31 | A chain runs through a square on diagonals: 16 things, 15 wires, 0 ends, ccbf62de
+dmrg | 1901.05824 Fig. 8 | An operator is applied by a fit: what is contracted on each side of the equation: 23 things, 23 wires, 6 ends, 3d044a38
+dmrg | 1903.09650 Fig. 1 | Values run forward through a computational graph, adjoints run backward: 5 things, 8 wires, 0 ends, f2e7ca92
+dmrg | 1903.09650 Fig. 3 | Two layers of a projected entangled pair state in an environment of corners and edges: 15 things, 28 wires, 0 ends, 9f5b47ef
+dmrg | 1903.09650 Fig. 6 | One step of TRG as a diagram whose nodes are networks: 4 things, 4 wires, 0 ends, 16b3c64f
+dmrg | 2107.05873 Fig. 11 | Two operators see each other through the gates in both of their cones: 25 things, 24 wires, 12 ends, b574c5c6
+dmrg | 2107.05873 Fig. 5 | Sequential preparation of a plane: gates on three qubits run along diagonals: 100 things, 0 wires, 0 ends, 8b02d5cb
+dmrg | 2107.05873 Fig. 6 | An isometric state: arrows run to the centre, rows and columns through it are special: 25 things, 40 wires, 0 ends, a18baa8a
+dmrg | CTMRG projectors | The projectors come from two halves of the plane: 26 things, 35 wires, 8 ends, 5d3db056
+dmrg | HOTRG | Two tensors are joined by a pair of isometries: 17 things, 18 wires, 30 ends, a296d9d3
+dmrg | TRG | The whole lattice: every tensor is cut along a diagonal, small squares become the new tensors: 48 things, 64 wires, 32 ends, 58c8f117
+dmrg | full update | The environment of a bond in six tensors, and the norm it defines: 16 things, 18 wires, 8 ends, f33e7aeb
+dmrg | full update, reduced tensors | Only a small part of each tensor meets the gate: 8 things, 8 wires, 16 ends, 3990a3c4
+dmrg | iTEBD | One step for an infinite chain with weights on the bonds: 18 things, 16 wires, 12 ends, cc015c38
+dmrg | simple update | A bond is updated; the weights around it stand for the environment: 9 things, 8 wires, 6 ends, 4ff46ebf
+dmrg | two-site DMRG | Merge two tensors, optimize, cut, move on: 14 things, 9 wires, 25 ends, fee58dc8
+dual | 1904.02140 | Only the gates in the light cone of an operator matter: 69 things, 113 wires, 48 ends, dea949dc
+dual | 1904.02140 | The folded circuit between two operators: what remains is a rectangle, its edges are traces: 44 things, 58 wires, 0 ends, 54724bc1
+dual | 1909.07407 Eq. (9), 2006.07304 Eq. (5) | The mark says how a gate is turned: neither mirror image is the gate: 8 things, 4 wires, 20 ends, 7562b918
+dual | 1911.11175 Fig. 1 | A matrix product state evolves in time; the transfer matrix acts across space: 51 things, 86 wires, 30 ends, 6136f85b
+dual | 2006.07304 Eq. (10), 2206.12155 Eq. (7) | The folded gate: one copy forwards and one backwards in time: 3 things, 0 wires, 12 ends, cc9e575c
+dual | 2006.07304 Eq. (13) | A light cone turned by 45 degrees is a rectangle: corners show where the gates point: 52 things, 62 wires, 0 ends, 71f78619
+dual | 2006.07304 Eq. (16) | One row of the rectangle as an operator: 7 things, 6 wires, 8 ends, 9ca63609
+dual | 2105.08022 2505.11489 Eqs. (250), (251) | Interactions round a face: a gate on one site, controlled by both neighbours: 63 things, 98 wires, 54 ends, 7722f152
+dual | 2106.07686 2505.11489 Eq. (246) | Gates on three sites that are unitary along three directions: 57 things, 100 wires, 58 ends, 78e2ca29
+dual | 2106.07686 2505.11489 Eqs. (247)-(249) | Three neighbouring units become three units, in each of the three directions: 24 things, 18 wires, 18 ends, ca92652f
+dual | 2202.12306 | An influence matrix: everything to the left of a cut, seen as one state in time: 29 things, 34 wires, 10 ends, b827459f
+dual | 2206.12155 Eq. (19) | The state of a channel: its inputs are turned upwards: 1 things, 0 wires, 4 ends, cb55a20c
+dual | 2206.12155 Eqs. (10), (13), (15) | Channels that keep the trace in time, in space, and along a diagonal: 18 things, 12 wires, 12 ends, ef909895
+dual | 2207.14280 Fig. 6(d) | A state moves across space: swaps on both sides of dual-unitary gates: 38 things, 56 wires, 40 ends, b2be0749
+dual | 2210.10808 Fig. 2 | A crystal in space and time: one gate at all crossings, and two gates on the wires in turn: 63 things, 76 wires, 28 ends, 20ab1d3b
+dual | 2302.07280 2505.11489 Eq. (260) | A biunitary: areas carry labels as well as wires: 1 things, 0 wires, 4 ends, 3090d576
+dual | 2302.07280 2505.11489 Fig. 17 | Shaded areas decide which circuit a lattice of biunitaries is: 28 things, 36 wires, 40 ends, 4211d649
+dual | 2505.11489 Eq. (105) | Two operators after a quench: a path along both light cones and the state between them: 24 things, 23 wires, 2 ends, b52eadf7
+dual | 2505.11489 Eq. (113) | An operator on one site becomes an operator on two in one step: 10 things, 8 wires, 0 ends, f0dc0bd8
+dual | 2505.11489 Eq. (143) | How much of what is in A is found in C and in D together: 33 things, 50 wires, 32 ends, 138e6af6
+dual | 2505.11489 Eq. (15) | Every permutation of the copies is kept: 12 things, 8 wires, 8 ends, 9f1f4865
+dual | 2505.11489 Eq. (150) | Swaps bring two distant sites together: gates that are dual-unitary are enough for any circuit: 36 things, 56 wires, 32 ends, 01606d41
+dual | 2505.11489 Eq. (181) | The kicked Ising model as a square lattice: a step of time is a row, a step of space a column: 51 things, 60 wires, 18 ends, 5fb884bc
+dual | 2505.11489 Eq. (182) | The kicked Ising gate: phases on the wires, Hadamard matrices around a square: 10 things, 8 wires, 8 ends, 908694ec
+dual | 2505.11489 Eq. (255) | Unitary along a tree: units on all legs but one are a unit on this one: 14 things, 11 wires, 3 ends, 702f4b51
+dual | 2505.11489 Eq. (264) | The kagome lattice: a circuit that is unitary along three directions: 37 things, 60 wires, 28 ends, a4319cbc
+dual | 2505.11489 Eq. (35) | A correlation function: a circuit forwards and backwards in time: 54 things, 86 wires, 39 ends, 2b2f7b43
+dual | 2505.11489 Eq. (52) | A perfect tensor keeps a permutation between two units as well: 6 things, 4 wires, 4 ends, 896c112b
+dual | 2505.11489 Eq. (62) | An operator on many sites moves along the light cone: 7 things, 6 wires, 10 ends, 82f57d59
+dual | 2505.11489 Eq. (8) | A gate and its conjugate, one above the other and side by side: 10 things, 8 wires, 16 ends, 14d5245d
+dual | 2505.11489 Eq. (9) | One step of time: 11 things, 10 wires, 24 ends, 4fee1daa
+dual | 2505.11489 Eqs. (12), (13) | The folded gate keeps the unit in both directions of time and of space: 24 things, 16 wires, 16 ends, ced6190f
+dual | 2505.11489 Eqs. (120), (122) | Entanglement of an operator and correlations out of time order: the same rectangle with other ends: 67 things, 89 wires, 9 ends, 8cf30593
+dual | 2505.11489 Eqs. (156), (157) | The spectral form factor: two copies, joined left to right and top to bottom: 66 things, 100 wires, 64 ends, db4f084c
+dual | 2505.11489 Eqs. (256), (259) | Hierarchical dual-unitarity: what one gate does not do, two or three do: 24 things, 18 wires, 14 ends, 4a443fc1
+dual | 2505.11489 Eqs. (39)-(41) | A gate at the edge of the light cone goes away, then the whole edge: 93 things, 105 wires, 0 ends, 15ad93d1
+dual | 2505.11489 Eqs. (42), (45) | On the light cone the powers of one channel are left: 24 things, 22 wires, 1 ends, 59ebc1bb
+dual | 2505.11489 Eqs. (97), (100) | A solvable state after a long time: a density matrix, and a unitary up to its ends: 34 things, 32 wires, 36 ends, 56320658
+dual | 2505.11489 Fig. 1 | Where correlations may be: on the light cone only: 3 things, 0 wires, 4 ends, 4b7587d3
+dual | 2505.11489 Fig. 10 | The kicked Ising model as a computation: measurements in space are gates in time: 112 things, 134 wires, 36 ends, 056b449d
+dual | 2505.11489 Fig. 18 | An expectation value: the evolution acts upwards, a transfer matrix acts across: 53 things, 85 wires, 40 ends, b395c8d7
+environments | 1809.06747 (50) | The norm of an excited state: a site, its four corners and the environments on all sides: 13 things, 16 wires, 0 ends, bbf40d6e
+environments | 2110.12726 (18) | A gauge transformation that makes a transfer matrix Hermitian: a matrix on every leg: 6 things, 4 wires, 12 ends, 9bd5c20e
+environments | 2110.12726 (27) | A row of the double layer between two boundary states: 9 things, 12 wires, 6 ends, 132d8ac2
+environments | 2110.12726 (34) | The fixed point equation for the tensor in the centre: 10 things, 10 wires, 10 ends, 776c8e6f
+environments | 2110.12726 (52) | The environment on the left is a fixed point of the channel: 5 things, 5 wires, 6 ends, e5c7999d
+environments | 2110.12726 (54) | An expectation value; a dashed box says that an operator is between the layers: 5 things, 8 wires, 0 ends, 3b4db20b
+environments | 2110.12726 (56) | A geometric series of the channel in the direction of a row: 11 things, 12 wires, 12 ends, 5e463cd1
+fermions | 2404.14611 (122) | Three gauges of one state: 5 things, 2 wires, 9 ends, 4bf64717
+fermions | 2404.14611 (123) | Orthonormal tensors of fermions: a closed loop on the right needs the parity: 8 things, 6 wires, 8 ends, 1430102c
+fermions | 2404.14611 (125) | An expectation value in the gauge with a centre: 20 things, 24 wires, 4 ends, 918c976e
+fermions | 2404.14611 (183) | Excitations on a chain with two sites in its unit cell: the changed tensor has a leg of its own: 10 things, 8 wires, 16 ends, 820817d7
+fermions | 2404.14611 (220) | A gauge transformation of a projected entangled pair state: 6 things, 4 wires, 10 ends, 22771695
+fermions | 2404.14611 (250) | The double layer of a state and its environment, with corners and edges: 34 things, 52 wires, 24 ends, cd44f93b
+fermions | 2404.14611 (26) | Arrows of a graded tensor: a vector where one leaves, a functional where one enters: 1 things, 0 wires, 4 ends, b0cebedc
+fermions | 2404.14611 (89) | A decomposition of a tensor with several legs: fuse, decompose, split again: 9 things, 7 wires, 8 ends, 489cf9b9
+fermions | 2404.14611 (91) | The singular value decomposition keeps the legs apart: 4 things, 2 wires, 12 ends, baee0fb1
+gates | 1805.03662 Fig. 14 | Registers read by one gate; swaps controlled by a qubit: 60 things, 66 wires, 18 ends, 603fa778
+gates | 1805.03662 Fig. 18 | A temporary AND that ends and begins again is a controlled NOT: 42 things, 34 wires, 20 ends, 1f24c19d
+gates | 1805.03662 Fig. 2 | Phase estimation with powers of a walk, with dots in both directions: 44 things, 39 wires, 4 ends, b073753e
+gates | 1805.03662 Fig. 4 | A temporary AND: its computation makes a wire, a measurement removes the wire: 60 things, 55 wires, 20 ends, acf2304c
+gates | 1805.03662 Fig. 7 | Unary iteration: a tree of temporary ANDs applies one gate out of four: 101 things, 105 wires, 12 ends, b3d35d2a
+gates | 1808.02892 Figs. 4, 5 | Clifford gates as rotations about Pauli operators, and how one passes another: 33 things, 29 wires, 20 ends, c2858808
+gates | 1809.03842 | A partial trace, a measured wire that controls a gate and ends, a wire that begins later: 19 things, 16 wires, 3 ends, cf7bf7dc
+gates | 1809.03842 | A staircase of gates on three wires each: the carry of an addition: 34 things, 37 wires, 11 ends, 291008f3
+gates | 1809.03842 | An oracle on two registers, with named inputs and outputs: 14 things, 13 wires, 3 ends, 267d834f
+gates | 1809.03842 | Groups of gates with frames and names, a brace over a part that repeats: 20 things, 23 wires, 4 ends, e21af03b
+gates | 1809.03842 | Noise on an encoded qubit, then a syndrome: 38 things, 36 wires, 6 ends, 02a6364e
+gates | 1809.03842 | Time slices with names: 15 things, 14 wires, 3 ends, afc1ccde
+gates | 1809.03842 | Two measurements control one gate; their qubits are prepared again and used again: 27 things, 27 wires, 5 ends, 074a5f0b
+gates | 1905.06903 Fig. 1 | A rotation from a magic state: a joint measurement, then two corrections: 24 things, 24 wires, 13 ends, dd7756b2
+gates | 1905.06903 Fig. 3 | Distillation as fifteen rotations about products of Z: 70 things, 65 wires, 4 ends, 3c6b7421
+gates | 2002.00362 Fig. 9 | A circuit on a lattice: arrows are controlled gates, colours are time steps: 13 things, 16 wires, 0 ends, 5e7d03ce
+gates | 2012.13966 Fig. 1 | Rules of the ZX calculus: colour change, copy, identity, bialgebra, Hopf: 24 things, 12 wires, 30 ends, c926cbaf
+gates | 2012.13966 Sec. 3 | Three controlled gates are an exchange of wires: 21 things, 22 wires, 12 ends, 4dadf9db
+gates | 2012.13966 Sec. 5 | A graph-like diagram: green spiders, Hadamard edges, inputs and outputs: 9 things, 12 wires, 6 ends, 2b67673c
+gates | 2012.13966 Sec. 5 | A phase gadget: a rotation about a product of three operators: 35 things, 35 wires, 12 ends, a0875ef2
+gates | 2012.13966 Sec. 5 | Local complementation: a vertex goes, its neighbours are joined: 11 things, 15 wires, 0 ends, 7db4c077
+gates | 2012.13966 Sec. 8 | A Toffoli gate is a box with three legs and a Hadamard box: 23 things, 21 wires, 12 ends, e5239089
+gates | 2105.02859 Fig. 11 | The same with feed-forward: a measured digit turns the next qubit: 30 things, 27 wires, 2 ends, b5b53c98
+gates | 2105.02859 Fig. 13 | Three rounds, each repeated, each one qubit later: 68 things, 70 wires, 4 ends, 5f7e6637
+gates | 2105.02859 Fig. 5 | A controlled operation from two controlled swaps: 24 things, 23 wires, 6 ends, 82bfa3c2
+gates | 2105.02859 | A product of blocks: phases on projectors between uses of a block encoding: 20 things, 22 wires, 2 ends, 9847b542
+gates | 2107.05873 Fig. 3 | Plaquettes in a sequence grow an isometric network: 16 things, 6 wires, 0 ends, 800fa91f
+gates | 2107.05873 Fig. 6 | Gates in a staircase; two wedges bound what two operators can share: 41 things, 40 wires, 8 ends, bd37bbfc
+gates | 2107.05873 Fig. 8 | An isometric network: all arrows point to the centre: 25 things, 40 wires, 0 ends, a18baa8a
+gates | 2204.14038 Sec. 6 | The encoder of the Steane code: a graph of parities: 11 things, 15 wires, 8 ends, f873aa26
+gates | 2204.14038 Sec. 7 | A controlled gate by lattice surgery: split, merge with an outcome k, correct: 19 things, 17 wires, 8 ends, 72c560ca
+gates | 2207.14280 Fig. 2 | A cut through a circuit crosses four wires: it bounds the entropy: 28 things, 40 wires, 22 ends, d180e934
+gates | 2207.14280 Fig. 3 | A wall between two domains of pairings: 39 things, 60 wires, 24 ends, 1b1e7e2e
+gates | 2207.14280 Fig. 3 | The average over two copies of a gate and its conjugate: two pairings: 7 things, 0 wires, 48 ends, eae1c195
+gates | 2207.14280 Fig. 5(a) | An operator spreads; what is conserved spreads more slowly: 39 things, 60 wires, 24 ends, fc0472b3
+gates | 2207.14280 Fig. 7 | A circuit that is measured at random places, and the tree of its outcomes: 47 things, 54 wires, 16 ends, b9d5b9c7
+gates | 2212.10738 Fig. 5 | A check whose own faults are caught by two flags: 52 things, 55 wires, 6 ends, 5bd067af
+gates | MBQC | A cluster state is measured column by column; red arrows show where corrections go: 10 things, 17 wires, 2 ends, d61ccb7a
+gates | detecting region | Repeated parity checks; the red web is the event that compares two outcomes: 30 things, 33 wires, 6 ends, 2101c0f8
+gates | lattice surgery | A controlled gate from joint measurements of neighbouring wires: 22 things, 18 wires, 9 ends, cbb55ec4
+gates | process tensor | A process with memory: slots for operations at three times: 12 things, 8 wires, 7 ends, bf7b69e7
+gates | teleportation | Teleportation in space and time: the wire is pulled straight: 11 things, 9 wires, 2 ends, 2173de88
+intro | 1306.2164 PEPS | A PEPS and its norm: 30 things, 50 wires, 50 ends, 3f69b9bd
+intro | 1306.2164 boundary MPS | Contracting an infinite lattice from the boundary: 16 things, 24 wires, 12 ends, 93bdf87d
+intro | 1306.2164 corner transfer matrices | Corners and edges: 9 things, 12 wires, 0 ends, 3b5e19d3
+intro | 1306.2164 effective tensor | A double tensor: 3 things, 1 wires, 11 ends, 9bb319cf
+intro | 1603.03039 AKLT | Projected entangled pairs: 3 things, 0 wires, 9 ends, 3615c299
+intro | 1603.03039 HandWaving 1 | Tensors with several legs and names on the legs: 3 things, 0 wires, 8 ends, 8b8e9f26
+intro | 1603.03039 MERA causal cone | The past of a site: 6 things, 6 wires, 5 ends, 1107dbb4
+intro | 1603.03039 MPS from a state | A state becomes a matrix product state: 5 things, 3 wires, 8 ends, 1ac4d078
+intro | 1603.03039 canonical form | Left and right canonical tensors with weights: 5 things, 4 wires, 2 ends, d35b7072
+intro | 1603.03039 contraction order | Order of contraction, bubbles around the network: 12 things, 14 wires, 0 ends, 01cd6338
+intro | 1603.03039 cyclic | Cyclicity of the trace: 4 things, 4 wires, 0 ends, ea18850d
+intro | 1603.03039 expectation value | An operator between two layers: 9 things, 10 wires, 4 ends, 30d2e4f5
+intro | 1603.03039 hexagon | A graph of small tensors: 4 things, 5 wires, 0 ends, 6a574af4
+intro | 1603.03039 svd | Splitting a tensor: 4 things, 2 wires, 8 ends, a9132814
+intro | 1603.03039 tensor network | A contraction of four tensors in the plane: 5 things, 5 wires, 0 ends, 5a621b11
+intro | 1603.03039 trace | Trace, transpose, product: 3 things, 2 wires, 2 ends, 1a7a114d
+intro | 1603.03039 tree | Tree tensor network and MERA: 9 things, 8 wires, 10 ends, 4953dccf
+intro | 1603.03039 vector, matrix, tensor | One, two and three indices: 3 things, 0 wires, 8 ends, 1c10c42e
+lean | FTQCLean bellCircuit | A circuit of the library, printed by Lean: 24 things, 18 wires, 0 ends, ad3bfcfb
+lean | FTQCLean circ | Syndrome extraction for the code of Steane: 351 things, 319 wires, 0 ends, ea46a2e1
+lean | FTQCLean circ | Two rounds of syndrome extraction for the repetition code: 84 things, 64 wires, 0 ends, 6ad8ebfd
+matter | 1508.02595 Fig. 10.10 | Two matrix product operators of a symmetry multiply up to a projection: 5 things, 5 wires, 8 ends, ae88bce5
+matter | 1508.02595 Fig. 10.11 | Three of them are fused in two orders: the two ways differ by a phase: 12 things, 14 wires, 12 ends, 39231145
+matter | 1508.02595 Fig. 10.14 | No short-range entangled symmetric state: five moves around give a contradiction: 6 things, 6 wires, 0 ends, 7ae5ccf7
+matter | 1508.02595 Fig. 10.15 | The tensor of the CZX model: its four spins fix the eight inner legs: 4 things, 0 wires, 8 ends, 9fd3813d
+matter | 1508.02595 Fig. 10.16 | A state for a cocycle of two elements: phases on the two parts of a site: 1 things, 0 wires, 0 ends, bca43041
+matter | 1508.02595 Fig. 10.17 | A state for a cocycle of three elements: phases between the parts of a site: 4 things, 4 wires, 8 ends, 286c4467
+matter | 1508.02595 Fig. 10.2 | A symmetry acts on the fixed point as two projective representations, one for each inner leg: 7 things, 4 wires, 8 ends, 0d99961e
+matter | 1508.02595 Fig. 10.4 | Four phases of fermions with two symmetries: even and odd bonds, even and odd sites: 64 things, 60 wires, 56 ends, 57abbf93
+matter | 1508.02595 Fig. 10.5 | A chain of Majorana modes, paired between neighbours: 8 things, 3 wires, 0 ends, 3e10bf91
+matter | 1508.02595 Fig. 10.6 | The state of Affleck, Kennedy, Lieb and Tasaki on a square lattice: 36 things, 12 wires, 12 ends, 46a0bf53
+matter | 1508.02595 Fig. 10.7 | Its tensor: a rotation of the spin is a rotation of the four inner legs: 8 things, 5 wires, 15 ends, b2307942
+matter | 1508.02595 Fig. 10.8a | The CZX model: four spins on a site, entangled around every plaquette: 44 things, 20 wires, 16 ends, 179d5a9d
+matter | 1508.02595 Fig. 10.8b | A term of its Hamiltonian: 16 things, 8 wires, 16 ends, 28593c3f
+matter | 1508.02595 Fig. 10.9 | The symmetry at its boundary is a matrix product operator; between two boundaries it acts on both: 11 things, 14 wires, 0 ends, e7e00f12
+matter | 1508.02595 Fig. 2.1 | A circuit on five qubits, in three layers: 10 things, 10 wires, 10 ends, ce1071ff
+matter | 1508.02595 Fig. 3.2 | Toric code: a plaquette, a star, and the strings around the torus: 140 things, 20 wires, 4 ends, 15fa5e9e
+matter | 1508.02595 Fig. 3.3 | A ground state of the toric code: closed strings on the lattice and on its dual: 138 things, 16 wires, 4 ends, 615dbf47
+matter | 1508.02595 Fig. 4.4 | A ground state of a two-local Hamiltonian: some qubits in pairs, the others alone: 30 things, 9 wires, 0 ends, 41b38e39
+matter | 1508.02595 Fig. 5.20 | Cuts of a chain into three parts and into four: 24 things, 22 wires, 4 ends, b9cc4f1e
+matter | 1508.02595 Fig. 5.27 | Cuts of a disk into three parts and into four: 6 things, 0 wires, 12 ends, ac5d52ce
+matter | 1508.02595 Fig. 5.4 | A region of a two-dimensional lattice: 48 things, 82 wires, 28 ends, da2b6863
+matter | 1508.02595 Fig. 5.5 | The entropy of a region counts the bonds that its boundary cuts: 40 things, 20 wires, 0 ends, 9686f71c
+matter | 1508.02595 Fig. 5.6 | Its ground state is the sum of all closed strings: 8 things, 8 wires, 0 ends, 892202c8
+matter | 1508.02595 Fig. 5.6 | The toric code: X around a plaquette, Z around a vertex: 49 things, 15 wires, 0 ends, df67bbb3
+matter | 1508.02595 Fig. 5.7 | A cut through sites: each site on the boundary is split in two: 40 things, 8 wires, 0 ends, de7ee0f9
+matter | 1508.02595 Fig. 5.8 | Two ways to cut out the topological entanglement entropy: 31 things, 0 wires, 62 ends, 022648fd
+matter | 1508.02595 Fig. 6.11 | Strings in a liquid move freely, and reconnect: 16 things, 0 wires, 32 ends, 93dc8513
+matter | 1508.02595 Fig. 6.13 | Two ends of strings change places; two reconnections turn one end by 360 degrees: 11 things, 1 wires, 10 ends, 5d9a9df1
+matter | 1508.02595 Fig. 6.14 | Closed strings on a torus: even or odd numbers of strings along the two cuts: 14 things, 8 wires, 12 ends, 1893191a
+matter | 1508.02595 Fig. 6.15 | The toric code with spins on the links: down spins form closed strings: 59 things, 10 wires, 2 ends, 95d3c45f
+matter | 1508.02595 Fig. 6.16 | An X on every link of a plaquette moves the strings around it: 116 things, 26 wires, 0 ends, 9789cc3a
+matter | 1508.02595 Fig. 6.18 | Open strings of both types; at their ends are e, m and the fermion made of them: 64 things, 14 wires, 0 ends, 25145532
+matter | 1508.02595 Fig. 6.19 | Closed string operators around a torus: 59 things, 11 wires, 2 ends, 2a47d820
+matter | 1508.02595 Fig. 6.20 | Two ways to move a pair of particles: hops in a different order may differ by a phase: 3 things, 2 wires, 0 ends, 7783b5c4
+matter | 1508.02595 Fig. 6.21 | The particles e hop on the lattice, the fermions carry a string of the other type: 68 things, 14 wires, 12 ends, 4e2bf0c4
+matter | 1508.02595 Fig. 7.10 | A step from one size to the next: local addition of product states, then a local unitary: 47 things, 55 wires, 42 ends, 8c38c98e
+matter | 1508.02595 Fig. 7.11 | The toric code on any lattice: edges may be added, each with a new qubit: 25 things, 0 wires, 25 ends, 6895d692
+matter | 1508.02595 Fig. 7.3 | A circuit of finite depth: a gate can only change what lies in its light cone: 18 things, 24 wires, 16 ends, 26a016f6
+matter | 1508.02595 Fig. 7.4 | Local unitaries take some sites out of a state; they can be left away: 21 things, 18 wires, 21 ends, a66e5406
+matter | 1508.02595 Fig. 7.5 | A generalized local unitary keeps only the support of the state in a region: 14 things, 15 wires, 14 ends, 55368724
+matter | 1508.02595 Fig. 7.5 | Together with its adjoint it is the projector on this support: 27 things, 33 wires, 24 ends, af8a03b9
+matter | 1508.02595 Fig. 7.6 | A product state stays a product state on a coarser lattice: 34 things, 16 wires, 0 ends, b33d04ba
+matter | 1508.02595 Fig. 7.7 | The toric code is a fixed point: vertices split along diagonals, small plaquettes shrink: 106 things, 6 wires, 68 ends, 8ca5d4c4
+matter | 1508.02595 Fig. 7.8 | Two families of Hamiltonians in one phase: local unitaries at every size: 8 things, 4 wires, 0 ends, afc7393f
+matter | 1508.02595 Fig. 8.1 | A matrix product state and its tensor: 6 things, 5 wires, 7 ends, b7f10571
+matter | 1508.02595 Fig. 8.2 | The double tensor, the norm, and the expectation value of a local operator: 23 things, 32 wires, 4 ends, 522d102b
+matter | 1508.02595 Fig. 8.4 | Renormalization of a matrix product state: only the double tensor matters: 10 things, 6 wires, 18 ends, 6f014dab
+matter | 1508.02595 Fig. 8.5 | Unitaries remove short-range entanglement, isometries join two sites, and again: 20 things, 31 wires, 4 ends, 7690f51f
+matter | 1508.02595 Fig. 8.6 | The fixed point of an injective matrix product state: 12 things, 9 wires, 12 ends, 49d4f3bf
+matter | 1508.02595 Fig. 8.7 | The fixed point is a chain of entangled pairs between neighbours: 10 things, 4 wires, 12 ends, a9eaf282
+matter | 1508.02595 Fig. 8.8 | One layer of unitaries takes the fixed point to a product state: 21 things, 11 wires, 20 ends, 0dea76d5
+matter | 1508.02595 Fig. 9.1 | A tensor product state on a honeycomb: three inner legs and a physical one: 33 things, 40 wires, 52 ends, 5d987af4
+matter | 1508.02595 Fig. 9.10 | An open string changes the state only near its ends: it can be moved: 46 things, 72 wires, 40 ends, d80283c5
+matter | 1508.02595 Fig. 9.11 | Four regions for the topological entanglement entropy: 14 things, 0 wires, 28 ends, 7e4ebcab
+matter | 1508.02595 Fig. 9.12 | The multiscale entanglement renormalization ansatz: 15 things, 18 wires, 8 ends, f04fa868
+matter | 1508.02595 Fig. 9.13 | Disentanglers are unitary, and isometries keep the norm: 7 things, 4 wires, 12 ends, ab8b76ed
+matter | 1508.02595 Fig. 9.14 | What acts on two sites sees only the past of these sites: 33 things, 44 wires, 16 ends, e481cca7
+matter | 1508.02595 Fig. 9.15 | A tree tensor network: 5 things, 4 wires, 7 ends, bbcc78bc
+matter | 1508.02595 Fig. 9.4 | Tensor renormalization on a honeycomb: a bond is split the other way, a triangle is contracted: 8 things, 5 wires, 14 ends, d94e16fb
+matter | 1508.02595 Fig. 9.6 | Tensor renormalization on a square lattice: two ways to split a tensor, four halves in one: 10 things, 6 wires, 20 ends, 54f09e59
+matter | 1508.02595 Fig. 9.8 | Symmetry of the tensors of the toric code: Z on all inner legs does nothing: 10 things, 10 wires, 14 ends, eaf6b297
+matter | 1508.02595 Fig. 9.9 | So a closed string of Z may be drawn around any region: 40 things, 64 wires, 32 ends, 88e064e9
+matter | 1508.02595 Figs. 10.1, 10.3 | A chain of spins one, each made of two spins one half in singlets with the neighbours: 8 things, 3 wires, 0 ends, 3e10bf91
+matter | 1508.02595 Figs. 10.12, 10.13 | The operator is a symmetry of a matrix product state; two of them are absorbed in two orders: 17 things, 19 wires, 16 ends, 8bac247d
+matter | 1508.02595 Figs. 3.1, 4.1, 4.2 | Interaction graphs: all pairs, a chain, a square lattice: 30 things, 42 wires, 0 ends, 242ca13f
+matter | 1508.02595 Figs. 4.3, 8.3 | A valence bond solid: singlets between neighbours, a projector on every site: 10 things, 4 wires, 2 ends, 19d91cfd
+matter | 1508.02595 Figs. 5.15, 5.18 | Cuts of a ring and of a disk: 9 things, 2 wires, 14 ends, 5ee9fa15
+matter | 1508.02595 Figs. 6.10, 6.12 | A spin model on a honeycomb: down spins form closed strings: 104 things, 0 wires, 106 ends, 24aea7c5
+matter | 1508.02595 Figs. 7.9, 7.13 | Gapped quantum liquids: local unitaries lead from one size to the next as well: 8 things, 10 wires, 0 ends, 1750e4ea
+matter | 1508.02595 Figs. 9.2, 9.7 | The toric code as a tensor product state: tensors on vertices and on links: 21 things, 24 wires, 24 ends, ac78d23e
+mpo | 1409.2150 | A closed string around one tensor and around two: 13 things, 21 wires, 10 ends, ec8941dc
+mpo | 1409.2150 | A matrix product operator algebra: 12 things, 15 wires, 12 ends, 6540aabb
+mpo | 1409.2150 | Fusion tensors: 5 things, 3 wires, 12 ends, 0985b2c8
+mpo | 1409.2150 | Pulling a string through a tensor: 6 things, 6 wires, 12 ends, 3057a331
+mpo | 1409.2150 | The F move, one step of the pentagon: 6 things, 4 wires, 8 ends, 6122cc67
+mpo | 1409.2150 | Zipper: 8 things, 8 wires, 14 ends, 3c837bfa
+mpo | 1511.08090 | A projected entangled pair state with a projector on its boundary: 21 things, 36 wires, 12 ends, e17deb9c
+mpo | 1511.08090 | An element of the algebra of a ring: a closed string, with one that enters and one that leaves: 6 things, 6 wires, 10 ends, 36540eb8
+mpo | 1511.08090 | Inner and outer loop on a ring: 12 things, 18 wires, 12 ends, ae127c39
+mpo | 1511.08090 | Labels at the ends of legs: 1 things, 0 wires, 5 ends, 45abafb8
+mpo | 1511.08090 | Orientation of strings: 2 things, 1 wires, 6 ends, 117350ed
+mpo | 1511.08090 | Projector from strings: 4 things, 4 wires, 8 ends, c4579c77
+mpo | 1511.08090 | Tubes: a string through a ring: 6 things, 6 wires, 10 ends, ca33d5eb
+mpo | 1511.08090 | Two strings and an anyon where they end: 17 things, 26 wires, 17 ends, 866ddfb7
+mpo | 2112.09091 | A duality acts on a local operator: 7 things, 8 wires, 6 ends, 14f5ea70
+mpo | 2112.09091 | An intertwiner: 10 things, 10 wires, 16 ends, c023d83e
+mpo | 2112.09091 | Controlled gates as tensors: 2 things, 1 wires, 4 ends, d3a4e669
+mpo | 2112.09091 | Matrices on the legs of a tensor: 8 things, 6 wires, 8 ends, 5a5207ba
+mpo | 2112.09091 | Small and coloured: 1 things, 0 wires, 5 ends, f6c6a8c6
+mpo | 2112.09091 | Two lines fuse and split again: 4 things, 1 wires, 8 ends, feb3b50b
+mpo | 2204.05940 | Associators of a module category: 1 things, 0 wires, 4 ends, acdc2868
+mpo | 2410.19541 | Non-invertible symmetry of a matrix product state: 11 things, 11 wires, 12 ends, 2c6e5239
+patches | 1108.5738 | 4.8.8 colour code of distance five on a triangle: [[21,1]]: 21 things, 0 wires, 0 ends, 5d60cff8
+patches | 1111.4022 Fig. 18 | A logical controlled-not in two steps: $\bar X\bar X$ of $C$ and the patch in the corner, then $\bar Z\bar Z$ of the corner and $T$; $[[80,2]]\to[[80,2]]$: 160 things, 0 wires, 0 ends, 912f2508
+patches | 1208.0928 | A hole moves by two cells: it is stretched, then shortened; $[[50,2]]\to[[48,2]]\to[[50,2]]$: 148 things, 0 wires, 0 ends, 48feea02
+patches | 1208.0928 | A patch with six holes of the kind of its boundary: every hole adds a logical qubit, [[192,6]]: 192 things, 0 wires, 0 ends, d5885045
+patches | 1208.0928 | A rough hole grows: stars are switched off, plaquettes at its edge are cut; $[[98,2]]\to[[86,2]]$: 184 things, 0 wires, 0 ends, 3fb7aea7
+patches | 1208.0928 | A smooth hole moves once around a rough hole, which entangles the two pairs: [[160,3]]: 161 things, 0 wires, 2 ends, 724f59e4
+patches | 1208.0928 | The string between two smooth holes after one of them has gone around a rough hole: a string times a loop: 11 things, 1 wires, 4 ends, 951d0e64
+patches | 1208.0928 | Two smooth holes make one logical qubit: [[112,1]]; a loop around one hole, a string between both: 112 things, 5 wires, 0 ends, b13abb8d
+patches | 1208.0928 | World lines of defects, time upward: a rough one goes around a smooth one: 5 things, 0 wires, 10 ends, b9622c7c
+patches | 1404.3747 | Order of the gates in one round: a path through the corners of every check, in the shape of Z and of N; [[9,1]]: 13 things, 0 wires, 8 ends, 15cbcdd4
+patches | 1612.04795 | A twist: a row of qubits ends in the bulk, the check at its end has five corners; [[46,1]]: 46 things, 0 wires, 0 ends, 80a98320
+patches | 1808.02892 Fig. 1 | A patch as a tile: dashed and solid boundaries for the two kinds of strings; a patch with six corners holds two qubits: 10 things, 10 wires, 0 ends, 70faca32
+patches | 1808.02892 Fig. 2 | A patch moves: it is stretched over free tiles, then the old tiles are measured out: 15 things, 0 wires, 0 ends, 0bea7438
+patches | 1808.02892 Fig. 23 | Floor plan of a computer: rows of data patches, routing space, and factories of magic states on both sides: 296 things, 0 wires, 0 ends, 09774409
+patches | 1808.02892 Fig. 37 | A patch, its four corners and its two kinds of boundary: [[35,1]]: 35 things, 0 wires, 0 ends, 334de98a
+patches | 1808.02892 Fig. 43 | Six corners: the upper boundary changes its kind twice, [[60,2]]: 60 things, 0 wires, 0 ends, 1c9c2372
+patches | 1808.02892 Fig. 8 | A product of operators on nine patches is measured by one long ancilla that ends at a magic state: 16 things, 0 wires, 0 ends, 6c9d9d32
+patches | 1808.06709 Fig. 11 | A patch grows: new qubits start in product states, then the whole patch is measured; $[[9,1]]\to[[49,1]]$: 58 things, 0 wires, 0 ends, a9a61ebd
+patches | 1808.06709 Fig. 6 | Merge and split: new checks, whose product is $\bar Z_1\bar Z_2$, are measured in the seam; $[[50,2]]\to[[55,1]]$: 105 things, 0 wires, 0 ends, 1573a32e
+patches | 1808.06709 Fig. 8 | The product $\bar X_1\bar X_2\bar X_3$ is measured by the dark checks of an ancilla that touches three patches: [[152,2]]: 152 things, 0 wires, 0 ends, 05d9e696
+patches | 1808.06709, 1704.08670 | A CNOT in space-time, time upward: the middle patch is merged with one neighbour, then with the other; a merge and split is a pair of joined spiders: 136 things, 3 wires, 4 ends, 45d8a463
+patches | 1809.10704 Fig. 2 | Correlated noise: an ellipse around two qubits makes a coupling between the checks that they violate: 82 things, 17 wires, 0 ends, e70b01b9
+patches | 1809.10704 Fig. 8 | Maximum-likelihood decoding as a tensor network: boxes for noise, dots for spins: 35 things, 58 wires, 0 ends, db4f88ff
+patches | 1907.09528 | The heavy-hexagon lattice: data qubits (dark), flags on the edges, syndrome qubits between them: 44 things, 12 wires, 0 ends, 16af327d
+patches | 2009.07851 | The XZZX code: every check is the same, X on two corners and Z on two; [[25,1]]: 25 things, 0 wires, 0 ends, 809ce340
+patches | 2009.14226 | Clusters around the lit checks grow until each holds an even number of them: 24 things, 0 wires, 36 ends, 75d988a7
+patches | 2103.06309 Fig. 1 | Tanner graph of the Steane code: a qubit is in the checks given by its binary digits: 13 things, 24 wires, 0 ends, e18adc15
+patches | 2103.06309 Fig. 6 | Product of a cyclic code and an open chain: qubits are pairs of a kind, mixed pairs are checks: 62 things, 101 wires, 0 ends, 53ff4827
+patches | 2103.06309 Fig. 8 | A balanced product: a triangle and a hexagon over the rotations by a third give a torus with a twist: 21 things, 24 wires, 0 ends, 52af9a5a
+patches | 2108.10457 Fig. 1 | The honeycomb code as a brick wall: XX, YY, ZZ are measured on red, green, blue edges in turn: 56 things, 73 wires, 0 ends, aa02a22f
+patches | 2210.02468 Fig. 3 | After a round on red edges each is one qubit of a toric code on the dashed lattice: 92 things, 26 wires, 40 ends, e8ced1e9
+patches | 2210.02468 Fig. 4 | A detector of the honeycomb code: the edges around a face in rounds 0, 1 and again 3, 4: 36 things, 66 wires, 12 ends, 56dd2cfa
+patches | 2303.08829 Fig. 4 | The same check is measured twice: the outcomes agree unless an error sits on the shaded web: 7 things, 6 wires, 6 ends, 7f144659
+patches | 2308.07915 | A bivariate bicycle code: four near and two far neighbours of a check; [[144,12]] on the torus: 288 things, 12 wires, 0 ends, 3375b41e
+patches | 2409.17595 Fig. 9 | A colour code grows: the new qubits are prepared in Bell pairs, then the larger code is measured; $[[19,1]]\to[[19,1]]$: 38 things, 0 wires, 0 ends, c5bc7c84
+patches | 4.6.12 colour code | Faces with four, six and twelve corners; the middle one is not measured and holds two logical qubits: [[36,2]]: 36 things, 0 wires, 0 ends, 7fcf0be9
+patches | 6.6.6 colour code | A hole in a colour code: one face is not measured; a loop around it, a string to the boundary; [[61,3]]: 61 things, 7 wires, 0 ends, b9e69f63
+patches | Reed--Muller, 3D colour code | A qubit for every vertex, edge, face and the inside of a tetrahedron: X checks are four cells, Z checks their faces; [[15,1]]: 15 things, 0 wires, 0 ends, 990432f9
+patches | Shor | The code of Shor: Z checks on neighbours in a row, X checks on two whole rows; [[9,1]]: 9 things, 0 wires, 0 ends, b31eeda0
+patches | Steane | The Steane code with numbered qubits and a logical operator on one side: [[7,1]]: 7 things, 2 wires, 0 ends, 7251450c
+patches | hyperbolic colour code | A piece of a hyperbolic colour code: octagons, three at every corner, [[48,30]]: 48 things, 0 wires, 0 ends, 8560d284
+patches | quant-ph/0110143 Fig. 10 | The random-bond Ising model: spins on faces, wrong bonds across E, a domain wall E': 18 things, 2 wires, 32 ends, bf44fd34
+patches | quant-ph/0110143 Fig. 2 | A loop that bounds a region is a product of plaquettes; a loop around the torus is not: 114 things, 0 wires, 36 ends, 63641fed
+patches | quant-ph/0110143 Fig. 3 | The toric code, opposite sides identified: two strings along the lattice, two across it; [[72,2]]: 88 things, 0 wires, 34 ends, 638da1a3
+patches | quant-ph/0110143 Fig. 4 | Two sites and the many chains that end there: they give the same syndrome and differ by a loop: 86 things, 2 wires, 24 ends, 2b484880
+patches | quant-ph/0110143 Fig. 9 | History of a repetition code, time upward: errors are horizontal, wrong measurements vertical: 23 things, 2 wires, 35 ends, 8bca57a3
+patches | quant-ph/0110143 | A site particle goes around a face particle: the loop is the product of the plaquettes inside: 27 things, 0 wires, 48 ends, db946e50
+patches | quant-ph/0110143 | Syndrome and matching: X errors flip two Z checks each; the lit checks are joined in pairs or to the boundary; [[49,1]]: 51 things, 0 wires, 4 ends, 2589d173
+patches | quant-ph/0510135 | A cell of the cluster state: qubits on the edges and on the faces of a cube, a face is joined to its four edges: 30 things, 24 wires, 24 ends, e5db07c2
+patches | space-time | A quantum memory in space-time: layers are rounds of checks, the sides are the two kinds of boundary: 73 things, 0 wires, 0 ends, fd4db5ac
+patches | the smallest colour code in space | One X check on all eight corners, Z checks on the faces of a cube: [[8,3]]: 8 things, 0 wires, 0 ends, b06e09d9
+planar | 1706.07329 (12) | A minimal rank decomposition: 3 things, 2 wires, 8 ends, eeec148d
+planar | 1706.07329 (14) | Semi-injective: four-particle states and operators between them: 36 things, 36 wires, 0 ends, 58e23a68
+planar | 1706.07329 (44) | A tensor with a left inverse: 4 things, 1 wires, 8 ends, 4bcf1b2d
+planar | 1706.07329 (6) | A projected entangled pair state: 12 things, 9 wires, 18 ends, 05bface9
+planar | 1706.07329 (7) | Pairs on the edges, an operator on every site: 36 things, 24 wires, 0 ends, f4c085ee
+planar | 2011.12127 | A physical operator between two layers: 13 things, 21 wires, 20 ends, 1837bf03
+planar | 2011.12127 | Double layer with a hole for the environment: 17 things, 28 wires, 29 ends, 08485d2f
+planar | boundary theory | A slice of a cylinder becomes a row: 10 things, 18 wires, 4 ends, 5e665de5
+planar | corner method | Corners and edges of an environment: 9 things, 12 wires, 0 ends, 0ee8b8c3
+planar | cylinder | A cylinder: periodic in one direction: 12 things, 21 wires, 6 ends, 15a4eee9
+planar | gapped 2d | A region, its complement and its boundary: 35 things, 58 wires, 24 ends, c26d3c92
+planar | gapped 2d | An annulus around a disk: 49 things, 84 wires, 28 ends, 357e432e
+planar | gapped 2d | Three regions that meet at a point: 48 things, 0 wires, 0 ends, 8560d284
+planar | honeycomb | A lattice with vertices of degree three: 24 things, 29 wires, 0 ends, 484b475f
+planar | kagome or triangles | A triangular lattice: 20 things, 21 wires, 0 ends, 18fa922e
+planar | toric code | A star and a plaquette: 46 things, 0 wires, 16 ends, 04ad2f9e
+programs | 1208.0928 Fig. 1 | One round of a check; a qubit is measured and prepared again: 65 things, 66 wires, 4 ends, 994d9db9
+programs | Bell pair | A bent wire is a pair of qubits: 17 things, 18 wires, 0 ends, eb250295
+programs | Deutsch-Jozsa | The names of inputs and outputs stand in the box: 9 things, 8 wires, 2 ends, be3254b6
+programs | Fourier transform | Every gate goes into the first column with room for it: 48 things, 50 wires, 4 ends, f0b302ec
+programs | a gate on wires that are apart | The wire between them passes over the box: 19 things, 20 wires, 4 ends, e14b0c23
+programs | noise | Faults stand on the wires, their rates above them: 14 things, 12 wires, 0 ends, 52ab57d6
+programs | one control for many | A logical operator that waits for a qubit: 36 things, 33 wires, 5 ends, 2e159d1a
+programs | products of Pauli operators | Two products are measured; a power of a gate waits for the sum of bits: 15 things, 15 wires, 3 ends, 55ba6cb2
+programs | read upward | The same text; only the option differs: 29 things, 27 wires, 2 ends, 5aeada46
+programs | swap test | Two states are compared and then lost: 14 things, 12 wires, 0 ends, 204196e0
+programs | teleportation | Operations in the order of time; two bits decide about the last ones: 27 things, 25 wires, 1 ends, 68ab8a71
+rfp | 1606.00608 | A density operator from a pure state: the ancilla is contracted: 3 things, 1 wires, 10 ends, a286abd6
+rfp | 1606.00608 | A fixed point in the plane: unitaries on the bonds of two sites set one of them free: 6 things, 5 wires, 15 ends, 27873ce3
+rfp | 1606.00608 | A fixed point of density operators: channels lead from one site to two and back: 4 things, 4 wires, 0 ends, 572aa25b
+rfp | 1606.00608 | A number: every tensor is traced and the row is closed: 4 things, 7 wires, 0 ends, 58c40152
+rfp | 1606.00608 | A renormalization fixed point: two sites are one site and an isometry: 8 things, 5 wires, 14 ends, c2a07502
+rfp | 1606.00608 | A site is added in the state P and turned: 8 things, 8 wires, 12 ends, 4f9fde7d
+rfp | 1606.00608 | A tensor, and the state of a ring of them: 4 things, 4 wires, 3 ends, 6a31b75f
+rfp | 1606.00608 | An inverse on the physical legs leaves two bent wires: 10 things, 4 wires, 20 ends, 0b52c150
+rfp | 1606.00608 | Blocking: a tensor for several sites: 5 things, 3 wires, 9 ends, 69eda877
+rfp | 1606.00608 | Channels up to a gauge on the bonds: 4 things, 2 wires, 0 ends, b723fa87
+rfp | 1606.00608 | Projectors on the sectors: different ones give zero: 5 things, 3 wires, 10 ends, ef46e579
+rfp | 1606.00608 | The canonical form with its sectors: the lines j and q are copied, never changed: 13 things, 17 wires, 7 ends, 9cde6684
+rfp | 1606.00608 | The channels act in the middle: a pair of factors is traced out, others are prepared: 3 things, 2 wires, 0 ends, f068d79a
+rfp | 1606.00608 | The normal form of a fixed point: a pair of entangled states between neighbours, and an isometry on each site: 20 things, 17 wires, 9 ends, 3cac7c7e
+rfp | 1606.00608 | The operator of a boundary: the column is closed: 4 things, 4 wires, 6 ends, fac6fb56
+rfp | 1606.00608 | The property of the plane becomes that of the boundary: a site is traced out, or put in: 2 things, 2 wires, 0 ends, 5beae72f
+rfp | 1606.00608 | The same as a flow between one site and two: 2 things, 2 wires, 0 ends, 6abca904
+rfp | 1606.00608 | The structure of a fixed point: a sum of products, up to an isometry: 7 things, 5 wires, 12 ends, 1401f862
+rfp | 1606.00608 | The tensor of a plane and the state it makes: 13 things, 17 wires, 31 ends, 2c365d50
+rfp | 1606.00608 | The tensor of the boundary: ket over bra, and their bonds on one side joined: 2 things, 2 wires, 6 ends, 123f2119
+rfp | 1606.00608 | The transfer operator of a column, ket above bra: 8 things, 10 wires, 20 ends, 5e0de803
+rfp | 1606.00608 | The two channels of a pure state: a site is added and turned, or turned and traced out: 16 things, 17 wires, 6 ends, b4c00e14
+rfp | 1606.00608 | Zero correlation length: the trace over one site leaves the transfer matrix as it was: 3 things, 4 wires, 4 ends, 9eadf725
+rmp | 2011.12127 (1) | A matrix product state with open ends: 5 things, 4 wires, 4 ends, d641d1a7
+rmp | 2011.12127 (2) | A uniform state on a ring, and with a boundary matrix: 9 things, 9 wires, 6 ends, f17a062d
+rmp | 2011.12127 (3) | One tensor and its indices: 1 things, 0 wires, 3 ends, 7bf60699
+rmp | 2011.12127 | A PEPS with a region taken out: 14 things, 14 wires, 28 ends, 1a7bdbee
+rmp | 2011.12127 | A correlation function: 16 things, 20 wires, 0 ends, 115fde68
+rmp | 2011.12127 | A symmetry acts on the bonds: 5 things, 3 wires, 6 ends, 1614a550
+rmp | 2011.12127 | A thermal state as a layered network: 12 things, 15 wires, 12 ends, dc58c658
+rmp | 2011.12127 | An operator string on a PEPS: 16 things, 24 wires, 16 ends, 8b9e92dc
+rmp | 2011.12127 | Blocking: 5 things, 3 wires, 8 ends, cf510f46
+rmp | 2011.12127 | Bulk and boundary: a region mapped to its bonds: 20 things, 31 wires, 18 ends, ac03db5b
+rmp | 2011.12127 | Channel with an environment: 2 things, 0 wires, 2 ends, 8558eb12
+rmp | 2011.12127 | Expectation value of a local operator: 11 things, 14 wires, 0 ends, 9edb1314
+rmp | 2011.12127 | Fixed points: 4 things, 3 wires, 4 ends, f06bc594
+rmp | 2011.12127 | Gauge transformation: 4 things, 2 wires, 6 ends, d6608ed7
+rmp | 2011.12127 | Injectivity: 4 things, 1 wires, 8 ends, b0696ca7
+rmp | 2011.12127 | Left and right canonical tensors: 8 things, 6 wires, 8 ends, 057826c3
+rmp | 2011.12127 | Matrix product density operator, purification: 9 things, 9 wires, 12 ends, 91736bc1
+rmp | 2011.12127 | Matrix product operator, and its action on a state: 10 things, 10 wires, 15 ends, 430c2d24
+rmp | 2011.12127 | Matrix product unitary: 12 things, 10 wires, 16 ends, 34469e91
+rmp | 2011.12127 | Mixed canonical form: 10 things, 8 wires, 13 ends, 3dc81bac
+rmp | 2011.12127 | PEPS and its boundary: 10 things, 15 wires, 18 ends, ecaa81eb
+rmp | 2011.12127 | Partial trace of one site: 3 things, 3 wires, 6 ends, 2f733569
+rmp | 2011.12127 | Pulling through: 6 things, 4 wires, 8 ends, 39c366a1
+rmp | 2011.12127 | Renormalization fixed point: 4 things, 2 wires, 8 ends, 642199af
+rmp | 2011.12127 | Sequential preparation: 16 things, 15 wires, 10 ends, b804c8ed
+rmp | 2011.12127 | Shift: 2 things, 1 wires, 4 ends, 6bc46179
+rmp | 2011.12127 | String order: 14 things, 18 wires, 0 ends, 7bec5136
+rmp | 2011.12127 | Transfer matrix: 5 things, 4 wires, 6 ends, 7d82376c
+strings | 1409.2150 | An anyon crosses a closed string: 39 things, 68 wires, 21 ends, 957ac5e6
+strings | 2011.12127 | A braid: the string of one anyon goes around the other: 8 things, 12 wires, 10 ends, bbdccfdc
+strings | 2011.12127 | A central idempotent around an anyon: 6 things, 10 wires, 6 ends, 7c1710b7
+strings | 2011.12127 | A dyon: a charge on the bond at which the string of a flux ends: 3 things, 2 wires, 6 ends, 9498d3e4
+strings | 2011.12127 | A ground state on the torus: two strings that cross in one tensor: 42 things, 84 wires, 0 ends, 529dc5f7
+strings | 2011.12127 | A string of tensors is pulled through a tensor: 6 things, 6 wires, 12 ends, 3057a331
+strings | 2011.12127 | The same with the tensor R that exchanges the strings: 5 things, 6 wires, 10 ends, e92363a5
+strings | 2011.12127 | Two anyons and the string between them: 11 things, 17 wires, 14 ends, 0e2482ad
+strings | 2011.12127 | Two fusions of strings: an F move: 4 things, 2 wires, 8 ends, feb7fbd5
+strings | braid | The pure braid, and a string that crosses itself: 3 things, 2 wires, 6 ends, c22e8712
+strings | braid | Yang-Baxter: a line passes under a crossing: 18 things, 18 wires, 12 ends, ae00c91d
+strings | strings | A line below the network, a line above it: 14 things, 17 wires, 18 ends, a2220620
+strings | strings | Three strings meet in a tensor of the network: 19 things, 29 wires, 17 ends, 76c53be0
+tangent | 1810.07006 (11) | The left orthonormal form: 16 things, 15 wires, 8 ends, e08f13d4
+tangent | 1810.07006 (33) | One operator between fixed points: 5 things, 6 wires, 0 ends, 16096ce0
+tangent | 1810.07006 (35) | A two-site operator: 14 things, 20 wires, 0 ends, 6b05706e
+tangent | 1810.07006 (38) | A power of the transfer matrix: 6 things, 1 wires, 12 ends, 23608883
+tangent | 1810.07006 (4) | Fixed points of the transfer matrix: 8 things, 6 wires, 8 ends, b6a01904
+tangent | 1810.07006 (45) | A long block between two operators: 9 things, 12 wires, 0 ends, 774aca6a
+tangent | 1810.07006 (5) | A normalization: 2 things, 2 wires, 0 ends, ca1202a0
+tangent | 1810.07006 (6) | The norm of an infinite state: 10 things, 13 wires, 4 ends, 45c0f001
+tangent | 1810.07006 (63) | A tangent vector is defined up to a gauge: 6 things, 2 wires, 12 ends, 73e320c4
+tangent | 1810.07006 (7) | A projector on the fixed points: 2 things, 0 wires, 4 ends, f3b12a38
+tangent | 1810.07006 | Effective Hamiltonian of one site: 9 things, 12 wires, 6 ends, 65af7bd4
+tangent | 1810.07006 | Null space of the left tensor: 3 things, 3 wires, 2 ends, 14f84290
+tangent | 1810.07006 | Projector on the tangent space: 10 things, 7 wires, 12 ends, e8b41837
+tangent | 2203.12563 (3) | Decomposition of a product by thin bars: 5 things, 3 wires, 12 ends, a2eba2ad
+tangent | 2203.12563 (7) | A symmetry of a state with a boundary: 15 things, 18 wires, 6 ends, daaead99
+tangent | 2410.19541 (4) | An inverse on the physical leg: 4 things, 1 wires, 8 ends, b0696ca7
+tangent | 2410.19541 (7) | A cut of bounded rank: 4 things, 3 wires, 5 ends, aa0512e7
+tangent | 2410.19541 (8) | Sites that are permuted: 13 things, 17 wires, 8 ends, 36448a46
+tangent | 2512.11968 (3) | An inverse for every block: 2 things, 1 wires, 6 ends, 200ea3cb
+tangent | 2512.11968 | A blocked tensor and its sites: 8 things, 6 wires, 11 ends, 60a821a8
+tangent | 2512.11968 | A canonical form: a tensor on top of a simple state: 5 things, 6 wires, 2 ends, acb36de1
+tangent | DMRG | Environments of a site: 5 things, 5 wires, 6 ends, c6ccc849
+tangent | TEBD | A step of time evolution: 10 things, 9 wires, 14 ends, f68f16b9
+theory | 1412.5604 | A crossing tensor inside a closed string: 17 things, 12 wires, 16 ends, 07177478
+theory | 1412.5604 | A fusion tensor of nested lines: 5 things, 0 wires, 10 ends, b9622c7c
+theory | 1412.5604 | A string ends in two defects: 26 things, 43 wires, 20 ends, 8b69025f
+theory | 1412.5604 | An operator on a region with a corner acts on its boundary: 44 things, 77 wires, 22 ends, 1a4f55cb
+theory | 1412.5604 | Four operators are fused in two orders: 19 things, 23 wires, 14 ends, a1334697
+theory | 1412.5604 | Orientation is reversed on a bent line: 8 things, 8 wires, 6 ends, 0dc65e59
+theory | 1412.5604 | Two strings around a torus cross in one tensor: 25 things, 40 wires, 24 ends, e7371206
+theory | 1606.00608 | A canonical form: copies of the labels of the blocks: 13 things, 17 wires, 6 ends, 16664e36
+theory | 1606.00608 | Coarse and fine: two channels between the double layers of one and of two sites: 2 things, 2 wires, 0 ends, 2296a066
+theory | 1703.09188 | A circuit is cut in two: 11 things, 12 wires, 8 ends, 3035773e
+theory | 1703.09188 | A matrix product unitary is cut along a diagonal: 4 things, 1 wires, 10 ends, 859a3bc7
+theory | 1707.00470 | A string along a cylinder: 32 things, 40 wires, 14 ends, 8ab12da6
+theory | 1707.00470 | A string between two rows of a honeycomb, parities on a dual path: 22 things, 21 wires, 14 ends, 7c5e6646
+theory | 1707.00470 | A symmetry with a defect line that enters and leaves: 7 things, 6 wires, 10 ends, 74cc7b8c
+theory | 1707.00470 | An operator passes a tensor with three legs; a parity where the arrows disagree: 11 things, 9 wires, 20 ends, b440049e
+theory | 1707.00470 | The Frobenius--Schur indicator: 5 things, 4 wires, 4 ends, a437354d
+theory | 1707.00470 | The pentagon equation of fusion trees: 5 things, 5 wires, 0 ends, 0e23949b
+theory | 1711.07982 | A symmetry acts inside a region: a domain wall: 47 things, 82 wires, 24 ends, 11694545
+theory | 1711.07982 | A tube: the upper and the lower edge are one line: 4 things, 1 wires, 8 ends, 5e5e30c4
+theory | 1711.07982 | An F move of doubled lines: 0 things, 0 wires, 0 ends, d41d8cd9
+theory | 1711.07982 | Exchange: the string of one anyon goes around the other: 4 things, 2 wires, 3 ends, 886f67c7
+theory | 1711.07982 | The product of two tubes: 10 things, 4 wires, 18 ends, 712ff0f4
+theory | 1711.07982 | The tensor of a string net on a triangle: every line passes from one side to another: 6 things, 0 wires, 12 ends, ac5d52ce
+theory | 1711.07982 | Two anyons are fused: strings around two holes: 6 things, 5 wires, 1 ends, e63f0965
+theory | 1801.05959 | A string net on the square lattice, and a string around one tensor: 97 things, 0 wires, 194 ends, 360efec9
+theory | 1801.05959 | Strange correlator: a string net on top of a product of small tensors: 18 things, 39 wires, 30 ends, dbbeb8e9
+theory | 1804.04964 | An operator on a bond is an operator on either of its ends: 13 things, 12 wires, 12 ends, d0cfbe17
+theory | 1804.04964 | Two injective regions of a normal network, one with a piece cut out: 48 things, 82 wires, 28 ends, 24537524
+theory | 1905.03268 | Pairs of Majorana modes on a chain, one pair at the ends: 12 things, 6 wires, 0 ends, 7efa38db
+theory | 1905.03268 | Pentagons in the hyperbolic plane: an arc of the boundary knows the red ones: 31 things, 5 wires, 0 ends, 3aceb801
+theory | 1905.03268 | The network of a pentagon code: 11 things, 15 wires, 25 ends, 4ed2e491
+theory | 1905.03268 | Two perfect tensors as pairs of Majorana modes, contracted along an edge: 30 things, 12 wires, 20 ends, 1370d515
+theory | 2112.09091 | A local term of a Hamiltonian made of two trees: 5 things, 0 wires, 10 ends, b9622c7c
+theory | 2112.09091 | A tensor of an operator is a crossing of two doubled lines between four regions: 2 things, 0 wires, 4 ends, 56d5d3b6
+theory | 2112.09091 | The associator of a module category: 4 things, 2 wires, 8 ends, 5ded2e4a
+theory | 2112.09091 | Which labels may be neighbours: a graph with loops: 6 things, 9 wires, 0 ends, 434b65d3
+theory | 2204.05940 | A closed string around every tensor: 60 things, 113 wires, 14 ends, ecebbc7e
+theory | 2204.05940 | An element of the algebra on the boundary: more sites are coproducts: 8 things, 8 wires, 12 ends, 716cd43c
+theory | 2204.05940 | Pulling an operator through a closed string: 16 things, 20 wires, 12 ends, 3e29d988
+theory | 2303.16405 | A Floquet code: one of three kinds of bonds is measured: 29 things, 14 wires, 0 ends, 9aeb782c
+theory | 2303.16405 | A Pachner move: two tetrahedra become three, a tensor in each: 0 things, 0 wires, 0 ends, d41d8cd9
+theory | 2303.16405 | Copy and parity tensors: the bialgebra rule: 6 things, 5 wires, 8 ends, 766a5bdd
+theory | 2303.16405 | The path integral of the toric code: tensors on the edges and faces of a cubic lattice: 86 things, 80 wires, 66 ends, 4af7207c
+theory | 2303.16405 | World lines of two kinds of anyons, along edges and through faces: 23 things, 0 wires, 46 ends, 6de82b63
+theory | 2403.18573 | Two symmetries act on a matrix product state: the L symbol: 12 things, 14 wires, 10 ends, 20fd9098
+theory | general | A tensor on a bent wire, on one with corners, and on the wire that closes a trace; an arrow runs through all of them: 12 things, 12 wires, 5 ends, 9eacc7b8
+theory | modular data | A string passes over a vertex: 6 things, 0 wires, 12 ends, ac5d52ce
+theory | modular data | Two linked strings: 2 things, 2 wires, 0 ends, 48a00469
+theory | quantum double | A ribbon operator: a strip of triangles: 33 things, 73 wires, 2 ends, d36a5209
+theory | string nets | A closed string in one plaquette of a honeycomb: 29 things, 36 wires, 0 ends, 0f6d2131
+theory | three dimensions | A membrane of operators in a three-dimensional network: 28 things, 33 wires, 42 ends, 033d5522
+trees | 1511.08090 | A line with a loop: 5 things, 4 wires, 4 ends, 0c3b6eb7
+trees | 2112.09091 | A tree with free sites: 2 things, 1 wires, 4 ends, 55336af1
+trees | 2112.09091 | Trees with labels and arrows: 1 things, 0 wires, 3 ends, 3381b367
+trees | 2112.09091 | Two fusion trees and the move between them: 4 things, 2 wires, 8 ends, feb7fbd5
+trees | MERA | Three layers of a scale invariant network: 15 things, 18 wires, 8 ends, f04fa868
+trees | Yang--Baxter | Three lines cross in two ways: 12 things, 12 wires, 12 ends, 38ec9e39
+trees | braid | A braid relation: 12 things, 12 wires, 12 ends, 78fe61cd
+trees | category | Three-leg vertices around a ring: 6 things, 6 wires, 6 ends, 7831f447
+trees | partial trace | Reduced state of two parties: 1 things, 0 wires, 4 ends, bcb62f26
+trees | snake | The snake identity: 3 things, 1 wires, 4 ends, 4f97c327
+trees | swap | A permutation of tensor factors: 7 things, 3 wires, 12 ends, 06eef13d
+trees | tree tensor network | A binary tree without labels: 15 things, 14 wires, 17 ends, 601f2fc6

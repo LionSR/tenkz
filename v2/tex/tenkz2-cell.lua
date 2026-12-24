@@ -231,7 +231,9 @@ function Cell.place(net, n, rows)
     n.lo, n.hi = all.lo, all.hi
     return
   end
-  if cell.site then n.lo = Space.block(cell.site, V).lo
+  if cell.site then
+    n.lo = Space.block(cell.site, V).lo
+    if cell.hangs then n.lo[V] = n.lo[V] + 1 - n.tall end                        -- it was a cell of a row
   else
     n.lo = Space.site({ cell.col, rows + 2 - cell.row - n.tall }, V)
     n.matrix = true

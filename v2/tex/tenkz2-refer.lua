@@ -241,7 +241,7 @@ local function targets(net, mark)
     local ends = {}
     for k, item in ipairs(part) do
       ends[k] = Refer.target(net, item)
-      ends[k].whole = type(item) == 'string' and ends[k].node
+      ends[k].whole = (type(item) == 'string' or item.whole) and ends[k].node
       ends[k].box = box_of(ends[k])
     end
     mark.boxes[i] = Space.hull { ends[1].box, ends[#ends].box }

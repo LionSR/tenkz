@@ -84,7 +84,7 @@ local PART = {}
 for word in ('tensor label note wire bond physical string remark'):gmatch '%a+' do PART[word] = true end
 local LOOK, NUMBER = {}, { wide = true, tall = true }
 local TONE = { hollow = true, pale = true, strong = true, full = true }   -- how much colour is in a thing
-local SHORT = { mid = true, trace = true, above = true, below = true }
+local SHORT = { mid = true, trace = true, above = true, below = true, inside = true }
 W.PART, W.LOOK, W.NUMBER, W.SHORT, W.TONE = PART, LOOK, NUMBER, SHORT, TONE
 function W.word(...) for _, k in ipairs { ... } do LOOK[k] = true end end   -- a module adds words of its own
 W.word('tint', 'shape', 'label', 'note', 'badge', 'name', 'pose', 'size', 'rotate', 'auto', 'fan')
@@ -125,7 +125,7 @@ function W.apply(w, n, list, own)
     elseif NUMBER[k] then n[k] = tonumber(v or 1) or S.fail('%s=%s is not a number', k, v)
     elseif k == 'mid' then n.tall = 2; n.centred = true
     elseif k == 'trace' then n.trace = true
-    elseif not v and (k == 'above' or k == 'below') then n.look.label = k       -- short for label=above
+    elseif not v and SHORT[k] then n.look.label = k       -- short for label=above
     elseif not v and TONE[k] and not n.untyped then n.look.tone = k
     elseif LOOK[k] then if v or not o.style then n.look[k] = v or true end
     elseif PART[k] then if v then n.sty[k] = chain(n.sty[k], v) end

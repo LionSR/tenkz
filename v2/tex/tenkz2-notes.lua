@@ -282,11 +282,13 @@ local function longest(line)
   return best
 end
 
--- The name of a string stands at an open end, outside a closed one, or beside a long piece.
+-- The name of a string stands at an open end where no other text is, outside a closed one, or beside a
+-- long piece.
 local function string_name(pen, s)
   if s.look.label == 'none' or s.written and #s.beads > 0 then return end
   local function write(p, d) pen:text(p, Pen.straighten(d), s.text, { style = 'text=' .. s.look.tint }) end
-  local first, last = s.first and s.first.curve, s.last and s.last.curve
+  local first = not s.look.start and s.first and s.first.curve
+  local last = not s.look['end'] and s.last and s.last.curve
   local out = first or last and (s.joint and last:reversed() or last)          -- to an open end
   if out then return write(out:last(), out:tangent(1)) end
   local piece = longest(s)

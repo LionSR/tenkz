@@ -53,6 +53,18 @@ for word in ([[plane type shape scope empty trace periodic closed flat rowgap sh
   change coarse legs]]):gmatch('%a+') do PICTURE[word] = true end
 N.PICTURE = PICTURE
 
+-- the axes that an option names:  trace  alone is  trace=x
+local function axes(net, word)
+  local given, out = net.opt[word], {}
+  if not given then return out end
+  if given == true then given = 'x' end
+  if not given:match '^[xyz]+$' then
+    S.fail('%s=  names the axes x, y, z, as in  %s=xy , not  %s', word, word, given)
+  end
+  for a in given:gmatch '.' do out[a == 'x' and 1 or a == 'y' and net.V or 3] = true end
+  return out
+end
+
 local function new(world, options)
   local net = { world = world, opt = {}, nodes = {}, remarks = {}, drawn = {}, divided = {} }
   net.names, net.wires, net.labelled = {}, {}, {}
@@ -69,12 +81,8 @@ local function new(world, options)
   end
   net.V = net.opt.plane == 'xy' and 2 or 3
   net.time = Time.new(net.opt.time or 'right', net.V)
-  net.traced, net.periodic = {}, {}
-  local axis, trace = { x = 1, y = net.V, z = 3 }, net.opt.trace
-  for a in (trace == true and 'x' or trace or ''):gmatch '[xyz]' do
-    net.traced[axis[a]], net.periodic[axis[a]] = true, true
-  end
-  for a in (net.opt.periodic or ''):gmatch '[xyz]' do net.periodic[axis[a]] = true end
+  net.traced, net.periodic = axes(net, 'trace'), axes(net, 'periodic')
+  for a in pairs(net.traced) do net.periodic[a] = true end
   net.type, net.scope = net.opt.type, net.opt.scope or ''
   if net.opt.let then net.env = Number.define(net.opt.let) end
   return net
@@ -92,7 +100,7 @@ local function one_on_each_place(list)
   for _, n in ipairs(list) do
     if n.lo and (n.kind ~= 'remark' and #(n.boxes or {}) < 2 or n.look.remark == 'text') then
       local p, q = n.lo, n.hi
-      local key = ('%.3f %.3f %.3f %.3f %.3f %.3f'):format(p[1], p[2], p[3], q[1], q[2], q[3])
+      local key = Space.key(p) .. ' ' .. Space.key(q)
       local other = on[key]
       if other and not n.cell.repeated and not other.cell.repeated and n.kind == other.kind then
         S.fail('%s  and  %s  stand on the same place', other.text, n.text)

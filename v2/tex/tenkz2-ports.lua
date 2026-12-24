@@ -99,7 +99,7 @@ local function legs_in_pose(n, pose)
   for _, p in ipairs(n.type.ports) do
     local word = n.time:word(p.alt[math.min(pose, #p.alt)])
     for _, l in ipairs(Space.face(n, p.name, Ports.vector(word, n.V), p.count)) do
-      l.word, l.arrow = word, p.arrow
+      l.word, l.arrow, l.of_each = word, p.arrow, p.count == '*'
       legs[#legs + 1] = l
     end
   end
@@ -207,8 +207,10 @@ function Ports.choose(net)
   for _, n in ipairs(net.nodes) do if n.type then n.legs, n.poses = n.poses[n.pose], nil end end
 end
 
--- ---------------------------------------------------------------- blocks
--- A block has a leg wherever a neighbour points at it.
+-- ---------------------------------------------------------------- what the neighbours say
+-- A block has a leg wherever a neighbour points at it.  A tensor that joins the legs of one side to one
+-- leg, as  fuse  and  isometry  do, has one for each row or column of that side, but if they do not meet
+-- the legs that come, and the cell does not say how many there are, it takes those that come instead.
 local WORD = {
   { [-1] = 'left', [1] = 'right' }, { [-1] = 'front', [1] = 'back' }, { [-1] = 'down', [1] = 'up' },
 }
@@ -220,6 +222,7 @@ local function trim(b)
   end
 end
 
+-- has b a leg that meets one with this foot and direction?
 local function answered(b, foot, a, sign)
   for _, l in ipairs(b.legs) do
     if l.dir[a] * sign < 0 and Space.same(place(l), foot) then return true end
@@ -227,31 +230,112 @@ local function answered(b, foot, a, sign)
   return false
 end
 
-local function answer(net, b)
-  local new = {}
-  for _, n in ipairs(net.nodes) do if n ~= b then for _, l in ipairs(n.legs) do
-    local a = Space.axis(l.dir)
-    if a then
-      local sign = l.dir[a] > 0 and 1 or -1
-      local foot = Space.middle(l)
-      foot[a] = foot[a] + sign
-      if Space.covers(b, foot) and not answered(b, foot, a, sign) then
-        new[#new + 1] = Space.leg(b, '', 1, Space.neg(l.dir), foot)
-        new[#new].word = WORD[a][-sign]
-      end
-    end
-  end end end
-  for _, l in ipairs(new) do b.legs[#b.legs + 1] = l end
+-- the site next to a leg, and the axis and the sign of its direction
+local function foot_of(l)
+  local a = Space.axis(l.dir)
+  if not a then return nil end
+  local foot, sign = Space.middle(l), l.dir[a] > 0 and 1 or -1
+  foot[a] = foot[a] + sign
+  return foot, a, sign
 end
 
--- the legs of a side are numbered from left to right and from top to bottom
-local function number(b)
-  local V, count = b.V, {}
-  table.sort(b.legs, function(l, m)
+-- a tensor in front of which this leg would end, as it has no leg there
+local function wall(net, l)
+  local foot, a, sign = foot_of(l)
+  if not foot then return nil end
+  for _, b in ipairs(net.nodes) do
+    local solid = b ~= l.node and b.type and not b.floating and b.look.shape ~= 'joint'
+    if solid and Space.covers(b, foot) and not answered(b, foot, a, sign) then return b end
+  end
+end
+
+-- the legs of b that would meet the legs of others which end at it;  .known  if b has this leg,
+-- .from  the other tensor
+local function answers(net, b)
+  local out = {}
+  for _, n in ipairs(net.nodes) do if n ~= b then for _, l in ipairs(n.legs) do
+    local foot, a, sign = foot_of(l)
+    if foot and Space.covers(b, foot) then
+      local leg = Space.leg(b, '', 1, Space.neg(l.dir), foot)
+      leg.word, leg.known, leg.from = WORD[a][-sign], answered(b, foot, a, sign), n
+      out[#out + 1] = leg
+    end
+  end end end
+  return out
+end
+
+-- the order of legs on a side: from left to right and from top to bottom
+local function in_order(b)
+  return function(l, m)
     if l.word ~= m.word then return l.word < m.word end
     local p, q = place(l), place(m)
-    return Space.precedes({ p[1], -p[V] }, { q[1], -q[V] })
-  end)
+    return Space.precedes({ p[1], -p[b.V] }, { q[1], -q[b.V] })
+  end
+end
+
+local function joins(n)
+  local one, many = false, false
+  for _, p in ipairs(n.type and n.type.ports or {}) do
+    if p.count == 1 then one = true elseif p.count == '*' then many = true end
+  end
+  return one and many
+end
+
+-- Pairs the legs of a side with the legs of neighbours that they meet, each with one.
+local function pair_up(net, legs)
+  local partner, taken, compass = {}, {}, Space.compass()
+  for _, n in ipairs(net.nodes) do for _, l in ipairs(n.legs) do compass.add(l) end end
+  for _, l in ipairs(legs) do for _, m in ipairs(compass.facing(l)) do
+    local t = not partner[l] and not taken[m] and Space.meets(l, m)
+    if t and t <= 1 + EPS then partner[l], taken[m] = m, true end
+  end end
+  return partner
+end
+
+-- does a leg run into a tensor from which one of the legs that come starts?
+local function runs_into(l, come)
+  local foot = foot_of(l)
+  for _, c in ipairs(come) do if foot and Space.covers(c.from, foot) then return true end end
+  return false
+end
+
+-- The legs of one side, one for each row or column, and those that come there.  Nothing is to be done if
+-- each that runs into a neighbour with such a leg has a partner.  Otherwise those that come are the legs,
+-- and what looks elsewhere stays.
+local function settle(net, n, word, come)
+  local old, kept, lost = legs_with(n, word), {}, false
+  if not old[1].of_each then return end
+  local partner = pair_up(net, old)
+  for _, l in ipairs(old) do
+    if not runs_into(l, come) then kept[#kept + 1] = l elseif not partner[l] then lost = true end
+  end
+  if not lost then return end
+  local names = {}
+  for i, l in ipairs(old) do names[i] = { l.label, l.inner, l.tie } end
+  local new = table.move(kept, 1, #kept, #come + 1, come)
+  table.sort(new, in_order(n))
+  remove(n, word)
+  for i, l in ipairs(new) do
+    local like, name = old[i] or old[1], names[i] or {}
+    l.port, l.index, l.arrow, l.sty, l.of_each = like.port, i, like.arrow, like.sty, true
+    l.label, l.inner, l.tie = name[1], name[2], name[3]
+    n.legs[#n.legs + 1] = l
+  end
+end
+
+local function take_what_comes(net, n)
+  local come = {}
+  for _, l in ipairs(answers(net, n)) do
+    come[l.word] = come[l.word] or {}
+    table.insert(come[l.word], l)
+  end
+  for word, legs in pairs(come) do if legs_with(n, word)[1] then settle(net, n, word, legs) end end
+end
+
+-- the legs of a side are numbered in their order
+local function number(b)
+  local count = {}
+  table.sort(b.legs, in_order(b))
   for _, l in ipairs(b.legs) do
     count[l.word] = (count[l.word] or 0) + 1
     l.port, l.index = l.word, count[l.word]
@@ -262,17 +346,10 @@ end
 -- a warning about the first one.
 function Ports.unanswered(net)
   for _, l in ipairs(net.open) do
-    local a = Space.axis(l.dir)
-    local foot = Space.middle(l)
-    if a and not l.outer and not l.hidden then
-      foot[a] = foot[a] + l.dir[a]
-      for _, b in ipairs(net.nodes) do
-        local solid = b ~= l.node and b.type and not b.floating and b.look.shape ~= 'joint'
-        if solid and Space.covers(b, foot) then
-          return ('the leg  %s  of  %s  ends in front of  %s , which has no leg there')
-            :format(l.word or '', l.node.text or '', b.text or '')
-        end
-      end
+    local b = not l.outer and not l.hidden and wall(net, l)
+    if b then
+      return ('the leg  %s  of  %s  ends in front of  %s , which has no leg there')
+        :format(l.word or '', l.node.text or '', b.text or '')
     end
   end
 end
@@ -282,9 +359,10 @@ function Ports.touch(net)
   for _, n in ipairs(net.nodes) do if n.look.auto then blocks[#blocks + 1] = n end end
   for _, b in ipairs(blocks) do
     if b.boxes and #b.boxes > 1 then trim(b) end
-    answer(net, b)
+    for _, l in ipairs(answers(net, b)) do if not l.known then b.legs[#b.legs + 1] = l end end
     number(b)
   end
+  for _, n in ipairs(net.nodes) do if joins(n) then take_what_comes(net, n) end end
 end
 
 return Ports

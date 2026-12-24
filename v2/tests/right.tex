@@ -70,4 +70,11 @@
   \tn{F & Q & X} &\by{\eqref{entries}} \tn{L & X}
 \end{align}
 \begin{tnproof} \tn{E & X & X} \by{\eqref{chain}} \tn{K & X & X} \end{tnproof}
+% a tensor that joins legs takes those that come, two here and not one for each row
+\begin{align} \tn{ A : fuse, left={a,b} & B : fuse, tall=3 \\ & \\ - : left=c & } &= \tn{ N : fuse, tall=3, left={a,b,c} \\ \\ } \label{join} \end{align}
+\begin{tnproof} \tn{ A : fuse, left={a,b} & B : fuse, tall=3, left*2 \\ & \\ - : left=c & } \by{\eqref{join}} \tn{ N : fuse, tall=3, left={a,b,c} \\ \\ } \end{tnproof}
+% a copy is what it stands for, wherever it is placed, and its names are its own
+\tndefine{\pair}[1]{ A : mps, name=l, left=a_{#1} & B : mps, right=b_{#1} }
+\begin{tnproof} \tn{ \pair{k} \at (1,2*k-1) \for k=1..2 }
+  \by{} \tn{ A : mps, left=a_1 & B : mps, right=b_1 \\ & \\ A : mps, left=a_2 & B : mps, right=b_2 } \end{tnproof}
 \end{document}

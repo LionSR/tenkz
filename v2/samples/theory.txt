@@ -6,16 +6,16 @@
 \newcommand\ribbon[3]{\tn[gap=1.4, wire[ribbon=1.3, red]]{ \wire #1 \\ \wire #2 \\ \wire #3 }}
 \newcommand\bipyramid[1]{\tn[view={(1,0),(.35,.3),(0,1)}, gap=1.6]{ \wire (0,0,0), (3,0,0), (1.5,.5,2.2), (0,0,0), (1.5,.5,-2.2), (3,0,0) : orange \\ \wire (0,0,0), (1.9,1.6,0), (3,0,0) : orange, dashes \\ \wire (1.5,.5,2.2), (1.9,1.6,0), (1.5,.5,-2.2) : orange, dashes \\ #1 }}
 ## 1711.07982 | The tensor of a string net on a triangle: every line passes from one side to another
-\tn[unit=1.25]{ : gray \face (3*cos(90), 3*sin(90)), (3*cos(210), 3*sin(210)), (3*cos(330), 3*sin(330)) \\
-  \wire (3*cos(120*k+30)-.6*sin(120*k+30), 3*sin(120*k+30)+.6*cos(120*k+30)), (.69*cos(120*k+90), .69*sin(120*k+90)), (3*cos(120*k+150)+.6*sin(120*k+150), 3*sin(120*k+150)-.6*cos(120*k+150)) : rounded corners=9pt \for k=0..2 \\
-  \wire (.6*cos(120*k+30), .6*sin(120*k+30)), (3*cos(120*k+30), 3*sin(120*k+30)) : red \for k=0..2 }
+\tn[unit=1.25]{ : gray \face (90:3), (210:3), (330:3) \\
+  \wire (3*cos(120*k+30)-.6*sin(120*k+30), 3*sin(120*k+30)+.6*cos(120*k+30)), (120*k+90:.69), (3*cos(120*k+150)+.6*sin(120*k+150), 3*sin(120*k+150)-.6*cos(120*k+150)) : rounded corners=9pt \for k=0..2 \\
+  \wire (120*k+30:.6), (120*k+30:3) : red \for k=0..2 }
 ## 1711.07982 | An F move of doubled lines
 \ribbon{(0,4), (2,2), (4,4)}{(2,4), (1,3)}{(2,2), (2,0)} = \sum F\; \ribbon{(0,4), (2,2), (4,4)}{(2,4), (3,3)}{(2,2), (2,0)}
 ## 1707.00470 | The pentagon equation of fusion trees
 \diagram{ & & \tree{ ((a b) (c d)) } & & \\ \tree{ (((a b) c) d) } & & & & \tree{ (a (b (c d))) } \\ & \tree{ ((a (b c)) d) } & & \tree{ (a ((b c) d)) } & \\
   F \wire (1,2), (3,3) \\ F \wire (3,3), (5,2) \\ F \wire (1,2), (2,1) : below \\ F \wire (2,1), (4,1) : below \\ F \wire (4,1), (5,2) : below }
 ## 1412.5604 | Four operators are fused in two orders
-\tn{ O_a & X & X : tall=3, left*2 & X : tall=4, left*2 \\ O_b & & & \\ O_c & - & & \\ O_d & - & - & } = \omega\; \tn{ O_a & X & - & X : tall=4, left*2 \\ O_b & & & \\ O_c & X & - & \\ O_d & & & }
+\tn{ O_a & X & X : tall=3 & X : tall=4 \\ O_b & & & \\ O_c & - & & \\ O_d & - & - & } = \omega\; \tn{ O_a & X & - & X : tall=4, left*2 \\ O_b & & & \\ O_c & X & - & \\ O_d & & & }
 ## 1412.5604 | A fusion tensor of nested lines
 \tn[unit=1.25]{ : gray \face (.8,-.7)..(4.2,6.7) \\ g_2h \wire (0,6), (3.3,6), (3.3,4), (5,4) \\ g_1h \wire (0,0), (3.3,0), (3.3,2), (5,2) \\ \wire (0,5), (2.5,5), (2.5,1), (0,1) : red \\ \wire (2.5,3), (5,3) : red \\ \wire (0,4), (1.7,4), (1.7,2), (0,2) }
 ## 1707.00470 | An operator passes a tensor with three legs; a parity where the arrows disagree
@@ -25,8 +25,9 @@
 ## 1711.07982 | A tube: the upper and the lower edge are one line
 \tn{ : gray, bare \face (1,1)..(5,5) \\ \wire (1,y), (5,y) : dashes \for y=1..5..4 \\ : point, name=u \at (2.6,3.4) \\ : point, name=v \at (3.4,2.6) \\ p \wire u, (1,3.4) : <- \\ q \wire u, v : -> \\ r \wire v, (5,2.6) : -> \\ s \wire u, (3,5) : -> \\ s \wire v, (3,1) : <- }
 ## 1711.07982 | The product of two tubes
-\tn{ : gray, bare \face (1,1)..(8,4) \\ \wire (1,y), (8,y) : dashes \for y=1..4..3 \\ : point \at (3*k+2.6,2.8) \for k=0..1 \\ : point \at (3*k+3.4,2.2) \for k=0..1 \\ \wire (1,2.8), (2.6,2.8), (3.4,2.2), (5.6,2.8), (6.4,2.2), (8,2.2) \\ \wire (3*k+2.6,2.8), (3*k+3,4) \for k=0..1 \\ \wire (3*k+3.4,2.2), (3*k+3,1) \for k=0..1 }
-  = \sum_{s''} \tn{ : gray, bare \face (1,1)..(5,4) \\ \wire (1,y), (5,y) : dashes \for y=1..4..3 \\ : point \at (2.6,2.8) \\ : point \at (3.4,2.2) \\ \wire (1,2.8), (2.6,2.8), (3.4,2.2), (5,2.2) \\ \wire (2.6,2.8), (3,4) \\ \wire (3.4,2.2), (3,1) }
+\tndefine{\sheet}[1]{ : gray, bare \face (1,1)..(#1,4) \\ \wire (1,y), (#1,y) : dashes \for y=1,4 } \tndefine{\seam}{ \wire (0,1.5), (-.4,.3), (.4,-.3), (0,-1.5) \\ : point \at (-.4,.3), (.4,-.3) }
+\tn{ \sheet{8} \\ \seam \at (3,2.5), (6,2.5) \\ \wire (1,2.8), (2.6,2.8) \\ \wire (3.4,2.2), (5.6,2.8) \\ \wire (6.4,2.2), (8,2.2) } = \sum_{s''} \tn{ \sheet{5} \\ \seam \at (3,2.5) \\ \wire (1,2.8), (2.6,2.8) \\ \wire (3.4,2.2), (5,2.2) }
+
 ## 1711.07982 | Two anyons are fused: strings around two holes
 \tn[gap=.5]{ : ellipse, gray \face (1.5,1)..(8.5,5) \\ : ellipse, paper \face (4*x-1.3,3.2)..(4*x-.7,3.8) \for x=1..2 \\ \wire (4*x-1.8,2.7)..(4*x-.2,4.3) : ellipse, red \for x=1..2 \\
   a : node, name=a \at (3,2.1) \\ b : node, name=b \at (7,2.1) \\ \mu : node, tri-up, name=m \at (5,1.2) \\ c : node, name=c \at (5,-.2) \\ \wire a, m, b \\ \wire m, c, (5,-1.4) }
@@ -36,7 +37,7 @@
 ## 1412.5604 | Two strings around a torus cross in one tensor
 \tn[lattice]{ T \for x=1..4, y=1..4 \\ Q : site, red, sharp \at (2.5,2.5) \\ O_x : red \along (1,2).up, (2,2).up, (2.5,2.5), (3,2).up, (4,2).up \\ O_y : red \along (2,1).right, (2,2).right, (2.5,2.5), (2,3).right, (2,4).right }
 ## 1412.5604 | A crossing tensor inside a closed string
-\tn{ Q : node, red, sharp \at (0,0) \\ : point, square, size=.7 \at (2.4*cos(45*k), 2.4*sin(45*k)) \for k=0..7 \\ \wire (2.4*cos(45*k), 2.4*sin(45*k)), (2.4*cos(45*k+45), 2.4*sin(45*k+45)) : red \for k=0..7 \\ \wire (0,0), (2.4*cos(45*k), 2.4*sin(45*k)) : red \for k=0..6..2 \\ \wire (1.9*cos(45*k), 1.9*sin(45*k)), (2.9*cos(45*k), 2.9*sin(45*k)) \for k=0..7 }
+\tn{ Q : node, red, sharp \at (0,0) \\ : point, square, size=.7 \at (45*k:2.4) \for k=0..7 \\ \wire (45*k:2.4), (45*k+45:2.4) : red \for k=0..7 \\ \wire (0,0), (45*k:2.4) : red \for k=0..6..2 \\ \wire (45*k:1.9), (45*k:2.9) \for k=0..7 }
 ## 1412.5604 | An operator on a region with a corner acts on its boundary
 \tn[lattice]{ T : dot, label=none \for x=1..6, y=1..5 \\ : region, gray \on (2,2)..(5,3), (2,4)..(3,4) \\ O_g : label=none \along (2,1).up, (3,1).up, (4,1).up, (5,1).up, (5,2).right, (5,3).right, (5,3).up, (4,3).up, (3,4).right, (3,4).up, (2,4).up, (1,4).right, (1,3).right, (1,2).right, cycle }
 ## 1412.5604 | A string ends in two defects
@@ -58,14 +59,14 @@
 \code[view={(1,0),(.5,.866)}]{ \for x=0..8, y=0..5 \where mod(x-y,3)!=1 and abs(2*x+y-10)<8 \\ : check, tint=mod(x,3), clear \face (x+1,y), (x,y+1), (x-1,y+1), (x-1,y), (x,y-1), (x+1,y-1) \for x=1..7, y=1..4 \where mod(x-y,3)=1 and abs(2*x+y-10)<7 \\
   \wire (x+1,y), (x+2,y) : heavy, red \for x=-3..9..3, y=0..5 \where mod(x-y,3)=1 and abs(2*x+y-7)<7 \\ \wire (x,y+1), (x,y+2) : heavy, red \for x=-3..9..3, y=-1..3 \where mod(x-y,3)=1 and abs(2*x+y-8.5)<7 \\ \wire (x-1,y+1), (x-2,y+2) : heavy, red \for x=-3..9..3, y=-1..3 \where mod(x-y,3)=1 and abs(2*x+y-11.5)<7 }
 ## 1905.03268 | Pentagons in the hyperbolic plane: an arc of the boundary knows the red ones
-\tn[gap=1.4, dot=.2]{ : point \at (2*cos(72*k+54), 2*sin(72*k+54)) \for k=0..4 \\ : point \at (3.6*cos(72*k+90+s), 3.6*sin(72*k+90+s)) \for k=0..4, s=-18..18..36 \\ : point \at (3.9*cos(72*k+90), 3.9*sin(72*k+90)) \for k=0..4 \\ : point \at (4.2*cos(72*k+54+s), 4.2*sin(72*k+54+s)) \for k=0..4, s=-6..6..12 \\
-  : gray \face (2*cos(54), 2*sin(54)), (2*cos(126), 2*sin(126)), (2*cos(198), 2*sin(198)), (2*cos(270), 2*sin(270)), (2*cos(342), 2*sin(342)) \\
-  : face, tint=floor(k/4) \face (2*cos(72*k+54), 2*sin(72*k+54)), (3.6*cos(72*k+72), 3.6*sin(72*k+72)), (3.9*cos(72*k+90), 3.9*sin(72*k+90)), (3.6*cos(72*k+108), 3.6*sin(72*k+108)), (2*cos(72*k+126), 2*sin(72*k+126)) \for k=2..6 \\
-  : face, tint=floor(k/5) \face (2*cos(72*k+54), 2*sin(72*k+54)), (3.6*cos(72*k+36), 3.6*sin(72*k+36)), (4.2*cos(72*k+48), 4.2*sin(72*k+48)), (4.2*cos(72*k+60), 4.2*sin(72*k+60)), (3.6*cos(72*k+72), 3.6*sin(72*k+72)) \for k=2..6 \\
-  \wire (-3.6,0), (2*cos(198), 2*sin(198)), (2*cos(270), 2*sin(270)), (2*cos(342), 2*sin(342)), (3.6,0) : heavy \\ \wire (-3.4,-3.4)..(3.4,3.4) : ellipse, gray }
+\tn[gap=1.4, dot=.2]{ : point \at (72*k+54:2), (72*k+90:3.9) \for k=0..4 \\ : point \at (72*k+90+s:3.6), (72*k+54+s/3:4.2) \for k=0..4, s=-18,18 \\
+  : gray \face {(72*k+54:2) \for k=0..4} \\ : face, tint=floor(k/4) \face (72*k+54:2), (72*k+72:3.6), (72*k+90:3.9), (72*k+108:3.6), (72*k+126:2) \for k=2..6 \\
+  : face, tint=floor(k/5) \face (72*k+54:2), (72*k+36:3.6), (72*k+48:4.2), (72*k+60:4.2), (72*k+72:3.6) \for k=2..6 \\
+  \wire (-3.6,0), (198:2), (270:2), (342:2), (3.6,0) : heavy \\ \wire (-3.4,-3.4)..(3.4,3.4) : ellipse, gray }
+
 ## 1905.03268 | The network of a pentagon code
-\tn[gap=.5, rounding=.1]{ : node, penta, red \at (0,0) \\ : node, penta, rotate=36 \at (2.6*cos(72*k+90), 2.6*sin(72*k+90)) \for k=0..4 \\ : node, penta, green \at (3.7*cos(72*k+54), 3.7*sin(72*k+54)) \for k=0..4 \\ \wire (0,0), (2.6*cos(72*k+90), 2.6*sin(72*k+90)), (3.7*cos(72*k+54), 3.7*sin(72*k+54)) \for k=0..4 \\
-  \wire (2.6*cos(72*k+90), 2.6*sin(72*k+90)), (3.7*cos(72*k+126), 3.7*sin(72*k+126)) \for k=0..4 \\ \wire (2.6*cos(72*k+90), 2.6*sin(72*k+90)), (4.6*cos(72*k+90+a), 4.6*sin(72*k+90+a)) \for k=0..4, a=-6..6..12 \\ \wire (3.7*cos(72*k+54), 3.7*sin(72*k+54)), (4.6*cos(72*k+54+a), 4.6*sin(72*k+54+a)) \for k=0..4, a=-12..12..12 }
+\tn[gap=.5, rounding=.1, let={p(k)=(72*k+90:2.6), q(k)=(72*k+54:3.7)}]{ : node, penta, red \at (0,0) \\ : node, penta, rotate=36 \at p(k) \for k=0..4 \\ : node, penta, green \at q(k) \for k=0..4 \\ \wire (0,0), p(k), q(k) \for k=0..4 \\ \wire p(k), q(k+1) \for k=0..4 \\ \wire p(k), (72*k+90+a:4.6) \for k=0..4, a=-6,6 \\ \wire q(k), (72*k+54+a:4.6) \for k=0..4, a=-12,0,12 }
+
 ## 1905.03268 | Two perfect tensors as pairs of Majorana modes, contracted along an edge
 \tn[gap=.6]{ \wire (s*(4+3*cos(72*k)), 3*sin(72*k)), (s*(4+3*cos(72*k+72)), 3*sin(72*k+72)) \for k=0..4, s=-1..1..2 \\ : point \at (s*(4+2.5*cos(72*k+36+t)), 2.5*sin(72*k+36+t)) \for k=0..4, s=-1..1..2, t=-14..14..28 \\
   \wire (4+2.5*cos(72*k+50), 2.5*sin(72*k+50)), (4+2.5*cos(72*k+166), 2.5*sin(72*k+166)) : blue, bend=-25, -> \for k=0..4 \\ \wire (-4-2.5*cos(72*k+50), 2.5*sin(72*k+50)), (-4-2.5*cos(72*k+166), 2.5*sin(72*k+166)) : orange, bend=25, -> \for k=0..4 \\ \wire (-4-2.5*cos(180+t), 2.5*sin(180+t)), (4+2.5*cos(180+t), 2.5*sin(180+t)) : dashes \for t=-14..14..28 }
@@ -77,7 +78,8 @@
 \tn[unit=.95]{ : green \face (4*x-1,4*y-1)..(4*x+1,4*y+1) \for x=1..4, y=1..3 \\ \wire (4*x+2*a,4*y+.6*b), (4*x+.6*a,4*y+.6*b), (4*x+.6*a,4*y+2*b) : rounded corners=3pt \for x=1..4, y=1..3, a=-1..1..2, b=-1..1..2 \\ \wire (4*x+.3*a,4*y), (4*x+2*a,4*y) : gray \for x=1..4, y=1..3, a=-1..1..2 \\ \wire (4*x,4*y+.3*a), (4*x,4*y+2*a) : gray \for x=1..4, y=1..3, a=-1..1..2 \\
   \wire (8,6.1), (9.9,6.1), (9.9,9.9), (6.1,9.9), (6.1,6.1), (8,6.1) : red, heavy, rounded corners=6pt }
 ## 1707.00470 | A string along a cylinder
-\tn[view={(1,0),(.35,0),(0,1)}, gap=1.1]{ : point \at (2*x,2*cos(45*k),2*sin(45*k)) \for x=1..5, k=2..6 \\ \wire (2*x,2*cos(45*k),2*sin(45*k)), (2*x+2,2*cos(45*k),2*sin(45*k)) \for x=0..5, k=2..6 \\ \wire (2*x,2*cos(45*k),2*sin(45*k)), (2*x,2*cos(45*k+45),2*sin(45*k+45)) \for x=1..5, k=2..5 \\ \wire (12,2*cos(15*k),2*sin(15*k)), (12,2*cos(15*k+15),2*sin(15*k+15)) \for k=0..23 \\ : node, red, size=.35 \at (2*x,1.848*cos(202.5),1.848*sin(202.5)) \for x=1..5 \\ \wire (2*x,1.848*cos(202.5),1.848*sin(202.5)), (2*x+2,1.848*cos(202.5),1.848*sin(202.5)) : red \for x=0..5 }
+\tn[view={(1,0),(.35,0),(0,1)}, gap=1.1, let={p(x,a,r)=(2*x, r*cos(a), r*sin(a))}]{ : point \at p(x,45*k,2) \for x=1..5, k=2..6 \\ \wire p(x,45*k,2), p(x+1,45*k,2) \for x=0..5, k=2..6 \\ \wire p(x,45*k,2), p(x,45*k+45,2) \for x=1..5, k=2..5 \\ \wire {p(6,15*k,2) \for k=0..24} \\ : node, red, size=.35 \at p(x,202.5,1.848) \for x=1..5 \\ \wire p(0,202.5,1.848), p(6,202.5,1.848) : red }
+
 ## 1707.00470 | A symmetry with a defect line that enters and leaves
 \tn[trace, bond[red]]{ O_h & O_h & x_1 : mps, orange, down=<g, right=none & x_2 : mps, orange, up=>g, left=none & O_h & \cdots & O_h }
 ## 1707.00470 | The Frobenius--Schur indicator
@@ -89,7 +91,7 @@
 ## 2204.05940 | A closed string around every tensor
 \tn[lattice, gap=1.6]{ T \for x=1..4, y=1..3 \\ O_\Omega : label=none \around (x,y) \for x=1..4, y=1..3 }
 ## 2403.18573 | Two symmetries act on a matrix product state: the L symbol
-\tn{ O_g & - & X : tall=3, left*2 \\ O_h & X & \\ A & & } = L_{gh}\; \tn{ O_g & X & X : tall=3, left*2 \\ O_h & & \\ A & - & }
+\tn{ O_g & - & X : tall=3 \\ O_h & X & \\ A & & } = L_{gh}\; \tn{ O_g & X & X : tall=3 \\ O_h & & \\ A & - & }
 ## 2112.09091 | A tensor of an operator is a crossing of two doubled lines between four regions
 \tn[gap=1.6, wire[ribbon=1.3]]{ \wire (0,2), (4,2) : red, -> \\ \wire (2,0), (2,4) : -> \\ A : text \at (1,3) \\ B : text \at (3,3) \\ C : text \at (1,1) \\ E : text \at (3,1) }
 ## 2112.09091 | A local term of a Hamiltonian made of two trees

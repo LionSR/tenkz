@@ -8,7 +8,7 @@ local Read, Line = require_tenkz 'read', require_tenkz 'line'
 local SAME = {
   dot = 'a dot, and how large one is', badge = 'a small number', note = 'a text at a thing',
   label = 'the text of a thing', text = 'a text', face = 'a polygon', bead = 'a small dot on a wire',
-  over = 'which line is above', under = 'which line is below', mid = 'the middle',
+  paint = 'another colour for what is there', over = 'which line is above', under = 'which line is below', mid = 'the middle',
   change = 'what a step replaces', ['end'] = 'the end of a wire', joint = 'a point where lines meet',
   remark = 'what is said about a thing', shape = 'the shape of a tensor, of all tensors',
   size = 'the size of a tensor, of all tensors', wire = 'a wire',

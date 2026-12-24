@@ -9,7 +9,7 @@
 --   op      .name .letter .rest     \bar X_1 ,  X  and what follows it
 --           .x .z                   the sets of qubits, as of a check  (see code)
 local S = require_tenkz 'syntax'
-local Space = require_tenkz 'space'
+local Line = require_tenkz 'line'
 local Q = require_tenkz 'code'
 local Logical = {}
 
@@ -20,22 +20,11 @@ local function letter_of(text)
   if letter and not rest:find '\\' then return letter, rest end
 end
 
-local function length(p, q)
-  local d = Space.sub(p, q)
-  return math.sqrt(d[1] ^ 2 + d[2] ^ 2 + d[3] ^ 2)
-end
-
--- the sites of a line from corner to corner, and the qubits on the straight ways between them
-local function qubits_on(line, index)
-  local stops, look, out = line.stops, line.look, {}
-  local straight = not (look.smooth or look.bend)
-  for i, a in ipairs(stops) do
-    local b = stops[i + 1] or stops.cyclic and stops[1] or a
-    for node, q in pairs(index) do
-      local off = length(a.p, node.middle) + length(node.middle, b.p) - length(a.p, b.p)
-      if off < Space.EPS and (straight or length(a.p, node.middle) < Space.EPS) then out[q] = true end
-    end
-  end
+-- the qubits that a line runs through
+local function qubits_on(line, code)
+  local nodes, out = {}, {}
+  for n in pairs(code.index) do nodes[#nodes + 1] = n end
+  for n in pairs(Line.runs_through(line, nodes)) do out[code.index[n]] = true end
   return out
 end
 
@@ -43,7 +32,7 @@ local function read(line, code)
   for _, text in ipairs { line.text or '', line.look.start or '', line.look['end'] or '' } do
     local letter, rest = letter_of(text)
     if letter then
-      local qubits = qubits_on(line, code.index)
+      local qubits = qubits_on(line, code)
       return { name = S.trim(text), letter = letter, rest = rest,
                x = letter ~= 'Z' and qubits or {}, z = letter ~= 'X' and qubits or {} }
     end

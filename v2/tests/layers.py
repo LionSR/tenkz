@@ -8,7 +8,7 @@ MAY = {
     "syntax": "", "spell": "syntax", "time": "syntax", "number": "syntax", "space": "", "measure": "", "outline": "",
     "geometry": "number", "path": "geometry", "way": "space geometry path",
     # core: text -> cells -> network
-    "read": "syntax number space world", "language": "syntax read world", "world": "syntax spell number",
+    "copy": "syntax space", "read": "syntax number space world copy", "language": "syntax read world", "world": "syntax spell number",
     "theme": "syntax spell world", "cell": "syntax spell read world space", "ports": "syntax spell number world space",
     "empty": "syntax space ports", "rim": "syntax measure space way cell ports", "refer": "syntax spell number space ports", "line": "syntax world space ports refer way",
     "cross": "measure space geometry path way",
@@ -20,13 +20,13 @@ MAY = {
     "pen": "syntax measure spell geometry world space", "tube": "syntax measure geometry pen", "leader": "syntax geometry path pen",
     "notes": "syntax number measure space geometry path layout pen leader",
     "weave": "measure way tube", "strand": "syntax measure space geometry path way ends course tube weave pen",
-    "draw": "syntax measure theme space geometry layout pen strand notes",
+    "draw": "syntax measure theme line space geometry layout pen strand notes",
     "rows": "", "tex": "syntax net size draw source check change rows",
     # modules: a step of the compiler each, by the hooks of net
     "onwire": "measure space way", "route": "syntax measure space path way refer line",
     "string": "syntax measure read world space cell refer line route onwire",
     "cone": "read space cell refer net", "tn": "world space cell ports refer onwire string cone net", "circuit": "syntax world space net", "tiling": "syntax world space geometry net",
-    "code": "syntax world net tiling", "logical": "syntax space code", "braid": "syntax language", "tree": "syntax language",
+    "code": "syntax world net tiling", "logical": "syntax line code", "braid": "syntax language", "tree": "syntax language",
     # what is read off a network
     "meaning": "syntax", "match": "syntax meaning", "isotopy": "meaning", "source": "syntax",
     "linear": "", "factor": "syntax linear", "sum": "syntax meaning linear factor", "derive": "meaning match linear factor sum",

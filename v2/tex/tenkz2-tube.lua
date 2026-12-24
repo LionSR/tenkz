@@ -8,7 +8,8 @@
 -- wire[ribbon, red] ,  bond[tube] .  With  fill=blue!10  the inside has a colour.
 --
 -- The sides of all tubes are drawn first and then all insides, so that tubes which meet are
--- open to each other.  At a tensor a tube ends round, at an open end it is cut straight.
+-- open to each other.  At a tensor a tube ends round; at an open end, and where it is drawn shorter,
+-- it is cut straight.
 local S = require_tenkz 'syntax'
 local G = require_tenkz 'geometry'
 local Pen = require_tenkz 'pen'
@@ -42,8 +43,9 @@ function Tube.draw(pen, depth, path, style, first, last)
   end
   local function round(p) both(pt(p) .. '--' .. pt(p), 'line cap=round') end
   both(path:tikz())
-  if first then round(path:first()) end
-  if last then round(path:last()) end
+  local shorter = others:find 'shorten'
+  if first and not shorter then round(path:first()) end
+  if last and not shorter then round(path:last()) end
   if kind == 'ribbon' then pen:wire(depth, path, others) end
 end
 

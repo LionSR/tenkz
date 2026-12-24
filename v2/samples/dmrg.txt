@@ -19,7 +19,10 @@ E = \frac{ \tn{ A_i : state, wide=3 & & \\ \mathcal H_i : gate, wide=3, violet &
 ## 1603.03039 SVD | A tensor of many legs is split between two groups of them
 \tn{ F : node, (-1,.5)=a, (-1,-.5)=b, (1,.6)=c, (1,0)=d, (1,-.6)=e \\ : cut \on F } = \tn{ U : node, (-1,.5)=a, (-1,-.5)=b, right & \Sigma & V^\dagger : node, left, (1,.6)=c, (1,0)=d, (1,-.6)=e }
 ## 1603.03039 contraction order | Two orders: along the rows, along the columns; the contracted part is red
-\begin{aligned} & \graph{ : r & : v & : v \\ : v & : v & : v \\ \wire (1,2), (2,2), (3,2), (3,1), (2,1), (1,1), (1,2) \\ \wire (2,1), (2,2) } \to \graph{ & : r & : v \\ : v & : v & : v \\ \wire (2,2), (3,2), (3,1), (2,1), (1,1), (2,2), (2,1) } \to \graph{ & : r & \\ : v & : v & : v \\ \wire (2,1), (1,1), (2,2), (3,1), (2,1), (2,2) } \to \graph{ & : r & \\ : v & & : v \\ \wire (2,2), (1,1), (3,1) \\ \wire (2,2), (3,1) \\ \wire (2,2), (3,1) } \to \cdots \\ & \graph{ : r & : v & : v \\ : v & : v & : v \\ \wire (1,2), (2,2), (3,2), (3,1), (2,1), (1,1), (1,2) \\ \wire (2,1), (2,2) } \to \graph{ & : v & : v \\ : r & & \\ & : v & : v \\ \wire (1,2), (2,3), (3,3), (3,1), (2,1), (1,2) \\ \wire (2,1), (2,3) } \to \graph{ : r & : v \\ : v & : v \\ \wire (1,2), (2,2), (2,1), (1,1) \\ \wire (1,1), (1,2) \\ \wire (1,1), (1,2) } \to \cdots \end{aligned}
+\tndefine{\six}{ : r & : v & : v \\ : v & : v & : v \\ \wire (1,2), (2,2), (3,2), (3,1), (2,1), (1,1), (1,2) \\ \wire (2,1), (2,2) }
+\begin{aligned} & \graph{ \six } \to \graph{ & : r & : v \\ : v & : v & : v \\ \wire (2,2), (3,2), (3,1), (2,1), (1,1), (2,2), (2,1) } \to \graph{ & : r & \\ : v & : v & : v \\ \wire (2,1), (1,1), (2,2), (3,1), (2,1), (2,2) } \to \graph{ & : r & \\ : v & & : v \\ \wire (2,2), (1,1), (3,1) \\ \wire (2,2), (3,1) \\ \wire (2,2), (3,1) } \to \cdots \\
+  & \graph{ \six } \to \graph{ & : v & : v \\ : r & & \\ & : v & : v \\ \wire (1,2), (2,3), (3,3), (3,1), (2,1), (1,2) \\ \wire (2,1), (2,3) } \to \graph{ : r & : v \\ : v & : v \\ \wire (1,2), (2,2), (2,1), (1,1) \\ \wire (1,1), (1,2) \\ \wire (1,1), (1,2) } \to \cdots \end{aligned}
+
 ## 1603.03039 PEPS | A part of a square lattice and the bonds that it cuts
 \tn[lattice]{ : dot \for x=1..6, y=1..6 \\ : region \on (1,1)..(1,6), (2,1)..(2,5), (3,1)..(3,3), (4,1) \\ \wire (1,6), (2,6), (2,5), (3,5) : red, heavy \\ \wire (2,4), (3,4), (3,3), (4,3) : red, heavy \\ \wire (3,2), (4,2), (4,1), (5,1) : red, heavy }
 ## 1603.03039 graphs | A graph without triangles that needs four colours
@@ -82,7 +85,10 @@ A = \tn{ : node, dashes, hollow, size=1.6 \at (0,0) \\ \wire (s,.2*t), (.2*s,.2*
 ## 1810.07006 (194) | A geometric series of transfer matrices is an inverse
 \tn{ (L_B \\ & } = \sum_{n\ge0} e^{-ipn}\; \tn{ ( & B : red & \{ A_R & \cdots & A_R \}^{n} \\ & \bar A_L & \bar A_L & \cdots & \bar A_L } = \tn{ ( & B : red & (1-e^{-ip}E)^{-1} : block, gray, tall=2, wide=3, right*2 & & \\ & \bar A_L & & & }
 ## 1810.07006 (197) | The effective Hamiltonian acts on a particle: many positions of the same tensors
-\begin{aligned} H(p)B &= \tn{ ( : tall=3 & B : red & A_R & ) : tall=3 \\ & h : gate, wide=2 & & \\ & | & \bar A_R & } + e^{ip}\, \tn{ ( : tall=3 & A_L & B : red & ) : tall=3 \\ & h : gate, wide=2 & & \\ & | & \bar A_R & } + e^{-ip}\, \tn{ ( : tall=3 & B : red & A_R & ) : tall=3 \\ & h : gate, wide=2 & & \\ & \bar A_L & | & } + \tn{ ( : tall=3 & A_L & B : red & ) : tall=3 \\ & h : gate, wide=2 & & \\ & \bar A_L & | & } \\ &+ \tn{ (L_h & B : red & ) \\ & | & } + \tn{ ( & B : red & R_h) \\ & | & } + e^{-ip}\, \tn{ (L_B & A_R & ) \\ & | & } + e^{ip}\, \tn{ ( & A_L & R_B) \\ & | & } \end{aligned}
+\tndefine{\term}[4]{ ( : tall=3 & #1 & #2 & ) : tall=3 \\ & h : gate, wide=2 & & \\ & #3 & #4 & } \tndefine{\last}[3]{ #1 & #2 & #3 \\ & | & }
+\begin{aligned} H(p)B &= \tn{ \term{B : red}{A_R}{|}{\bar A_R} } + e^{ip}\, \tn{ \term{A_L}{B : red}{|}{\bar A_R} } + e^{-ip}\, \tn{ \term{B : red}{A_R}{\bar A_L}{|} } + \tn{ \term{A_L}{B : red}{\bar A_L}{|} } \\
+  &+ \tn{ \last{(L_h}{B : red}{)} } + \tn{ \last{(}{B : red}{R_h)} } + e^{-ip}\, \tn{ \last{(L_B}{A_R}{)} } + e^{ip}\, \tn{ \last{(}{A_L}{R_B)} } \end{aligned}
+
 ## 1810.07006 (250) | Fixed points of the channels, and the two maps whose leading vectors are the new tensors
 \tn{ F_L & A_L \\ & O \\ & \bar A_L } = \lambda\; \tn{ F_L : right*3 \\ \\ } \qquad \tn{ F_L & A_C & F_R \\ & O & \\ & & } = \lambda\; \tn{ A_C } \qquad \tn{ F_L & X : matrix & F_R \\ & - & \\ & & } = \tn{ X : matrix }
 ## 1810.07006 (254) | The error of a boundary state: a row of the network, then the projector on the tangent space
@@ -116,7 +122,7 @@ A = \tn{ : node, dashes, hollow, size=1.6 \at (0,0) \\ \wire (s,.2*t), (.2*s,.2*
 ## 2107.05873 Fig. 11 | Two operators see each other through the gates in both of their cones
 \circuit[upward, gap=.7]{ O_i : red & & & & & O_j : red \\ & & & & V : wide=2 & \\ V : wide=2 & & & V : wide=2 & & \\ & V : wide=2 & & & & \\ & & V : wide=2 & & & \\ : region, orange, clear \past O_i \\ : region, blue, clear \past O_j }
 ## 1708.00006 graph colourings | A graph with three kinds of edges: the contraction counts colourings with signs
-\tn{ \epsilon_k : node \at (2*cos(60*k),2*sin(60*k)) \for k=0..6 \\ \wire \epsilon_k, \epsilon_{k+1} : red \for k=0..4..2 \\ \wire \epsilon_k, \epsilon_{k+1} : blue \for k=1..5..2 \\ \wire \epsilon_k, \epsilon_{k+3} : green \for k=0..2 } = 0
+\tn{ \epsilon_k : node \at (60*k:2) \for k=0..5 \\ \wire \epsilon_k, \epsilon_{k+1} : red \for k=0,2,4 \\ \wire \epsilon_k, \epsilon_{mod(k+1,6)} : blue \for k=1,3,5 \\ \wire \epsilon_k, \epsilon_{k+3} : green \for k=0..2 } = 0
 ## 1708.00006 determinant | A matrix slides off an antisymmetric tensor
 \tn{ Y : matrix & \epsilon) \\ Y : matrix & } = \det Y\; \tn{ \epsilon) \\ & } \qquad \tn{ \llcorner & \epsilon : matrix & \lrcorner \\ \ulcorner & \epsilon : matrix & \urcorner } = \tn{ | & | } - \tn{ \times }
 ## 1708.00006 Boolean tensors | De Morgan's law with logic gates

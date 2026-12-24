@@ -15,11 +15,12 @@ local S = require_tenkz 'syntax'
 local Number = require_tenkz 'number'
 local W = require_tenkz 'world'
 local Space = require_tenkz 'space'
+local Copy = require_tenkz 'copy'
 local Read = {}
 
 -- ---------------------------------------------------------------- definitions
--- \tndefine{\row}[2]{...}  gives a piece of a picture a name; the pieces are put in before
--- anything else is read.
+-- \tndefine{\row}[2]{...}  gives a piece of a picture a name.  Where the name stands the piece is put in
+-- before anything else is read; only  \row{i}{j} \at (0,3)  is a line of its own, see copy.
 local function definition_at(words, s, i)
   local t, j = S.token(s, i)
   local def = words[t]
@@ -34,8 +35,29 @@ local function definition_at(words, s, i)
   return def.body:gsub('#(%d)', function(k) return args[tonumber(k)] end), j
 end
 
-local function put_in(words, s, level)
-  if level > 50 then S.fail('a definition uses itself:  %s', s) end
+-- \coarse{2}  before a line:  its places are blocks of 2 sites, in a plane of 2 by 2;
+-- \coarse{2x1}  says how many columns and rows
+local function coarse_line(line)
+  local word, i = S.token(line, line:match '^%s*()')
+  if word ~= '\\coarse' then return line end
+  local grain, j = S.token(line, line:match('^%s*()', i))
+  return line:sub(j), S.unbrace(grain)
+end
+
+-- does this line put copies of what a word stands for at some places?
+local function is_copy(words, line)
+  line = coarse_line(line)
+  local text, i = definition_at(words, line, line:match '^%s*()')
+  while text and i <= #line do
+    local t, j = S.token(line, i)
+    if t == '\\at' then return true elseif t == '&' then return false end
+    i = j
+  end
+  return false
+end
+
+local put_in
+local function put_in_line(words, s, level)
   local out, i, found = {}, 1, false
   while i <= #s do
     local text, j = definition_at(words, s, i)
@@ -50,6 +72,16 @@ local function put_in(words, s, level)
   end
   s = table.concat(out)
   return found and put_in(words, s, level + 1) or s
+end
+
+function put_in(words, s, level)
+  if level > 50 then S.fail('a definition uses itself:  %s', s) end
+  if not next(words) then return s end
+  local lines = S.split(s, '\\\\')
+  for i, line in ipairs(lines) do
+    if not is_copy(words, line) then lines[i] = put_in_line(words, line, level) end
+  end
+  return table.concat(lines, '\\\\')
 end
 
 -- ---------------------------------------------------------------- one line
@@ -86,15 +118,6 @@ local function clauses(s)
   end
   close(#s)
   return out
-end
-
--- \coarse{2}  before a line:  its places are blocks of 2 sites, in a plane of 2 by 2;
--- \coarse{2x1}  says how many columns and rows
-local function coarse_line(line)
-  local word, i = S.token(line, line:match '^%s*()')
-  if word ~= '\\coarse' then return line end
-  local grain, j = S.token(line, line:match('^%s*()', i))
-  return line:sub(j), S.unbrace(grain)
 end
 
 function Read.grain(text, plane, env)
@@ -332,9 +355,27 @@ local function add_cell(out, c, env, vars, how, at, repeated)
   out[#out + 1] = cell
 end
 
+-- \cell{x} : options \at places :  copies of what the word stands for.  Its arguments have the values of
+-- the variables here; the variables themselves are unknown in it.
+local function add_copies(out, c, env, vars, how, places)
+  local word = Number.fill(c.head, env)
+  local text, i = definition_at(how.words, word, 1)
+  local given = S.trim(word:sub(i) .. ' ' .. c.options)
+  if given:match '^[^:]' then S.fail('only options stand between a word and  \\at :  %s', given) end
+  local inner = setmetatable({ coarse = c.coarse or how.coarse }, { __index = how })
+  for _, at in ipairs(places) do
+    if type(at) == 'string' then S.fail('a copy stands at points, not at  %s', at) end
+    Copy.add(out, Read.cells(text, inner), {
+      place = at, mods = head(given).mods, repeated = #vars > 0 or #places > 1,
+      grain = Read.grain(inner.coarse, how.plane, env), clauses = extra, V = how.plane and 2 or 3,
+    })
+  end
+end
+
 -- one tensor for every place behind \at
 local function add_line(out, c, env, vars, how)
   local places = c.at and list_of(reference, c.at, env) or {}
+  if c.at and definition_at(how.words, c.head, 1) then return add_copies(out, c, env, vars, how, places) end
   for _, at in ipairs(places) do add_cell(out, c, env, vars, how, at, #vars > 0 or #places > 1) end
   if not c.at then add_cell(out, c, env, vars, how, nil, #vars > 0) end
 end
@@ -343,10 +384,10 @@ end
 -- how.words are the definitions, how.env the variables of the whole picture, how.coarse its
 -- lattice if it is not that of the sites; how.plane says whether it is one of rows and columns.
 function Read.cells(body, how)
-  local matrix, free = read_lines(put_in(how.words or {}, body, 1))
+  local matrix, free = read_lines(put_in(how.words, body, 1))
   for i, row in ipairs(matrix) do for j, cell in ipairs(row) do cell.id = i .. ',' .. j end end
   if how.copies then repeat_columns(matrix, how.copies) end
-  local out = { rows = 0, cols = 0, free = 0, lines = {}, wires = {}, caps = {} }
+  local out = { rows = 0, cols = 0, free = 0, lines = {}, wires = {}, caps = {}, names = {}, drawn = {} }
   for _, row in ipairs(matrix) do
     local grain = Read.grain(row.coarse or how.coarse, how.plane, how.env)
     local wide, tall = table.unpack(grain or Space.SITE)
@@ -362,6 +403,7 @@ function Read.cells(body, how)
     elseif c.where then S.fail('\\where needs a \\for:  %s', c.where)
     else add_line(out, c, how.env, {}, how) end
   end
+  Copy.settle(out, extra)
   return out
 end
 

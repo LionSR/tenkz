@@ -1,5 +1,6 @@
 % What a mistake is told: tests/errors.py expects on every line the error behind its last  %
 \documentclass{article}\usepackage{tenkz2}\tnuse{circuit}
+\tndefine{\pair}{ A & A }\tndefine{\half}{ [ A & B ] }
 \begin{document}
 \tn{A : gatee}                       % there is no option gatee , but there is gate
 \tn{A : foo=3}                       % there is no option foo
@@ -30,7 +31,7 @@
 \braid[time=up]{ s_1 }              % a braid is read downward, not time=up
 \tn[lattice]{A & B \\ O \along (.5,.5), (1.5,1.5)}  % O runs into the tensor at (1,1); let it pass between tensors, or end there
 \tn[peps]{T \\ O \along T.up, T.left}  % no string can cross the leg up , which leaves its plane
-\tn{A \\ X \at (1,2;3)}              % cannot read the expression 2;3
+\tn{A \\ X \at (1,2;3)}              % cannot read the expression (1,2;3)
 \tn{A & (  : foo}                    % there is no option foo
 \tn{A & B \\ \wire A, B : gate}      % there is no option gate
 \tn{\cup : wide=3 & & }              % an even number of columns is needed for \cup
@@ -58,4 +59,8 @@
 \tree{ (a b)_c \to (a b) \to (a b e)_c } % 2 lines cannot go on as 3
 \tn{A : dashed, line width=1pt, draw=teal, opacity=.5, rounded corners, red!50}
 \tn{A : red!50 & \bullet : red!50 & B : bond[->, teal], label[scale=.8]=below}
+\tn[trace=up]{ A }                    % trace= names the axes x, y, z, as in trace=xy , not up
+\tn{ \pair B \at (1,1) }             % only options stand between a word and \at: B
+\tn{ \pair \at right }               % a copy stands at points, not at right
+\tn{ \half \at (1,1) }               % a bracket in a copy is written : region \on
 \end{document}

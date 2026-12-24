@@ -2,5 +2,7 @@
 %   \graph{ a & b \\ c & d \\ \wire a, b, d, c, a \\ \wire b, b }
 % A vertex is a point with its name beside it, or a tensor of any type; it has no legs but those
 % that edges give it and those that it names:  a : left .
+\tndeclare[graph]{\bullet}{point, label=none}
+\tndeclare[graph]{\circ}{point, ring, label=none}
 \tnlayout{graph}{scope=graph, type=point, legs=none, gap=1, rowgap=.8}
 \tnlanguage{\graph}{graph}

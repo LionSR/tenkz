@@ -11,6 +11,7 @@ local Strand = require_tenkz 'strand'
 local Notes = require_tenkz 'notes'
 local M = require_tenkz 'measure'
 local Theme = require_tenkz 'theme'
+local Line = require_tenkz 'line'
 local D = {}
 local abs, min = math.abs, math.min
 local num, pt, unit, chain = G.num, G.pt, G.unit, Pen.chain
@@ -39,16 +40,22 @@ local function tensor_depth(pen, n)
 end
 
 -- ---------------------------------------------------------------- tensors
--- paint: what is there gets another style
+-- a tensor gets the colour and the style of a remark or of a line
+local function colour(n, look, style)
+  n.look.tint, n.tinted = look.tint or n.look.tint, n.tinted or look.tint ~= nil
+  n.sty.tensor = chain(n.sty.tensor, style)
+end
+
+-- paint: what is there gets another style, and so does what a line with this word runs through
 local function paint(pen)
+  for _, line in ipairs(pen.net.drawn) do if line.look.paint then
+    for n in pairs(Line.runs_through(line, pen.net.nodes)) do colour(n, line.look) end
+  end end
   for _, mark in ipairs(pen.net.remarks) do if mark.look.remark == 'paint' then
     local seen, style = {}, chain(Pen.colour(mark.look.tint), mark.sty.wire, mark.sty.tensor)
     for _, n in ipairs(pen.net.nodes) do
       for _, l in ipairs(n.legs) do if mark.wires[l] then Strand.style(l, style, seen) end end
-      if mark.tensors[n] then
-        n.look.tint, n.tinted = mark.look.tint or n.look.tint, n.tinted or mark.look.tint ~= nil
-        n.sty.tensor = chain(n.sty.tensor, mark.sty.tensor)
-      end
+      if mark.tensors[n] then colour(n, mark.look, mark.sty.tensor) end
     end
   end end
 end

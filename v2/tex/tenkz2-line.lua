@@ -26,7 +26,7 @@ local Line = {}
 local EPS, abs = Space.EPS, math.abs
 
 -- the words that only lines know
-Line.WORDS = { over = true, under = true, alternate = true, smooth = true, bend = true,
+Line.WORDS = { over = true, under = true, alternate = true, smooth = true, bend = true, paint = true,
                start = true, ['end'] = true, ['>'] = true, ['<'] = true, ['/'] = true }
 
 -- ---------------------------------------------------------------- stops
@@ -50,6 +50,20 @@ function Line.stops(net, list, pass)
 end
 
 function Line.pass_of(line) return line.look.over and 'over' or line.look.under and 'under' or nil end
+
+-- the tensors among these that the line runs through, on the straight ways from stop to stop
+function Line.runs_through(line, nodes)
+  local stops, look, out = line.stops, line.look, {}
+  local straight = not (look.smooth or look.bend)
+  for i, a in ipairs(stops) do
+    local b = stops[i + 1] or stops.cyclic and stops[1] or a
+    for _, n in ipairs(nodes) do
+      local inside = n.kind == 'tensor' and Space.is_between(n.middle, a.p, straight and b.p or a.p)
+      if inside then out[n] = true end
+    end
+  end
+  return out
+end
 
 function Line.new(net, line)
   net.drawn[#net.drawn + 1] = line
@@ -233,9 +247,26 @@ local function around_ellipse(net, line)
   for _, t in ipairs(line.stops) do t.p, t.pass = t.site, Line.pass_of(line) end
 end
 
+-- Where a function places the sites, a straight way leads through all sites between its ends.
+local function through_sites(stops)
+  local out = { cyclic = stops.cyclic }
+  for i, a in ipairs(stops) do
+    out[#out + 1] = a
+    local b = stops[i + 1] or stops.cyclic and stops[1] or a
+    local d = Space.sub(b.p, a.p)
+    local steps = math.ceil(math.max(abs(d[1]), abs(d[2]), abs(d[3])) - EPS)
+    for k = 1, steps - 1 do
+      local p = Space.add(a.p, d, k / steps)
+      out[#out + 1] = { is_point = true, name = a.name, p = p, site = p, middle = p, pass = a.pass }
+    end
+  end
+  return out
+end
+
 local function draw(net, line, bundles)
   read(net, Line.new(net, line))
   line.stops = Line.stops(net, line.path, Line.pass_of(line))
+  if net.opt.map and not line.look.smooth then line.stops = through_sites(line.stops) end
   if line.look.shape == 'ellipse' then around_ellipse(net, line) end
   if #line.stops < 2 then S.fail('a wire needs two ends') end
   for i, c in ipairs(line.stops) do if c.node then Line.anchor(net, line.stops, i) end end
@@ -246,7 +277,8 @@ local function draw(net, line, bundles)
   write_name(line)
   for _, l in ipairs(line.pieces) do
     local straight = l.free and l.to.free and #l.way.via == 0 and l.node ~= l.to.node
-    if straight then table.insert(bundle(bundles, l.node, l.to.node), l) end
+    local lies_on_others = line.look.paint
+    if straight and not lies_on_others then table.insert(bundle(bundles, l.node, l.to.node), l) end
   end
   local l = line.pieces[1] or line.last or line.first
   if line.look.name then net.wires[Refer.key(line.look.name)] = l end

@@ -236,13 +236,22 @@ end
 function Frame:column_gaps(sizes)
   local gaps = self:room_on_wires(1)
   for x, gap in pairs(gaps) do gaps[x] = max(gap, self.gap) end
+  local function text_behind(x, text)
+    local m = sizes['S' .. (text or '')]
+    if m then gaps[x] = max(gaps[x] or self.gap, m.w + M.grid.label) end
+  end
   for _, n in ipairs(self.nodes) do
     if n.bend == 'left' then gaps[n.hi[1]] = M.grid.cup
     elseif n.bend == 'right' then gaps[n.lo[1] - 1] = M.grid.cup end
     for _, l in ipairs(n.legs) do if l.word == 'right' and l.to and not l.wrap then
-      local m = sizes['S' .. (l.label or l.to.label or '')]
-      if m then gaps[n.hi[1]] = max(gaps[n.hi[1]] or self.gap, m.w + M.grid.label) end
+      text_behind(n.hi[1], l.label or l.to.label)
     end end
+  end
+  for _, line in ipairs(self.net.drawn) do                    -- the name of a line between two columns
+    local p, q = line.stops[1].p, line.stops[#line.stops].p
+    if #line.stops == 2 and p[self.V] == q[self.V] and abs(p[1] - q[1]) == 1 then
+      text_behind(min(p[1], q[1]), line.text)
+    end
   end
   return gaps
 end

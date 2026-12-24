@@ -30,10 +30,23 @@ function Space.neg(v) return { -v[1], -v[2], -v[3] } end
 function Space.add(p, q, t) t = t or 1; return { p[1] + t * q[1], p[2] + t * q[2], p[3] + t * q[3] } end
 function Space.sub(p, q) return Space.add(p, q, -1) end
 function Space.distance(p, q) return abs(p[1] - q[1]) + abs(p[2] - q[2]) + abs(p[3] - q[3]) end
+-- is p on the straight way from a to b?
+function Space.is_between(p, a, b)
+  local d, v = Space.sub(b, a), Space.sub(p, a)
+  local long = d[1] ^ 2 + d[2] ^ 2 + d[3] ^ 2
+  local t = long > 0 and (d[1] * v[1] + d[2] * v[2] + d[3] * v[3]) / long or 0
+  return t >= -EPS and t <= 1 + EPS and Space.same(v, { t * d[1], t * d[2], t * d[3] })
+end
 function Space.backwards(list)
   local out = {}
   for i = #list, 1, -1 do out[#out + 1] = list[i] end
   return out
+end
+-- the same text for points that are the same
+function Space.key(p)
+  local out = {}
+  for a, x in ipairs(p) do out[a] = floor(1000 * x + .5) end
+  return table.concat(out, ' ')
 end
 local copy, neg, add, distance = Space.copy, Space.neg, Space.add, Space.distance
 
