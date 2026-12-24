@@ -112,6 +112,24 @@ local function label_beside(pen, n, style)
   pen:text(Pen.edge(n, side), side, n.text, how)
 end
 
+-- The label stands in the middle of its tensor; between names of legs it moves aside, and if a wire passes
+-- there it stands between the first two rows.
+local function place_of_label(pen, n, x, y)
+  local V = pen.frame.V
+  for _, v in ipairs(n.passed or {}) do if v == Space.middle(n)[V] then
+    local p = Space.middle(n)
+    p[V] = n.hi[V] - .5
+    y = pen.frame:point(p)[2]
+  end end
+  return x + (n.shift or 0), y
+end
+
+local function names_of_legs(pen, n, style)
+  for _, l in ipairs(n.legs) do if l.inner then
+    pen:text(l.p, { -l.d[1], -l.d[2] }, l.inner, { style = chain('text=label', style) })
+  end end
+end
+
 local function tensor(pen, n)
   local style = chain(fill_of(pen, n), pen.st.sty.tensor, n.sty.tensor)
   local depth, label = tensor_depth(pen, n), chain(pen.st.sty.label, n.sty.label)
@@ -121,7 +139,9 @@ local function tensor(pen, n)
   local x, y = (n.outline and union or n.points and polygon or shape)(pen, n, depth, style)
   if n.beside then label_beside(pen, n, label)
   elseif n.class == 'label' then
+    x, y = place_of_label(pen, n, x, y)
     pen:stroke(depth, 'tnlabel', label, x, y - n.rise, S.tex(n.text))
+    names_of_legs(pen, n, n.sty.label)
   end
 end
 

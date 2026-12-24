@@ -18,20 +18,6 @@ local function on_sites(net)
   return out
 end
 
--- the first tensor behind the place p up the axis a (step 1) or down (step -1)
-local function next_to(p, nodes, a, step)
-  local best, near
-  for _, n in ipairs(nodes) do
-    local d = step > 0 and n.lo[a] - p.hi[a] or p.lo[a] - n.hi[a]
-    if d > Space.EPS and (not near or d < near) then
-      local line = Space.box(p.lo, p.hi)
-      line.lo[a], line.hi[a] = n.lo[a], n.hi[a]
-      if Space.touches(n, line) then best, near = n, d end
-    end
-  end
-  return best
-end
-
 -- can the tensor n have a leg to this side, `in' or `out', on the line of the place p?
 local function reaches(net, n, side, p, box)
   local a, foot = net.time.axis, Space.middle(p)
@@ -44,9 +30,30 @@ local function reaches(net, n, side, p, box)
   return Ports.may_reach(n, net.time:word(side), foot)
 end
 
+-- A gate on several wires that has no leg on this one, but on others, lets it pass:  tall=3, in*{1,3}
+local function lets_pass(net, n, p, box)
+  return n.type and #n.type.ports > 1 and n.hi[net.time.across] > n.lo[net.time.across] and #n.asked > 0
+    and not reaches(net, n, 'in', p, box) and not reaches(net, n, 'out', p, box)
+end
+
+-- the first tensor behind the place p up the axis of the time (step 1) or down (step -1)
+local function next_to(net, nodes, p, box, step)
+  local a = net.time.axis
+  local best, near
+  for _, n in ipairs(nodes) do
+    local d = step > 0 and n.lo[a] - p.hi[a] or p.lo[a] - n.hi[a]
+    if d > Space.EPS and (not near or d < near) then
+      local line = Space.box(p.lo, p.hi)
+      line.lo[a], line.hi[a] = n.lo[a], n.hi[a]
+      if Space.touches(n, line) and not lets_pass(net, n, p, box) then best, near = n, d end
+    end
+  end
+  return best
+end
+
 local function is_on_a_wire(net, nodes, p, box)
-  local a, sign = net.time.axis, net.time.sign
-  local before, after = next_to(p, nodes, a, -sign), next_to(p, nodes, a, sign)
+  local sign = net.time.sign
+  local before, after = next_to(net, nodes, p, box, -sign), next_to(net, nodes, p, box, sign)
   if before then return reaches(net, before, 'out', p, box) end
   return not after or reaches(net, after, 'in', p, box)
 end
@@ -64,11 +71,14 @@ function Empty.cells(net, matrix)
     local grain = grains[v] or Space.SITE
     for x = box.lo[1], box.hi[1], grain[1] do
       local site = { (x - 1) // grain[1] + 1, (v - 1) // grain[2] + 1, grain = grain }
-      local p, taken = Space.block(site, V), false
-      for _, n in ipairs(nodes) do taken = taken or Space.touches(n, p) end
+      local p, taken, over = Space.block(site, V), false, nil
+      for _, n in ipairs(nodes) do if Space.touches(n, p) then
+        if lets_pass(net, n, p, box) then over = n else taken = true end
+      end end
       if p.lo[V] == v and not taken and is_on_a_wire(net, nodes, p, box) then
-        local cell = { text = net.time.wire, mods = {}, grain = grain, site = site }
-        if matrix and Space.touches(matrix, p) then
+        local cell = { text = net.time.wire, mods = {}, grain = grain, site = site, over = over }
+        if over then over.passed = table.move({ v }, 1, 1, #(over.passed or {}) + 1, over.passed or {})
+        elseif matrix and Space.touches(matrix, p) then
           cell.site, cell.row, cell.col = nil, matrix.hi[V] + 1 - p.hi[V], p.lo[1]
         end
         out[#out + 1] = cell

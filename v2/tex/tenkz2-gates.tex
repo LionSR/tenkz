@@ -1,0 +1,8 @@
+% tenkz2, gates: a circuit written as what happens, one operation after the other.  The compiler finds
+% the columns.
+%   \gates{ H(a); \bullet(a) \oplus(b) \\ \meter(a); \meter(b) }
+% A cell stands before the wires that it is on:  U(a,b) .  The cells of one operation stand side by side
+% and are joined by a line;  ;  ends an operation, and  \\  a moment: what follows comes later.
+\tnuse{circuit}
+\tnlayout{gates}{circuit}
+\tnlanguage{\gates}{gates}

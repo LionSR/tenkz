@@ -30,15 +30,21 @@ MAY = {
     # what is read off a network
     "meaning": "syntax", "match": "syntax meaning", "isotopy": "meaning", "source": "syntax",
     "linear": "", "factor": "syntax linear", "sum": "syntax meaning linear factor", "derive": "meaning match linear factor sum",
-    "change": "space cell meaning", "check": "syntax net meaning sum derive isotopy source change", "export": "syntax source check",
+    "change": "space cell meaning", "check": "syntax net meaning sum derive isotopy source change", 
+    # networks as data
+    "json": "syntax", "angle": "syntax number", "gateset": "syntax", "program": "syntax angle gateset",
+    "gates": "syntax read cell language gateset", "history": "syntax angle gateset program meaning space",
+    "qasm": "syntax angle gateset program", "stim": "syntax angle gateset program", "format": "syntax meaning program gateset json",
+    "arrange": "", "draft": "syntax world meaning arrange", "svg": "syntax program format",
+    "exchange": "syntax net source check meaning history format qasm stim draft svg",
     "formula": "syntax meaning", "calc": "syntax meaning match formula",
     "lean": "syntax source match check formula calc",
 }
-MODULES = "cone onwire route string tn circuit tiling code logical braid tree meaning match linear factor sum derive isotopy source change check export formula calc lean".split()
+MODULES = "cone onwire route string tn circuit tiling code logical braid tree meaning match linear factor sum derive isotopy source change check formula calc lean json angle gateset program gates history qasm stim format arrange draft svg exchange".split()
 WORDS = r"qubit|\bmeter|measurement|stabilizer|\bmps\b|\bmpo\b|peps|circuit|controls|checks\b"
 bad = []
 listed = [re.findall(r"\w+", re.search(pattern, (TEX / name).read_text())[1])
-          for name, pattern in (("tenkz2.sty", r"tnmodules \{(.*?)\}"), ("tenkz2.lua", r"MORE = \{.*?\}, \{(.*?)\}"))]
+          for name, pattern in (("tenkz2.sty", r"tnmodules \{(.*?)\}"), ("tenkz2.lua", r"MORE = \{(.*?)\}"))]
 if listed[0] != listed[1]: bad.append(f"TeX loads the modules {listed[0]}, the command line {listed[1]}")
 for path in sorted(TEX.glob("tenkz2-*.lua")):
     name = path.stem.removeprefix("tenkz2-")

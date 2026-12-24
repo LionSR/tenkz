@@ -8,6 +8,7 @@ TEX = pathlib.Path(__file__).resolve().parent.parent / "tex"
 PICTURES = {
     r"\tn": ("A & B", "A & {B : violet}"),
     r"\circuit": (r"H & \bullet \\ & X", r"H & \bullet \\ & {X : violet}"),
+    r"\gates": (r"H(a); \bullet(a) X(b)", r"H(a); \bullet(a) {X : violet}(b)"),
     r"\diagram": (r"A & B \\ \wire A, B", r"A & {B : violet} \\ \wire A, B"),
     r"\graph": (r"A & B \\ \wire A, B", r"A & {B : violet} \\ \wire A, B"),
     r"\code": (r": surface \face (1,1)..(3,3)", r": surface \face (1,1)..(3,3) \\ {q : point, violet} \at (2,2)"),

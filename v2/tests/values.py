@@ -1,7 +1,7 @@
 """Independent check of the examples: put numbers into every picture of every proof.
 
 The checker rewrites graphs; this file knows nothing about rewriting.  It reads the networks
-printed by `tn json`, fills them with tensors that satisfy the hypotheses, contracts them,
+printed by `tn to json`, fills them with tensors that satisfy the hypotheses, contracts them,
 and compares all pictures of a chain."""
 import json, subprocess, sys, pathlib
 import numpy as np
@@ -40,24 +40,25 @@ VA = np.einsum('ab,ibc,cd->iad', V, A, V.conj().T)
 u = np.einsum('iab,jab->ij', VA, A.conj()) * D                                         # the matrix of V . V^+ in the basis A
 assert np.allclose(np.einsum('ij,jab->iab', u, A), VA)
 m, lr, ud = ('up', 'left', 'right'), ('left', 'right'), ('up', 'down')
-blueprint = {'dim': dict(site=D * D, bond=D), '{V}': (V, lr), '{X}': (X, lr), '{X ^ {- 1}}': (np.linalg.inv(X), lr), '{u}': (u, ud), '{A}': (A, m),
-             '{B}': (np.einsum('ab,ibc,cd->iad', X, A, np.linalg.inv(X)), m)}
+blueprint = {'dim': dict(site=D * D, bond=D), 'V': (V, lr), 'X': (X, lr), 'X^{-1}': (np.linalg.inv(X), lr), 'u': (u, ud), 'A': (A, m),
+             'B': (np.einsum('ab,ibc,cd->iad', X, A, np.linalg.inv(X)), m)}
 W = unitary(D); w = np.einsum('iab,jab->ij', np.einsum('ab,ibc,cd->iad', W, A, W.conj().T), A.conj()) * D
 P = np.linalg.eigvals; O = cplx(D * D, D * D)
-symmetry = {**blueprint, '{V _ {g}}': (V, lr), '{V _ {h}}': (W, lr), '{u _ {g}}': (u, ud), '{u _ {h}}': (w, ud), '{O}': (O, ud), '{\\rho}': (np.eye(D) / D, lr)}
+symmetry = {**blueprint, 'V_{g}': (V, lr), 'V_{h}': (W, lr), 'u_{g}': (u, ud), 'u_{h}': (w, ud), 'O': (O, ud), '\\rho': (np.eye(D) / D, lr)}
 
 def run(file, model):
     bad = 0
     for copies in (0, 1, 2):
-        out = subprocess.run(['texlua', str(HERE / '../tex/tn.lua'), 'json', str(HERE / '..' / file), str(copies)], capture_output=True, text=True, check=True)
-        for proof in json.loads(out.stdout):
+        out = subprocess.run(['texlua', str(HERE / '../tex/tn.lua'), 'to', 'json', str(HERE / '..' / file), f'--copies={copies}'], capture_output=True, text=True, check=True)
+        document = json.loads(out.stdout)
+        for proof in document['proofs']:
             first = None
-            for k, net in enumerate(proof['pictures']):
+            for k, net in enumerate(document['networks'][n - 1] for n in proof):
                 val, outs = value(net, model)
                 if first is None: first = val, outs
                 ok = outs == first[1] and np.allclose(val, first[0])
                 bad += not ok
-                if not ok: print(f'{file}: proof at line {proof["line"]}, picture {k}, {copies} extra copies: the values differ')
+                if not ok: print(f'{file}: proof at line {net["line"]}, picture {k}, {copies} extra copies: the values differ')
     print(f'{file}: ' + ('all pictures of every proof have equal values' if not bad else f'{bad} wrong'))
     return bad
 if __name__ == '__main__':

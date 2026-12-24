@@ -16,11 +16,12 @@ local languages = {}
 
 -- read(lines, given, world)  gets the statements and returns a list of rows and lines and, perhaps,
 -- options of the picture.
--- `words' are options of the language and not of the picture:  given  holds those that are there.
-function Language.reader(name, words, read)
+-- `words' are options of the language and not of the picture:  given  holds those that are there;
+-- `between' stands between the statements that a loop makes.
+function Language.reader(name, words, read, between)
   local known = {}
   for word in words:gmatch '%a+' do known[word] = true end
-  languages[name] = { words = known, read = read }
+  languages[name] = { words = known, read = read, between = between or ' ' }
 end
 
 local function sort_out(options, words)
@@ -39,7 +40,7 @@ function Language.translate(w, picture)
   local language = languages[name]
   if not language then return name .. ', ' .. picture.opt, picture.body end
   local given, others = sort_out(picture.opt, language.words)
-  local own, free = Read.statements(picture.body, w.words)
+  local own, free = Read.statements(picture.body, w.words, language.between)
   local lines, more = language.read(own, given, w)
   table.move(free, 1, #free, #lines + 1, lines)
   if more then table.insert(others, 1, more) end

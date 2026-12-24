@@ -74,7 +74,8 @@ end
 
 -- The modules a document loads:  \usepackage[circuit]{tenkz2}  the core and circuits,  without
 -- options all of them, as in tenkz2.sty.
-local ALWAYS, MORE = { 'core', 'tn' }, { 'braid', 'tree', 'diagram', 'graph', 'circuit', 'zx', 'code' }
+local ALWAYS = { 'core', 'tn' }
+local MORE = { 'braid', 'tree', 'diagram', 'graph', 'circuit', 'gates', 'zx', 'code' }
 local function modules(src)
   local chosen = src:match '\\usepackage%s*(%b[])%s*{tenkz2}'
   local list = table.move(ALWAYS, 1, #ALWAYS, 1, {})

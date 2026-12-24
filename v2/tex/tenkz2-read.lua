@@ -104,15 +104,16 @@ function Read.grain(text, plane, env)
   return { a, b }
 end
 
--- text : options : options
+-- text : options : options ;  .source  is what was written
 local function head(s)
   local parts = S.divide(s, ':')
   local inner = S.divide(S.unbrace(S.trim(parts[1])), ':')         -- {label : options}
   if #inner > 1 then parts = table.move(parts, 2, #parts, #inner + 1, inner) end
-  local cell = { text = S.trim(parts[1]), mods = {} }
+  local cell = { text = S.trim(parts[1]), mods = {}, source = table.concat(parts, ':') }
   for k = 2, #parts do for _, o in ipairs(S.options(parts[k])) do table.insert(cell.mods, o) end end
   return cell
 end
+Read.head = head
 
 -- ---------------------------------------------------------------- matrix rows
 -- [ ... ]_{text} marks a region and \{ ... \}_{text} a brace; the options of the last cell
@@ -168,7 +169,7 @@ end
 
 -- For a language with statements of its own: these, with loops carried out, and the free lines.
 -- What a loop makes of one statement stands in one line.
-function Read.statements(body, words)
+function Read.statements(body, words, between)
   local own, free = {}, {}
   for _, line in ipairs(S.split(put_in(words, body, 1), '\\\\')) do if S.trim(line) ~= '' then
     local c = clauses(line)
@@ -178,7 +179,7 @@ function Read.statements(body, words)
     elseif loop then
       local made = {}
       Number.each(loop, where, nil, function(env) made[#made + 1] = Number.fill(c.head, env) end)
-      own[#own + 1] = table.concat(made, ' ')
+      own[#own + 1] = table.concat(made, between)
     else own[#own + 1] = c.head end
   end end
   return own, free

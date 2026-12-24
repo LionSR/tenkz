@@ -340,7 +340,7 @@ and a step that does not follow gives a warning.
 |---|---|
 | `check FILE.tex` | does every step follow from the labelled equations it cites? A column of dots is checked with 0, 1 and 2 more copies |
 | `lean FILE.tex` | the proofs as theorems of Lean |
-| `json FILE.tex` | their networks |
+| `to json FILE.tex` | their networks; also `tex svg qasm stim`, see section 12 |
 | `show 'A & B'` | the network of one picture |
 | `code FILE.tex` | the parameters of the stabilizer codes |
 
@@ -396,6 +396,21 @@ A wire runs from the first cell to the last, starts at a ket and ends at a bra o
 `\times` joins the other `\times`; two `\bullet` join each other. `link=2` names a gate two rows below,
 `link=none` none. `U : tall=2` covers two wires, `left=/n` draws a bundle, `t : cut \on (3.5,1)..(3.5,3)`
 a slice through three wires, `q_1 : qubit` names a wire, and at `: none` there is none.
+
+A gate on wires that are not side by side lets the others pass: `U : tall=3, in*{1,3}, out*{1,3}`. `in[inside]={x,y}` writes
+the names of its inputs in the box, `out[inside]={x, y\oplus f(x)}` of its outputs. `(` in front of two wires is a Bell pair,
+`\ground` a qubit that is lost.
+
+**Circuits without columns.** `\gates` says what happens, and to which wires; the columns are found:
+
+```tex
+\[ \gates{ H(b); \bullet(b) \oplus(c); \bullet(a) \oplus(b); H(a) \\ \meter(a); \meter(b); \bullet(b) X(c); \bullet(a) Z(c) } \]
+```
+
+The last bracket of a cell holds its wires, `U(a,c)` or `H(1..4)`. Cells side by side are one operation, `;` ends it, and
+`\\` lets everything that follows come later. A ket begins its wire, or begins it again after a measurement. `X^{c}(b)` waits
+for the bit that `{\meter : bit=c}(a)` writes. `wires={a,b,c}` puts the wires in this order, `names=none` leaves the names out.
+A cell is one of `\circuit`, with all its options, and so are remarks and lines behind the gates.
 
 `\circuit[upward]{ ... }` is read upward: a column is a wire, the last row comes first, and `U : wide=2 &` covers two
 wires. Nothing else changes, since a gate has its legs `in` and `out` and not left and right; `downward` and `time=left`
@@ -468,7 +483,56 @@ checks do not commute. A line with the name `\bar X_1`, `\bar Y_1` or `\bar Z_1`
 logical operator on the qubits it runs through: it must commute with all checks and be no product of them, and
 `\bar X_1` commutes with every `\bar Z_k` except `\bar Z_1`.
 
-## 12. Braids, trees, graphs and diagrams
+## 12. Networks as data
+
+Every picture is a network, and every network can be a picture. One format stands between all that is read and all that is
+written:
+
+    OpenQASM  Stim  quimb  Qiskit  Lean  \tn  \gates   ->   network   ->   \tn  \gates  SVG  OpenQASM  Stim  quimb  Qiskit
+
+```sh
+texlua tex/tn.lua to tex  bell.stim           # a picture of a circuit
+texlua tex/tn.lua to qasm paper.tex           # the circuits of a paper as programs; also stim, json, svg
+texlua tex/tn.lua to svg  paper.tex --picture=3
+```
+
+```python
+import tenkz                                  # python/tenkz.py
+tenkz.read(circuit)                           # of Stim or Qiskit, or a network of quimb: a notebook shows the picture
+tenkz.read("paper.tex", picture=3).quimb(A=a, B=b)      # a picture with arrays put in, to be contracted
+tenkz.read(r"\gates{ H(a); \bullet(a) \oplus(b) }").stim()
+```
+
+A network without places gets some: distances on paper follow those along the wires, and a chain, a ladder or a lattice
+comes out straight. `net.tex` is the source, to go on from by hand. `tests/exchange.py` sends random circuits and
+networks through all of this and lets Qiskit, Stim and quimb say whether they are still the same.
+
+**The format** is JSON: `{"format": "tenkz-network", "version": 1, "networks": [...], "proofs": [[1, 2], ...]}`. A proof lists
+the networks, by number, that are equal. A network has
+
+| | |
+|---|---|
+| `tensors` | `label`, `ports` in order, `conjugate`, and `at`, its place in the picture |
+| `wires` | pairs of ends: `"3.left"` is the port `left` of tensor 3, `"!up.2"` the second open end on the side `up` |
+| `names` | what is written at the open ends |
+| `loops` | the number of circles without a tensor |
+
+A circuit has `qubits` too, and its tensors are operations in the order of time, with the ports `in1 out1 in2 out2 ...` for
+their qubits, the controls first:
+
+| | |
+|---|---|
+| `gate`, `args` | a name of `texlua tex/tn.lua gates`, or `measure reset noise barrier`, or one of `gates`; angles as arithmetic, `pi/4` |
+| `controls`, `open` | how many qubits control it if they are 1, and then if they are 0 |
+| `when` | bits: it happens if their sum is odd |
+| `pauli`, `minus`, `bit` | what is measured, with which sign, and the bit that is written; the basis of a reset |
+| `kind` | the noise, by its name in Stim |
+
+`gates` are the circuits that define gates of their own, `parities` the detectors and observables of Stim, `places` the
+coordinates of qubits. What a program cannot say is an error and never left out: OpenQASM has no noise, Stim only
+Clifford gates.
+
+## 13. Braids, trees, graphs and diagrams
 
 ```tex
 \[ \braid{ s_1 s_2 s_1 } = \braid{ s_2 s_1 s_2 } \qquad \braid[trace]{ s_1^3 } \qquad
@@ -497,7 +561,7 @@ A **diagram** has formulas and pictures in its cells. Arrows are wires, from lab
 
 `texlua tex/tn.lua text '\braid{ s_1 s_2 }'` prints what a picture is in the language of `\tn`.
 
-## 13. Who does what
+## 14. Who does what
 
 The core knows tensors, legs, contraction and drawing, and no physics. A module is a vocabulary, a file of
 declarations made with the public commands, and at most one step of the compiler. `tests/layers.py` keeps
@@ -508,6 +572,7 @@ this true, and the order of the files too: each uses only those before it.
 | **core** | `matrix block node point end`, remarks, shapes, themes | the four steps below |
 | **tn** | `mps mpo gate isometry peps corner ...`, layouts `lattice peps circle` | `route` `onwire` `string` `tn`: strings and what they cross; which layer is the conjugate one; `cone`: light cones |
 | **circuit** | `op`, controls, `\meter`, `\times`, layout `circuit` | a control finds its gate |
+| **gates** | layout `gates` | operations find their columns |
 | **code** | `xcheck zcheck check surface edges hexagons hole`, layouts `code triangular` | `tiling`: an area becomes qubits and checks; checks end at boundaries and holes; `[[n,k]]`, commutation, logical operators |
 | **diagram**, **graph** | `object`, layouts `diagram`, `graph` | |
 | **zx** | `z x h`, the edge `hadamard` | |
@@ -527,7 +592,9 @@ picture, every number of them with its meaning.
 
 `tex` connects this with LuaLaTeX. Programs that want the network and no picture stop after the second step:
 `meaning` `match` `isotopy` (one picture), `linear` `factor` `sum` `derive` (sums of them), `source` `change` `check` `rows`
-(proofs), `formula` `calc` `lean`, `export` (JSON), and `tn`, the command line.
+(proofs), `formula` `calc` `lean`, and `tn`, the command line. Between networks and the rest of the world stand `json` `format`
+`exchange` `svg`, for circuits `angle` `gateset` (the table of all gates) `program` `history` (the operations in a picture) `qasm`
+`stim`, and for networks without places `arrange` `draft`.
 
 Your own module is a file `tenkz2-NAME.tex` beside your paper (and `tenkz2-NAME.lua` if it computes),
 loaded with `\tnuse{NAME}`. The compiler calls it at four stages: `N.hook('read', f)` when the text is a list of

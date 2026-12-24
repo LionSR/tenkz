@@ -93,7 +93,8 @@ end
 -- a line that passes over everything or under it does so also at tensors
 local function depth_of(pen, l)
   local line = Way.line(l)
-  if line and line.look.over then return Pen.OVER end
+  local function over(n) return n.cell and n.cell.over end        -- a wire that passes a gate, see empty
+  if line and line.look.over or over(l.node) or l.to and over(l.to.node) then return Pen.OVER end
   if line and line.look.under then return Pen.WIRE - .5 end
   if line and line.acts then return Pen.STRING end
   if pen.rank then return min(pen.rank[l.node], pen.rank[l.to and l.to.node or l.node]) - .5 end

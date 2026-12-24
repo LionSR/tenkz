@@ -3,6 +3,7 @@
 --
 --   command   .name .usage .help      what the list of commands says, with a line for every flag
 --             .run(args, flags)       returns false if the program is to fail
+--             .alone                  it needs no arguments
 kpse.set_program_name('lualatex')
 local here = arg[0]:match('^(.*/)') or ''
 local T = dofile(here .. 'tenkz2.lua')
@@ -71,14 +72,53 @@ local function code(files)
   return good
 end
 
--- ---------------------------------------------------------------- lean and json
+-- ---------------------------------------------------------------- lean and exchange
 local function lean(args)
   io.write(require_tenkz('lean').document(T, Source.load(args[1]), tonumber(args[2] or 0)))
 end
 
-local function json(args)
-  local X = require_tenkz 'export'
-  print(X.json(X.chains(T, Source.load(args[1]), tonumber(args[2] or 0))))
+-- a file of any kind as networks; its name ends with the kind
+local function document_of(file, flags)
+  local X = require_tenkz 'exchange'
+  local kind = file:match '%.(%w+)$' or 'tex'
+  local text
+  if kind == 'tex' then text = Source.load(file)
+  else
+    local f = io.open(file) or S.fail('there is no file %s', file)
+    text = f:read 'a'
+    f:close()
+  end
+  local document = X.read(text, kind, T, tonumber(flags.copies))
+  for _, p in ipairs(document.skipped or {}) do
+    io.stderr:write(('%s:%d  left out: %s\n'):format(file, p.line, p.why))
+  end
+  if flags.picture then
+    local one = document.networks[tonumber(flags.picture)]
+    document.networks, document.proofs = { one or S.fail('there is no picture %s', flags.picture) }, nil
+  end
+  return document, kind == 'tex' and text or nil
+end
+
+-- what is one text goes to the screen; of several images each gets a file of its own
+local function to(args, flags)
+  local kind, file = args[1], args[2] or S.fail('tn to KIND FILE')
+  local document, src = document_of(file, flags)
+  local out = require_tenkz('exchange').write(document, kind, T, src)
+  if type(out) ~= 'string' and #out == 1 then out = out[1] end
+  if type(out) == 'string' then io.write(out); return end
+  for k, text in ipairs(out) do
+    local name = file:gsub('%.%w+$', '') .. '-' .. k .. '.' .. kind
+    local f = io.open(name, 'w') or S.fail('cannot write %s', name)
+    f:write(text)
+    f:close()
+    print(name)
+  end
+end
+
+-- the gates that have a name everywhere
+local function gates()
+  local Set = require_tenkz 'gateset'
+  print(require_tenkz('json').write { gates = Set.list, controlled = Set.controlled() })
 end
 
 -- ---------------------------------------------------------------- show and text
@@ -119,8 +159,13 @@ local COMMANDS = {
     'or if a line named \\bar X or \\bar Z is no logical operator' } },
   { name = 'lean', run = lean, usage = 'FILE.tex [COPIES]', help = {
     'write the proofs as theorems of Lean, with COPIES more copies in place of dots' } },
-  { name = 'json', run = json, usage = 'FILE.tex [COPIES]', help = {
-    'print the networks of all pictures of the proofs, with COPIES more copies in place of dots' } },
+  { name = 'to', run = to, usage = 'KIND FILE', help = {
+    'write the circuits and networks of a  .tex .qasm .stim .json  as  tex svg json qasm stim',
+    '--picture=3  only the third one',
+    '--copies=2   two more copies in place of dots' } },
+  { name = 'gates', run = gates, usage = '', alone = true, help = {
+    'print the gates that have a name: how they are drawn, what OpenQASM and Stim call them,',
+    'and their matrices' } },
   { name = 'show', run = show, usage = "'\\tn{ V & A & V^\\dagger }'", help = {
     'print the tensors and wires of a picture of any language' } },
   { name = 'text', run = text, usage = "'\\braid{ s_1 s_2 }'", help = {
@@ -138,10 +183,11 @@ end
 local function main(name, ...)
   local args, flags = {}, {}
   for _, a in ipairs { ... } do
-    if a:sub(1, 2) == '--' then flags[a:sub(3)] = true else args[#args + 1] = a end
+    local flag, value = a:match '^%-%-([%a]+)=?(.*)$'
+    if flag then flags[flag] = value ~= '' and value or true else args[#args + 1] = a end
   end
   for _, command in ipairs(COMMANDS) do if command.name == name then
-    if #args == 0 then break end
+    if #args == 0 and not command.alone then break end
     local ok, good = pcall(command.run, args, flags)
     if ok then return good == false and 1 or 0 end
     io.stderr:write('tn: ', type(good) == 'table' and good.tenkz or good, '\n')

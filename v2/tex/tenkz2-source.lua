@@ -8,7 +8,7 @@
 --   equations the picture equations with a label, in order;  .named[label]  is one of them
 --             .label .number   its label and its place among them
 --             [i]              a pair { formula, formula } that it says are equal
---   proof     .line .steps
+--   proof     .line .steps      .first .last  its first and last character
 --             .checked         a tnproof, which LuaLaTeX checks where it stands
 --   step      .before .after   the formulas on both sides of  \by[rel]{reason}
 --             .line_of         the formula of the whole line that ends with .before
@@ -382,7 +382,10 @@ function Source.proofs(w, src)
   while display do
     local ok, proof = pcall(read_proof, w, src, display.first, display.last)
     if not ok then S.fail('proof at line %d: %s', line_at(src, display.first - 1), S.reason(proof)) end
-    if proof then proof.checked, out[#out + 1] = display.env == 'tnproof', proof end
+    if proof then
+      proof.checked, proof.first, proof.last = display.env == 'tnproof', display.first, display.last
+      out[#out + 1] = proof
+    end
     display = next_display(signs, display.behind)
   end
   return out

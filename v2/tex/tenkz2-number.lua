@@ -186,6 +186,7 @@ function Number.fill(s, env)
     if t:sub(1, 1) == '{' then t = '{' .. Number.fill(t:sub(2, -2), env) .. '}'
     elseif #t > 1 and t:sub(1, 1) == '"' then
       t = t:gsub('%$([^$]*)%$', function(x) return '$' .. Number.fill(x, env) .. '$' end)
+    elseif t == '(' and before:match '[%w)}]%s?$' then     -- H(x) : x stands in the brackets of H
     elseif t:match '^[%w(]' or t == '-' and before:match '[(,{=:[<>]' then
       local word = s:match('^%a+', i)
       local k, bound

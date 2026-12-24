@@ -46,7 +46,7 @@ function Size.texts(net)
       if n.class == 'label' and not n.beside then add('T', S.nucleus(n.text)) end
     elseif n.dots then add('T', n.text) end
     add('S', n.look.note)
-    for _, l in ipairs(n.legs) do add('S', l.label) end
+    for _, l in ipairs(n.legs) do add('S', l.label); add('S', l.inner) end
   end
   for _, line in ipairs(net.drawn) do add('S', line.text) end
   for _, m in ipairs(net.remarks) do add(m.look.remark == 'text' and 'T' or 'S', m.text) end
@@ -142,6 +142,21 @@ local function given_size(n)
   else n.w, n.h = k, k * n.h / n.w end
 end
 
+-- The names of the legs in a tensor stand at its sides, and the label between them, or above and below them
+-- if no name is on its line.   .shift  is how far that is from the middle.
+local function room_for_names(n, sizes)
+  local wide, beside, found = { left = 0, right = 0 }, false, false
+  local middle = Space.middle(n)
+  for _, l in ipairs(n.legs) do if l.inner and wide[l.word] then
+    wide[l.word], found = max(wide[l.word], sizes['S' .. l.inner].w + M.cell.name), true
+    beside = beside or abs(Space.place(l)[n.V] - middle[n.V]) < .25
+  end end
+  if not found then return end
+  local label = sizes['T' .. n.text] or { w = 0 }
+  n.w = max(n.w, wide.left + wide.right + (beside and label.w + 2 * M.cell.name or M.cell.names))
+  n.shift = beside and (wide.left - wide.right) / 2 or 0
+end
+
 -- .w .h .rise  of every tensor.  The cells become large enough for all labels; words make only
 -- their own cell larger.
 function Size.tensors(net, sizes)
@@ -156,6 +171,7 @@ function Size.tensors(net, sizes)
   st.size = size
   for _, n in ipairs(net.nodes) do
     n.w, n.h = room(n, sizes, st)
+    if n.class == 'label' then room_for_names(n, sizes) end
     if n.look.size and n.class then given_size(n) end
   end
 end

@@ -22,6 +22,7 @@ job module  tests/module.sh
 job warnings tests/warnings.sh
 job time    python3 tests/time.py
 job values  python3 tests/values.py
+job exchange ${PYTHON:-python3} tests/exchange.py
 job refused refused
 for f in examples/blueprint examples/symmetry examples/strings examples/braiding examples/renormalization examples/fundamental tests/right tests/braids; do
   job "check-${f#*/}" texlua tex/tn.lua check --strict "$f.tex"

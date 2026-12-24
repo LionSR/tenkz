@@ -30,6 +30,7 @@ return {
                                -- of the whole label
     words = .7,                -- above and below words in a tensor, together
     text = .3, line = .2,      -- beside and above a text of its own
+    name = .3, names = .5,     -- between a leg and its name in the tensor, and between two such names
     usual = 1.2,               -- a tensor that would be wider by less than this factor has the usual size
     dots = .45, vdots = 1.2,   -- the height of a cell with dots
     drop = .25, vdrop = .45,   -- how far below its middle the dots stand

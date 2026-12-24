@@ -101,8 +101,11 @@ function W.apply(w, n, list, own)
     local way = DIR[word] or DIAGONAL[word] or k:sub(1, 1) == '('
     local mine = n.words and n.words[k]            -- a word only things of this kind know
     if o.style and not (way or PART[k] or LOOK[k]) then unknown(w, n, o) end
-    if o.style then n.sty[k] = chain(n.sty[k], o.style) end
-    if way and (own or not o.style) then n.asked[#n.asked + 1] = { dir = k, value = v }
+    local inside, style = false, o.style
+    --  in[inside]=x  is a name in the tensor
+    if way and style then inside, style = S.take(style, 'inside') end
+    if style then n.sty[k] = chain(n.sty[k], style) end
+    if way and (own or not o.style) then n.asked[#n.asked + 1] = { dir = k, value = v, inside = inside }
     elseif way then -- the style of a leg the tensor may have, kept in n.sty
     elseif mine then n.look[k] = v or true
     elseif NUMBER[k] then n[k] = tonumber(v or 1) or S.fail('%s=%s is not a number', k, v)

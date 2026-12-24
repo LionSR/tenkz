@@ -23,8 +23,11 @@ local function add(n, list, word)
   return list
 end
 
+-- takes the legs of a side away, and returns the name of their port
 local function remove(n, word)
-  for i = #n.legs, 1, -1 do if n.legs[i].word == word then table.remove(n.legs, i) end end
+  local port
+  for i = #n.legs, 1, -1 do if n.legs[i].word == word then port = table.remove(n.legs, i).port end end
+  return port
 end
 
 local function legs_with(n, word)
@@ -42,10 +45,10 @@ function Ports.write(l, text)
 end
 
 -- the legs of  up*3 , of  up*  with one for every column, or of  up*{1,4}  below the columns 1, 4
-local function counted(n, word, count)
+local function counted(n, word, count, port)
   local dir = Ports.vector(word, n.V)
-  if count:sub(1, 1) ~= '{' then return Space.face(n, word, dir, tonumber(count) or '*') end
-  local all, chosen = Space.face(n, word, dir, '*'), {}
+  if count:sub(1, 1) ~= '{' then return Space.face(n, port, dir, tonumber(count) or '*') end
+  local all, chosen = Space.face(n, port, dir, '*'), {}
   for i, k in ipairs(S.list(S.unbrace(count))) do
     chosen[i] = all[tonumber(k)] or S.fail('%s*%s: there is no column  %s', word, count, k)
     chosen[i].index = i
@@ -54,22 +57,24 @@ local function counted(n, word, count)
 end
 
 -- up=i names a leg, up adds one, up*3 makes it three, up=none removes it, and up=@x ties it
--- to the other @x
+-- to the other @x .  A name  inside  stands in the tensor and says nothing about the wire.
 function Ports.ask(n)
   for _, q in ipairs(n.asked) do
     local word, count = q.dir:match('^(.-)%s*%*%s*(.*)$')
     if word then
-      q.dir = word
-      remove(n, word)
-      add(n, counted(n, word, count), word)
+      local port = remove(n, word) or word
+      add(n, counted(n, word, count, port), word)
     end
-    if q.value == 'none' then remove(n, q.dir)
+    word = word or q.dir
+    if q.value == 'none' then remove(n, word)
     else
-      local found = legs_with(n, q.dir)
-      if #found == 0 then found = add(n, Space.face(n, q.dir, Ports.vector(q.dir, n.V), '*'), q.dir) end
+      local found = legs_with(n, word)
+      if #found == 0 then found = add(n, Space.face(n, word, Ports.vector(word, n.V), '*'), word) end
       for i, text in ipairs(S.list(q.value or '')) do
         local l = found[i]
-        if l and text:sub(1, 1) == '@' then l.tie = text elseif l then Ports.write(l, text) end
+        if l and q.inside then l.inner = text ~= '' and text or nil
+        elseif l and text:sub(1, 1) == '@' then l.tie = text
+        elseif l then Ports.write(l, text) end
       end
     end
   end

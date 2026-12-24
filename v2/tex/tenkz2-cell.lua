@@ -82,7 +82,7 @@ end
 
 -- ---------------------------------------------------------------- types
 -- the type of a cell and the options that belong to its name
-local function kind_of(net, cell)
+function Cell.kind(net, cell)
   local w, text = net.world, cell.text
   local own = S.named(w.names[net.scope], text) or {}
   local kind = net.type or 'matrix'
@@ -102,7 +102,7 @@ function Cell.has_side(net, cell, side)
     for _, p in ipairs(wire) do found = found or p[1] == side or p[2] == side end
     return found
   elseif cup_of(cell.text) then return cup_of(cell.text) ~= side end
-  local t = net.world.types[kind_of(net, cell)]
+  local t = net.world.types[Cell.kind(net, cell)]
   for _, p in ipairs(t and t.ports or {}) do for _, d in ipairs(p.alt) do
     found = found or net.time:word(d) == side
   end end
@@ -176,7 +176,7 @@ local function take_legs(n, legs)
 end
 
 local function read_tensor(net, n, cell)
-  local kind, own = kind_of(net, cell)
+  local kind, own = Cell.kind(net, cell)
   n.type = Cell.dress(net, n, kind, own, cell.mods)
   take_legs(n, n.look.legs or net.opt.legs)
   Cell.coarsen(net, n)

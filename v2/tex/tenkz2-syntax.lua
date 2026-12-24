@@ -129,6 +129,15 @@ function S.options(s)
   return out
 end
 
+-- Is this word one of a list?  And the list without it.
+function S.take(list, word)
+  local rest, found = {}, false
+  for _, x in ipairs(S.list(list)) do
+    if x == word then found = true else rest[#rest + 1] = x end
+  end
+  return found, table.concat(rest, ',')
+end
+
 -- ---------------------------------------------------------------- texts
 -- A text is mathematics;  "words"  in it are words, and  \\  breaks their line.
 function S.is_words(s) return s:sub(1, 1) == '"' or s:match('^\\text%s*{') ~= nil end

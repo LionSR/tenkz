@@ -95,8 +95,8 @@ function Graph:wires()
   return out
 end
 
--- the connected parts as lists of tensors
-function Graph:parts()
+-- the connected parts as lists of tensors;  along(end)  says which wires count, without it all
+function Graph:parts(along)
   local seen, out = {}, {}
   for first = 1, self.n do if not seen[first] then
     local part, stack = {}, { first }
@@ -105,7 +105,7 @@ function Graph:parts()
       local v = table.remove(stack)
       part[#part + 1] = v
       for _, p in ipairs(self.ports[v]) do
-        local far = self.mate[v .. '.' .. p]
+        local far = (not along or along(v .. '.' .. p)) and self.mate[v .. '.' .. p]
         local w = far and not is_open(far) and split(far)
         if w and not seen[w] then
           seen[w] = true
@@ -339,6 +339,7 @@ function Reader:walk(l)
     if not l.to then return not l.hidden and self:open_end(l) or nil, ends end
     l = l.to
     if self.number[l.node] then return self:tensor_end(l), ends end
+    if not self.pair[l] then S.fail('a line ends on a wire where there is no gate') end
     self:pass(ends, self.pair[l].piece, self.pair[l][1] == l)
     l = self:through(l)
   until l == first

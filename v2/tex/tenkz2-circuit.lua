@@ -3,7 +3,7 @@ local S = require_tenkz 'syntax'
 local W = require_tenkz 'world'
 local Space = require_tenkz 'space'
 local N = require_tenkz 'net'
-W.word('controls', 'target', 'link')
+W.word('controls', 'target', 'link', 'bit', 'noise')
 
 -- ---------------------------------------------------------------- control lines
 -- A control joins the nearest gate of its time, a target first, else the one on the wires after
@@ -73,6 +73,7 @@ N.hook('join', function(net)
   net.span = { [-1] = all.lo[b], [1] = all.hi[b] }
   for _, n in ipairs(net.nodes) do
     local link, controls = n.look.link, n.look.controls
+    n.look.note = n.look.note or n.look.bit or n.look.noise    -- what it writes, and how often it errs
     if tonumber(link or '') then
       local m = gate_at(net, n.lo[a], n.lo[b] + net.time.next * tonumber(link))
       draw_line(net, n, m or S.fail('link=%s leads to no gate', link))
