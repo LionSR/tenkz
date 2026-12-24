@@ -15,10 +15,11 @@ job() {
     else touch "$log/$name.bad"; echo "FAIL  $name"; tail -15 "$log/$name"; fi
   } &
 }
-# An engine without its format file makes it when it is started; several at once would break it.
+# An engine without its format file makes it when it is started; several at once would break it, and with
+# -output-directory it would be put there.
 for engine in lualatex pdflatex xelatex; do
   if command -v $engine >"$log/engine"; then
-    $engine -interaction=batchmode -output-directory="$log" '\stop' >"$log/engine" 2>&1
+    (cd "$log" && $engine -interaction=batchmode '\stop') >"$log/engine" 2>&1 || tail -3 "$log/engine"
   fi
 done
 # wrong.tex holds derivations that must be refused
