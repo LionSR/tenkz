@@ -1,9 +1,13 @@
 % tenkz2, tensor networks: types of tensors and layouts of lattices.
 
-%   flow  an operator: between a ket and a bra it acts from the ket to the bra
+%   flow  an operator: between a ket and a bra it acts from the ket to the bra;  flow={left-up, down-right}
+%         says from which leg to which, if not from  down  to  up
+%   mark  a small corner inside the tensor on the side of one of its legs, which shows how it is turned
 \tntype{mps}        {left, right, up|down}          [tint=blue]
 \tntype{mpo}        {left, right, up|back, down|front}[tint=green, flow]
 \tntype{gate}       {up|back, down|front}           [tint=orange, shape=box, flow]
+%   a gate on two neighbours in a wall of bricks, which stands on its corner
+\tntype{brick}      {left, down, up, right}         [tint=green, shape=box, flow={left-up, down-right}]
 \tntype{state}      {up|down}                       [tint=blue, shape=box]
 %   maps between several sites and one site of a coarser lattice: a leg for every column, or row,
 %   that it covers, and one on the other side
@@ -27,4 +31,5 @@
 
 \tnlayout{lattice}{plane=xy, type=site}
 \tnlayout{peps}   {plane=xy, type=peps, shear=1.15, rowgap=1.05}
+\tnlayout{diagonal}{type=brick, axis=middle, size=1.2, gap=.95, leg=.5, view={(.7,.7),(.4,0),(-.7,.7)}}
 \tnlayout{circle} {trace, map={(X/6+.15+y-1)*u*sin(360*(x-1)/X), (X/6+.15+y-1)*u*cos(360*(x-1)/X)}}

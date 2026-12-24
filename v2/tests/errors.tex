@@ -47,6 +47,11 @@
 \gates[wires={a,b}]{ H(c) }          % there is no wire c among wires={...}
 \gates[wires={a,b,c}]{ U(a,c) V(b) } % V stands on a wire of U ; write U[1](a) U[2](c) for U(a,c)
 \gates{ \bullet(a) X(a) }            % \bullet and X are one operation on the same wire
+\tn{ A \\ \circ \at up }              % there is no open leg on the side up
+\tn{ A & B \\ \circ \at right*{2} }  % right*{2}: the number of open legs there is 1
+\tn{ A & B \\ X \at left*{0} }       % left*{0}: the number of open legs there is 1
+\tn{ A : mpo, flow=down }            % flow=down is not a list of pairs like left-up
+\tn{ A : mark=corner }               % there is no direction corner
 \tninput{lost.stim}                  % there is no file lost.stim
 \tninput{lost.csv}                   % lost.csv is no .stim .qasm .json
 \tree{ (a b)_c d }                   % a tree is one bracket or one line; behind it stands d

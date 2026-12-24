@@ -123,4 +123,14 @@ function Way.stretch(l, i)
   return way.stretch[way.from == whole and i or #way.stretch + 1 - i]
 end
 
+-- the leg on the other side of a piece of wire; a matrix in a cup stands on such a piece
+function Way.across(l)
+  local n = l.node
+  if n.dots then return end
+  if n.bend and n.kind == 'tensor' then return n.legs[l == n.legs[1] and 2 or 1] end
+  for _, p in ipairs(n.pairs or {}) do
+    if p[1] == l then return p[2] elseif p[2] == l then return p[1] end
+  end
+end
+
 return Way

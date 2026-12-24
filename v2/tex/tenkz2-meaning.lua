@@ -286,10 +286,13 @@ function Reader:is_port(l)
   return not l.hidden
 end
 
+-- a tensor without legs and without a name says nothing: a place kept free, a point that marks one
+local function is_nothing(n) return n.kind == 'tensor' and #n.legs == 0 and n.text == '' end
+
 function Reader:read_tensors(net)
   for _, n in ipairs(net.nodes) do
     if n.dots then S.fail('the dots do not repeat a column') end
-    if n.kind == 'tensor' then
+    if n.kind == 'tensor' and not is_nothing(n) then
       local label, bar, turned = read_label(n)
       local ports = {}
       self.turned[n] = turned

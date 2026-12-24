@@ -5,6 +5,7 @@
 --          .inside           the foot is the middle of the tensor; the wire is cut at the outline
 --          .fan .at_line     it leaves the middle of a small tensor for its own column
 --          .course           the way of its piece of a wire with tensors on it
+local S = require_tenkz 'syntax'
 local Space = require_tenkz 'space'
 local G = require_tenkz 'geometry'
 local Path = require_tenkz 'path'
@@ -105,6 +106,7 @@ local function foot(frame, l)
   if n.look.fan then l.p = foot_of_fan(frame, l, site)
   elseif n.outline and frame:is_table() then l.p = foot_on_outline(frame, l, site)
   elseif has_side(frame, l) then l.p = foot_on_side(frame, l, site)
+  elseif n.kind == 'wire' and n.curved then l.p = moved(l.p, l.d, frame.size / 2)
   else
     l.inside = true
     local large = not n.single and (n.hi[1] > n.lo[1] or n.hi[V] > n.lo[V])
@@ -134,11 +136,23 @@ local function end_beside(frame, l, len)
   l.e[k] = (from + len) * d[k]
 end
 
+-- the mark  > < /  that a style puts in the middle of its strand, and the style without it
+local MARK = { ['>'] = true, ['<'] = true, ['/'] = true }
+function Ends.marked(style)
+  if not (style and style:find '[></]') then return nil, style end
+  local mark, rest = nil, {}
+  for _, part in ipairs(S.list(style)) do
+    if MARK[part] then mark = part else rest[#rest + 1] = part end
+  end
+  return mark, table.concat(rest, ',')
+end
+
 local function open_end(frame, l)
   local n, len = l.node, frame.net.st.leg
+  if l.arrow or Ends.marked(l.style) then len = len + M.arrow end
   if l.on then len = max(len, frame:room_on(l.on)) end
   if l.fan then end_of_fan(frame, l, len)
-  elseif l.inside or n.floating or frame.map then
+  elseif l.inside or n.floating or not frame.flat then
     l.e = moved(l.p, l.d, reach(frame, n, l.d) + len)
   else end_beside(frame, l, len) end
 end

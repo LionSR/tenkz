@@ -104,8 +104,18 @@ function Pen.outline(look, colour)
 end
 
 -- ---------------------------------------------------------------- wires
+-- A thin line with a colour looks black from afar unless it is wider than the others.
+local PLAIN = { ink = true, gray = true, label = true, note = true, paper = true }
+function Pen:hue(style)
+  local hue
+  for _, o in ipairs(S.options(style or '')) do
+    if self.net.world.colours[o.key] and not o.value then hue = not PLAIN[o.key] end
+  end
+  return hue and chain('tnhue', style) or style
+end
+
 function Pen:wire(depth, path, style)
-  self:stroke(depth, 'tnwire', style, path:tikz())
+  self:stroke(depth, 'tnwire', self:hue(style), path:tikz())
 end
 
 -- a line of a remark, in front of everything

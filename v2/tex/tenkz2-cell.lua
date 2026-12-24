@@ -48,14 +48,21 @@ local function permutation(text, sideways)
   return { perm = perm, sideways = sideways, wide = sideways and 1 or #perm, tall = sideways and #perm }
 end
 
--- wires={left-up, right-down}  is any pairing of the sides, as curves that need not meet
-local function pairing(text)
-  local wire = { curved = true }
+-- left-up, right-down  is a list of pairs of sides
+function Cell.pairing(key, text)
+  local out = {}
   for i, x in ipairs(S.list(text)) do
     local a, b = x:match '^%s*(%a+)%s*%-%s*(%a+)%s*$'
-    if not a then S.fail('wires=%s is not a list of pairs like  left-up', text) end
-    wire[i] = { a, b }
+    if not a then S.fail('%s=%s is not a list of pairs like  left-up', key, text) end
+    out[i] = { a, b }
   end
+  return out
+end
+
+-- wires={left-up, right-down}  is any pairing of the sides, as curves that need not meet
+local function wires(text)
+  local wire = Cell.pairing('wires', text)
+  wire.curved = true
   return wire
 end
 
@@ -67,7 +74,7 @@ local function wire_of(net, cell)
   end
   for _, o in ipairs(cell.mods) do
     if o.key == 'perm' then return permutation(o.value, sideways)
-    elseif o.key == 'wires' then return pairing(o.value) end
+    elseif o.key == 'wires' then return wires(o.value) end
   end
   if typed then return end                         -- a tensor that is called  +
   if cell.text == '\\times' and net.scope == '' then return permutation('2,1', sideways) end
@@ -85,7 +92,7 @@ end
 function Cell.kind(net, cell)
   local w, text = net.world, cell.text
   local own = S.named(w.names[net.scope], text) or {}
-  local kind = net.type or 'matrix'
+  local kind = cell.rim and 'end' or net.type or 'matrix'      -- what closes a leg has one
   if S.is_vector(text) then own = w.names[''][S.key { 'end' }] or own; kind = 'end'
   elseif S.is_words(text) then kind = cell.area and 'note' or 'text'
   elseif cell.corners then kind = 'face' end
@@ -247,8 +254,9 @@ function Cell.wire_legs(net, n)
   local up, down = net.V == 2 and 'back' or 'up', net.V == 2 and 'front' or 'down'
   local word = { above = up, up = up, below = down, down = down }
   local function legs(name)
-    local side = word[name] or W.DIR[name] and name or S.fail('a wire has no side  %s', name)
-    local list = (n.cup and Space.ends or Space.face)(n, name, W.DIR[side], '*')
+    local side = word[name] or name
+    local way = W.DIR[side] or Space.site(W.DIAGONAL[side] or S.fail('a wire has no side  %s', name), net.V)
+    local list = (n.cup and Space.ends or Space.face)(n, name, way, '*')
     for _, l in ipairs(list) do l.word = side; n.legs[#n.legs + 1] = l end
     return list
   end

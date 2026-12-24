@@ -6,7 +6,7 @@
 \ProvidesExplPackage {tenkz2} {2026-12-23} {0.3} {Tensor networks as a language}
 \RequirePackage{amsmath,tikz}
 \ExplSyntaxOff
-\usetikzlibrary{decorations.pathmorphing,arrows.meta}
+\input{tenkz2-strokes}
 \ExplSyntaxOn
 % \usepackage[circuit]{tenkz2}  loads the core, tensor networks and circuits; without options
 % everything is there
@@ -15,95 +15,6 @@
 \DeclareOption * { \clist_put_right:No \l__tnz_modules_clist \CurrentOption }
 \ProcessOptions \relax
 \clist_if_empty:NF \l__tnz_modules_clist { \cs_set_eq:NN \tnmodules \l__tnz_modules_clist }
-\newdimen\tnem \newbox\tnbox
-
-% ------------------------------------------------------------------ strokes
-% The compiler writes these commands.  Their first argument is a list of TikZ options, put
-% together from the styles of theme, picture, type, name and cell.  Inside a picture red,
-% blue, ... are the colours of the theme.
-\cs_new_protected:Npn \tncolors { }
-\tikzset{
-  tnink/.style = { color=ink, line~width=\tnstroke em, line~cap=round, line~join=round, >={Stealth[length=.42em,width=.34em]} },
-  tnshape/.style = { },
-  tnhalo/.style = { preaction={fill=paper, fill~opacity=.85}, inner~sep=.08em },
-  band/.style = { line~width=.95em, line~cap=round },
-  tube/.code = { }, ribbon/.code = { }, classical/.code = { },                      % see tenkz2-tube.lua
-  tnleader/.style = { color=note!55!paper, line~width=.035em },
-  tnpoint/.style = { tnleader, {Circle[length=.26em]}- },
-}
-% \begin{tnpicture}{stroke}{corner}{height of the axis}{colours}: an ordinary symbol that sits on
-% the axis of the formula.  Like the other symbols it has the size of the formula: full in a
-% display and its fractions, small in indices, exponents and formulas within a line of text.
-% In a display there is a little air above and below, so that the lines of  align  do not touch.
-\NewDocumentEnvironment { tnpicture } { m m m m }
-  {
-    \cs_set:Npn \tnstroke {#1} \cs_set:Npn \tncorner {#2}
-    \dim_set:Nn \l_tmpa_dim { \tex_fontdimen:D 22 \tex_textfont:D 2 }
-    \setbox \tnbox \hbox \bgroup \tnlabels
-    \tncolors #4
-    \tikzpicture [ x=1em, y=1em, baseline={(0,{#3em-\dim_use:N \l_tmpa_dim})}, execute~at~end~picture={\__tnz_left:} ]
-  }
-  {
-    \endtikzpicture \egroup
-    \mathord
-      {
-        \mkern 2mu
-        \mathchoice { \__tnz_full: } { \legacy_if:nTF { @display } { \__tnz_full: } { \__tnz_small:n { .7 } } }
-          { \__tnz_small:n { .7 } } { \__tnz_small:n { .5 } }
-        \mkern 2mu
-      }
-  }
-% a picture in a label has the size it would have in a display, wherever the whole picture stands
-\cs_new_protected:Npn \tnlabels { \legacy_if_set_true:n { @display } }
-\cs_new_protected:Npn \__tnz_full:
-  {
-    \box_set_eq:NN \l_tmpa_box \tnbox
-    \box_set_ht:Nn \l_tmpa_box { \box_ht:N \tnbox + .2em } \box_set_dp:Nn \l_tmpa_box { \box_dp:N \tnbox + .2em }
-    \__tnz_mark:n { \box_use_drop:N \l_tmpa_box }
-  }
-\cs_new_protected:Npn \__tnz_small:n #1
-  { \box_set_eq:NN \l_tmpa_box \tnbox \box_scale:Nnn \l_tmpa_box {#1} {#1} \box_use_drop:N \l_tmpa_box }
-\cs_new_protected:Npn \tnwire     [#1] #2 { \draw [tnink, #1] #2 ; }
-% the sides and the inside of a tube of the width #2
-\cs_new_protected:Npn \tnsides    [#1] #2#3
-  { \draw [tnink, line~cap=butt, #1, line~width={(#2+2*\tnstroke)*1em}, fill=none, -] #3 ; }
-\cs_new_protected:Npn \tninside   [#1] #2#3
-  { \draw [line~cap=butt, line~join=round, color=paper, #1, line~width=#2em, shorten~<=-.02em, shorten~>=-.02em] #3 ; }
-\cs_new_protected:Npn \tnoutline  [#1] #2
-  { \path [draw=ink, line~width=\tnstroke em, line~join=round, rounded~corners=1.3*\tncorner em, even~odd~rule, #1] #2 ; }
-\cs_new_protected:Npn \tnregion   [#1] #2
-  { \path [fill=ground, draw=groundline, line~width=.035em, rounded~corners=.35em, even~odd~rule, #1] #2 ; }
-\cs_new_protected:Npn \tnface     [#1] #2
-  { \path [draw=ink, line~width=.6*\tnstroke em, line~join=round, #1] #2 ; }
-\cs_new_protected:Npn \tnline     [#1] #2 { \draw [tnink, line~width=.8*\tnstroke em, #1] #2 ; }
-\cs_new_protected:Npn \tnstub [#1] #2#3 { \begin{scope}[shift={#2},rotate=#3] \draw [tnink, #1] (0,-.16)--(0,.16) ; \end{scope} }
-\cs_new_protected:Npn \tnarrow [#1] #2#3#4
-  { \fill [tnink, #1, draw=none, shift={(#2,#3)}, rotate=#4] (.22,0) -- (-.17,.16) -- (-.08,0) -- (-.17,-.16) -- cycle ; }
-\cs_new_protected:Npn \tnslash [#1] #2#3 { \draw [tnink, #1] (#2-.12,#3-.24) -- (#2+.12,#3+.24) ; }
-\cs_new_protected:Npn \tntext  [#1] #2#3#4 { \node [inner~sep=0pt, outer~sep=0pt, text=note, #1] at (#2,#3) { $ #4 $ } ; }
-% words in a formula; \\ breaks the line
-\NewDocumentCommand \tnwords { m }
-  { \text { \normalfont \tl_if_in:nnTF {#1} { \\ } { \shortstack {#1} } {#1} } }
-\cs_new_protected:Npn \tnbadge [#1] #2#3#4
-  {
-    \node [ rounded~corners=.4em, minimum~size=.8em, inner~xsep=.16em, inner~ysep=0pt, outer~sep=0pt,
-      fill=ink, text=paper, #1 ] at (#2,#3) { $ \scriptscriptstyle #4 $ } ;
-  }
-% (within a picture TikZ takes  \matrix  for itself; it gives it back inside a \node)
-\cs_new_protected:Npn \tnlabel [#1] #2#3#4
-  {
-    \tl_if_empty:nTF {#1}
-      { \pgftext [ x=#2em, y=#3em, base ] { \use:c { tikz@uninstallcommands } \color {label} $ \textstyle #4 $ } }
-      { \node [inner~sep=0pt, outer~sep=0pt, anchor=base, text=label, #1] at (#2,#3) { $ \textstyle #4 $ } ; }
-  }
-\cs_new_protected:Npn \tnshapeat [#1] #2#3#4#5#6#7
-  {
-    \begin{scope} [ shift={(#3,#4)}, #7,
-      tnshape/.style = { draw=ink, line~width=\tnstroke em, line~join=round, line~cap=round, rounded~corners=\tncorner em, #1 } ]
-      \cs_set:Npn \tnw {#5} \cs_set:Npn \tnh {#6}
-      \use:c { tnshape@#2 }
-    \end{scope}
-  }
 
 % ------------------------------------------------------------------ the compiler
 % LuaLaTeX runs the compiler and saves every drawn picture in \jobname.tn .  pdfLaTeX and
@@ -136,9 +47,9 @@
       }
     \AtBeginDocument { \directlua { tenkz.main_file(status.filename) } }
     \cs_new_protected:Npn \__tnz_check:n #1 { \directlua { tenkz.proof(\__tnz_str:n {#1}) } }
-    \cs_new_protected:Npn \__tnz_left:
+    \cs_set_protected:Npn \__tnz_left:
       { \int_compare:nNnT \l__tnz_depth_int = 1 { \directlua { tenkz.left(\int_value:w \use:c { pgf@picminx }) } } }
-    \cs_new_protected:Npn \__tnz_mark:n #1 { \group_begin: \tnmark = 1 \scan_stop: \hbox:n {#1} \group_end: }
+    \cs_set_protected:Npn \__tnz_mark:n #1 { \group_begin: \tnmark = 1 \scan_stop: \hbox:n {#1} \group_end: }
     \cs_new_protected:Npn \__tnz_row:N #1 { \directlua { tenkz.row(\int_value:w #1) } }
     \cs_new_protected:Npn \__tnz_shifts:n #1 { \directlua { tenkz.shifts("#1") } }
     \AtEndDocument { \directlua { tenkz.check_displays() ~ tenkz.save("\luaescapestring{\jobname}") } }
@@ -149,8 +60,6 @@
     \cs_new_protected:Npn \__tnz_check:n #1 { }
     \cs_new_protected:Npn \__tnz_picture:nnn #1#2#3
       { \cs_if_exist_use:cF { tnz@#1 } { \msg_error:nn { tenkz2 } { cache } \fbox { ? } } }
-    \cs_new_protected:Npn \__tnz_left: { }
-    \cs_new_protected:Npn \__tnz_mark:n #1 {#1}
     \cs_new_protected:Npn \__tnz_row:N #1 { }
     \cs_new_protected:Npn \__tnz_shifts:n #1 { \cs_if_exist_use:c { tnz@#1 } }
     \cs_new_protected:Npn \tnsaved #1 { \cs_gset_protected:cpn { tnz@#1 } }

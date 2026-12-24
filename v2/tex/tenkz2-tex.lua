@@ -113,8 +113,8 @@ local function start_proofs(T)
   -- what the next step changes in the next picture, inside a proof
   function T.next_change() return proof and table.remove(proof.changes, 1) end
 
-  -- a picture is typeset; it begins at x = left
-  function T.drawn(net) if proof then table.insert(proof.pictures, { net = net }) end end
+  -- a picture that is in no other is drawn, with this code; it begins at x = left
+  function T.drawn(net, _) if proof then table.insert(proof.pictures, { net = net }) end end
   function T.left(left)
     local p = proof and proof.pictures[#proof.pictures]
     if p then p.left = left / tex.dimen.tnem end
@@ -195,7 +195,7 @@ function Tex.start(T)
     if not ok then return report(code) end
     save(key, code)
     put(code)
-    if #stack == 0 then T.drawn(top.net) end
+    if #stack == 0 then T.drawn(top.net, code) end
   end
 
   -- the open legs of the picture under way

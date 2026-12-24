@@ -1,6 +1,6 @@
 -- tenkz2, exchange: one form for all that is read and all that is written, see format.
 --
---    OpenQASM  Stim  JSON  pictures   ->   networks   ->   pictures  JSON  OpenQASM  Stim  quimb  Lean
+--    OpenQASM  Stim  JSON  pictures  ->  networks  ->  pictures  TikZ  SVG  JSON  OpenQASM  Stim  quimb  Lean
 --
 -- What is new here is a file with  read(text)  or  write(program) , and a line below.
 local S = require_tenkz 'syntax'
@@ -120,6 +120,10 @@ local function write_svg(document, T, src)
   return Svg.render(sources(document), told, src, T.dir ~= '' and T.dir or '.')
 end
 
+local function write_tikz(document, T, src)
+  return require_tenkz('tikz').render(sources(document), src, T.dir ~= '' and T.dir or '.')
+end
+
 -- as data a network is what it means, and not how it was written
 local function write_json(document)
   document.skipped, document.copies = nil, nil
@@ -128,7 +132,7 @@ local function write_json(document)
 end
 
 Exchange.WRITE = {
-  tex = write_tex, json = write_json, svg = write_svg, lean = write_lean,
+  tex = write_tex, json = write_json, svg = write_svg, tikz = write_tikz, lean = write_lean,
   qasm = one_circuit 'qasm', stim = one_circuit 'stim',
 }
 

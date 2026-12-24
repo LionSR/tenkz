@@ -154,7 +154,7 @@ local COMMANDS = {
     'print [[n,k]] of every stabilizer code; fail if two of its checks do not commute',
     'or if a line named \\bar X or \\bar Z is no logical operator' } },
   { name = 'to', run = to, usage = 'KIND FILE', help = {
-    'write the circuits and networks of a  .tex .qasm .stim .json  as  tex svg json qasm stim lean ;',
+    'write the circuits and networks of a  .tex .qasm .stim .json  as  tex tikz svg json qasm stim lean ;',
     'in Lean proofs are theorems, and circuits are those of FTQCLean',
     '--picture=3  only the third one',
     '--copies=2   two more copies in place of dots' } },

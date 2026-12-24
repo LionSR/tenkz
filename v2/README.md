@@ -29,7 +29,8 @@ In all of them text before a colon is what one reads and words after it are opti
 
 Start by copying from `examples/`: `tn.tex`, `algorithms.tex` (DMRG, TEBD, TDVP, CTMRG, TRG, MERA),
 `circuit.tex`, `code.tex` (stabilizer codes), `strings.tex`, `braiding.tex`, `equations.tex`, `annotate.tex`,
-`style.tex`, `themes.tex`, and `blueprint.tex`, `symmetry.tex`, `fundamental.tex` (proofs).
+`style.tex`, `themes.tex`, and `blueprint.tex`, `symmetry.tex`, `fundamental.tex`,
+`dualunitary.tex` (proofs).
 
 [1 Cells](#1-cells) · [2 Types](#2-types-say-which-legs-a-tensor-has) · [3 Options](#3-one-rule-for-options) ·
 [4 Pictures](#4-options-of-a-picture) · [5 Wires](#5-wires) · [6 Programs](#6-programs) ·
@@ -80,12 +81,21 @@ turn to where its neighbour is, `up!` is one leg however wide the tensor, `up*2`
 | `mpo` | left, right, up, down | | `vertex` `covertex` | the same, drawn as a tree |
 | `gate` | up, down under every column; in a plane also back, front | | `site` `peps` `pepo` | plane; with one / two physical legs |
 | `state` | up or down | | `corner` `edge` `half` | the environment of a plane; a site cut along a diagonal |
+| `brick` | a gate on two neighbours that stands on its corner: left, down are its inputs, up, right its outputs | | | |
 | `end` | one | | `block` | wherever a neighbour points at it |
 | `op` (default in circuits) | left, right | | `node` `point` | only those of `\wire` |
 | `copy` | left, right, or turned, and wherever a neighbour points at it | | | |
 
 A leg that ends in front of a tensor without a leg there looks like a contraction and is none. The compiler
 gives a warning that names both tensors.
+
+An operator beside a conjugate one is read so that outputs meet inputs: `\bar U` below `U` is turned, and the two are
+`U U^\dagger`. In a type `flow={left-up, down-right}` says which input belongs to which output; plain `flow` is
+`down-up`. `mark=right` draws a small corner inside a tensor on the side of this leg, which shows how it is turned:
+
+```tex
+\[ \tn[diagonal, brick[mark=right, label=none]]{ \ulcorner & U \\ \bar U & \lrcorner } = \tn[diagonal]{ : wires={left-up, down-right} } \]
+```
 
 Modifiers on legs:
 
@@ -139,7 +149,7 @@ pictures under all of them:
 | | |
 |---|---|
 | for every kind of paper | `soft` (default), `ink` (black and white), `compact`, `dots` (labels beside), `print` (greys that stay apart), `slides`, `dark` |
-| after a series of papers | `rmp` 2011.12127, `tangent` 1810.07006, `handwaving` 1603.03039, `brickwork` 2207.14280, `fusion` 2112.09091, `stringnet` 2008.11187, `algebra` 2204.05940 2203.12563, `ghent` 2404.14611 2110.12726 1809.06747, `fowler` 1208.0928, `litinski` 1808.02892 |
+| after a series of papers | `rmp` 2011.12127, `tangent` 1810.07006, `handwaving` 1603.03039, `brickwork` 2207.14280, `fusion` 2112.09091, `stringnet` 2008.11187, `algebra` 2204.05940 2203.12563, `ghent` 2404.14611 2110.12726 1809.06747, `fowler` 1208.0928, `litinski` 1808.02892, `dualunitary` 2505.11489 1904.02140 |
 
 Your own sheet begins with another one and says what is different:
 
@@ -174,6 +184,8 @@ and the layouts
 
 * `lattice`: the plane seen from above, legs left, right, back, front;
 * `peps`: the plane seen from the side, with physical legs up or down; `\at (x,y,z)` stacks layers;
+* `diagonal`: the plane turned by 45 degrees, so that a circuit of gates is a square lattice: `F \for x=1..5, y=1..5 \where x+y<7`
+  is the light cone of a brick wall, `x` and `y` run along its two rays;
 * `circle`: rows become circles;
 * `upward`, `downward`: read in this direction, and wires run on through empty cells;
 * `circuit`, `code`: see below.
@@ -258,8 +270,9 @@ right, y up (back in space) and z up. Loops, conditions and arithmetic are ordin
 
 | | |
 |---|---|
-| `T : mods \at (x,y) \for x=1..4, y=1..3 \where x<y` | tensors; `\at` may be left out when the variables are the site, or have a list of places |
+| `T : mods \at (x,y) \for x=1..4, y=1..3 \where x<y` | tensors; without `\at` the variables `x`, `y`, `z` are the site; `\at` may also have a list of places |
 | `T : mods \on (1,1)..(2,2), (3,1)` | one tensor over a union of boxes |
+| `\circ \at left, down`, `a : dot \at down*{3}` | a tensor with one leg at every open leg of a side, another one at the third of them |
 | `: red \face (0,0), (1,0), (1,1)`, `\face (0,0)..(2,1)` | a surface: a polygon, a rectangle, or with `: ellipse` the ellipse in it |
 | `(x+1/2,y)`, `(45*k:2)`, `A_{k+1}` | arithmetic in points, polar points, in names |
 | `1..9..2`, `(0,0),(1,2)`, `{(45*k:2) \for k=0..7}` | ranges with a step, lists, a list made by a loop |
@@ -304,7 +317,7 @@ A remark is a text, the thing it is about, and perhaps a side. The compiler find
 | `D : cut \on A.right`, `: arrow \on (1,2)..(4,2)` | a line across the wires, an arrow |
 | `1 : badge \on A` | a small number |
 | `: paint, red \on A..C`, `: band, blue \on A..C` | other colours for what is there, a wide line behind it |
-| `: band \on A--B--C` | the same along a way, from tensor to tensor or from point to point |
+| `: band \on A--B--C` | the same along a way, from tensor to tensor or from point to point; a text stands at its end |
 | `"text" \at (2,3)` | a text at a place |
 
 The side is a word: `"text" : below`. In rows, `[ A & B ]_{\Lambda}` marks a region and `\{ A & B \}^{n}` a
@@ -342,7 +355,7 @@ and a step that does not follow gives a warning.
 | `texlua tex/tn.lua` | |
 |---|---|
 | `check FILE.tex` | does every step follow from the labelled equations it cites? A column of dots is checked with 0, 1 and 2 more copies |
-| `to json FILE.tex` | their networks; also `tex svg qasm stim lean`, see section 12 |
+| `to json FILE.tex` | their networks; also `tex tikz svg qasm stim lean`, see section 12 |
 | `show 'A & B'` | the network of one picture |
 | `code FILE.tex` | the parameters of the stabilizer codes |
 
@@ -494,10 +507,11 @@ logical operator on the qubits it runs through: it must commute with all checks 
 Every picture is a network, and every network can be a picture. One format stands between all that is read and all that is
 written:
 
-    OpenQASM  Stim  quimb  Qiskit  Lean  \tn  \gates   ->   network   ->   \tn  \gates  SVG  OpenQASM  Stim  quimb  Qiskit  Lean
+    OpenQASM  Stim  quimb  Qiskit  Lean  \tn  \gates  ->  network  ->  \tn  \gates  TikZ  SVG  OpenQASM  Stim  quimb  Qiskit  Lean
 
 ```sh
-texlua tex/tn.lua to tex  bell.stim           # a picture of a circuit
+texlua tex/tn.lua to tex  bell.stim           # a picture of a circuit, to go on from by hand
+texlua tex/tn.lua to tikz bell.qasm           # the same as TikZ code: a document for any TeX, without this library
 texlua tex/tn.lua to qasm paper.tex           # the circuits of a paper as programs; also stim, json, svg
 texlua tex/tn.lua to svg  paper.tex --picture=3
 texlua tex/tn.lua to lean paper.tex           # its proofs as theorems, or its circuits as those of FTQCLean
@@ -598,7 +612,7 @@ A picture goes through these files in this order:
 | step | files | result |
 |---|---|---|
 | **read** | `syntax` `number` `read` `language` | the source as cells and lines, all loops carried out |
-| **contract** | `world` `theme` `time` `cell` `ports` `empty` `refer` `way` `line` `cross` `net` | tensors with legs, which leg meets which, and which lines cross |
+| **contract** | `world` `theme` `time` `cell` `ports` `empty` `refer` `way` `line` `rim` `cross` `net` | tensors with legs, which leg meets which, and which lines cross |
 | **lay out** | `size` `frame` `ends` `outline` `layout` | places and sizes on paper |
 | **draw** | `pen` `course` `weave` `tube` `strand` `leader` `notes` `draw` | strokes, written as TikZ code |
 
@@ -608,7 +622,7 @@ picture, every number of them with its meaning.
 `tex` connects this with LuaLaTeX. Programs that want the network and no picture stop after the second step:
 `meaning` `match` `isotopy` (one picture), `linear` `factor` `sum` `derive` (sums of them), `source` `change` `check` `rows`
 (proofs), `formula` `calc` `lean`, and `tn`, the command line. Between networks and the rest of the world stand `json` `format`
-`exchange` `svg`, for circuits `angle` `gateset` (the table of all gates) `program` `history` (the operations in a picture) `qasm`
+`exchange` `press` `svg` `tikz`, for circuits `angle` `gateset` (the table of all gates) `program` `history` (the operations in a picture) `qasm`
 `stim`, and for networks without places `arrange` `draft`.
 
 Your own module is a file `tenkz2-NAME.tex` beside your paper (and `tenkz2-NAME.lua` if it computes),

@@ -3,10 +3,12 @@
 -- A law  n1 T1 + n2 T2 + ... = 0  is a rule for each of its terms: a copy of T1 may be replaced by
 -- the sum of the others.  Every replacement is a linear relation between terms.  An equation
 -- holds if its left side minus its right side is a combination of relations that were found.
--- The search starts from both sides and goes on where fewer terms are waiting.
+-- The search starts from both sides and goes on where fewer terms are waiting.  Where a law may be used in
+-- many places their order alone gives too many terms; then both sides first become as small as they can.
 --
 --   rule        .term .sum     the term that is replaced, and the sum in its place     (see sum)
 --               .vars          the names that are variables in it
+--               .shrinks       are all pictures in the sum smaller than the term?
 --               other fields belong to the caller
 --   step        a rewriting (see match) with
 --               .rule .number  the rule, and the place in its sum of what was put in
@@ -24,7 +26,8 @@ local Factor = require_tenkz 'factor'
 local Sum = require_tenkz 'sum'
 local Derive = {}
 
-local DEPTH, LIMIT = 10, 5000                      -- rounds, and terms on both sides together
+local DEPTH = 10                                   -- rounds
+local SOON, LIMIT = 300, 5000                      -- terms on both sides together
 
 -- ---------------------------------------------------------------- rules
 -- Inside a rule the variables of sums get names that no picture has.
@@ -43,11 +46,12 @@ function Derive.rule(law, i, variables)
   local count, number = { 0 }, law[i][1]
   local t = with_own_names(law[i][2], count)
   if not next(t.factor) and t.graph.n + t.graph.loops == 0 and not next(t.graph.mate) then return nil end
-  local rule = { term = t, sum = {}, vars = setmetatable({}, { __index = variables }) }
+  local rule = { term = t, sum = {}, shrinks = true, vars = setmetatable({}, { __index = variables }) }
   for v in pairs(t.bound) do rule.vars['{' .. v .. '}'] = true end
   for k, x in ipairs(law) do if k ~= i then
     local share = Linear.over(Linear.times({ -1, 1 }, x[1]), number)
     rule.sum[#rule.sum + 1] = { share, with_own_names(x[2], count) }
+    rule.shrinks = rule.shrinks and x[2].graph.n < t.graph.n
   end end
   return rule
 end
@@ -105,7 +109,7 @@ end
 --   side     .found[key]    the step that led to a term;  { term = }  for one it begins with
 --            .front         the terms found last, whose replacements are not known yet
 --            .zero          the steps that ended in nothing
---   search   .rules .count
+--   search   .rules .count .limit
 --            .relations     between all terms                                  (see linear)
 --            .goal          left side minus right side, which has to become zero
 local function side(sum)
@@ -139,7 +143,7 @@ function Search:note(mine, t, sum, steps)
     table.insert(mine.zero, steps.zero)
   end
   self.done = self.relations:learn(t:key(), sum) and self:is_done()
-  return self.done or self.count > LIMIT
+  return self.done or self.count > self.limit
 end
 
 -- apply all rules to the terms in front of one side
@@ -151,8 +155,31 @@ function Search:advance(mine)
       local sum, steps = replace(t, rule, copy)
       return sum and self:note(mine, t, sum, steps)
     end)
-    if self.done or self.count > LIMIT then return end
+    if self.done or self.count > self.limit then return end
   end end
+end
+
+-- the first replacement of a term by smaller ones, and the terms in its place
+function Search:shrink(mine, t)
+  local smaller
+  for _, rule in ipairs(self.rules) do if rule.shrinks and not smaller then
+    Match.copies(rule.term.graph, t.graph, rule.vars, function(copy)
+      local sum, steps = replace(t, rule, copy)
+      if not sum then return false end
+      self:note(mine, t, sum, steps)
+      smaller = {}
+      for k, step in ipairs(steps) do smaller[k] = step.term end
+      return true
+    end)
+  end end
+  return smaller
+end
+
+function Search:shrink_all(mine)
+  local todo = { table.unpack(mine.front) }
+  while #todo > 0 and not self.done do
+    for _, t in ipairs(self:shrink(mine, table.remove(todo)) or {}) do todo[#todo + 1] = t end
+  end
 end
 
 -- ---------------------------------------------------------------- what was found
@@ -202,25 +229,31 @@ local function derivations(A, B, left)
   return out
 end
 
+-- Searches with at most some terms:  the two sides, and whether the search came to an end.
+local function search(left, right, rules, limit, shrink)
+  local A, B = side(left), side(right)
+  local self = { rules = rules, limit = limit, count = #left + #right, relations = Linear.relations() }
+  setmetatable(self, Search)
+  local goal = {}
+  for i, x in ipairs(Sum.minus(left, right)) do goal[i] = { x[1], x[2]:key() } end
+  self.goal = self.relations:vector(goal)
+  self.done = self:is_done()
+  if shrink then self:shrink_all(A); self:shrink_all(B) end
+  for _ = 1, DEPTH do
+    if self.done or #A.front + #B.front == 0 or self.count > limit then break end
+    local forward = #A.front > 0 and (#B.front == 0 or #A.front <= #B.front)
+    self:advance(forward and A or B)
+  end
+  return self.done and { A, B }, self.count <= limit
+end
+
 -- The derivations of  left = right , by the place of their pictures on the left.  If there are
 -- none: nothing, and a reason if the search was given up.
 function Derive.search(left, right, rules)
-  local A, B = side(left), side(right)
-  local search = { rules = rules, count = #left + #right, relations = Linear.relations() }
-  setmetatable(search, Search)
-  local goal = {}
-  for i, x in ipairs(Sum.minus(left, right)) do goal[i] = { x[1], x[2]:key() } end
-  search.goal = search.relations:vector(goal)
-  search.done = search:is_done()
-  for _ = 1, DEPTH do
-    if search.done or #A.front + #B.front == 0 then break end
-    local forward = #A.front > 0 and (#B.front == 0 or #A.front <= #B.front)
-    search:advance(forward and A or B)
-    if not search.done and search.count > LIMIT then
-      return nil, 'no derivation among the first ' .. LIMIT .. ' networks'
-    end
-  end
-  if search.done then return derivations(A, B, left) end
+  local sides, ended = search(left, right, rules, SOON, false)
+  if not (sides or ended) then sides, ended = search(left, right, rules, LIMIT, true) end
+  if sides then return derivations(sides[1], sides[2], left) end
+  return nil, not ended and 'no derivation among the first ' .. LIMIT .. ' networks' or nil
 end
 
 return Derive

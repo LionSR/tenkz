@@ -8,24 +8,24 @@ MAY = {
     "syntax": "", "spell": "syntax", "time": "syntax", "number": "syntax", "space": "", "measure": "", "outline": "",
     "geometry": "number", "path": "geometry", "way": "space geometry path",
     # core: text -> cells -> network
-    "read": "syntax number space", "language": "syntax read world", "world": "syntax spell number",
+    "read": "syntax number space world", "language": "syntax read world", "world": "syntax spell number",
     "theme": "syntax spell world", "cell": "syntax spell read world space", "ports": "syntax spell number world space",
-    "empty": "syntax space ports", "refer": "syntax spell number space ports", "line": "syntax world space ports refer way",
+    "empty": "syntax space ports", "rim": "syntax measure space way cell ports", "refer": "syntax spell number space ports", "line": "syntax world space ports refer way",
     "cross": "measure space geometry path way",
-    "net": "syntax spell number read language world theme space time way cell ports empty refer line cross",
+    "net": "syntax spell number read language world theme space time cell ports empty refer line rim cross",
     # core: network -> paper
     "size": "syntax spell measure space geometry", "frame": "syntax number measure space geometry size",
-    "course": "measure space geometry path way", "ends": "measure space geometry path course way",
+    "course": "measure space geometry path way", "ends": "syntax measure space geometry path course way",
     "layout": "syntax measure space geometry outline size frame ends refer",
     "pen": "syntax measure spell geometry world space", "tube": "syntax measure geometry pen", "leader": "syntax geometry path pen",
     "notes": "syntax number measure space geometry path layout pen leader",
-    "weave": "measure way tube", "strand": "syntax measure space geometry path way course tube weave pen",
+    "weave": "measure way tube", "strand": "syntax measure space geometry path way ends course tube weave pen",
     "draw": "syntax measure theme space geometry layout pen strand notes",
     "rows": "", "tex": "syntax net size draw source check change rows",
     # modules: a step of the compiler each, by the hooks of net
     "onwire": "measure space way", "route": "syntax measure space path way refer line",
     "string": "syntax measure read world space cell refer line route onwire",
-    "cone": "read space cell refer net", "tn": "world space cell refer onwire string cone net", "circuit": "syntax world space net", "tiling": "syntax world space geometry net",
+    "cone": "read space cell refer net", "tn": "world space cell ports refer onwire string cone net", "circuit": "syntax world space net", "tiling": "syntax world space geometry net",
     "code": "syntax world net tiling", "logical": "syntax space code", "braid": "syntax language", "tree": "syntax language",
     # what is read off a network
     "meaning": "syntax", "match": "syntax meaning", "isotopy": "meaning", "source": "syntax",
@@ -35,12 +35,12 @@ MAY = {
     "json": "syntax", "angle": "syntax number", "gateset": "syntax angle", "program": "syntax angle gateset",
     "gates": "syntax read cell language gateset", "history": "syntax angle gateset program meaning space",
     "qasm": "syntax angle gateset program", "stim": "syntax angle gateset program", "format": "syntax meaning program gateset json",
-    "arrange": "", "draft": "syntax world meaning arrange", "svg": "syntax program format",
-    "moments": "syntax gateset program", "exchange": "syntax net source check meaning history format qasm stim moments draft svg lean", "file": "syntax language exchange",
+    "arrange": "", "press": "syntax", "tikz": "syntax press", "draft": "syntax world meaning arrange", "svg": "syntax program format press",
+    "moments": "syntax gateset program", "exchange": "syntax net source check meaning history format qasm stim moments draft svg tikz lean", "file": "syntax language exchange",
     "formula": "syntax meaning", "calc": "syntax meaning match formula",
     "lean": "syntax source match check formula calc",
 }
-MODULES = "cone onwire route string tn circuit tiling code logical braid tree meaning match linear factor sum derive isotopy source change check formula calc lean json angle gateset program gates history qasm stim format moments arrange draft svg exchange file".split()
+MODULES = "cone onwire route string tn circuit tiling code logical braid tree meaning match linear factor sum derive isotopy source change check formula calc lean json angle gateset program gates history qasm stim format moments arrange draft press svg tikz exchange file".split()
 WORDS = r"qubit|\bmeter|measurement|stabilizer|\bmps\b|\bmpo\b|peps|circuit|controls|checks\b"
 bad = []
 listed = [re.findall(r"\w+", re.search(pattern, (TEX / name).read_text())[1])

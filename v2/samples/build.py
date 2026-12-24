@@ -40,6 +40,10 @@ def sheets():
 SHEET = sheets()
 
 
+def sheet_of(source):
+    return next((SHEET[word] for word in source.split() if word in SHEET), "soft")
+
+
 def declarations(path):
     return path.read_text().split("\n## ", 1)[0] + "\n" if not path.read_text().startswith("## ") else ""
 
@@ -67,7 +71,7 @@ def verbatim(lines):
 
 def page(name, k, source, title, code):
     return ("\\typeout{sample %s-%d}\n" % (name, k) +
-            ("\\tnset{theme=%s}\n" % SHEET.get(source.split(" ")[0], "soft") if SERIES else "") +
+            ("\\tnset{theme=%s}\n" % sheet_of(source) if SERIES else "") +
             "\\begin{minipage}{\\linewidth}{\\footnotesize\\textbf{%s-%d}\\enspace %s\\hfill\\textit{%s}}\n"
             "\\[\\displaystyle %s\\]\n{\\fontsize{6}{7}\\selectfont %s}\\end{minipage}\\par\\medskip\\hrule\\medskip\n"
             % (name, k, title, source, "\n".join(code), verbatim(code)))

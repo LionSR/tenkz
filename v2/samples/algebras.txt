@@ -1,28 +1,28 @@
 % The tensor of an operator and the one of its image under the antipode, a filled and an open dot
 \tndeclare{\psi}{mpo}  \tndeclare{M}{mpo, dot, label=none}  \tndeclare{\bar M}{mpo, ring, label=none}
-\tnlayout{fusion}{time=right, wire[red, >]}
+\tnlayout{fusion}{time=down, wire[red]}
 ## 2204.05940 Sec. 2 | Arrows say what is a vector and what a functional; a reversed arrow is the dual space
 \tn{ A : left=<V, right=>V } = \tn{ A : left=>V^*, right=>V } = \tn{ A : left=<V, right=<V^* } = \tn{ A : left=>V^*, right=<V^* }
 ## 2204.05940 Thm 3.1 | A repeated coproduct is a matrix product state with a matrix on its closed bond
 (\phi_1\otimes\dots\otimes\phi_n)\circ\Delta^{n-1}(x) = \tn[trace, bond[red, >]]{ b(x) : matrix & A_1 & A_2 & \cdots & A_n }
 ## 2204.05940 (5.12) | Two representations are fused in one order and split in the other
-\sum_{e\mu} \tn[bond[red, >]]{ \nu : split, bar, left=d, right={a,b} & - & - & \kappa : fuse, bar, right=d \\ & \mu : fuse, bar, right=e & \mu : split, bar, right={b,c} & \\ - : left=c & & & - } = \delta_{\nu\kappa} \sum_{e\mu} \tn[bond[red, >]]{ \mu : fuse, bar, left={d,c}, right=e & \mu : split, bar, right={d,c} \\ & }
-## 2204.05940 (5.17) | The antipode is a representation that is bent back at both ends
-\tn[bond[red, >]]{ S(f) : left=\bar a, right=\bar a } = \tn[bond[red, >]]{ & Z_a^{-1} : left=\bar a & ) \\ ( & f & \\ & Z_a : right=\bar a & }
+\sum_{e\mu} \tn[bond[red, >]]{ \nu : split, left=d, right={a,b} & - & - & \kappa : fuse, right=d \\ & \mu : fuse, right=e & \mu : split, right={b,c} & \\ - : left=c & & & - } = \delta_{\nu\kappa} \sum_{e\mu} \tn[bond[red, >]]{ \mu : fuse, left={d,c}, right=e & \mu : split, right={d,c} \\ & }
+## 2204.05940 Prop. 5.2 | The antipode turns a representation around
+\tn[bond[red]]{ S(f) : left=>\bar a, right=>\bar a } = \tn[bond[red]]{ Z_a : left=>\bar a, right=<a & f : right=<a & Z_a^{-1} : right=>\bar a }
 ## 2204.05940 (5.22) | A bent leg of a fusion tensor is another fusion tensor
-\sum_\mu (C_{ab}^d)_{\nu\mu}\; \tn[bond[red, >]]{ \mu : split, bar, left=b, right={\bar a,d} \\ } = \tn[bond[red, >]]{ ( & Z_a : right=\bar a \\ & \nu : fuse, bar, right=d \\ & }
+\sum_\mu (C_{ab}^d)_{\nu\mu}\; \tn[bond[red, >]]{ \mu : split, left=b, right={\bar a,d} \\ } = \tn[bond[red, >]]{ ( & Z_a : right=\bar a \\ & \nu : fuse, right=d \\ - : left=b & }
 ## 2204.05940 Def. 5.6 | A group-like element goes through a fusion tensor and is doubled
-\tn[bond[red, >]]{ k : mid & \mu : split, bar \\ & } = \tn[bond[red, >]]{ \mu : split, bar & k \\ & k } \qquad \tn[bond[red, >]]{ \mu : fuse, bar & k : mid \\ & } = \tn[bond[red, >]]{ k & \mu : fuse, bar \\ k & }
+\tn[bond[red, >]]{ k : mid & \mu : split \\ & } = \tn[bond[red, >]]{ \mu : split & k \\ & k } \qquad \tn[bond[red, >]]{ \mu : fuse & k : mid \\ & } = \tn[bond[red, >]]{ k & \mu : fuse \\ k & }
 ## 2204.05940 Thm 5.2 | A projector: the sum of all closed representations with their dimensions
 \Omega = \sum_a \frac{d_a}{\xi_a D^2}\; \tn[trace, bond[red, >]]{ \psi : up, down & \psi : up, down & \cdots & \psi : up, down }
 ## 2204.05940 (6.4) | An operator is pulled through a closed one: the filled tensor becomes an open one
 \tn[circle, bond[red, >]]{ & & & \bar M \\ M & M & M & M \\ b : dot, blue, label=none \at (4.5,1) } = \tn[circle, bond[red, >]]{ M : left=none & M & M : right=none & \\ M & M & M & M }
 ## 2204.05940 Sec. 7 | An operator around a vertex: filled where a wire leaves, open where it comes in
-\tn[lattice, wire[>]]{ A : site \\ O_v : red, heavy, over, label=none \around A } = \tn[circle, bond[red, >]]{ M & \bar M & M & \bar M }
+\tn[lattice]{ A : site \\ O_v : red, >, label=none \around A } = \tn[circle, bond[red, >]]{ M & \bar M & M & \bar M }
 ## 2204.05940 Sec. 7 | The group-like element may stand anywhere around a face
 \tn[circle, bond[red, >]]{ M & \bar M & M & \bar M \\ g_L : dot, green \at (1.5,1) } = \tn[circle, bond[red, >]]{ M & \bar M & M & \bar M \\ g_L : dot, green \at (3.5,1) }
 ## 2008.11187 (6) | The pentagon: five trees and the moves between them
-\diagram[size=1]{ & \tree[fusion]{ ((a b) (c d)) } & & \\ \tree[fusion]{ (((a b) c) d) } & & & \tree[fusion]{ (a (b (c d))) } \\ & \tree[fusion]{ ((a (b c)) d) } & \tree[fusion]{ (a ((b c) d)) } & \\ {}^0\!F \wire (1,2), (2,3) \\ {}^0\!F \wire (2,3), (4,2) \\ {}^0\!F \wire (1,2), (2,1) \\ {}^0\!F \wire (2,1), (3,1) \\ {}^0\!F \wire (3,1), (4,2) }
+\diagram{ & \tree[fusion]{ ((a b) (c d)) } & & \\ \tree[fusion]{ (((a b) c) d) } & & & \tree[fusion]{ (a (b (c d))) } \\ & \tree[fusion]{ ((a (b c)) d) } & \tree[fusion]{ (a ((b c) d)) } & \\ {}^0\!F \wire (1,2), (2,3) \\ {}^0\!F \wire (2,3), (4,2) \\ {}^0\!F \wire (1,2), (2,1) \\ {}^0\!F \wire (2,1), (3,1) \\ {}^0\!F \wire (3,1), (4,2) }
 ## 2008.11187 (13) | Tensors of a module category: the lines carry objects of one category, the regions of others
 \tn[gap=1.4, wire[ribbon=1.3, ->]]{ \wire (0,2), (4,2) : red \\ \wire (2,0), (2,4) \\ A : text \at (1,3) \\ B : text \at (3,3) \\ C : text \at (1,1) \\ D : text, ink \at (3,1) } := \frac{\bigl({}^2F^{aC\alpha}_B\bigr)^{D,nk}_{A,jm}}{\sqrt{d_Ad_D}}
 ## 2008.11187 (14) | An operator is pulled through a vertex
@@ -34,11 +34,11 @@
 ## 2008.11187 Fig. 5 | The evaluation of a graph on a sphere
 \graph[gap=2, rowgap=1.5, wire[>]]{ A_2 : gray & & B_2 : gray \\ A_1 : gray & & B_1 : gray \\ \wire A_1, A_2 : bend=30 \\ \wire A_2, B_2 : bend=30 \\ \wire B_1, B_2 : bend=-30 \\ \wire A_1, B_1 : bend=-30 \\ \Omega \wire (1,1), (3,2) : violet, over \\ \alpha \wire (1,2), (3,1) }
 ## 2203.12563 (5) | The F symbol relates two ways to split one string into three
-\tn[bond[red]]{ & \nu : split, bar, right={a,b} \\ \mu : split, bar, left=e, right=d & \\ & - : right=c } = \sum_{f\chi\eta} \bigl(F^{abc}_e\bigr)^{d\mu\nu}_{f\chi\eta}\; \tn[bond[red]]{ \eta : split, bar, left=e, right={a,f} & - \\ & \chi : split, bar, right={b,c} \\ & }
+\tn[bond[red]]{ & \nu : split, right={a,b} \\ \mu : split, left=e, right=d & \\ & - : right=c } = \sum_{f\chi\eta} \bigl(F^{abc}_e\bigr)^{d\mu\nu}_{f\chi\eta}\; \tn[bond[red]]{ \eta : split, left=e, right={a,f} & - \\ & \chi : split, right={b,c} \\ & }
 ## 2203.12563 (16) | A symmetry acts on a state: the block g x is all that is left of the product
-\tn[bond[red]]{ O_g & \\ A_x : bond[ink] & } = \tn[bond[red]]{ V : fuse, bar, gray, left={g,x}, left*{2}[ink], right[ink] & A_{gx} : mps, up, mid, bond[ink] & \bar V : split, bar, gray, left[ink], right={g,x}, right*{2}[ink] \\ & & }
+\tn[bond[red]]{ O_g & \\ A_x : bond[ink] & } = \tn[bond[red]]{ V : fuse, left={g,x}, left*{2}[ink], right[ink] & A_{gx} : mps, up, mid, bond[ink] & \bar V : split, left[ink], right={g,x}, right*{2}[ink] \\ & & }
 ## 2203.12563 (17) | The L symbol: two symmetries act one after the other, or fused into one
-\tn[bond[red]]{ - : left=g & V : fuse, bar, gray, left*{2}[ink], right[ink]=ghx \\ V : fuse, bar, gray, left={h,x}, left*{2}[ink], right[ink] & \\ & } = L^x_{g,h}\; \tn[bond[red]]{ W : fuse, bar, left={g,h} & \\ & V : fuse, bar, gray, left*{2}[ink], right[ink]=ghx \\ - : left=x, bond[ink] & }
+\tn[bond[red]]{ - : left=g & V : fuse, left*{2}[ink], right[ink]=ghx \\ V : fuse, left={h,x}, left*{2}[ink], right[ink] & \\ & } = L^x_{g,h}\; \tn[bond[red]]{ W : fuse, left={g,h} & \\ & V : fuse, left*{2}[ink], right[ink]=ghx \\ - : left=x, bond[ink] & }
 ## 1611.08519 Fig. 16 | Fusion of three operators does not depend on the order
 \tn[bond[red]]{ & X_\mu^+ : split & a : mpo & X_\mu : fuse & \\ X_\nu^+ : split & & b : mpo & & X_\nu : fuse \\ & - & c : mpo & - & } = \tn[bond[red]]{ X_\sigma^+ : split & - & a : mpo & - & X_\sigma : fuse \\ & X_\lambda^+ : split & b : mpo & X_\lambda : fuse & \\ & & c : mpo & & }
 ## 1611.08519 Fig. 17 | An F symbol is a closed network of four fusion tensors, and the pentagon has such boxes in it

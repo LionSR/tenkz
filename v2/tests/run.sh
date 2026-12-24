@@ -28,12 +28,13 @@ job samples python3 samples/build.py
 job series  python3 samples/build.py --series
 for k in 1 2 3; do job "themes-$k" texlua tests/themes.lua $k 3; done
 job module  tests/module.sh
+job tikz    tests/tikz.sh
 job warnings tests/warnings.sh
 job time    python3 tests/time.py
 job values  python3 tests/values.py
 job exchange ${PYTHON:-python3} tests/exchange.py
 job refused refused
-for f in examples/blueprint examples/symmetry examples/strings examples/braiding examples/renormalization examples/fundamental tests/right tests/braids; do
+for f in examples/blueprint examples/symmetry examples/strings examples/braiding examples/renormalization examples/fundamental examples/dualunitary tests/right tests/braids; do
   job "check-${f#*/}" texlua tex/tn.lua check --strict "$f.tex"
 done
 wait

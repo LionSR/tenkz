@@ -12,7 +12,7 @@ local Notes = require_tenkz 'notes'
 local M = require_tenkz 'measure'
 local Theme = require_tenkz 'theme'
 local D = {}
-local abs = math.abs
+local abs, min = math.abs, math.min
 local num, pt, unit, chain = G.num, G.pt, G.unit, Pen.chain
 local SIDE = Pen.SIDE
 
@@ -92,12 +92,14 @@ local function shape(pen, n, depth, style)
   return n.x, n.y
 end
 
--- the side on which the label has the shortest way to a free place, the first of them, and that way
-local AROUND = { 'below', 'above', 'upright', 'upleft', 'downright', 'downleft', 'right', 'left' }
+-- The side on which the label has the shortest way to a free place, the first of them, and that way.  What
+-- closes a leg has its label where the leg points.
+local AROUND = { SIDE.below, SIDE.above, SIDE.upright, SIDE.upleft, SIDE.downright, SIDE.downleft, SIDE.right,
+                 SIDE.left }
 local function empty_side(pen, n)
   local best, least
-  for _, name in ipairs(AROUND) do
-    local side = SIDE[name]
+  local ahead = n.cap and { { -n.cap.d[1], -n.cap.d[2] } } or {}
+  for _, side in ipairs(table.move(AROUND, 1, #AROUND, #ahead + 1, ahead)) do
     local way = pen:clearance(Pen.edge(n, side), side, n.text, 'T', n)
     if way == 0 then return side, 0 end
     if not least or way < least then best, least = side, way end
@@ -128,13 +130,36 @@ local function names_of_legs(pen, n, style)
   end end
 end
 
+-- the outline of a tensor, and what is in it; gives the place of its text
+local function body(pen, n, depth, style)
+  return (n.outline and union or n.points and polygon or shape)(pen, n, depth, style)
+end
+
+-- A corner like that of the tensor, further inside, on the side of the leg that  mark  names: the outline,
+-- made smaller, in a quarter of the plane.  Both arms are as long as half the shorter side.
+local INSIDE = { [false] = .62, [true] = .8 }      -- is there a text within the mark?
+local function sign(x) return x > .1 and 1 or x < -.1 and -1 or 0 end
+local function mark(pen, n, depth)
+  if n.outline then S.fail('%s  has no shape in which there is a place for a mark', n.text) end
+  local d, k = pen.frame:toward(Space.middle(n), n.mark), INSIDE[n.text ~= '' and not n.beside]
+  local w, h, a, b, points = k * n.w, k * n.h, sign(d[1]), sign(d[2]), {}
+  for i, q in ipairs(n.points or {}) do points[i] = { k * q[1], k * q[2] } end
+  local small = setmetatable({ w = w, h = h, points = n.points and points }, { __index = n })
+  local arm = min(w, h) / 2
+  local x, y = n.x + a * (w / 2 - arm), n.y + b * (h / 2 - arm)
+  pen:stroke(depth, 'tnquarter', '', x, y, math.deg(math.atan(b, a)), w + h)
+  body(pen, small, depth, 'fill=none,rounded corners=.3*\\tncorner em')
+  pen:put(depth, '\\tnwhole ')
+end
+
 local function tensor(pen, n)
   local style = chain(fill_of(pen, n), pen.st.sty.tensor, n.sty.tensor)
   local depth, label = tensor_depth(pen, n), chain(pen.st.sty.label, n.sty.label)
   -- a label stands on its tensor, or on the paper like a note, or has itself the colour of the tensor
   if n.def.text and n.tinted then label = chain('text=' .. Pen.colour(n.look.tint), label)
   elseif n.def.text or n.beside or n.look.tone == 'hollow' then label = chain('text=note', label) end
-  local x, y = (n.outline and union or n.points and polygon or shape)(pen, n, depth, style)
+  local x, y = body(pen, n, depth, style)
+  if n.mark then mark(pen, n, depth) end
   if n.beside then label_beside(pen, n, label)
   elseif n.class == 'label' then
     x, y = place_of_label(pen, n, x, y)
@@ -170,10 +195,10 @@ local function own_code(pen)
 end
 
 function D.draw(net, sizes)
+  Strand.style_all(net)
   L.layout(net, sizes)
   local pen = Pen.new(net, sizes)
   pen.rank = net.frame.solid and rank_nodes(net)
-  Strand.style_all(net)
   paint(pen)
   Strand.draw(pen)
   tensors(pen)

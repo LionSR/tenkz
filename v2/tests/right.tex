@@ -54,6 +54,15 @@
 \end{equation}
 \begin{tnproof} \tn{E} \by{\eqref{one}, \eqref{entries}} \tn{K & P^{-1}} + \tn{E & P} - \tn{K & P^{-1}} \end{tnproof}
 \begin{tnproof} \tn{E & P} + \tn{E & Q} + \tn{F & Q} \by{\eqref{entries}} \tn{K} + \tn{L} \end{tnproof}
+% a gate that stands on its corner: a conjugate below it has its outputs above, one beside it below
+\begin{align}
+  \tn[diagonal]{ \ulcorner & U : brick \\ \bar U : brick & \lrcorner } &= \tn[diagonal]{ : wires={left-up, down-right} } \label{time} \\
+  \tn[diagonal]{ U : brick & \urcorner \\ \llcorner & \bar U : brick } &= \tn[diagonal]{ : wires={left-down, up-right} } \label{space}
+\end{align}
+\begin{tnproof}[diagonal] \tn{ & \ulcorner & U : brick \\ \ulcorner & \bar U : brick & \lrcorner \\ U : brick & \lrcorner & : none }
+  \by{\eqref{time}} \tn{ U : brick } \end{tnproof}
+\begin{tnproof}[diagonal] \tn{ U : brick & \urcorner & \\ \llcorner & \bar U : brick & \urcorner \\ & \llcorner & U : brick }
+  \by{\eqref{space}} \tn{ U : brick } \end{tnproof}
 % every line of a display is checked, and one that begins with a relation goes on with the line before
 \begin{align}
   \tn{E & X} &\by{\eqref{one}} \tn{E & P & X} + \tn{E & Q & X} \notag \\

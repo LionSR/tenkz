@@ -303,8 +303,9 @@ function Frame:axes()
   for a, v in ipairs(S.list(opt.view or '')) do E[a] = Number.point(v) end
   if opt.map then
     local f = S.list(opt.map)
+    local function whole(x) return math.floor(x + EPS) end         -- what stands on a wire is no column
     self.map = function(p)
-      local env = { x = p[1], y = p[self.V], z = p[self.O], X = self.hi[1], Y = self.hi[self.V],
+      local env = { x = p[1], y = p[self.V], z = p[self.O], X = whole(self.hi[1]), Y = whole(self.hi[self.V]),
         u = self.size + self.gap, size = self.size, gap = self.gap }
       return { Number.value(f[1], env), Number.value(f[2], env) }
     end

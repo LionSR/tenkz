@@ -4,11 +4,6 @@
 \tntype{rot}{left,right}[sharp, green]
 \tntype{cli}{left,right}[sharp, orange]
 \tntype{mea}{left,right}[sharp, blue]
-\tntype{dual}{(1,1),(-1,1),(1,-1),(-1,-1)}
-\tndeclare{V}{dual, red, sharp, label=none}
-\tndeclare{V^*}{dual, blue, sharp, label=none}
-\tndeclare{F}{dual, green, sharp, label=none}
-\tntype{pair}{left,right,(-1,1),(1,1)}
 \tntype{pt}{}[round, orange, size=.4]
 ## 1809.03842 | Groups of gates with frames and names, a brace over a part that repeats
 \circuit{ & H & \bullet & H & \bullet & H & \bullet & \oplus & \bullet & \\ & & \oplus & H & \oplus & H & \oplus & \bullet & \oplus & \\ \text{reversed} : region, blue, dashed \on (4,1)..(6,2) \\ \text{swap} : region, red \on (7,1)..(9,2) \\ \text{once per round} : brace, label=above \on (2,2)..(6,2) }
@@ -54,20 +49,6 @@
 \circuit{ & \bullet & \\ & \oplus & } = \circuit{ & ZZ : mea, tall=2, note=a & & & Z^{b} & \\ |+\rangle & & XX : mea, tall=2, note=b & Z : mea, note=c & : none & : none \\ & & & & X^{a+c} & }
 ## process tensor | A process with memory: slots for operations at three times
 \circuit{ \rho : tall=2, left=none & & V' : tall=2 & & V' : tall=2 & & V' : tall=2 & : discard \\ & : none & & : none & & : none & & \\ \mathcal T : region, blue \on (1,2)..(8,2), (1,1), (3,1), (5,1), (7,1) }
-## 1904.02140 Eqs. (6), (7) | A gate that is unitary in time and in space, and the same after folding
-\begin{gathered} \tn[lattice]{ U : node, (-1,1), (1,1), red, sharp \at (1,2) \\ U^* : node, (-1,-1), (1,-1), blue, sharp \at (1,1) \\ \wire U, U^* \\ \wire U, U^* } = \tn{ | & | } \qquad \tn[lattice]{ U : node, (-1,1), (-1,-1), red, sharp \at (1,1) \\ U^* : node, (1,1), (1,-1), blue, sharp \at (2,1) \\ \wire U, U^* \\ \wire U, U^* } = \tn{ - \\ - } \\ \tn[lattice, gap=.3]{ F \at (0,0) \\ : ring, node, (-1*s,-1) \at (s,1) \for s=-1..1..2 } = \tn[lattice, gap=.3]{ : ring, node, (s,-1) \at (s,1) \for s=-1..1..2 } \qquad \tn[lattice, gap=.3]{ F \at (0,0) \\ : ring, node, (-1,-1*s) \at (1,s) \for s=-1..1..2 } = \tn[lattice, gap=.3]{ : ring, node, (-1,s) \at (1,s) \for s=-1..1..2 } \end{gathered}
-## 1904.02140 | A correlation function: only gates in the red and in the blue cone matter
-\tn[lattice, gap=.2, size=1]{ V \at (x,y) \for x=1..13, y=5..8 \where mod(x+y,2)=0 \\ V^* \at (x,y) \for x=1..13, y=1..4 \where mod(x+y,2)=0 \\ : face, red, clear \face (6.5,8.5), (2.5,4.5), (6.5,.5), (10.5,4.5) \\ : face, blue, clear \face (9.5,4.5), (5.5,8.5), (13.5,8.5) \\ a : point, dot, label=above \at (6.5,8.5) \\ b : point, dot, label=right \at (9.5,4.5) }
-## 1904.02140 | The folded circuit: what remains is a rectangle, its edges are traces
-\tn[lattice, gap=.2, size=1]{ F \at (u-v,u+v) \for u=1..6, v=1..4 \\ b : dot, node, (1,1) \at (-1,1) \\ : ring, node, (1,1) \at (-v,v) \for v=2..4 \\ : ring, node, (-1,1) \at (u,u) \for u=1..6 \\ : ring, node, (-1,-1) \at (7-v,7+v) \for v=1..3 \\ a : dot, node, (-1,-1), label=above \at (3,11) \\ : ring, node, (1,-1) \at (u-5,u+5) \for u=1..6 }
-## 1904.02140 | On a light ray: powers of one channel
-\tn[lattice, gap=.2, size=1]{ F \at (u,u) \for u=1..5 \\ : ring, node, (-1,1) \at (u+1,u-1) \for u=1..5 \\ : ring, node, (1,-1) \at (u-1,u+1) \for u=1..5 \\ b : dot, node, (1,1) \at (0,0) \\ a : dot, node, (-1,-1) \at (6,6) } = \tn{ b : end & \mathcal M & \mathcal M & \cdots & \mathcal M & a : end }
-## 1911.11175 Fig. 1 | A matrix product state evolves in time; the transfer matrix acts across space
-\tn[lattice, gap=.2, size=1]{ : pair, orange \at (x,0) \for x=1..11..2 \\ \wire (x,0), (x+2,0) \for x=1..9..2 \\ V \at (x,y) \for x=1..11, y=1..4 \where mod(x+y,2)=1 \\ V^* \at (x,y) \for x=1..11, y=5..8 \where mod(x+y,2)=1 \\ E(t) : region, violet, label=above \on (6,0)..(7,8) \\ O : point, dot, label=left \at (3.5,4.5) }
-## influence matrix | The bath to the left of a cut, seen as one state in time
-\tn[lattice, gap=.2, size=1]{ F \at (x,y) \for x=1..5, y=1..8 \where mod(x+y,2)=0 \\ : ring, node, (1,-1) \at (x-.6,8.6) \for x=2..4..2 \\ : ring, node, (-1,-1) \at (x+.6,8.6) \for x=2..4..2 \\ : dot, node, (1,1) \at (x-.6,.4) \for x=1..5..2 \\ : dot, node, (-1,1) \at (x+.6,.4) \for x=1..5..2 } = \tn[lattice]{ I : block, tall=4, right*8 }
-## 2207.14280 Fig. 6(d) | A state moves across space: exchanges of wires on both sides of dual-unitary gates
-\tn[lattice, gap=.3, size=1]{ V \at (x,y) \for x=4..7, y=1..5 \where mod(x+y,2)=0 \\ \wire (x-.5,y-.5), (x+.5,y+.5) \for x=1..10, y=1..5 \where mod(x+y,2)=0 and (x<4 or x>7) \\ \wire (x-.5,y+.5), (x+.5,y-.5) \for x=1..10, y=1..5 \where mod(x+y,2)=0 and (x<4 or x>7) \\ : band, blue \on (.5,.5)--(3.5,3.5)--(7.5,3.5)--(9.5,5.5) }
 ## 2207.14280 Fig. 2 | A cut through a circuit crosses four wires: it bounds the entropy
 \circuit[upward]{ : wide=2 \at (x,y) \for x=1..9, y=1..5 \where mod(x+y,2)=0 \\ B : brace, blue, label=above \on (1,5)..(6,5) \\ A : brace, red, label=above \on (7,5)..(10,5) \\ \wire (6.5,5.6), (6.5,4.5), (5.5,4.5), (5.5,3.5), (6.5,3.5), (6.5,2.5), (7.5,2.5), (7.5,1.5), (6.5,1.5), (6.5,.4) : red, heavy }
 ## 2207.14280 Fig. 7 | A circuit that is measured at random places, and the tree of its outcomes

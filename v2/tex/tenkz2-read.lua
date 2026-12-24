@@ -8,10 +8,12 @@
 --          .area                       \on    ranges { a, b } of references
 --          .corners                    \face  ranges too: the corners of a rectangle
 --          .on                         \at    the reference of a wire
+--          .rim                        \at    a side:  down  or  down*{3} , { side =, count = }
 --
 -- A reference is a point or the name of something:  { 1, 2 } , 'A' , 'A.right' , 'A--B' .
 local S = require_tenkz 'syntax'
 local Number = require_tenkz 'number'
+local W = require_tenkz 'world'
 local Space = require_tenkz 'space'
 local Read = {}
 
@@ -273,7 +275,23 @@ local function list_of(read, s, env)
 end
 local function ranges(s, env) return list_of(range, s, env) end
 
+-- the open legs of a side:  down , or one of them,  down*{3}
+local function side(s, env)
+  local word, count = s:match '^(%a+)%s*%*%s*{?(.-)}?$'
+  if not (W.DIR[word or s] or W.DIAGONAL[word or s]) then return nil end
+  return { side = word or s, count = word and Number.value(count, env) }
+end
+
 -- ---------------------------------------------------------------- free lines
+-- Without a place the variables of its loop are one: x, y, z are the coordinates, others are in order.
+local AXIS = { x = 1, y = 2, z = 3 }
+local function site_of(vars, env)
+  local site = {}
+  for k, v in ipairs(vars) do site[AXIS[v.key] or k] = env[v.key] end
+  if site[2] or site[3] then site[1], site[2] = site[1] or 1, site[2] or 1 end
+  return site
+end
+
 -- A free line for one choice of its variables.  It is added to the cells, the wires or, when a
 -- module has to place it, the lines.
 local function add_cell(out, c, env, vars, how, at, repeated)
@@ -302,15 +320,14 @@ local function add_cell(out, c, env, vars, how, at, repeated)
   elseif c.area then cell.area = places(c.area)
   elseif at then
     if type(at) == 'string' then
+      cell.rim = side(at, env)
+      if cell.rim then out.caps[#out.caps + 1] = cell; return end
       cell.on = at
       out.lines[#out.lines + 1] = cell
       return
     end
     cell.site = at
-  else
-    cell.site = {}
-    for k, v in ipairs(vars) do cell.site[k] = env[v.key] end
-  end
+  else cell.site = site_of(vars, env) end
   if cell.site then cell.site.grain = grain end
   out[#out + 1] = cell
 end
@@ -329,7 +346,7 @@ function Read.cells(body, how)
   local matrix, free = read_lines(put_in(how.words or {}, body, 1))
   for i, row in ipairs(matrix) do for j, cell in ipairs(row) do cell.id = i .. ',' .. j end end
   if how.copies then repeat_columns(matrix, how.copies) end
-  local out = { rows = 0, cols = 0, free = 0, lines = {}, wires = {} }
+  local out = { rows = 0, cols = 0, free = 0, lines = {}, wires = {}, caps = {} }
   for _, row in ipairs(matrix) do
     local grain = Read.grain(row.coarse or how.coarse, how.plane, how.env)
     local wide, tall = table.unpack(grain or Space.SITE)

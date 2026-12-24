@@ -62,13 +62,22 @@ local function shape(frame, n)
   end
 end
 
+-- The middle of the rows, which is the origin; if they are slanted, of the tensors, whatever closes their
+-- legs.
+local function middle(frame)
+  if frame.flat or frame.map then return 0 end
+  local lo, hi = huge, -huge
+  for _, n in ipairs(frame.nodes) do if not n.cap then lo, hi = min(lo, n.y), max(hi, n.y) end end
+  return lo <= hi and (lo + hi) / 2 or 0
+end
+
 -- The height at which a picture sits on the axis of its formula.  Two sides of an equation
 -- have the same open legs, so a picture sits there with the open legs of its tensors to the left
 -- and right; without any, with the middle of its rows.  axis=A chooses the tensor A, axis=2 the
 -- row 2 of the plane, axis=middle the middle.
 local function axis(net, frame)
   local want, lo, hi = net.opt.axis, huge, -huge
-  if want == 'middle' then return 0 end
+  if want == 'middle' then return middle(frame) end
   if tonumber(want or '') then
     local p = { 0, 0, 0 }
     p[net.V] = tonumber(want)
@@ -78,7 +87,7 @@ local function axis(net, frame)
   for _, l in ipairs(net.open) do if (l.side == 'left' or l.side == 'right') and not l.outer then
     lo, hi = min(lo, l.e[2]), max(hi, l.e[2])
   end end
-  return lo <= hi and (lo + hi) / 2 or 0
+  return lo <= hi and (lo + hi) / 2 or middle(frame)
 end
 
 function L.layout(net, sizes)

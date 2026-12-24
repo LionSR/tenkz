@@ -19,6 +19,7 @@ local G = require_tenkz 'geometry'
 local Path = require_tenkz 'path'
 local Course = require_tenkz 'course'
 local Way = require_tenkz 'way'
+local Ends = require_tenkz 'ends'
 local Weave = require_tenkz 'weave'
 local Pen = require_tenkz 'pen'
 local Tube = require_tenkz 'tube'
@@ -27,22 +28,12 @@ local Strand = {}
 local min, abs = math.min, math.abs
 local pt, unit, chain = G.pt, G.unit, Pen.chain
 
--- the leg on the other side of a piece of wire; a matrix in a cup stands on such a piece
-local function across(l)
-  local n = l.node
-  if n.dots then return end
-  if n.bend and n.kind == 'tensor' then return n.legs[l == n.legs[1] and 2 or 1] end
-  for _, p in ipairs(n.pairs or {}) do
-    if p[1] == l then return p[2] elseif p[2] == l then return p[1] end
-  end
-end
-
 -- ---------------------------------------------------------------- styles
 -- what a tensor says about its leg holds along the whole wire, also through gates it passes
 function Strand.style(l, style, seen)
   local function passed()
     if l.beyond then return l.beyond end           -- a tensor stands on the wire
-    if not l.node.look.passes then return across(l) end
+    if not l.node.look.passes then return Way.across(l) end
     for _, m in ipairs(l.node.legs) do if m.word == 'right' then return m end end
   end
   while l and not seen[l] do
@@ -79,17 +70,6 @@ function Strand.style_all(net)
   end end
 end
 
--- the mark  > < /  that a style puts in the middle of its strand, and the style without it
-local MARK = { ['>'] = true, ['<'] = true, ['/'] = true }
-local function marked(style)
-  if not (style and style:find '[></]') then return nil, style end
-  local mark, rest = nil, {}
-  for _, part in ipairs(S.list(style)) do
-    if MARK[part] then mark = part else rest[#rest + 1] = part end
-  end
-  return mark, table.concat(rest, ',')
-end
-
 -- ---------------------------------------------------------------- depth
 -- a line that passes over everything or under it does so also at tensors
 local function depth_of(pen, l)
@@ -112,7 +92,7 @@ local function write_on(pen, l, m, path, style)
   local d = unit { m.p[1] - l.p[1], m.p[2] - l.p[2] }
   if path then mid, d = path:at(.5), path:tangent(.5) end
   if mark and path then pen:arrow(depth_of(pen, l), mid, l.arrow and d or { -d[1], -d[2] }, mark, style) end
-  local how = { off = M.text.mark[mark or marked(style)] or 0, style = l.label_style or m.label_style }
+  local how = { off = M.text.mark[mark or Ends.marked(style)] or 0, style = l.label_style or m.label_style }
   if path and l.named then l.named.how = how
   else pen:text(mid, Pen.beside(d, l.label_side or m.label_side), label, how) end
 end
@@ -157,7 +137,7 @@ end
 -- the wire behind it.
 local function outward(pen, l, path)
   if l.fan then return abs(l.d[2]) > .5 and { 0, l.d[2] > 0 and 1 or -1 } or l.d end
-  local behind = not path and across(l)
+  local behind = not path and Way.across(l)
   if behind then path = Course.open(pen.frame, behind):reversed() end
   return l.free and path and path:tangent(1) or l.d
 end
@@ -243,7 +223,7 @@ local function follow(pen, l, done)
     if Way.runs(l) == false or l.wrap and l.dir[l.wrap] < 0 then against = true end
     done[m] = true
     add(between(pen, l, m))
-    local next = across(m)
+    local next = Way.across(m)
     told = told or l.wrap or Way.runs(l) ~= nil
     if not next and not told then against = reading(pen, first) < reading(pen, m) end
     if next then add(inside(pen, m.node, m, next)) end
@@ -306,7 +286,7 @@ local function draw(pen, pieces)
   end
   for i, s in ipairs(strokes) do
     local parts, mark = s.path:without(s.cuts), nil
-    mark, s.style = marked(s.style)
+    mark, s.style = Ends.marked(s.style)
     if mark and i == (#strokes + 1) // 2 then put_mark(pen, s, mark) end
     for k, path in ipairs(parts) do
       local style = without_tips(s.style, i == 1 and k == 1, i == #strokes and k == #parts)
@@ -327,11 +307,11 @@ local function strands_of(pen)
       if not done[l] and fits(l) then add(follow(pen, l, done)) end
     end end
   end
-  begin_at(function(l) return not across(l) end)   -- at tensors,
+  begin_at(function(l) return not Way.across(l) end)   -- at tensors,
   -- at open ends that lead into a wire cell,
   for _, n in ipairs(pen.net.nodes) do for _, l in ipairs(n.legs) do
     if not l.to and not done[l] then
-      local first, next = open_end(pen, l), across(l)
+      local first, next = open_end(pen, l), Way.across(l)
       done[l] = true
       local pieces = first and first.path and backwards { first } or {}
       pieces[#pieces + 1] = inside(pen, n, l, next)

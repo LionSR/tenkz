@@ -32,8 +32,8 @@ local Cell = require_tenkz 'cell'
 local Ports = require_tenkz 'ports'
 local Empty = require_tenkz 'empty'
 local Refer = require_tenkz 'refer'
-local Way = require_tenkz 'way'
 local Line = require_tenkz 'line'
+local Rim = require_tenkz 'rim'
 local Cross = require_tenkz 'cross'
 local Language = require_tenkz 'language'
 local N = {}
@@ -219,66 +219,6 @@ local function periodic(net)
   for a = 1, 3 do if net.periodic[a] then Space.wrap(net, a) end end
 end
 
--- ---------------------------------------------------------------- open legs
--- What continues at the dots is not an end.
-local function goes_on(dots, l)
-  for _, n in ipairs(dots) do if Space.covers(n, Space.ahead(l)) then return true end end
-  return false
-end
-
-local function open_legs(net)
-  local open, dots = {}, {}
-  for _, n in ipairs(net.nodes) do if n.dots then dots[#dots + 1] = n end end
-  for _, n in ipairs(net.nodes) do if not n.dots then for _, l in ipairs(n.legs) do
-    if not l.to and l.outer ~= true then
-      l.hidden = goes_on(dots, l) or nil
-      if not l.hidden then open[#open + 1] = l end
-    end
-  end end end
-  return open
-end
-
-local SIDE = { left = 1, right = 2, up = 3, down = 4, back = 5, front = 6, start = 7, ['end'] = 8 }
-local CLOSED = { left = true, right = true, back = true, front = true }
-
--- side by side; on the left and right from top to bottom, elsewhere from left to right
-local function rank(net, l)
-  local whole, V = l.on and l.on.from or l, net.V  -- whatever stands on the wire
-  local p = whole.way and Way.far(whole) or Space.place(whole)
-  if l.side == 'left' or l.side == 'right' then return { -p[V], -p[5 - V], p[1], l.order or 0 } end
-  return { V == 2 and -p[2] or 0, p[1], p[2], p[3], l.order or 0 }
-end
-
-function N.boundary(net)
-  local open, count, signature = open_legs(net), {}, {}
-  for _, l in ipairs(open) do
-    l.side = type(l.outer) == 'string' and l.outer or l.word or 'other'
-    l.rank = rank(net, l)
-  end
-  table.sort(open, function(l, m)
-    if l.side == m.side then return Space.precedes(l.rank, m.rank) end
-    local p, q = SIDE[l.side] or 9, SIDE[m.side] or 9
-    if p ~= q then return p < q end
-    return l.side < m.side
-  end)
-  net.open = {}
-  for _, l in ipairs(open) do
-    local bare = net.opt.closed and CLOSED[l.side] or net.opt[l.side] == 'none'
-    if bare and not l.outer then l.hidden = true
-    else
-      count[l.side] = (count[l.side] or 0) + 1
-      l.number = count[l.side]
-      local texts = net.opt[l.side]                -- left={i,j} names the open legs of a side
-      local text = type(texts) == 'string' and S.list(texts)[l.number]
-      if text and not l.label then Ports.write(l, text) end
-      net.open[#net.open + 1] = l
-    end
-  end
-  for side, n in pairs(count) do signature[#signature + 1] = side .. ' ' .. n end
-  table.sort(signature)
-  net.signature = table.concat(signature, ', ')
-end
-
 -- ---------------------------------------------------------------- the passes in order
 -- a picture is what stands in the source, see source
 function N.elaborate(world, picture, copies)
@@ -297,13 +237,14 @@ function N.elaborate(world, picture, copies)
   loops(net)
   ties(net)
   Space.contract(net)
+  Rim.close(net, cells.caps)
   run('cross', net)
   periodic(net)
   Cross.find(net)
   Refer.targets(net)
   Line.name_ends(net)
   run('done', net)
-  N.boundary(net)
+  Rim.name(net)
   net.unanswered = Ports.unanswered(net)
   return net
 end

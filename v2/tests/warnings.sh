@@ -16,4 +16,4 @@ count() {
 right=$(($(count ../tests/right.tex '\(the \)\?step') + $(count ../tests/braids.tex '\(the \)\?step'))) wrong=$(count ../tests/wrong.tex '\(the \)\?step')
 legs=$(count "$dir/legs.tex" 'the leg')
 echo "warnings: $right in right.tex and braids.tex, $wrong in wrong.tex, $legs of 1 for legs"
-[ "$right" = 0 ] && [ "$wrong" = 25 ] && [ "$legs" = 1 ]
+[ "$right" = 0 ] && [ "$wrong" = 26 ] && [ "$legs" = 1 ]

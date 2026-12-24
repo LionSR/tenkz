@@ -10,6 +10,8 @@ return {
   arch = .85,                  -- how deep an arch may reach into its cell, a fraction of its height
   gap = .2,                    -- on either side of a wire that passes over another one
   touch = .3,                  -- two wires that cross this close to an end only touch
+  cap = .62,                   -- how far a small tensor at an open leg is from the site of the leg; in sites
+  arrow = .25,                 -- how much longer a leg with an arrow is
   past = .8,                   -- how far a string goes on behind the last wire it crosses
   past_loop = .35,             -- and an open leg behind the loop of a trace,
   past_line = .5,              -- behind a line that passes over it or under it
@@ -77,6 +79,7 @@ return {
     label = -.06,              -- what the label of a dot is closer by
     heading = .15,             -- from the picture to its title and its caption
     letter = .5,               -- from a tensor to a letter in the corner of a face
+    band = .35,                -- from the end of a band, whose half width is .475
   },
   brace = { high = .3, span = .05, off = .16, air = .08 },
 }

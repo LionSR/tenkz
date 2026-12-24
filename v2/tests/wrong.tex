@@ -58,6 +58,12 @@
 \begin{tnproof} \lambda \tn{\bar X} \by{\eqref{scaled}} \lambda \tn{\bar Y} \end{tnproof}
 % one term of a sum is not another
 \begin{tnproof} \tn{E} \by{\eqref{total}} \tn{G} \end{tnproof}
+% a gate that is unitary in time need not be so in space, and its conjugate is not its transpose
+\begin{align}
+  \tn[diagonal]{ \ulcorner & U : brick \\ \bar U : brick & \lrcorner } &= \tn[diagonal]{ : wires={left-up, down-right} } \label{time}
+\end{align}
+\begin{tnproof}[diagonal] \tn{ U : brick & \urcorner \\ \llcorner & \bar U : brick } \by{\eqref{time}} \tn{ : wires={left-down, up-right} } \end{tnproof}
+\begin{tnproof}[diagonal] \tn{ U : brick & \\ & \bar U : brick } \by{} \tn{ \bar U : brick & \\ & U : brick } \end{tnproof}
 % s is not t
 \begin{tnproof} \tn{C_t \\ D_s : up} \by{\eqref{delta}} \tn{ ) & ( \\ & } \end{tnproof}
 \begin{tnproof} a_t \tn{-} \by{\eqref{delta}} \sum_{s} a_s \tn{C_t : left=@x, right=@x \\ D_t : up} \end{tnproof}

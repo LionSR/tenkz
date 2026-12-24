@@ -170,10 +170,19 @@ local function brace(P, len, h)
     .. '--' .. to(len - q, h / 2) .. bow(len - .1, h / 2, len - .05, h, len, 0)
 end
 
+-- The rectangle around a range on paper.  Where rows and columns are slanted it is that of its tensors.
+local function around_range(pen, n)
+  local q = {}
+  for t in pairs(pen.frame.flat and {} or n.tensors) do
+    q[#q + 1], q[#q + 2] = { t.x - t.w / 2, t.y - t.h / 2 }, { t.x + t.w / 2, t.y + t.h / 2 }
+  end
+  return #q > 0 and G.bounds(q) or select(2, L.contour(pen.frame, n, 0))
+end
+
 -- a brace or a double arrow along one side of a range of sites, clear of what stands there
 local function beside_range(pen, n)
   local kind = n.look.remark
-  local _, b = L.contour(pen.frame, n, 0)
+  local b = around_range(pen, n)
   local wide = b[3] - b[1] >= b[4] - b[2]
   local side = Pen.side(n.look.label or wide and 'below' or 'right')
   if side[1] ~= 0 and side[2] ~= 0 or side == SIDE.inside then side = wide and SIDE.below or SIDE.right end
@@ -216,6 +225,17 @@ local function along(pen, t, box)
   return Path.line { pen.frame:point(p), pen.frame:point(q) }
 end
 
+-- The text of a band stands at the end that is furthest on its side, which is above without a word.
+local function text_of_band(pen, n, paths)
+  local side, best = Pen.side(n.look.label or 'above'), nil
+  local function far(p) return p[1] * side[1] + p[2] * side[2] end
+  for _, path in ipairs(paths) do for _, p in ipairs { path:last(), path:first() } do
+    if not best or far(p) > far(best) + 1e-6 then best = p end
+  end end
+  local r = M.text.band
+  beside(pen, { best[1] + r * side[1], best[2] + r * side[2] }, side, n.text, { style = text_style(n) })
+end
+
 -- a wide pale line behind wires, ways and rows of tensors
 function write.band(pen, n)
   local tint = Pen.colour(n.look.tint)
@@ -228,6 +248,7 @@ function write.band(pen, n)
     else paths[#paths + 1] = path end
   end
   for _, path in ipairs(paths) do pen:stroke(Pen.WIRE - .8, 'tnwire', style, path:tikz()) end
+  if n.text ~= '' then text_of_band(pen, n, paths) end
 end
 function write.paint() end                         -- done before anything is drawn, see draw
 

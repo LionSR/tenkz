@@ -17,7 +17,7 @@ local function words(s)
 end
 local NUMBER = words 'size gap rowgap leg dot stroke rounding colour asked'
 local OPTION = words 'theme palette shape'
-local LOOK = words 'tint shape label size rotate bare clear lying pad'
+local LOOK = words 'tint shape label size rotate bare clear lying pad mark'
 Theme.NUMBER = NUMBER
 
 -- ---------------------------------------------------------------- looks
