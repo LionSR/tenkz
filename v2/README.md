@@ -23,6 +23,10 @@ Six commands for six kinds of pictures, with one grammar:
 | `\braid{ s_1 s_2^{-1} }` | a word: what stands first is above |
 | `\tree{ ((a b)_e c)_d }` | a fusion tree: a bracket is a vertex |
 
+**Installation.** Copy the folder `tex` to `tex/latex/tenkz2` in your own texmf tree, which `kpsewhich -var-value TEXMFHOME`
+names, or put it on `TEXINPUTS`. It runs in TeX Live 2023 and later, and needs nothing but LaTeX and TikZ. The first run is with
+LuaLaTeX; pdfLaTeX and XeLaTeX then read `JOB.tn`. This is version 0.9, a preview: names may still change before 1.0.
+
 In all of them text before a colon is what one reads and words after it are options; `\\` ends a line,
 `\for` and `\where` repeat it, `{x : red}` gives options to a letter, and lines with `\wire`, `\at`, `\on`,
 `\face` may follow. `\usepackage[circuit,code]{tenkz2}` loads only these beside `\tn`; all are loaded without options.
@@ -558,6 +562,9 @@ tenkz.read(r"\gates{ H(a); \bullet(a) \oplus(b) }").stim()
 In quimb the outcomes are indices with the names of the bits, and those of a bit that is written several times are `c@2 c@1 c`,
 the last one with its name.
 
+A port `up` or `up2` is the first or second leg on that side; one with any other name gets a side in a picture, and then has its
+name. A text that a cell could take for something else stands in braces, `{-}` or `{{a:b}}`.
+
 A network without places gets some: distances on paper follow those along the wires, and a chain, a ladder or a lattice
 comes out straight. `net.tex` is the source, to go on from by hand. `tests/exchange.py` sends random circuits and
 networks through all of this and lets Qiskit, Stim and quimb say whether they are still the same.
@@ -592,7 +599,7 @@ coordinates of qubits. An operation that has a bit writes into it, and one that 
 
 What a language cannot say is an error and never left out: OpenQASM has no noise, Stim only Clifford gates, and a dot
 behind a measurement is its bit, so a picture cannot have a dot for the qubit there. The factor of a rotation, which a control
-sees, is kept too. A name in an angle becomes an `input` of OpenQASM. Only what a circuit does not do is a remark: detectors
+sees, is kept too: `U` with a control is written as `p`, `ry`, `p`, since OpenQASM 3 and Qiskit give it different ones. A name in an angle becomes an `input` of OpenQASM. Only what a circuit does not do is a remark: detectors
 in OpenQASM and Lean, and no word in a picture. `tests/kept.py` writes random circuits that use all of this in every language,
 reads them again, and works out by itself that they do the same.
 
