@@ -1,15 +1,25 @@
 -- tenkz2, draft: the source of a picture for a network.  Tensors stand where the network says, or where
 -- arrange puts them; all wires are written, so the picture denotes the network whatever stands near.
+--
+--   sheet   .places[v]     where a tensor stands
+--           .angles[v]     the directions in which something leaves it
+--           .sides[v]      its legs, side by side:  { { word = 'up', port, port, ... }, ... } ; not those of
+--                          a wire between two tensors that has no side, for it is a straight line
+--           .far[e]        the other end of the wire that ends at  e
+--           .lines         the rows with wires
+--           .below         where the next wire without a tensor lies
 local S = require_tenkz 'syntax'
+local Read = require_tenkz 'read'
 local Space = require_tenkz 'space'
 local Graph = require_tenkz 'meaning'
 local Arrange = require_tenkz 'arrange'
 local Draft, Sheet = {}, {}
 Sheet.__index = Sheet
 
-local function direction(port)
-  local word = port:match '^%a+'
-  return word and (Space.DIR[word] or Space.DIAGONAL[word]) and word or nil
+-- up2  ->  up, 2 .  A port with a name that is no side, or a second one at a corner, has none.
+local function side_of(port)
+  local word, k = port:match '^(%a+)(%d*)$'
+  if word and (Space.DIR[word] or Space.DIAGONAL[word] and k == '') then return word, tonumber(k) or 1 end
 end
 
 -- ---------------------------------------------------------------- places
@@ -56,16 +66,15 @@ function Sheet:common_side(ends)
   end
 end
 
+-- where there is most room for one more leg; if there is none, it is one more on the upper side
 function Sheet:free_side(v)
-  local best, most = self.common, 0
-  if not best or self:room(v, best) < FREE then
-    for _, side in ipairs(SIDES) do
-      local room = self:room(v, side)
-      if room > most + 1 then best, most = side, room end
-    end
+  if self.common and self:room(v, self.common) >= FREE then return self.common end
+  local best, most = SIDES[1], 0
+  for _, side in ipairs(SIDES) do
+    local room = self:room(v, side)
+    if room > most + 1 then best, most = side, room end
   end
-  table.insert(self.angles[v], best[2])
-  return best[1]
+  return best
 end
 
 function Sheet:measure_angles(graph)
@@ -79,6 +88,47 @@ function Sheet:measure_angles(graph)
   end end
 end
 
+-- one more leg on a side of a tensor
+function Sheet:put(v, word, port)
+  local sides = self.sides[v]
+  if not sides[word] then
+    sides[word] = { word = word }
+    sides[#sides + 1] = sides[word]
+  end
+  table.insert(sides[word], port)
+end
+
+-- Every port that names a side is there, in the order of the numbers; then the other open ends get one.
+function Sheet:find_sides()
+  self.sides = {}
+  local open, ends = {}, {}
+  for _, wire in ipairs(self.network.wires) do for k = 1, 2 do
+    local v, port = Graph.split(wire[k])
+    if v and Graph.is_open(wire[3 - k]) and not side_of(port) then
+      open[#open + 1], ends[v] = { v, port }, (ends[v] or 0) + 1
+    end
+  end end
+  self.common = self:common_side(ends)
+  for v, t in ipairs(self.network.tensors) do
+    self.sides[v] = {}
+    local ports = {}
+    for k, port in ipairs(t.ports) do
+      local word, number = side_of(port)
+      if word then ports[#ports + 1] = { port, word, number, k } end
+    end
+    table.sort(ports, function(p, q) return p[3] < q[3] or p[3] == q[3] and p[4] < q[4] end)
+    for _, p in ipairs(ports) do self:put(v, p[2], p[1]) end
+    for _, side in ipairs(SIDES) do
+      if self.sides[v][side[1]] then table.insert(self.angles[v], side[2]) end
+    end
+  end
+  for _, e in ipairs(open) do
+    local side = self:free_side(e[1])
+    self:put(e[1], side[1], e[2])
+    table.insert(self.angles[e[1]], side[2])
+  end
+end
+
 -- ---------------------------------------------------------------- lines
 local function point(p)
   local out = {}
@@ -86,12 +136,32 @@ local function point(p)
   return '(' .. table.concat(out, ',') .. ')'
 end
 
--- an end that is open, as an option of its tensor:  up=i
-function Sheet:open_leg(e, far)
+-- What a tensor says about its legs:  up=i  for an open end,  up*3={i,,j}  for several on one side.  A single
+-- leg with a wire to another tensor is there because of the wire.
+function Sheet:legs(v)
+  local out, names = {}, self.network.names or {}
+  for _, side in ipairs(self.sides[v]) do
+    local texts, last, open = {}, 0, false
+    for k, port in ipairs(side) do
+      local far = self.far[v .. '.' .. port]
+      texts[k], open = names[far] and Read.itself(names[far]) or '', open or Graph.is_open(far)
+      if names[far] then last = k end
+    end
+    if open or #side > 1 then
+      out[#out + 1] = side.word .. (#side > 1 and '*' .. #side or '')
+                      .. (last > 0 and '={' .. table.concat(texts, ',', 1, last) .. '}' or '')
+    end
+  end
+  return out
+end
+
+-- an end of a wire between two tensors:  t1 ,  t1.up  or  t1.up_2
+function Sheet:stop(e)
   local v, port = Graph.split(e)
-  local side, name = direction(port) or self:free_side(v), self.network.names and self.network.names[far]
-  local options = self.options[v]
-  options[#options + 1] = side .. (name and '={' .. name .. '}' or '')
+  for _, side in ipairs(self.sides[v]) do for k, p in ipairs(side) do
+    if p == port then return ('t%d.%s'):format(v, side.word .. (#side > 1 and '_' .. k or '')) end
+  end end
+  return 't' .. v
 end
 
 function Sheet:line(...) self.lines[#self.lines + 1] = (...):format(select(2, ...)) end
@@ -99,8 +169,8 @@ function Sheet:line(...) self.lines[#self.lines + 1] = (...):format(select(2, ..
 -- a wire without a tensor, below everything else
 function Sheet:bare_wire(a, b)
   local names, options = self.network.names or {}, {}
-  if names[a] then options[1] = 'start={' .. names[a] .. '}' end
-  if names[b] then options[#options + 1] = 'end={' .. names[b] .. '}' end
+  if names[a] then options[1] = 'start={' .. Read.itself(names[a]) .. '}' end
+  if names[b] then options[#options + 1] = 'end={' .. Read.itself(names[b]) .. '}' end
   self.below = self.below - 1
   self:line('\\wire (0,%d), (1,%d)%s', self.below, self.below,
             #options > 0 and ' : ' .. table.concat(options, ', ') or '')
@@ -114,37 +184,24 @@ function Sheet:circle(k)
 end
 
 function Sheet:wire(a, b)
-  local open = (Graph.is_open(a) and 1 or 0) + (Graph.is_open(b) and 1 or 0)
-  if open == 2 then self:bare_wire(a, b)
-  elseif open == 1 then
-    if Graph.is_open(a) then a, b = b, a end
-    self:open_leg(a, b)
-  else
-    local text = {}
-    for k, e in ipairs { a, b } do
-      local v, port = Graph.split(e)
-      text[k] = 't' .. v .. (direction(port) and '.' .. port or '')
-    end
-    self:line('\\wire %s', table.concat(text, ', '))
+  if Graph.is_open(a) and Graph.is_open(b) then self:bare_wire(a, b)
+  elseif not Graph.is_open(a) and not Graph.is_open(b) then
+    self:line('\\wire %s, %s', self:stop(a), self:stop(b))
   end
 end
 
 -- the source of a picture
 function Draft.of(network)
-  local self = setmetatable({ network = network, lines = {}, options = {} }, Sheet)
+  local self = setmetatable({ network = network, lines = {}, far = {}, below = 0 }, Sheet)
   local graph = edges_of(network)
   self.places = places_of(network, graph)
   self:measure_angles(graph)
-  local ends = {}                                  -- how many open ends without a direction a tensor has
-  for _, wire in ipairs(network.wires) do for k = 1, 2 do
-    local v, port = Graph.split(wire[3 - k])
-    if Graph.is_open(wire[k]) and v and not direction(port) then ends[v] = (ends[v] or 0) + 1 end
-  end end
-  self.common = self:common_side(ends)
-  for v in ipairs(network.tensors) do self.options[v] = { 'name=t' .. v } end
-  self.below = 0
+  self:find_sides()
   for _, p in ipairs(self.places) do self.below = math.min(self.below, math.floor(p[2])) end
-  for _, wire in ipairs(network.wires) do self:wire(wire[1], wire[2]) end
+  for _, wire in ipairs(network.wires) do
+    self.far[wire[1]], self.far[wire[2]] = wire[2], wire[1]
+    self:wire(wire[1], wire[2])
+  end
   for k = 1, network.loops or 0 do self:circle(k) end
   return self
 end
@@ -154,8 +211,9 @@ function Sheet:picture()
   local out = {}
   for v, t in ipairs(self.network.tensors) do
     if t.label == '\\braid' then S.fail 'a network with crossings is not drawn' end
-    local label = t.conjugate and '\\bar{' .. t.label .. '}' or t.label or ''
-    out[v] = ('%s : %s \\at %s'):format(label, table.concat(self.options[v], ', '), point(self.places[v]))
+    local label = t.conjugate and '\\bar{' .. t.label .. '}' or Read.itself(t.label or '')
+    local options = table.concat({ 'name=t' .. v, table.unpack(self:legs(v)) }, ', ')
+    out[v] = ('%s : %s \\at %s'):format(label, options, point(self.places[v]))
   end
   table.move(self.lines, 1, #self.lines, #out + 1, out)
   return { command = '\\tn', opt = 'type=block, legs=none', body = table.concat(out, ' \\\\\n  ') }

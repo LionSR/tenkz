@@ -5,7 +5,8 @@ which knows the format and nothing else of tenkz.  It needs quimb and Qiskit:  t
 import collections, itertools, math, multiprocessing, pathlib, random, re, sys
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent.parent / "python"))
 try:
-    import numpy as np, quimb.tensor as qtn
+    import numpy as np, qiskit, quimb.tensor as qtn
+    from qiskit import qasm2, qasm3
     from qiskit.quantum_info import Operator
 except ImportError as e:
     print(f"kept: not run, {e}")
@@ -15,6 +16,8 @@ import tenkz
 N = 3                                                                      # qubits
 PAULI = {"I": np.eye(2), "X": np.array([[0, 1], [1, 0]]), "Y": np.array([[0, -1j], [1j, 0]]), "Z": np.diag([1, -1])}
 ANGLES = "pi pi/2 -pi/2 2*pi 3*pi 5*pi/2 pi/4 0.3 1/2*pi 1e-1 2**(-1) sin(0.3) -(pi/3)".split()
+
+def words(text): return [w.replace("~", " ") for w in text.split()]
 
 # ---------------------------------------------------------------- what a circuit does
 def number(a): return eval(a, {"pi": math.pi, "sin": math.sin})
@@ -101,7 +104,7 @@ def channel_of_quimb(net):
     return sum(np.kron(x, x.conj()) for x in k)
 
 # ---------------------------------------------------------------- random circuits
-def network(ops, qubits=N):
+def network(ops, qubits=N, names=None):
     """operations  { ..., 'on': qubits }  in the format"""
     tensors, wires, last = [], [], [f"!in.{q + 1}" for q in range(qubits)]
     for v, op in enumerate(ops, 1):
@@ -111,12 +114,17 @@ def network(ops, qubits=N):
         tensors.append({key: x for key, x in op.items() if key != "on"} |
                        {"ports": [f"{side}{k}" for k in range(1, len(op["on"]) + 1) for side in ("in", "out")]})
     wires += [[e, f"!out.{q + 1}"] for q, e in enumerate(last)]
-    return tenkz.Network({"tensors": tensors, "wires": wires, "loops": 0, "qubits": [f"q_{q}" for q in range(qubits)]})
+    names = names or [f"q_{q}" for q in range(qubits)]
+    return tenkz.Network({"tensors": tensors, "wires": wires, "loops": 0, "qubits": names})
+
+QUBITS = words(r"a q_1 q_2 a,b x:y - none \psi_{in} \text{two~words} (k) 1..3 x=y")
+BITS = words(r"a m_1 m_2 a,b x:y a+b none - c^2 \text{two~words} (k)")
 
 def random_circuit(rng, stim_only):
     gates = [g for g in tenkz.gates().values() if not stim_only or "stim" in g or g["name"] in ("rx", "ry", "rz", "p")]
     ops, bits = [], []
-    def bit(): return rng.choice(["a", "b", "c"])
+    called = rng.sample(BITS, 3)
+    def bit(): return rng.choice(called)
     def add(op, size):
         op["on"] = rng.sample(range(N), size)
         if bits and rng.random() < .3: op["when"] = rng.sample(sorted(set(bits)), rng.randint(1, len(set(bits))))
@@ -144,7 +152,7 @@ def random_circuit(rng, stim_only):
             add({"gate": "noise", "kind": kind, "args": ["0.2"]}, 2 if kind == "E XZ" else 1)
         else: ops.append({"gate": "barrier", "on": []})
     for k, b in enumerate(sorted(set(bits))): ops.append({"gate": "x", "on": [k], "when": [b]})       # its value matters
-    return network(ops)
+    return network(ops, names=rng.sample(QUBITS, N))
 
 KINDS = ("tex", "qasm", "stim", "quimb")
 
@@ -156,7 +164,12 @@ def test_circuit(rng, count):
             if kind == "quimb": got = channel_of_quimb(net)
             else:
                 text = net._write(kind)
-                got = channel(tenkz.read(text, kind=kind).data)
+                again = tenkz.read(text, kind=kind).data
+                got = channel(again)
+                if kind == "tex":                                              # a wire that begins with a state shows no name
+                    first = {q: op["gate"] for op, on in reversed(list(operations(net.data))) for q in on}
+                    lost = [n for q, n in enumerate(net.data["qubits"]) if first.get(q) != "reset" and n != again["qubits"][q]]
+                    assert not lost, f"these names are lost: {lost}"
         except AssertionError as e: raise AssertionError(f"{kind}: {e}\n{net.data['tensors']}\n{text}")
         except tenkz.TenkzError as e:
             count[f"{kind} refused"] += 1
@@ -167,7 +180,7 @@ def test_circuit(rng, count):
 
 # Why something may be refused; anything else is an error
 REASONS = ["only Clifford", "Stim has only one control", "in Stim a bit controls only", "OpenQASM has no noise", "no measurement that errs",
-           "OpenQASM has no name for", "in a picture", "measurement that errs", "prepared again", "with noise", "waits for a bit"]
+           "OpenQASM has no name for", "in a picture", "measurement that errs", "prepared again", "with noise", "waits for a bit", "is written while"]
 
 # ---------------------------------------------------------------- gates with a control
 def test_controlled(rng, count):
@@ -234,6 +247,30 @@ def test_same(rng, count):
         except tenkz.TenkzError as e: assert why in str(e), f"{text} is refused, but not since it is {why}: {e}"
         else: assert False, f"{text} should be refused, but is\n{out}"
 
+# ---------------------------------------------------------------- the names of OpenQASM
+def test_library(rng, count):
+    """Every gate of the two libraries, also turned back and with a control, is what Qiskit says, with its phase."""
+    files = pathlib.Path(qiskit.__file__).parent / "qasm" / "libs"
+    for version, file in ((2, "qelib1.inc"), (3, "stdgates.inc")):
+        for name, args, on in re.findall(r"^\s*gate\s+(\w+)\s*(?:\(([^)]*)\))?([^{]*)", (files / file).read_text(), re.M):
+            if name == "u0": continue                                      # a pause
+            args = "(" + ", ".join("0.3 0.5 0.7 0.9".split()[:args.count(",") + 1]) + ")" if args else ""
+            for before in ("",) if version == 2 else ("", "inv @ ", "ctrl @ ", "negctrl @ inv @ "):
+                n = len(on.split(",")) + before.count("ctrl")
+                text = f"OPENQASM {version}.0; include \"{file}\"; " + ("qreg q[%d]; " if version == 2 else "qubit[%d] q; ") % n
+                text += f"{before}{name}{args} {', '.join(f'q[{k}]' for k in range(n))};"
+                legacy = {"custom_instructions": qasm2.LEGACY_CUSTOM_INSTRUCTIONS}
+                want = Operator(qasm2.loads(text, **legacy) if version == 2 else qasm3.loads(text)).data
+                net = tenkz.read(text, kind="qasm")
+                got = net.quimb().contract(output_inds=[f"{side}{k}" for side in ("out", "in") for k in reversed(range(n))]).data
+                assert np.allclose(got.reshape(2 ** n, -1), want), f"another gate: {text}"
+                try: again = net._write("qasm")
+                except tenkz.TenkzError as e:
+                    assert "with controls" in str(e), f"{text}: {e}"
+                    continue
+                assert "@ U" not in again, f"OpenQASM and Qiskit read this in two ways:\n{again}"
+                assert Operator(net.qiskit()).equiv(want), f"another gate in OpenQASM: {text}\n{again}"
+
 # ---------------------------------------------------------------- angles with names
 def test_angle(rng, count):
     """An angle is the same number in a picture, in the format and in OpenQASM, where Qiskit reads it."""
@@ -254,26 +291,36 @@ def test_angle(rng, count):
             assert abs(np.angle(got * np.exp(-1j * want))) < 1e-9, f"{text} is another number"
 
 # ---------------------------------------------------------------- networks
-def facts(data):
-    """what a network is, without the order of its wires and the names of its ports"""
+SIDES = "up down left right upleft downright".split()
+LABELS = words(r"A B red \Gamma_1 A' - + | = > a:b A,B 1 none \cap \cdots \mathrm{MPO} \text{two~words,~both} \alpha(x:y) A\at~B {a}{b:c}")
+NAMES = words(r"i j_1 none a:b i,j > <k /l @x - i' \text{two~words} \alpha\beta")
+
+def facts(data, sides):
+    """what a network is, without the order of its wires and, if they are no sides, the names of its ports"""
     names = data.get("names", {})
     def end(e):
         if e[0] == "!": return "!" + names.get(e, "")
-        return e.split(".")[0]
-    return (data["loops"], [(t["label"], t.get("conjugate", False)) for t in data["tensors"]],
+        return e if sides else e.split(".")[0]
+    return (data["loops"], [(re.sub(r"[{} ]", "", t["label"]), t.get("conjugate", False)) for t in data["tensors"]],
             sorted(sorted(map(end, w)) for w in data["wires"]))
 
 def test_network(rng, count):
-    size = rng.randint(0, 4)
-    tensors = [{"label": rng.choice("ABC"), "conjugate": rng.random() < .3, "ports": []} for _ in range(size)]
+    size, sides = rng.randint(0, 4), rng.random() < .5                       # all ports are sides, or none
+    tensors = [{"label": rng.choice(LABELS), "conjugate": False, "ports": []} for _ in range(size)]
+    for t in tensors: t["conjugate"] = t["label"] in ("A", "B", r"\Gamma_1") and rng.random() < .5
     wires, names, opened = [], {}, itertools.count(1)
     def port():
         v = rng.randrange(size)
-        tensors[v]["ports"].append(f"p{len(tensors[v]['ports']) + 1}")
-        return f"{v + 1}.p{len(tensors[v]['ports'])}"
+        ports = tensors[v]["ports"]
+        if sides:
+            side = rng.choice([s for s in SIDES if s in SIDES[:4] or s not in ports])     # a corner has one leg
+            k = 1 + sum(p.rstrip("0123456789") == side for p in ports)
+            ports.append(side + (str(k) if k > 1 else ""))
+        else: ports.append(f"p{len(ports) + 1}")
+        return f"{v + 1}.{ports[-1]}"
     def end():
         e = f"!open.{next(opened)}"
-        if rng.random() < .6: names[e] = rng.choice("ijkl") + f"_{len(names)}"
+        if rng.random() < .6: names[e] = rng.choice(NAMES)
         return e
     for _ in range(rng.randint(0, 6)):
         kind = rng.random()
@@ -284,7 +331,8 @@ def test_network(rng, count):
     if not (tensors or wires or net.data["loops"]): return
     count["networks"] += 1
     drawn = tenkz.read(net.tex)
-    assert facts(drawn.data) == facts(net.data), f"another network\n{facts(net.data)}\n{facts(drawn.data)}\n{net}"
+    before, after = facts(net.data, sides), facts(drawn.data, sides)
+    assert before == after, f"another network\n{before}\n{after}\n{net}"
 
 def test_names(rng, count):
     """Two labels never become one name without a word."""
@@ -299,7 +347,7 @@ def test_names(rng, count):
         except tenkz.TenkzError as e: assert why in str(e), e
         else: assert False, f"{picture} was not refused"
 
-ONCE, MANY = [test_controlled, test_same, test_angle, test_names], {test_circuit: 1, test_network: .5}
+ONCE, MANY = [test_controlled, test_library, test_same, test_angle, test_names], {test_circuit: 1, test_network: .5}
 
 def run(job):
     test, seed = job

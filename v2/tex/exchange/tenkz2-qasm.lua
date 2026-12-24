@@ -146,6 +146,22 @@ function Reader:check_division(a)
   end
 end
 
+-- One gate of the table or of its own on some qubits.  The first of these control it, as the signs say; those
+-- that it has by its name, as in  cx , come next.
+function Reader:apply(step, signs, on, inverse)
+  local name, args, places = table.unpack(step)
+  local one, controls, own = { controls = {}, open = {}, on = {} }, 0, self.program:own(name)
+  if not own then name, controls = Set.split(name) end
+  one.gate, one.args = name, args
+  if inverse then
+    one.gate, one.args = Set.inverse(not own and name, args)
+    if not one.gate then S.fail('OpenQASM:  inv @ %s  has no name', name) end
+  end
+  for i, sign in ipairs(signs) do table.insert(sign == 'ctrl' and one.controls or one.open, on[i]) end
+  for k, i in ipairs(places) do table.insert(k <= controls and one.controls or one.on, on[#signs + i]) end
+  self:add(one)
+end
+
 function Reader:gate(text)
   local op = { args = {} }
   local rest, signs = modifiers(text, op)
@@ -154,31 +170,22 @@ function Reader:gate(text)
   local args = behind:match '^%b()'
   if args then op.args, behind = list(args:sub(2, -2)), behind:sub(#args + 1) end
   for _, a in ipairs(op.args) do self:check_division(a) end
-  local base, controls = name, 0
-  local own = self.program:own(name)
-  if not own then base, controls = Set.split(name) end
-  op.gate = base
-  if name == 'u2' then op.gate = 'u'; table.insert(op.args, 1, 'pi/2') end
-  for _ = 1, controls do signs[#signs + 1] = 'ctrl' end
   local operands = {}
   for i, q in ipairs(list(behind)) do operands[i] = self:qubits(q) end
   if #operands == 0 then S.fail('OpenQASM: cannot read  %s', text) end
-  local known = own and { args = #own.args, qubits = #own.qubits } or Set.named[base]
-    or S.fail('OpenQASM: there is no gate  %s', name)
-  if #operands ~= #signs + known.qubits or #op.args ~= known.args then
-    S.fail('OpenQASM: %s has %d arguments and %d qubits, not as in  %s', name, known.args,
-           known.qubits + controls, text)
+  local own, needs, size = self.program:own(name), Set.size(name)
+  if own then needs, size = #own.args, #own.qubits end
+  if not needs then S.fail('OpenQASM: there is no gate  %s', name) end
+  if #operands ~= #signs + size or #op.args ~= needs then
+    S.fail('OpenQASM: %s has %d arguments and %d qubits, not as in  %s', name, needs, size, text)
   end
-  if op.inverse then
-    local undone, turned = Set.inverse(not own and op.gate, op.args)
-    op.gate, op.args = undone or S.fail('OpenQASM:  inv @ %s  has no name', name), turned
-  end
+  local places = {}
+  for k = 1, size do places[k] = k end
+  local steps = own and { { name, op.args, places } } or Set.meaning(name, op.args)
   broadcast(operands, function(on)
-    local one = { gate = op.gate, args = op.args, controls = {}, open = {}, on = {} }
-    for i, q in ipairs(on) do
-      table.insert(signs[i] == 'ctrl' and one.controls or signs[i] and one.open or one.on, q)
+    for k = 1, #steps do
+      self:apply(steps[op.inverse and #steps + 1 - k or k], signs, on, op.inverse)
     end
-    self:add(one)
   end)
 end
 
@@ -308,12 +315,23 @@ end
 --   words   what the names in a text are:  .q(k)  a qubit,  .angle(name)  a number that has a name,
 --           .gate(name)  is there such a gate?  .bit(op)  the bit that a measurement writes
 
+local write_gate
+
+-- With a control the factor of  U  matters, and OpenQASM 3 has another one than Qiskit: so it is three turns.
+local function write_turns(op, words, line)
+  for _, turn in ipairs { { 'p', 3 }, { 'ry', 1 }, { 'p', 2 } } do
+    write_gate({ gate = turn[1], args = { op.args[turn[2]] }, on = op.on, controls = op.controls,
+                 open = op.open }, words, line)
+  end
+end
+
 -- the lines of one gate
-local function write_gate(op, words, line)
+function write_gate(op, words, line)
   local on, args, known = {}, {}, Set.named[op.gate]
   if not known and not words.gate(op.gate) then
     S.fail('nothing says what the gate  %s  does, so OpenQASM cannot have it', op.gate)
   end
+  if op.gate == 'u' and #op.controls + #op.open > 0 then return write_turns(op, words, line) end
   for i, k in ipairs(Program.touched(op)) do on[i] = words.q(k) end
   for i, a in ipairs(op.args) do args[i] = real(Angle.renamed(a, words.angle)) end
   local steps = Set.steps(op.gate, args)

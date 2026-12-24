@@ -188,6 +188,16 @@ end
 -- the text and the options before its clauses, see head
 Read.head = head
 
+-- A text in a source where it means only itself, as a cell, as a name of a wire or as the value of an option.
+-- Whatever could be read in another way,  -  a,b  none  \cap , has braces, and two pairs if one is taken away
+-- first:  a:b  \text{a} .  S.bare  takes them off.
+function Read.itself(text)
+  local bare = text:gsub('%b{}', '1'):gsub('([_^]%s*)\\%a+', '%11')              -- indices are harmless
+  if S.is_words(text) or bare:find ':' or text:find '^{.*:' then return '{{' .. text .. '}}' end
+  local is_name = bare:match "^\\?%a+[%d_^'][%w_^' ]*$" or text:match '^%a+$' or text:match '^%d*$'
+  return is_name and text ~= 'none' and text or '{' .. text .. '}'
+end
+
 -- ---------------------------------------------------------------- matrix rows
 -- [ ... ]_{text} marks a region and \{ ... \}_{text} a brace; the options of the last cell
 -- may stand before or after the bracket

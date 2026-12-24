@@ -18,6 +18,7 @@
 --              .bit           the name of the bit that a measurement writes
 --              .kind          the name of the noise in Stim
 local S = require_tenkz 'syntax'
+local Read = require_tenkz 'read'
 local Angle = require_tenkz 'angle'
 local Set = require_tenkz 'gateset'
 local Notation = require_tenkz 'notation'
@@ -224,8 +225,8 @@ local function write_cells(op, bits)
   if op.gate == 'reset' and op.when then S.fail 'in a picture no state waits for a bit' end
   if op.bit and bits.named[op.bit] then
     local text = cells[1][1]
-    cells[1][1] = text:match '^{(.*)}$' and '{' .. text:sub(2, -2) .. ', bit=' .. op.bit .. '}'
-      or cell(text, 'bit=' .. op.bit)
+    local says = 'bit=' .. Read.itself(op.bit)
+    cells[1][1] = text:match '^{(.*)}$' and '{' .. text:sub(2, -2) .. ', ' .. says .. '}' or cell(text, says)
   end
   local out = bits:controls(op)
   table.move(bits:wait(op, cells) or {}, 1, 1, #out + 1, out)
@@ -234,7 +235,20 @@ local function write_cells(op, bits)
 end
 
 -- ---------------------------------------------------------------- the text of a picture
-function Program:lines(named)
+-- the names of the wires
+function Program:wires()
+  local out, seen = {}, {}
+  for q, name in ipairs(self.qubits) do
+    local key = S.key(S.label(name))
+    if key == '{}' or seen[key] then S.fail 'in a picture every qubit has a name, and no other has it' end
+    if S.is_vector(name) then S.fail('in a picture a wire that begins with  %s  is in this state', name) end
+    out[q], seen[key] = Read.itself(name), true
+  end
+  return out
+end
+
+-- the lines of its body;  wires  are their names, and  named  has the bits that some power calls, see Bits
+function Program:lines(wires, named)
   local lines, line, bits = {}, {}, Bits.new(named)
   for _, op in ipairs(self) do
     if op.gate == 'barrier' then
@@ -243,7 +257,7 @@ function Program:lines(named)
       local text = {}
       for k, c in ipairs(write_cells(op, bits)) do
         local names = {}
-        for i, q in ipairs(c[2]) do names[i] = self.qubits[q] end
+        for i, q in ipairs(c[2]) do names[i] = wires[q] end
         text[k] = c[1] .. '(' .. table.concat(names, ',') .. ')'
       end
       line[#line + 1] = table.concat(text, ' ')
@@ -255,10 +269,10 @@ end
 
 -- the picture, as its command, options and body
 function Program:picture()
-  local named = {}
-  self:lines(named)                                -- first the powers, which stand behind the measurements
-  return { command = '\\gates', opt = 'wires={' .. table.concat(self.qubits, ', ') .. '}',
-           body = table.concat(self:lines(named), ' \\\\\n  ') }
+  local wires, named = self:wires(), {}
+  self:lines(wires, named)                         -- first the powers, which stand behind the measurements
+  return { command = '\\gates', opt = 'wires={' .. table.concat(wires, ', ') .. '}',
+           body = table.concat(self:lines(wires, named), ' \\\\\n  ') }
 end
 
 return Program

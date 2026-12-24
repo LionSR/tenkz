@@ -102,6 +102,12 @@ function S.unbrace(s)
   return s
 end
 
+-- without all pairs of braces around everything
+function S.bare(s)
+  local inner = S.unbrace(s)
+  return inner == s and s or S.bare(inner)
+end
+
 -- Split at a control word or a sign of one or two characters that is not inside braces.
 function S.split(s, sep, limit)
   local out, from, i = {}, 1, 1
@@ -222,7 +228,10 @@ function S.set(words)
 end
 
 -- ---------------------------------------------------------------- labels
--- A label as nested lists.  A_i^{\dagger} and A^\dagger_i are the same label.
+local TEXT = S.set [[\text \textrm \textsf \texttt \textbf \textit \mbox]]
+
+-- A label as nested lists.  A_i^{\dagger} and A^\dagger_i are the same label, and so are  {A B}  and  A B .
+-- Spaces count only in  \text{two words} , which is one item.
 local function label(s)
   local out, i = {}, 1
   local function item()
@@ -230,6 +239,8 @@ local function label(s)
     if i > #s then return end
     local t; t, i = token(s, i)
     if t:sub(1, 1) == '{' then return label(t:sub(2, -2)) end
+    local group = TEXT[t] and s:match('^%s*(%b{})', i)
+    if group then t, i = t .. group, s:find('{', i, true) + #group end
     return t
   end
   while true do
@@ -245,7 +256,7 @@ local function label(s)
     elseif type(t) == 'table' and #t == 1 then out[#out + 1] = t[1]
     elseif t ~= '\\,' and t ~= '\\!' and t ~= '\\;' then out[#out + 1] = t end
   end
-  return out
+  return #out == 1 and type(out[1]) == 'table' and out[1] or out
 end
 S.label = label                                    -- see above
 -- one string for a label, equal for equal labels

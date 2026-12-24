@@ -83,9 +83,9 @@ def _controlled(u, controls, opens):
 
 # ------------------------------------------------------------------ networks
 def _word(label):
-    """a label as a name in Python:  A_{1}  is  A_1 ,  \\Lambda^{-1}  is  Lambda_inv ,  A'  is  A_prime"""
+    """a label as a name in Python:  A_{1}  is  A_1 ,  \\Lambda^{-1}  is  Lambda_inv ,  A'  is  A_prime ; itself if it has no letters"""
     label = re.sub(r"\^\s*\{\s*-\s*1\s*\}", "_inv", label).replace("'", "_prime")
-    return re.sub(r"[\W_]+", "_", label).strip("_")
+    return re.sub(r"[\W_]+", "_", label).strip("_") or label
 
 
 def _words(labels, taken=()):

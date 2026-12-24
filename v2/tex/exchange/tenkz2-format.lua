@@ -23,10 +23,14 @@ local Json = require_tenkz 'json'
 local Format = { NAME = 'tenkz-network', VERSION = 1 }
 
 -- ---------------------------------------------------------------- networks of pictures
--- a label without the spaces and the braces that it has as a key
+-- a label as one writes it, with no more spaces and braces than it needs
 local function plain(label)
-  local s = S.key(label):gsub('([^%a%s]) ', '%1'):gsub(' ([^%a%s])', '%1')
-  return s:match '^%b{}$' and s:sub(2, -2) or s
+  local out = ''
+  for _, x in ipairs(label) do
+    local text = type(x) == 'table' and '{' .. plain(x) .. '}' or x
+    out = out .. (out:match '\\%a+$' and text:match '^%a' and ' ' or '') .. text
+  end
+  return out
 end
 
 --  V  is the axis of the rows
@@ -44,7 +48,7 @@ function Format.of_graph(G, V)
                    at = place(G.node[v], V) }
   end
   for _, e in ipairs(G:open_ends()) do
-    if G.name[e] then names[e] = G.name[e] end
+    if G.name[e] then names[e] = S.bare(G.name[e]) end
   end
   return { tensors = tensors, wires = G:wires(), loops = G.loops, names = next(names) and names }
 end
@@ -135,7 +139,10 @@ local function check(network, number)
   for v, t in ipairs(network.tensors) do
     if type(t.ports) ~= 'table' then fail('tensor %d has no list of ports', v) end
     if not t.label and not t.gate then fail('tensor %d has no label', v) end
-    for _, port in ipairs(t.ports) do free[v .. '.' .. port] = true end
+    for _, port in ipairs(t.ports) do
+      if free[v .. '.' .. port] then fail('tensor %d has two ports  %s', v, port) end
+      free[v .. '.' .. port] = true
+    end
   end
   for _, wire in ipairs(network.wires) do for k = 1, 2 do
     local e = tostring(wire[k])

@@ -10,6 +10,7 @@
 --             .wire[end]       the qubit at an end of a wire
 --             .bit[qubit]      the bit on its wire, behind a measurement
 --             .bit_called[key] the bits by their names
+--             .given[key]      the names of bits, also of those that come later
 --             .used[bit]       when it was written or read last;  .time  is now
 --             .measured        how many measurements there were
 local S = require_tenkz 'syntax'
@@ -66,13 +67,21 @@ function Reader:beginnings(add)
   end end
 end
 
+-- a name for what has none, with the next number that no other name has:  q_0  m_1
+local function number(letter, k, taken)
+  while taken[key(Angle.indexed(letter, k))] do k = k + 1 end
+  return Angle.indexed(letter, k)
+end
+
 -- The qubits from the first wire to the last.  One that begins without a name, or with a state that
 -- everybody knows, gets a number.
 function Reader:find_qubits()
-  local G, time, starts = self.graph, self.net.time, {}
+  local G, time, starts, taken = self.graph, self.net.time, {}, {}
   self:beginnings(function(e, name)
     local at = G.leg[e].node.lo[time.axis]
+    name = S.bare(name or '')
     starts[#starts + 1] = { height = self:height(e), time = time.sign * at, name = name }
+    taken[key(name)] = true
   end)
   table.sort(starts, function(a, b)
     if a.height ~= b.height then return time.next * a.height < time.next * b.height end
@@ -80,7 +89,8 @@ function Reader:find_qubits()
   end)
   local names = self.program.qubits
   for _, start in ipairs(starts) do if not self.qubit[start.height] then
-    names[#names + 1] = start.name and start.name ~= '' and start.name or Angle.indexed('q', #names)
+    local name = start.name ~= '' and start.name or number('q', #names, taken)
+    names[#names + 1], taken[key(name)] = name, true
     self.qubit[start.height] = #names
   end end
 end
@@ -154,9 +164,9 @@ end
 
 function Reader:new_bit(cells)
   self.measured = self.measured + 1
-  local bit = said(cells, 'bit') or Angle.indexed('m', self.measured)
+  local bit = S.bare(said(cells, 'bit') or number('m', self.measured, self.given))
   if self.used[bit] == self.time then S.fail('the bit  %s  has two values in one column', bit) end
-  self.bit_called[key(bit)], self.used[bit] = bit, self.time
+  self.bit_called[key(bit)], self.used[bit], self.given[key(bit)] = bit, self.time, true
   return bit
 end
 
@@ -375,9 +385,13 @@ end
 -- the program of a network
 function History.of(net)
   local self = setmetatable({ net = net, graph = Graph.of(net), program = Program.new(),
-                              qubit = {}, wire = {}, bit = {}, bit_called = {}, used = {},
+                              qubit = {}, wire = {}, bit = {}, bit_called = {}, given = {}, used = {},
                               measured = 0 }, Reader)
   self:find_qubits()
+  for v = 1, self.graph.n do
+    local bit = self.graph.node[v].look.bit
+    if bit then self.given[key(bit)] = true end
+  end
   for _, group in ipairs(self:groups()) do self:group(group) end
   for _, wire in ipairs(self.graph:wires()) do
     local a, b = wire[1], wire[2]

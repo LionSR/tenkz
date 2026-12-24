@@ -11,6 +11,7 @@
 --
 -- A gate with controls is the gate and the controls, so  cx cz ccx cp cswap  are not here; see  Set.join .
 local S = require_tenkz 'syntax'
+local Read = require_tenkz 'read'
 local Angle = require_tenkz 'angle'
 local Set = { named = {}, stim = {}, list = {} }
 
@@ -112,8 +113,24 @@ local ORDERED = { 'xcy', 'cxswap' }
 local WITH = [[cx x 1; CX x 1; cnot x 1; cy y 1; cz z 1; ch h 1; cs s 1; csdg sdg 1; csx sx 1; cp p 1;
   cphase p 1; cu1 p 1; crx rx 1; cry ry 1; crz rz 1; cu3 u 1; cswap swap 1; fredkin swap 1; ccx x 2;
   toffoli x 2; ccz z 2; c3x x 3; mcx x 3; c4x x 4;
-  phase p 0; u1 p 0; u3 u 0; U u 0; cnot x 1; not x 0; i id 0]]
+  c3sqrtx sx 3; phase p 0; u1 p 0; u3 u 0; U u 0; cnot x 1; not x 0; i id 0]]
 local JOINED, SPLIT = {}, {}
+
+-- the other names in the libraries of OpenQASM, by what they are
+local MEANS = {
+  u2 = 'u(pi/2,#1,#2) 1',
+  cu = 'p(#4) 1; cu3(#1,#2,#3) 1 2',
+  rccx = 'h 3; t 3; cx 2 3; tdg 3; cx 1 3; t 3; cx 2 3; tdg 3; h 3',
+  rc3x = [[h 4; t 4; cx 3 4; tdg 4; h 4; cx 1 4; t 4; cx 2 4; tdg 4; cx 1 4; t 4; cx 2 4; tdg 4; h 4; t 4;
+    cx 3 4; tdg 4; h 4]],
+}
+
+-- the largest  n  behind a sign in a text
+local function largest(text, sign)
+  local most = 0
+  for n in text:gmatch(sign .. '(%d)') do most = math.max(most, tonumber(n)) end
+  return most
+end
 
 -- cx  ->  x, 1 ;  a name without controls  ->  itself, 0
 function Set.split(name)
@@ -122,8 +139,9 @@ function Set.split(name)
   return name, 0
 end
 
--- Is it a name of this table, or of a gate of it with controls?  Then so many arguments and qubits it has.
+-- Is it a name of OpenQASM or of this table?  Then so many arguments and qubits it has.
 function Set.size(name)
+  if MEANS[name] then return largest(MEANS[name], '#'), largest(MEANS[name], ' ') end
   local base, controls = Set.split(name)
   local gate = Set.named[base]
   if gate then return gate.args, gate.qubits + controls end
@@ -137,8 +155,7 @@ local function add_line(line, qubits)
   local part = {}
   for text in (line .. '|'):gmatch '%s*(.-)%s*|' do part[#part + 1] = text end
   local gate = { name = part[1], label = part[2], stim = part[3] ~= '' and part[3] or nil, matrix = part[4],
-                 qubits = qubits, args = 0 }
-  for n in gate.label:gmatch '#(%d)' do gate.args = math.max(gate.args, tonumber(n)) end
+                 qubits = qubits, args = largest(part[2], '#') }
   Set.named[gate.name], Set.list[#Set.list + 1] = gate, gate
   if gate.stim then Set.stim[gate.stim] = gate end
 end
@@ -198,7 +215,9 @@ end
 
 -- the text of a cell with its bits, as  Set.power  reads it; one that is a power has brackets
 function Set.powered(text, bits)
-  local power = '^{' .. table.concat(bits, '+') .. '}'
+  local names = {}
+  for k, bit in ipairs(bits) do names[k] = Read.itself(bit) end
+  local power = '^{' .. table.concat(names, '+') .. '}'
   return text:find('^', 1, true) and '{(' .. text .. ')' .. power .. '}' or text .. power
 end
 
@@ -217,15 +236,18 @@ function Set.turn(name, args)
   return name, args, 0
 end
 
--- Each of these gates undoes itself, one with a single argument is a turn by it, and  dg  stands behind the
--- name of what undoes another gate.
+-- Each of these gates undoes itself, one with a single argument is a turn by it,  u  is three turns, and  dg
+-- stands behind the name of what undoes another gate.
 local SELF = S.set 'id x y z h hxy hyz hnxy hnxz hnyz swap xcx xcy ycy czswap'
 -- The gate that undoes this one, with its arguments; nothing if there is none in the table.
 function Set.inverse(name, args)
   local gate = Set.named[name]
   if not gate then return end
   if SELF[name] then return name, args end
-  if gate.args == 1 then return name, { '-(' .. args[1] .. ')' } end
+  local back = {}
+  for k, a in ipairs(args) do back[k] = '-(' .. a .. ')' end
+  if name == 'u' then return name, { back[1], back[3], back[2] } end
+  if gate.args == 1 then return name, back end
   local other = name:match '^(.+)dg$' or name .. 'dg'
   if Set.named[other] then return other, args end
 end
@@ -250,6 +272,14 @@ end
 function Set.steps(name, args)
   local gate = Set.named[name]
   return gate and gate.steps and Set.read_steps(gate.steps, args)
+end
+
+-- What a name of OpenQASM means, in the form of  Set.read_steps ; most names are one step.
+function Set.meaning(name, args)
+  if MEANS[name] then return Set.read_steps(MEANS[name], args) end
+  local on = {}
+  for k = 1, select(2, Set.size(name)) do on[k] = k end
+  return { { name, args, on } }
 end
 
 -- the names of the controlled gates:  { cx = { 'x', 1 }, ... }
