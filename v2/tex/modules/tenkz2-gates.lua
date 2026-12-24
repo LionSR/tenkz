@@ -13,7 +13,11 @@
 --              [column]       the text of its cells
 --              .passed        { [column] = true } where a gate on other wires stands over it
 --              .last          the column of the last one;  .measured .closed  say what it was
---   gates      its wires;  .across  is the word for a gate on several of them:  tall  or  wide
+--   gates      its wires
+--              .row[key]      the row of the wire with this name
+--              .across        the word for a gate on several of them:  tall  or  wide
+--              .taken[column][row]    does something stand or pass there?
+--              .bit_called[key]       the bits by their names, and  .written[bit]  the column of the meter
 local S = require_tenkz 'syntax'
 local Read = require_tenkz 'read'
 local Cell = require_tenkz 'cell'
@@ -54,16 +58,11 @@ end
 -- ---------------------------------------------------------------- operations
 -- what the declarations say about a cell
 function Gates:look(cell)
-  local kind, own = Cell.kind(self.scope, cell.head)
-  for _, list in ipairs { self.scope.world.types[kind].look, own, cell.head.mods } do
-    for _, o in ipairs(list) do
-      if o.key == 'controls' then cell.controls = o.value ~= 'none' and (o.value or true)
-      elseif o.key == 'bit' then cell.bit = o.value end
-    end
-  end
-  cell.measures = kind == 'measurement'
-  cell.bits = select(2, Set.power(cell.head.text, self.bits))
-  if cell.bit then self.bits[key_of(cell.bit)] = cell.bit end
+  local said = Cell.said(self.scope, cell.head)
+  cell.controls, cell.bit = said.look.controls ~= 'none' and said.look.controls, said.look.bit
+  cell.measures = said.type.name == 'measurement'
+  cell.bits = select(2, Set.power(cell.head.text, self.bit_called))
+  if cell.bit then self.bit_called[key_of(cell.bit)] = cell.bit end
   if S.is_vector(cell.head.text) then
     cell[cell.head.text:sub(1, 1) == '|' and 'ket' or 'bra'] = true
   end
@@ -146,7 +145,7 @@ function Gates:column(cells, t)
   for _, c in ipairs(cells) do
     bottom = math.max(bottom, c.on[#c.on])
     for _, row in ipairs(c.on) do t = math.max(t, self[row].free) end
-    for _, bit in ipairs(c.bits or {}) do t = math.max(t, self.known[bit] + 1) end
+    for _, bit in ipairs(c.bits or {}) do t = math.max(t, self.written[bit] + 1) end
   end
   local function room(column)
     for row = top, bottom do if self.taken[column] and self.taken[column][row] then return false end end
@@ -190,7 +189,7 @@ function Gates:put(cell, column)
     if wire.measured or wire.closed then self:interrupt(wire, column) else more[#more + 1] = 'op' end
   end
   wire[column] = write(cell, more)
-  if cell.bit then self.known[cell.bit] = column end
+  if cell.bit then self.written[cell.bit] = column end
   for _, r in ipairs(cell.on) do
     local w = self[r]
     w.free, w.last, w.begun, w.closed = column + 1, column, true, cell.bra
@@ -254,7 +253,7 @@ local function wires_of(moments)
 end
 
 local function read(lines, given, world, time)
-  local self = setmetatable({ row = {}, taken = {}, bits = {}, known = {},
+  local self = setmetatable({ row = {}, taken = {}, bit_called = {}, written = {},
                               across = (time == 'right' or time == 'left') and 'tall' or 'wide',
                               scope = { world = world, scope = 'circuit', type = 'op' } }, Gates)
   local moments = moments_of(lines)

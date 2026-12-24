@@ -20,6 +20,7 @@
 local S = require_tenkz 'syntax'
 local W = require_tenkz 'world'
 local Theme = require_tenkz 'theme'
+local Time = require_tenkz 'time'
 local Space = require_tenkz 'space'
 local Read = require_tenkz 'read'
 local Cell = {}
@@ -165,11 +166,21 @@ local function read_wire(net, n, cell, wire, side)
   coarsen(net, n)
 end
 
+local NO_LOOKS, RIGHT = Theme.blank(), Time.new('right', 3)
 -- Gives a thing of this type the options of its type, those of its name and its own.  What the theme adds is
 -- a matter of the picture.
 function Cell.dress(net, n, kind, own, mods)
   n.said = { kind = kind, own = own, mods = mods }
-  return Theme.dress(net.world, n, n.said, net.looks)
+  return Theme.dress(net.world, n, n.said, net.looks or NO_LOOKS)
+end
+
+-- What is said about a cell that is not read yet: a thing with  .type .look .wide  as a tensor of it would
+-- have.  Where there is no network yet,  net  is  { world =, scope =, type = } .
+function Cell.said(net, cell)
+  local kind, own = Cell.kind(net, cell)
+  local n = { text = cell.text, time = net.time or RIGHT, look = {}, sty = {}, asked = {} }
+  n.type = Cell.dress(net, n, kind, own, cell.mods)
+  return n
 end
 
 -- legs=none  takes the legs of its type from a tensor; it keeps those that are written, and wires

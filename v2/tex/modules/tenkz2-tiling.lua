@@ -22,6 +22,7 @@ local S = require_tenkz 'syntax'
 local W = require_tenkz 'world'
 local Space = require_tenkz 'space'
 local Geometry = require_tenkz 'geometry'
+local Cell = require_tenkz 'cell'
 local N = require_tenkz 'net'
 W.word('tiling', 'sides')
 local EPS, floor, ceil = Space.EPS, math.floor, math.ceil
@@ -140,21 +141,26 @@ local function read_corners(ranges)
   return out
 end
 
-local function read_area(net, cell, options)
-  local area = { mods = {}, tiling = options.tiling }
+-- what a cell says that is an area; nothing if it is none
+local function said_of(net, cell)
+  local type = net.world.types[Cell.kind(net, cell)]
+  for _, o in ipairs(type and type.look or {}) do
+    if o.key == 'tiling' then return Cell.said(net, cell) end
+  end
+end
+
+local function read_area(net, cell, said)
+  local area = { mods = {}, tiling = said.look.tiling, cuts = said.look.sides }
   if area.tiling ~= 'none' and not TILING[area.tiling] then
     S.fail('there is no tiling  %s', area.tiling)
   end
-  local sides
-  for _, o in ipairs(options) do if o.key == 'sides' then sides = o.value end end
   for _, o in ipairs(cell.mods) do
-    if o.key == 'sides' then sides = o.value
-    elseif o.key ~= options.name then area.mods[#area.mods + 1] = o end
+    if o.key ~= 'sides' and o.key ~= said.type.name then area.mods[#area.mods + 1] = o end
   end
+  local sides = area.cuts
   if sides and not sides:match '^[XZ]+$' then S.fail('sides=%s has letters other than X and Z', sides) end
-  area.cuts = sides
   if cell.site then area.site = cell.site; return area end
-  area.corners, area.letters = read_corners(cell.corners or S.fail('%s needs  \\face', options.name)), {}
+  area.corners, area.letters = read_corners(cell.corners or S.fail('%s needs  \\face', said.type.name)), {}
   for i, a in ipairs(sides and area.corners or {}) do
     local b, k = area.corners[i % #area.corners + 1], (i - 1) % #sides + 1
     local across = math.abs(a[1] - b[1]) < EPS and 1 or math.abs(a[2] - b[2]) < EPS and 2
@@ -208,16 +214,6 @@ local function fill(net, area, holes)
 end
 
 -- ---------------------------------------------------------------- the step
--- An area is a cell of a type with  tiling=... ; the cells it stands for are put in its place.
-local function options_of(net, cell)
-  for _, o in ipairs(cell.mods) do
-    local t = net.world.types[o.key]
-    for _, x in ipairs(t and t.look or {}) do
-      if x.key == 'tiling' then return { name = o.key, tiling = x.value, table.unpack(t.look) } end
-    end
-  end
-end
-
 -- the cells of an area: its qubits in rows from below, and its checks
 local function cells_of(net, area, holes)
   local qubits, checks = fill(net, area, holes)
@@ -250,13 +246,14 @@ local function name_of(cell, area)
   return name
 end
 
+-- An area is a cell of a type with  tiling=... ; the cells it stands for are put in its place.
 N.hook('read', function(net, cells)
   local areas, holes, out = {}, {}, {}
   for _, cell in ipairs(cells) do
-    local options = options_of(net, cell)
-    if options then
-      areas[cell] = read_area(net, cell, options)
-      if options.tiling == 'none' then holes[#holes + 1] = areas[cell] end
+    local said = said_of(net, cell)
+    if said then
+      areas[cell] = read_area(net, cell, said)
+      if areas[cell].tiling == 'none' then holes[#holes + 1] = areas[cell] end
     end
   end
   if not next(areas) then return end

@@ -6,7 +6,7 @@
 -- has the places of that lattice.
 local S = require_tenkz 'syntax'
 local Space = require_tenkz 'space'
-local Ports = require_tenkz 'ports'
+local Pose = require_tenkz 'pose'
 local Empty = {}
 
 -- the tensors on whole sites; others stand between the places
@@ -27,7 +27,7 @@ local function reaches(net, n, side, p, box)
   end
   local up = (side == 'out') == (net.time.sign > 0)
   foot[a] = up and n.hi[a] or n.lo[a]
-  return Ports.may_reach(n, net.time:word(side), foot)
+  return Pose.may_reach(n, net.time:word(side), foot)
 end
 
 -- A gate on several wires that has no leg on this one, but on others, lets it pass:  tall=3, in_{1,3}

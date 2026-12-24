@@ -28,6 +28,8 @@ local S = require_tenkz 'syntax'
 local Space = require_tenkz 'space'
 local Cell = require_tenkz 'cell'
 local Ports = require_tenkz 'ports'
+local Pose = require_tenkz 'pose'
+local Neighbour = require_tenkz 'neighbour'
 local Empty = require_tenkz 'empty'
 local Refer = require_tenkz 'refer'
 local Line = require_tenkz 'line'
@@ -189,8 +191,8 @@ function N.elaborate(world, picture, copies)
   local net, cells = new(world, given), given.cells
   run('read', net, cells)
   read_cells(net, cells)
-  Ports.choose(net)
-  Ports.touch(net)
+  Pose.choose(net)
+  Neighbour.legs(net)
   Remark.faces(net)
   Line.wires(net, cells.wires)
   net.lines = cells.lines
@@ -208,7 +210,7 @@ function N.elaborate(world, picture, copies)
   level(net)
   run('done', net)
   Rim.name(net)
-  net.unanswered = Ports.unanswered(net)
+  net.unanswered = Neighbour.unanswered(net)
   return net
 end
 

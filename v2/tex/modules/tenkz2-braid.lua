@@ -16,6 +16,7 @@
 --            .begins .ends             they begin or end here
 local S = require_tenkz 'syntax'
 local Language = require_tenkz 'language'
+local Cell = require_tenkz 'cell'
 
 local LETTERS = {
   s = { cell = '\\times : over', inverse = '\\times : under', wide = 2 },
@@ -25,28 +26,16 @@ local LETTERS = {
   ['\\cup'] = { cell = '\\cup', ends = true, wide = 2 },
 }
 
--- how many columns a cell takes, or nothing if its tensor was not declared
-local function width(world, text, mods)
-  local declared, wide = S.named(world.names[''], text), nil
-  local function look(options)
-    for _, o in ipairs(options) do
-      if o.key == 'wide' then wide = tonumber(o.value) end
-      if world.types[o.key] then look(world.types[o.key].look) end
-    end
-  end
-  look(declared or {})
-  look(S.options(mods))
-  return wide or declared and 1, declared
-end
-
 local function letter_of(world, x)
   if LETTERS[x.name] then return LETTERS[x.name] end
   local parts = S.divide(S.unbrace(x.name), ':')
   local text, mods = S.trim(parts[1]), table.concat(parts, ',', 2)
   if x.sup then text = text .. '^{' .. x.sup .. '}' end
-  local wide, declared = width(world, text, mods)
-  if not declared then mods = 'gate, wide=' .. (wide or 2) .. ', ' .. mods end
-  return { cell = text .. ' : ' .. mods, wide = wide or 2, power = 1 }
+  local declared = S.named(world.names[''], text)
+  local wide = Cell.said({ world = world, scope = '' }, { text = text, mods = S.options(mods) }).wide
+    or declared and 1 or 2
+  if not declared then mods = 'gate, wide=' .. wide .. ', ' .. mods end
+  return { cell = text .. ' : ' .. mods, wide = wide, power = 1 }
 end
 
 local function factor(world, x)

@@ -8,6 +8,7 @@
 --                                            without it one of these sites
 --   leg    .node .port .index    whose leg it is, and its place in the type
 --          .word                 its direction as it was written:  up, (1,2,0)
+--          .of_each              its side has one for every row or column
 --          .dir                  its direction as a vector
 --          .lo .hi               the sites of the face from which it may start
 --          .across .at           the axis along that face, and where the leg is drawn on it

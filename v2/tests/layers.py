@@ -18,6 +18,7 @@ PARTS = {                                            # the parts it may use; its
 # a module is a step of the compiler and may work with what the network is made of
 WORKBENCH = {"modules": "cell ports refer line"}
 WORDS = r"qubit|\bmeter|measurement|stabilizer|\bmps\b|\bmpo\b|peps|circuit|controls|checks\b"
+LOOKS = r"\.st\b|label_style|look\.tint|opt\.theme|of_picture"   # a network knows no theme
 
 files = {path.stem.removeprefix("tenkz2-") if "-" in path.stem else path.name: path for path in sorted(TEX.rglob("*.lua"))}
 part_of = {name: str(path.parent.relative_to(TEX)).replace(".", "") for name, path in files.items()}
@@ -35,6 +36,8 @@ for name in files if not bad else ():
             bad.append(f"{here}/{name} uses {there}/{used}, which is no door")
     if here in ("base", "language", "network", "picture"):
         bad += [f"{here}/{name}: the core speaks of {w}" for w in sorted(set(re.findall(WORDS, code[name])))]
+    if here in ("network", "modules", "proof", "exchange"):
+        bad += [f"{here}/{name}: {w} is a matter of the picture" for w in sorted(set(re.findall(LOOKS, code[name])))]
 
 done, open_ = set(), []
 def visit(name):

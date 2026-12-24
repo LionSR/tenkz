@@ -1,11 +1,10 @@
--- tenkz2, tensor networks: tensors that stand on wires, strings of operators across the legs
--- of a network, and the reading of conjugate layers.  The types are in tenkz2-tn.tex.
+-- tenkz2, tensor networks: tensors that stand on wires, and strings of operators across the legs of a
+-- network.  The types are in tenkz2-tn.tex; for light cones and conjugate layers see  cone  and  layers .
 --
 --   X \at A.right      X \at A--B            a tensor on a leg or on the wire between two others
 --   O \along (1,1).up, (2,1).up              a string                              (see string)
 --
 -- Both stand between the sites, so the ordinary rule contracts them with the wire.
-local W = require_tenkz 'world'
 local Space = require_tenkz 'space'
 local Cell = require_tenkz 'cell'
 local Ports = require_tenkz 'ports'
@@ -14,7 +13,7 @@ local OnWire = require_tenkz 'onwire'
 local String = require_tenkz 'string'
 local N = require_tenkz 'net'
 require_tenkz 'cone'
-W.word 'flow'
+require_tenkz 'layers'
 
 -- ---------------------------------------------------------------- on wires
 -- X \at A.right  is read like a cell; it has the two ports of its wire
@@ -44,100 +43,4 @@ N.hook('cross', function(net)
   end
   for _, s in ipairs(strings) do String.thread(net, s) end
   OnWire.cut(net)
-end)
-
--- ---------------------------------------------------------------- flow
--- An operator takes what comes in at one leg to another:  flow  is  down-up , and a gate on two sites that
--- stands on its corner has  flow={left-up, down-right} .  For a conjugate tensor outputs are inputs.
--- An operator between a ket and a bra is read so that outputs meet inputs, whichever of the two is drawn on
--- top, and a matrix in a cup likewise.  What closes an open leg is neither a ket nor a bra and says nothing
--- about it.  Only port names change, not legs, and  mark=right , which shows where this leg of it is.
-local OUT = { up = 1, right = 1, out = 1, down = -1, left = -1, ['in'] = -1 }
-
---   .turn[port]   what the port is if the tensor is read the other way round, for legs with a flow
---   .out[port]    1 for an output, -1 for an input
-local function flow_of(n)
-  local flow = n.type and n.look.flow
-  if flow == true then flow = 'down-up' end
-  local ways = n.bend and { { 'left', 'right' } } or flow and Cell.pairing('flow', flow)
-  local one = { out = setmetatable({}, { __index = OUT }) }
-  if not ways then
-    -- a matrix or an end on an upright wire:  its output is above
-    for _, l in ipairs(n.legs) do
-      if l.port ~= 'up' and l.port ~= 'down' and l.dir[3] ~= 0 then one.out[l.port] = l.dir[3] end
-    end
-    return one
-  end
-  one.turn = {}
-  for _, way in ipairs(ways) do
-    local from, to = way[1], way[2]
-    one.turn[from], one.turn[to], one.out[from], one.out[to] = to, from, -1, 1
-  end
-  return one
-end
-
--- the other end of a wire, through wire cells
-local function partner(l, through)
-  for _ = 1, 1000 do
-    l = l and l.to
-    if not l or l.node.kind == 'tensor' then return l end
-    l = through[l]
-  end
-end
-
-local function sign(n) return (n.text:match '^\\bar%A' or n.text:match '^\\overline%A') and -1 or 1 end
-
--- positive if outputs meet inputs, negative if the tensor must be read the other way round
-local function agreement(n, flow, fixed, through)
-  local sum = 0
-  for _, l in ipairs(n.legs) do if flow.turn[l.port] then
-    local m = partner(l, through)
-    local out = m and fixed[m.node] and fixed[m.node].out[m.port]
-    if out then sum = sum - flow.out[l.port] * sign(n) * out * sign(m.node) end
-  end end
-  return sum
-end
-
---   n   .swapped[port]   the name that the leg has now, if the tensor is read the other way round
-local function read_backwards(n, turn)
-  for _, l in ipairs(n.legs) do l.port = turn[l.port] or l.port end
-  n.swapped = turn
-end
-
--- read the operators next to those that are fixed; false if there are none
-local function read_along(free, fixed, through)
-  local found = false
-  for i = #free, 1, -1 do
-    local n, flow = free[i].n, free[i].flow
-    local sum = agreement(n, flow, fixed, through)
-    if sum < 0 then read_backwards(n, flow.turn) end
-    if sum ~= 0 then
-      fixed[n], found = flow, true
-      table.remove(free, i)
-    end
-  end
-  return found
-end
-
--- operators alone:  one that is not conjugated is read as it is drawn
-local function first(free)
-  for i, f in ipairs(free) do if sign(f.n) > 0 then return i end end
-  return 1
-end
-
-N.hook('done', function(net)
-  local free, fixed, through = {}, {}, {}
-  for _, n in ipairs(net.nodes) do
-    for _, p in ipairs(n.pairs or {}) do through[p[1]], through[p[2]] = p[2], p[1] end
-    if n.kind == 'tensor' and not n.cap then
-      local flow = flow_of(n)
-      if flow.turn then free[#free + 1] = { n = n, flow = flow } else fixed[n] = flow end
-    end
-  end
-  while #free > 0 do
-    if not read_along(free, fixed, through) then
-      local one = table.remove(free, first(free))
-      fixed[one.n] = one.flow
-    end
-  end
 end)
