@@ -228,13 +228,15 @@
   }
 \NewDocumentEnvironment { tnproof } { O{} +b }
   {
-    \__tnz_check:n { \begin{tnproof}[#1]#2\end{tnproof} }
+    \__tnz_check:n { [#1]#2 }
     \tl_if_empty:nF {#1} { \tl_set:Nn \l__tnz_options_tl { #1, } }
     \tl_set:Ne \l__tnz_context_str { \str_mdfive_hash:n {#2} \exp_not:n { \int_use:N \g__tnz_place_int } }
     \int_gzero:N \g__tnz_place_int
     \seq_set_split:Nnn \l__tnz_steps_seq { \by } {#2}
     \seq_pop_left:NN \l__tnz_steps_seq \l__tnz_tmp_tl
     \[
+      \skip_set_eq:NN \abovedisplayshortskip \abovedisplayskip
+      \skip_set_eq:NN \belowdisplayshortskip \belowdisplayskip
       \tnem = \fontdimen 6 \textfont 0 \scan_stop:
       \exp_args:NnV \__tnz_row:nnn { } \l__tnz_tmp_tl { }
       \seq_map_inline:Nn \l__tnz_steps_seq { \__tnz_step:n {##1} }
@@ -243,7 +245,7 @@
       \dim_compare:nNnT { \box_wd:N \l__tnz_proof_box } > \displaywidth { \tnshifts { } \__tnz_align: }
       \vcenter { \box_use_drop:N \l__tnz_proof_box }
     \]
-  } { }
+  } { \ignorespacesafterend }
 \cs_new_protected:Npn \__tnz_step:n #1
   { \tl_if_head_eq_charcode:nNTF {#1} [ { \__tnz_step:w #1 \q_stop } { \__tnz_step:w [=] #1 \q_stop } }
 \cs_new_protected:Npn \__tnz_step:w [ #1 ] #2 #3 \q_stop

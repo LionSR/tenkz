@@ -41,4 +41,28 @@
 \begin{align} \tn{ \bar W & \\ W & } &= \tn{ | } \label{isometry} \end{align}
 \begin{tnproof} \tn{ W & \\ \bar W & } \by{\eqref{isometry}} \tn{ | & | } \end{tnproof}
 \begin{tnproof} \tn{ \bar W : isometry & \\ W : coisometry & } \by{\eqref{isometry}} \tn{ | } \end{tnproof}
+% sums of pictures with factors
+\tndeclare{C,D}{mps}\tnvar{s,t}
+\begin{align}
+  \tn{Q & P} &= 0 \label{zero} \\
+  \lambda \tn{X} &= \lambda \tn{Y} \label{scaled} \\
+  \tn{C_t \\ D_s : up} &= \delta_{st} \tn{ ) & ( \\ & } \label{delta} \\
+  \sum_{s=1}^g a_s \tn[trace]{C_s} &= \sum_{t=1}^g b_t \tn[trace]{C_t} \label{rings} \\
+  \tn{E} + \tn{F} &= \tn{G} + \tn{H} \label{total}
+\end{align}
+\begin{tnproof} \tn{X} \by{} \tn{X} + \tn{X} \end{tnproof}
+\begin{tnproof} \frac12 \tn{X} \by{} \tn{X} - \tn{X} \end{tnproof}
+\begin{tnproof} \tn{P & Q} \by{\eqref{zero}} 0 \end{tnproof}
+% lambda may be zero
+\begin{tnproof} \tn{X} \by{\eqref{scaled}} \tn{Y} \end{tnproof}
+\begin{tnproof} \lambda \tn{\bar X} \by{\eqref{scaled}} \lambda \tn{\bar Y} \end{tnproof}
+% one term of a sum is not another
+\begin{tnproof} \tn{E} \by{\eqref{total}} \tn{G} \end{tnproof}
+% s is not t
+\begin{tnproof} \tn{C_t \\ D_s : up} \by{\eqref{delta}} \tn{ ) & ( \\ & } \end{tnproof}
+\begin{tnproof} a_t \tn{-} \by{\eqref{delta}} \sum_{s} a_s \tn{C_t : left=@x, right=@x \\ D_t : up} \end{tnproof}
+% a sum is not one of its terms, nor a sum over another range
+\begin{tnproof} \sum_{s=1}^g \tn{C_s} \by{} \tn{C_s} \end{tnproof}
+\begin{tnproof} \sum_{s=1}^{h} a_s \tn[trace]{C_s} \by{\eqref{rings}} \sum_{s=1}^{h} b_s \tn[trace]{C_s} \end{tnproof}
+\begin{tnproof} a_s \tn[trace]{C_s} \by{\eqref{rings}} b_s \tn[trace]{C_s} \end{tnproof}
 \end{document}

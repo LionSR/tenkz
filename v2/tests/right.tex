@@ -22,4 +22,29 @@
 \tndeclare{W}{isometry}\tndeclare{\bar W}{coisometry}
 \begin{align} \tn{ B : mps & B : mps } &= \tn{ W & \\ \coarse{2} B : mps } \label{fixed} \end{align}
 \begin{tnproof} \tn{ \bar B : mps, down & \bar B : mps, down } \by{\eqref{fixed}} \tn{ \coarse{2} \bar B : mps, down \\ \bar W & } \end{tnproof}
+% sums of pictures with factors
+\tndeclare{C,D}{mps}\tnvar{s,t}
+\begin{align}
+  \tn{-} &= \tn{P} + \tn{Q} \label{one} \\
+  \tn{Q & P} &= 0 \label{zero} \\
+  \lambda \tn{X} &= \tn{Y} \label{scaled} \\
+  2\,\tn{X} &= 2\,\tn{Z} \label{twice} \\
+  \tn{C_t \\ D_s : up} &= \delta_{st} \tn{ ) & ( \\ & } \label{delta} \\
+  \sum_{s=1}^g a_s \tn[trace]{C_s} &= \sum_{t=1}^g b_t \tn[trace]{C_t} \label{rings}
+\end{align}
+\begin{tnproof} \tn{P} \by{\eqref{one}, \eqref{zero}} \tn{P & P} \end{tnproof}
+\begin{tnproof} \tn{X} - \tn{P & X} \by{\eqref{one}} \tn{Q & X} \end{tnproof}
+\begin{tnproof} \tn{Q & P & X} \by{\eqref{zero}} 0 \end{tnproof}
+\begin{tnproof} \tfrac12 \tn{X} + \frac{1}{2}\tn{Z} \by{\eqref{twice}} \tn{Z} \end{tnproof}
+\begin{tnproof} \lambda^2 \tn{X & X} \by{\eqref{scaled}} \tn{Y & Y} \end{tnproof}
+\begin{tnproof} \bar\lambda \tn{\bar X} \by{\eqref{scaled}} \tn{\bar Y} \end{tnproof}
+% the name of a variable does not matter, and a sum over a delta has one term
+\begin{tnproof} \sum_{t=1}^g a_t \tn[trace]{C_t} \by{\eqref{rings}} \sum_{s=1}^g b_s \tn[trace]{C_s} \end{tnproof}
+\begin{tnproof} a_t \tn{-} \by{\eqref{delta}} \sum_{s} a_s \tn{C_s : left=@x, right=@x \\ D_t : up} \end{tnproof}
+\begin{tnproof} a_t \tn{-} \by{\eqref{delta}} \sum_{s} a_t \tn{C_t : left=@x, right=@x \\ D_s : up} \end{tnproof}
+% all equations from one to another
+\begin{tnproof} \lambda \tn{P & X} \by{\eqref{one}--\eqref{scaled}} \tn{P & P & Y} \end{tnproof}
+% the columns of an alignment are equations of their own
+\begin{align} \tn{E} &= \tn{F} & \tn{G} &= \tn{H} \label{pair} \end{align}
+\begin{tnproof} \tn{E & G} \by{\eqref{pair}} \tn{F & H} \end{tnproof}
 \end{document}

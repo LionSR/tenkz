@@ -179,7 +179,8 @@ local function setting(signature, step, at)
                 rest = { factors = {}, deltas = {} }, cut = {}, replaced = {} }
   setmetatable(new, Setting)
   new.G, new.H = signature:formula(step.start, at, fresh), signature:formula(step.net, at, fresh)
-  local P, Q = Match.instance(step.rule[1], step.env), Match.instance(step.rule[2], step.env)
+  local P, Q = step.rule.term.graph, step.rule.sum[1][2].graph
+  P, Q = Match.instance(P, step.env), Match.instance(Q, step.env)
   new:read_copy(P)
   for _, cut in ipairs(step.cuts) do new:cut_wire(table.unpack(cut)) end
   new:read_rest()

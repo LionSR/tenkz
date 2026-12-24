@@ -2,10 +2,11 @@
 -- a tensor to its open end.  Where the legs begin and end is said by  ends .
 local G = require_tenkz 'geometry'
 local Path = require_tenkz 'path'
+local Space = require_tenkz 'space'
 local Way = require_tenkz 'way'
 local M = require_tenkz 'measure'
 local Course = {}
-local max, abs = math.max, math.abs
+local max, min, abs, floor = math.max, math.min, math.abs, math.floor
 
 -- the part of a path outside the tensors at which it begins and ends
 function Course.clip(frame, path, l, m)
@@ -22,10 +23,11 @@ local function facing_away(l, m)
 end
 
 -- the wire goes once around the tensors in between
-local function around(l, m)
+local function around(frame, l, m)
   local a, b, out = l.node, m.node, M.detour
   local upright = abs(l.d[2]) > .5
-  local s = upright and { 1, 0 } or { 0, -1 }
+  local side = frame:free_side({ a, b }, upright and frame.V or 1)
+  local s = upright and { side, 0 } or { 0, side }
   local off = (upright and max(a.w, b.w) or max(a.h, b.h)) / 2 + M.beside
   local function at(x, along, beside)
     return { x.p[1] + x.d[1] * along + s[1] * beside, x.p[2] + x.d[2] * along + s[2] * beside }
@@ -47,11 +49,48 @@ local function direct(frame, l, m)
   return curve(frame, way, l.p, l.d, m.p, e, plain and not e.loop)
 end
 
+-- ---------------------------------------------------------------- the loop of a trace
+-- is the wire at the leg l closed by a loop?
+function Course.is_loop(frame, l) return frame.flat and l.wrap and frame.net.traced[l.wrap] or false end
+
+-- how far the tensor of a leg reaches, if it stands beyond the table or is joined to itself
+local function beyond(l, axis)
+  local n = l.node
+  if not l.on and not n.trace then return 0 end
+  local size = axis == 1 and abs(n.x) + n.w / 2 or abs(n.y) + n.h / 2
+  return size + (n.trace and l.dir[axis] > 0 and M.detour + M.beside or 0)
+end
+
+-- a rounded loop around one row, or around one column if the axis is that of the rows
+local function loop(frame, l, m)
+  local axis = l.wrap
+  if l.dir[axis] < 0 then return loop(frame, m, l):reversed() end
+  local level = axis == 1
+  local along, lines = frame.R[axis], frame.R[level and frame.V or 1]
+  local i = floor(Space.place(l)[level and frame.V or 1] + .5)
+  local several = lines.last > lines.first
+  -- a column is closed on its right, the first of several rows above, the others below
+  local side = not level and 1 or not several and frame.loop_side or i == lines.last and 1 or -1
+  local outer = i == lines.last or i == lines.first
+  local off = outer and M.trace.outer or M.trace.inner
+  local u = lines.at(i) + side * ((lines.room(i) or frame.size) / 2 + off)
+  local function edge(k, s) return along.at(k) + s * (along.room(k) or 0) / 2 end
+  local stop = max(edge(along.last, 1), beyond(l, axis)) + M.trace.ahead
+  local start = min(edge(along.first, -1), -beyond(m, axis)) - M.trace.ahead
+  local a, b = l.p, m.p
+  local corners
+  if level then corners = { a, { stop, a[2] }, { stop, u }, { start, u }, { start, b[2] }, b }
+  else corners = { a, { a[1], stop }, { u, stop }, { u, start }, { b[1], start }, b } end
+  return Path.line(corners):rounded(M.loop)
+end
+
+-- ---------------------------------------------------------------- the whole way
 -- from the leg l to the leg m
 function Course.between(frame, l, m)
   local path = l.course
   local drawn = l.link or l.way and #l.way.via > 0
-  if not path and not drawn and facing_away(l, m) then path = around(l, m) end
+  if not path and Course.is_loop(frame, l) then path = loop(frame, l, m) end
+  if not path and not drawn and facing_away(l, m) then path = around(frame, l, m) end
   return Course.clip(frame, path or direct(frame, l, m), l, m)
 end
 

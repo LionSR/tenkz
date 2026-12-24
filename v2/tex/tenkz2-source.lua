@@ -4,9 +4,13 @@
 --             .at          where it begins in the text it was read from
 --             .line        its line in the document, only from Source.pictures
 --   formula   { text, picture, text, ... , text }: texts at odd places, pictures at even ones
---   rules     label of an equation -> the pairs { picture, picture } that it says are equal
+--   chain     formulas with an equality sign between each and the next one
+--   equations the picture equations with a label, in order;  .named[label]  is one of them
+--             .label .number   its label and its place among them
+--             [i]              a pair { formula, formula } that it says are equal
 --   proof     .line .steps
 --   step      .before .after   the formulas on both sides of  \by[rel]{reason}
+--             .line_of         the formula of the whole line that ends with .before
 --             .rel .reason     as written, = and empty if they are left out
 --             .line            the line of the \by
 local S = require_tenkz 'syntax'
@@ -150,42 +154,103 @@ function Source.pictures(w, src)
   return out
 end
 
--- What a text says besides the alignment, spaces and labels of a display.
-local SILENT = { '\\quad', '\\qquad', '\\[;,! ]', '\\label%s*{[^}]*}', '\\tag%s*{[^}]*}', '\\notag',
-                 '\\nonumber', '[&{}%s%.,]' }
-function Source.words(text)
-  for _, pattern in ipairs(SILENT) do text = text:gsub(pattern, '') end
-  return text
-end
-
 -- ---------------------------------------------------------------- equations
 local DISPLAY = { equation = true, multline = true, align = true, alignat = true, flalign = true,
                   gather = true }
 local ONE_EQUATION = { equation = true, multline = true }
 
--- the neighbours in a formula that are joined by = or by \by
+-- A display may say several things side by side, with a space, a word or another relation in between.
+local BETWEEN = {}
+for word in ([[\quad \qquad \text \mbox ; \ne \neq \approx \simeq \sim \cong \propto \to \mapsto
+  \le \ge \leq \geq < > \Rightarrow \implies \iff \Leftrightarrow \Longrightarrow]]):gmatch '%S+' do
+  BETWEEN[word] = true
+end
+
+--   chains   .all                the chains so far
+--            .apart              what has there been since the last thing that counts?  'sign' for
+--                                something of BETWEEN,  'column' for only the & of an alignment
+local Chains = {}
+Chains.__index = Chains
+
+function Chains:chain() return self.all[#self.all] end
+function Chains:side() local chain = self:chain(); return chain[#chain] end
+
+local function is_empty(side) return #side == 1 and not side[1]:find '%S' end
+local function goes_on(side) return side[#side]:find '[+-]%s*$' ~= nil end
+
+-- something that counts is written: it goes on with the side, or begins a new chain
+function Chains:begin()
+  local side = self:side()
+  if self.apart and not is_empty(side) and not goes_on(side) then table.insert(self.all, { { '' } }) end
+  self.apart = nil
+end
+
+function Chains:text(s)
+  local i = 1
+  while i <= #s do
+    local t, j = S.token(s, i)
+    if t == '\\by' then
+      local rel
+      rel, j = optional(s, j)
+      j = select(2, mandatory(s, j))
+      t = S.trim(rel or '=')
+    end
+    if t == '=' then
+      table.insert(self:chain(), { '' })
+      self.apart = nil
+    elseif BETWEEN[t] then
+      self.apart = 'sign'
+      if t == '\\text' or t == '\\mbox' then j = select(2, mandatory(s, j)) end
+    elseif t == '&' then self.apart = self.apart or 'column'
+    else
+      if (t == '+' or t == '-') and self.apart == 'column' then self.apart = nil end
+      if not S.is_silent(t) then self:begin() end
+      local side = self:side()
+      side[#side] = side[#side] .. s:sub(i, j - 1)
+    end
+    i = j
+  end
+end
+
+function Source.chains(formula)
+  local chains = setmetatable({ all = { { { '' } } } }, Chains)
+  for k, x in ipairs(formula) do
+    if k % 2 == 1 then chains:text(x)
+    else
+      chains:begin()
+      local side = chains:side()
+      side[#side + 1], side[#side + 2] = x, ''
+    end
+  end
+  return chains.all
+end
+
+-- the neighbours in a formula that are equal, if one of them has a picture
 local function equal_pairs(formula)
   local out = {}
-  for k = 2, #formula - 2, 2 do
-    local relation = Source.words(formula[k + 1])
-    if relation == '=' or relation:match('^\\by') then out[#out + 1] = { formula[k], formula[k + 2] } end
-  end
+  for _, chain in ipairs(Source.chains(formula)) do for k = 2, #chain do
+    if #chain[k - 1] + #chain[k] > 2 then out[#out + 1] = { chain[k - 1], chain[k] } end
+  end end
   return out
 end
 
--- the picture equations with a label, and their labels in order
-function Source.rules(w, src)
-  local rules, order = {}, {}
+-- the picture equations with a label
+function Source.equations(w, src)
+  local equations = { named = {} }
   for env, first in src:gmatch('\\begin%s*{(%a+)}()') do if DISPLAY[env] then
     local stop = src:find('\\end{' .. env .. '}', first, true) or S.fail('\\begin{%s} is not closed', env)
     local body = src:sub(first, stop - 1)
-    for _, line in ipairs(ONE_EQUATION[env] and { body } or S.split(body, '\\\\')) do
-      local name = line:match('\\label%s*{([^}]*)}')
-      local found = name and equal_pairs(Source.formula(w, (line:gsub('\\label%s*{[^}]*}', ''))))
-      if found and #found > 0 then rules[name], order[#order + 1] = found, name end
+    for k, line in ipairs(ONE_EQUATION[env] and { body } or S.split(body, '\\\\')) do
+      if k > 1 then line = line:gsub('^%b[]', '') end             -- \\[2pt]
+      local label = line:match('\\label%s*{([^}]*)}')
+      local equation = label and equal_pairs(Source.formula(w, (line:gsub('\\label%s*{[^}]*}', ''))))
+      if equation and #equation > 0 then
+        equation.label, equation.number = label, #equations + 1
+        equations[equation.number], equations.named[label] = equation, equation
+      end
     end
   end end
-  return rules, order
+  return equations
 end
 
 -- ---------------------------------------------------------------- proofs
@@ -221,12 +286,17 @@ local function read_proof(w, src, first, last)
     rel, i = optional(text, 1)
     reason, i = mandatory(text, i)
     local after = with_options(Source.formula(w, text:sub(i)), options)
-    steps[#steps + 1] = { before = before, after = after, rel = S.trim(rel or '='),
-                          reason = S.trim(reason or ''), line = line_at(src, from + by - 1) }
+    local chains, next_ones = Source.chains(before), Source.chains(after)
+    steps[#steps + 1] = { before = chains[#chains][#chains[#chains]], after = next_ones[1][1],
+                          line_of = before, rel = S.trim(rel or '='), reason = S.trim(reason or ''),
+                          line = line_at(src, from + by - 1) }
     before = after
   end
   return { line = line_at(src, first - 1), steps = steps }
 end
+
+-- the same for what stands inside a display
+function Source.proof(w, text) return read_proof(w, text, 1, #text) end
 
 -- The first and the last character inside the next display from i on, and the place behind it;
 -- src is a text with hidden newlines.

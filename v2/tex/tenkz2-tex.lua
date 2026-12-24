@@ -20,11 +20,15 @@ local Tex = {}
 local latex = luatexbase.registernumber 'catcodetable@latex'
 local function put(code) tex.sprint(latex, (code:gsub('%%?\n', ' '))) end
 
-local function plain(text) return (text:gsub('\\', '\\string\\'):gsub('[#%%]', '')) end
-local function report(e)
-  put('\\PackageError{tenkz2}{' .. plain(type(e) == 'table' and e.tenkz or tostring(e)) .. '}{}')
+-- A message; every character of its text is only a character.  TeX has put a space behind every
+-- control word of a text that it passed to Lua.
+local function message(kind, text, rest)
+  put('\\Package' .. kind .. '{tenkz2}{')
+  tex.sprint(-2, (text:gsub('\n', ' '):gsub('(\\%a+) ([^%a%s])', '%1%2')))
+  put('}' .. rest)
 end
-local function warn(text) put('\\PackageWarning{tenkz2}{' .. plain(text) .. '}') end
+local function report(e) message('Error', type(e) == 'table' and e.tenkz or tostring(e), '{}') end
+local function warn(text) message('Warning', text, '') end
 
 -- ---------------------------------------------------------------- pictures already drawn
 local saved, order = {}, {}
@@ -80,18 +84,17 @@ local function find_picture(box)
 end
 
 local function start_proofs(T)
-  local main, rules, proof
+  local main, equations, proof
   function T.main_file(path) main = path end
 
-  local function known_rules()
-    if rules then return rules end
-    local ok, found = pcall(function() return (Source.rules(T.world, Source.load(main))) end)
-    rules = ok and found or {}
-    return rules
+  local function check(text)
+    equations = equations or Source.equations(T.world, Source.load(main))
+    return Check.proof(T.world, equations, text)
   end
 
   function T.proof(text)
-    local ok, results, changes, kept = pcall(Check.proof, T.world, known_rules(), text)
+    local ok, results, changes, kept = pcall(check, text)
+    if not ok then warn('the proof is not checked: ' .. S.reason(results)) end
     proof = { changes = ok and changes or {}, kept = ok and kept or {}, pictures = {}, rows = {} }
     for k, r in ipairs(ok and results or {}) do if r.status == 'wrong' then
       warn(('step %d of the proof, by  %s , does not follow: %s'):format(k, r.reason, r.why))

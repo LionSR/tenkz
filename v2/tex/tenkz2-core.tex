@@ -62,8 +62,10 @@
 \tnshape{tri-left} {(w/2,h/2), (-w/2,0), (w/2,-h/2)}
 \tnshape{tri-up}   {(-w/2,-h/2), (0,h/2), (w/2,-h/2)}
 \tnshape{tri-down} {(-w/2,h/2), (0,-h/2), (w/2,h/2)}
-\tnshape{funnel}   {(-w/2,h/2), (w/2,h/2), (w/2-.5,-h/2), (.5-w/2,-h/2)}
-\tnshape{flare}    {(-w/2,-h/2), (w/2,-h/2), (w/2-.5,h/2), (.5-w/2,h/2)}
+\tnshape{taper-right}{(-w/2,h/2), (w/2,h/2-.4), (w/2,.4-h/2), (-w/2,-h/2)}
+\tnshape{taper-left} {(w/2,h/2), (-w/2,h/2-.4), (-w/2,.4-h/2), (w/2,-h/2)}
+\tnshape{taper-up}   {(-w/2,-h/2), (.5-w/2,h/2), (w/2-.5,h/2), (w/2,-h/2)}
+\tnshape{taper-down} {(-w/2,h/2), (.5-w/2,-h/2), (w/2-.5,-h/2), (w/2,h/2)}
 \tnshape{leftnormal} {\path[tnshape] (-.5*\tnw,-.5*\tnh) -- (.5*\tnw-.5*\tnh,-.5*\tnh)
   {[sharp corners] arc[start angle=-90,end angle=90,radius=.5*\tnh]} -- (-.5*\tnw,.5*\tnh) -- cycle;}
 \tnshape{rightnormal}{\path[tnshape] (.5*\tnw,.5*\tnh) -- (-.5*\tnw+.5*\tnh,.5*\tnh)

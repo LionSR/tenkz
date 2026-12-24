@@ -15,7 +15,7 @@ MAY = {
     "net": "syntax spell number read language world space way cell ports refer line cross",
     # core: network -> paper
     "size": "syntax spell measure space geometry", "frame": "syntax number measure space geometry size",
-    "course": "measure geometry path way", "ends": "measure space geometry path course",
+    "course": "measure space geometry path way", "ends": "measure space geometry path course",
     "layout": "syntax measure space geometry outline size frame ends refer",
     "pen": "syntax measure spell geometry world", "tube": "syntax geometry pen", "leader": "syntax geometry path pen",
     "notes": "syntax number measure space geometry path layout pen leader",
@@ -29,11 +29,12 @@ MAY = {
     "code": "syntax world net tiling", "braid": "syntax language", "tree": "syntax language",
     # what is read off a network
     "graph": "syntax", "match": "syntax graph", "isotopy": "graph", "source": "syntax",
-    "change": "space cell graph", "check": "syntax net graph match isotopy source change", "export": "syntax source check",
+    "linear": "", "factor": "syntax linear", "sum": "syntax graph linear factor", "derive": "graph match linear factor sum",
+    "change": "space cell graph", "check": "syntax net graph sum derive isotopy source change", "export": "syntax source check",
     "formula": "syntax graph", "calc": "syntax graph match formula",
     "lean": "syntax source match check formula calc",
 }
-MODULES = "onwire route string tn circuit tiling code braid tree graph match isotopy source change check export formula calc lean".split()
+MODULES = "onwire route string tn circuit tiling code braid tree graph match linear factor sum derive isotopy source change check export formula calc lean".split()
 WORDS = r"qubit|\bmeter|measurement|stabilizer|\bmps\b|\bmpo\b|peps|circuit|controls|checks\b"
 bad = []
 for path in sorted(TEX.glob("tenkz2-*.lua")):

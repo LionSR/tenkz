@@ -145,9 +145,7 @@ local function find_end(frame, l)
     local site = l.way and l.way.end_at
     l.e = site and frame:point(site) or moved(l.p, l.d, M.past)
   else open_end(frame, l) end
-  if frame:crosses_loops(l) and (l.d[2] <= .9 or frame:several_rows()) then
-    l.e = moved(l.e, l.d, M.past_loop)
-  end
+  if frame:crosses_loops(l) then l.e = moved(l.e, l.d, M.past_loop) end
 end
 
 -- ---------------------------------------------------------------- tensors on wires

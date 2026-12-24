@@ -31,12 +31,13 @@ Theorem.__index = Theorem
 function Theorem:say(...) self.lines[#self.lines + 1] = string.format(...) end
 
 -- ---------------------------------------------------------------- laws
-local function derivations(w, rules, proof, copies)
+local function derivations(w, equations, proof, copies)
   local out = {}
   for k, step in ipairs(proof.steps) do
-    local result = C.step(w, rules, step)
+    local result = C.step(w, equations, step)
     if result.status ~= 'ok' then S.fail('step %s is not verified: %s', k, result.why) end
-    out[k] = result.paths[copies] or result.paths[0]
+    out[k] = (result.paths[copies] or result.paths[0])[1]
+    if not out[k].plain then S.fail('there is no translation of the sums and factors in step %s', k) end
   end
   return out
 end
@@ -67,7 +68,7 @@ end
 
 -- the two sides of the cited equation, as it is written in the document
 local function law_sides(s)
-  local a, b = s.rule[1], s.rule[2]
+  local a, b = s.rule.term.graph, s.rule.sum[1][2].graph
   if s.rule.flip then a, b = b, a end
   if s.rule.bar then a, b = a:conjugate(), b:conjugate() end
   return Match.instance(a, s.env), Match.instance(b, s.env)
@@ -215,8 +216,8 @@ function Theorem:write(title)
   return table.concat(out, '\n')
 end
 
-local function theorem(w, rules, proof, copies)
-  local t = setmetatable({ derivations = derivations(w, rules, proof, copies), laws = {}, law = {},
+local function theorem(w, equations, proof, copies)
+  local t = setmetatable({ derivations = derivations(w, equations, proof, copies), laws = {}, law = {},
                            signature = Formula.signature(), hypotheses = {}, lines = {}, count = 0,
                            chain = {} }, Theorem)
   for _, d in ipairs(t.derivations) do
@@ -247,9 +248,9 @@ set_option maxHeartbeats 0]]
 -- every proof of a document, with some number of extra copies in place of the dots
 function L.document(T, src, copies)
   local w, out = T.fresh(src), { HEAD }
-  local rules = Source.rules(w, src)
+  local equations = Source.equations(w, src)
   for _, proof in ipairs(Source.proofs(w, src)) do
-    local ok, e = pcall(theorem, w, rules, proof, copies)
+    local ok, e = pcall(theorem, w, equations, proof, copies)
     if not ok then
       local why = S.reason(e)
       e = '-- the proof at line ' .. proof.line .. ' was not translated: ' .. why

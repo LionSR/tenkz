@@ -35,9 +35,9 @@ end
 local function check(files, flags)
   local good = true
   for _, file in ipairs(files) do
-    local proofs, labels = C.check(T, Source.load(file))
+    local proofs, equations = C.check(T, Source.load(file))
     local count = { ok = 0, wrong = 0, unchecked = 0 }
-    if flags.rules then print('rules: ' .. table.concat(labels, ', ')) end
+    if flags.equations then for _, e in ipairs(equations) do print('equation ' .. e.label) end end
     for _, proof in ipairs(proofs) do print_proof(file, proof, count) end
     print(('%d verified, %d wrong, %d not checked'):format(count.ok, count.wrong, count.unchecked))
     if count.wrong > 0 or flags.strict and count.unchecked > 0 then good = false end
@@ -99,8 +99,8 @@ end
 local COMMANDS = {
   { name = 'check', run = check, usage = 'FILE.tex ...', help = {
     'verify every step of the proofs in pictures',
-    '--strict   fail also if a step is not checked',
-    '--rules    list the equations that can be cited' } },
+    '--strict     fail also if a step is not checked',
+    '--equations  list the equations that can be cited' } },
   { name = 'code', run = code, usage = 'FILE.tex ...', help = {
     'print [[n,k]] of every stabilizer code; fail if two of its checks do not commute' } },
   { name = 'lean', run = lean, usage = 'FILE.tex [COPIES]', help = {

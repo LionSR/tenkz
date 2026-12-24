@@ -102,7 +102,7 @@ A = \tn{ : node, dashes, fill=none, size=1.6 \at (0,0) \\ \wire (s,.2*t), (.2*s,
 ## 1901.05824 Fig. 19 | A correlator out of time order: operators along a closed line, opened at two pairs
 \tn{ (0 & \rho : right=> & V_t^\dagger : right=> & Z^\dagger : round, right=> & V_t : right=> & Y^\dagger : matrix, right=> & V_t^\dagger : right=> & Z : round, right=> & V_t : right=> & Y : matrix, right=> & \rho : right=> & 0) \\ & - & - & - & - & - & - & - & - & - & - & }
 ## 1901.05824 Fig. 21 | Large physical spaces, drawn thick, are thinned by isometries
-\tn{ M & M & \cdots & M \\ U_1 : gate, funnel, down[heavy]=\sigma_1 & U_2 : gate, funnel, down[heavy]=\sigma_2 & & U_L : gate, funnel, down[heavy]=\sigma_L }
+\tn{ M & M & \cdots & M \\ U_1 : gate, taper-down, down[heavy]=\sigma_1 & U_2 : gate, taper-down, down[heavy]=\sigma_2 & & U_L : gate, taper-down, down[heavy]=\sigma_L }
 ## 1901.05824 Fig. 31 | A chain runs through a square on diagonals
 \tn[gap=1]{ 1 : node & 2 : node, red & 4 : node & 7 : node, red \\ 3 : node, red & 5 : node & 8 : node, red & 11 : node \\ 6 : node & 9 : node, red & 12 : node & 14 : node, red \\ 10 : node, red & 13 : node & 15 : node, red & 16 : node \\ \wire 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16 }
 ## 1611.08519 Fig. 11 | An R-matrix moves through a column and exchanges two tensors

@@ -24,7 +24,7 @@ local Pen = require_tenkz 'pen'
 local Tube = require_tenkz 'tube'
 local M = require_tenkz 'measure'
 local Strand = {}
-local max, min, abs, floor = math.max, math.min, math.abs, math.floor
+local min, abs = math.min, math.abs
 local pt, unit, chain = G.pt, G.unit, Pen.chain
 
 -- the leg on the other side of a piece of wire; a matrix in a cup stands on such a piece
@@ -125,14 +125,15 @@ end
 
 local function between(pen, l, m)
   local style = chain(l.style, m.style ~= l.style and m.style or nil)
-  if l.wrap and not pen.frame.map then return stubs(pen, l, m, style) end
+  local loop = Course.is_loop(pen.frame, l)
+  if l.wrap and not loop and not pen.frame.map then return stubs(pen, l, m, style) end
   local path = Course.between(pen.frame, l, m)
   l.curve, m.curve = path, path
   write_on(pen, l, m, path, style)
   write_at_end(pen, l, path)
   write_at_end(pen, m, path:reversed())
-  return { path = path, style = style, depth = depth_of(pen, l), of = l.piece,
-           starts = l.node.kind == 'tensor', ends = m.node.kind == 'tensor' }
+  return { path = path, style = style, depth = loop and Pen.WIRE - .5 or depth_of(pen, l), of = l.piece,
+           loop = loop, starts = l.node.kind == 'tensor', ends = m.node.kind == 'tensor' }
 end
 
 -- The direction in which a wire goes at its open end.  A piece without a length goes on from
@@ -214,9 +215,9 @@ local function follow(pen, l, done)
       add(open_end(pen, l))
       break
     end
-    if Way.runs(l) == false then against = true end
+    if Way.runs(l) == false or l.wrap and l.dir[l.wrap] < 0 then against = true end
     done[m] = true
-    if not l.loop then add(between(pen, l, m)) end
+    add(between(pen, l, m))
     local next = across(m)
     if next then add(inside(pen, m.node, m, next)) end
     l = next
@@ -268,54 +269,10 @@ local function draw(pen, pieces)
   end
 end
 
--- ---------------------------------------------------------------- traces
--- how far the tensor of a leg reaches, if it stands beyond the table or is joined to itself
-local function beyond(l, axis)
-  local n = l.node
-  if not l.on and not n.trace then return 0 end
-  local size = axis == 1 and abs(n.x) + n.w / 2 or abs(n.y) + n.h / 2
-  return size + (n.trace and l.dir[axis] > 0 and M.detour + M.beside or 0)
-end
-
--- a rounded loop around one row, or around one column if the axis is that of the rows
-local function trace(pen, l, axis)
-  local frame, level = pen.frame, axis == 1
-  local along, lines = frame.R[axis], frame.R[level and frame.V or 1]
-  local i = floor(Space.place(l)[level and frame.V or 1] + .5)
-  local several = lines.last > lines.first
-  -- a column is closed on its right, a row below, the first of several rows above
-  local side = (not level or several and i == lines.last) and 1 or -1
-  local outer = i == lines.last or i == lines.first
-  local off = outer and M.trace.outer or M.trace.inner
-  local u = lines.at(i) + side * ((lines.room(i) or frame.size) / 2 + off)
-  local function edge(k, s) return along.at(k) + s * (along.room(k) or 0) / 2 end
-  local stop = max(edge(along.last, 1), beyond(l, axis)) + M.trace.ahead
-  local start = min(edge(along.first, -1), -beyond(l.to, axis)) - M.trace.ahead
-  local a, b = l.p, l.to.p
-  local corners
-  if level then corners = { a, { stop, a[2] }, { stop, u }, { start, u }, { start, b[2] }, b }
-  else corners = { a, { a[1], stop }, { u, stop }, { u, start }, { b[1], start }, b } end
-  return { path = Path.line(corners):rounded(M.loop), style = l.style, depth = Pen.WIRE - .5, loop = true }
-end
-
--- adds the loops to the strands
-local function traces(pen, strands)
-  if not pen.frame.flat then return end
-  for axis in pairs(pen.net.traced) do
-    for _, n in ipairs(pen.net.nodes) do for _, l in ipairs(n.legs) do
-      if l.wrap == axis and l.dir[axis] > 0 then
-        l.loop, l.to.loop = true, true
-        strands[#strands + 1] = { trace(pen, l, axis) }
-      end
-    end end
-  end
-end
-
 -- ---------------------------------------------------------------- all wires
 -- every strand as a list of pieces
 local function strands_of(pen)
   local done, strands = {}, {}
-  traces(pen, strands)
   local function add(pieces, against)
     strands[#strands + 1] = against and backwards(pieces) or pieces
   end

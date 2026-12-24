@@ -13,6 +13,7 @@
 --          .solid              wires have a depth, the near ones are drawn over the far ones
 --          .map                a function instead of rulers and axes
 --          .looped[a]          wires along a are closed by loops
+--          .loop_side          the side of a loop around the only row               (see free_side)
 local S = require_tenkz 'syntax'
 local Number = require_tenkz 'number'
 local Space = require_tenkz 'space'
@@ -327,7 +328,7 @@ function Frame:is_table() return self.flat and not self.free[1] and not self.fre
 
 -- ---------------------------------------------------------------- loops
 function Frame:loops()
-  self.looped = {}
+  self.looped, self.loop_side = {}, self:free_side(self.net.nodes, 1)
   if not self.flat then return end
   for a in pairs(self.net.traced) do
     for _, n in ipairs(self.net.nodes) do for _, l in ipairs(n.legs) do
@@ -336,9 +337,20 @@ function Frame:loops()
   end
 end
 
+-- The side on which a loop along an axis goes past some tensors: where fewer of their legs are.
+-- It is 1 or -1 in the direction of the other axis; most often a level loop is below and an
+-- upright one on the right.
+function Frame:free_side(nodes, axis)
+  local other, usual, count = axis == 1 and self.V or 1, axis == 1 and -1 or 1, 0
+  for _, n in ipairs(nodes) do for _, l in ipairs(n.legs) do
+    if not l.hidden and abs(l.dir[other]) > EPS then count = count + (l.dir[other] > 0 and 1 or -1) end
+  end end
+  return count * usual > 0 and -usual or usual
+end
+
 -- does the wire at the leg l cross the loops of a trace?
 function Frame:crosses_loops(l)
-  if abs(l.d[2]) > .9 then return self.looped[1] end
+  if abs(l.d[2]) > .9 then return self.looped[1] and (self:several_rows() or l.d[2] * self.loop_side > 0) end
   return abs(l.d[1]) > .9 and self.looped[self.V]
 end
 

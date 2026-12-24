@@ -28,7 +28,7 @@ In all of them text before a colon is what one reads and words after it are opti
 
 Start by copying from `examples/`: `tn.tex`, `algorithms.tex` (DMRG, TEBD, TDVP, CTMRG, TRG, MERA),
 `circuit.tex`, `code.tex` (stabilizer codes), `strings.tex`, `braiding.tex`, `equations.tex`, `annotate.tex`,
-`style.tex`, and `blueprint.tex`, `symmetry.tex` (proofs).
+`style.tex`, and `blueprint.tex`, `symmetry.tex`, `fundamental.tex` (proofs).
 
 [1 Cells](#1-cells) · [2 Types](#2-types-say-which-legs-a-tensor-has) · [3 Options](#3-one-rule-for-options) ·
 [4 Pictures](#4-options-of-a-picture) · [5 Wires](#5-wires) · [6 Programs](#6-programs) ·
@@ -117,7 +117,7 @@ names the nearest one it knows.
 
 Colours: `red blue green violet orange gray ink paper`; a colour fills a shape, and is that of the text where there is
 none. Shapes: `box sharp round ellipse plain diamond
-tri-right tri-left tri-up tri-down funnel flare leftnormal rightnormal bar dot ring square tile`. A shape is a
+tri-right tri-left tri-up tri-down taper-right taper-left taper-up taper-down leftnormal rightnormal bar dot ring square tile`. A shape is a
 list of points or TikZ code: `\tnshape{kite}{(-w/2,0), (0,h/2), (w/2,0), (0,-h)}`.
 
 Themes: `soft` (default), `ink`, `slides`, `compact`, `dots` (small dots, labels beside), `rmp` (the look of
@@ -311,6 +311,26 @@ and a step that does not follow gives a warning.
 | `show 'A & B'` | the network of one picture |
 | `code FILE.tex` | the parameters of the stabilizer codes |
 
+Equations and steps may be sums of pictures with factors, and `0`:
+
+```tex
+\tnvar{s,t} \tndeclare{C,D}{mps}
+\begin{align}
+  \tn{ - } &= \tn{ V & W } + \tn{ V' & W' } \label{cut} \\
+  \tn{ W & V' } &= 0 \label{zero} \\
+  \tn{ C_t \\ D_s : up } &= \delta_{st} \tn{ ) & ( \\ & } \label{dual}
+\end{align}
+\begin{tnproof}
+  m_t \tn{ - } \by{\eqref{dual}} \sum_s m_s \tn{ C_s : left=@x, right=@x \\ D_t : up }
+\end{tnproof}
+```
+
+A step holds if its two sides differ by a combination of the equations, each used in some place of a picture. A
+factor is a product of symbols and numbers; `\sum_s` and `\sum_{s=1}^g` bind a name, `\delta_{st}` sets two names
+equal. Nothing is divided by a symbol, since it may be zero. `\eqref{cut}--\eqref{dual}` cites all equations from one to
+the other. `\quad`, a word and the columns of an alignment separate equations. `examples/fundamental.tex` proves the
+fundamental theorem of matrix product states for arbitrary tensors in this way.
+
 Moving lines needs no equation: `\by{isotopy}`. Two lines may be pulled apart if one of them is above the other at
 both crossings, and a line may be pulled across a tensor or a crossing if it is above, or below, all its legs. A
 curl is not removed, since it may twist the line (`examples/braiding.tex`).
@@ -430,7 +450,8 @@ A picture goes through these files in this order:
 picture, every number of them with its meaning.
 
 `tex` connects this with LuaLaTeX. Programs that want the network and no picture stop after the second step:
-`graph` `match` `isotopy` `source` `change` `check` (proofs), `formula` `calc` `lean`, `export` (JSON), and `tn`, the command line.
+`graph` `match` `isotopy` (one picture), `linear` `factor` `sum` `derive` (sums of them), `source` `change` `check` `rows`
+(proofs), `formula` `calc` `lean`, `export` (JSON), and `tn`, the command line.
 
 Your own module is a file `tenkz2-NAME.tex` beside your paper (and `tenkz2-NAME.lua` if it computes),
 loaded with `\tnuse{NAME}`. The compiler calls it at four stages: `N.hook('read', f)` when the text is a list of

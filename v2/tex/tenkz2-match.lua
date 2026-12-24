@@ -1,7 +1,5 @@
--- tenkz2, matching: copies of one graph in another, and derivations by rewriting.
+-- tenkz2, matching: copies of one graph in another, and what one gets by replacing them.
 --
---   rule        { P, Q }: two graphs with the same open ends, P may be replaced by Q; other
---               fields belong to the caller
 --   copy        of P in a graph G
 --     .map[v]     the tensor of G that is tensor v of P
 --     .turned[v]  is it a crossing that has to be turned by half a turn for that?
@@ -9,15 +7,11 @@
 --     .env        binding: variable -> the tokens it stands for
 --     .cuts       for every wire of P without a tensor  { x, y, a, b }: its ends, x and y, lie
 --                 on the wire of G from a to b
---   step        one rewriting
+--   rewriting   of G, where Q has taken the place of the copy
 --     .start .net   the graphs before and after
---     .rule         and  .map .env .cuts  of the copy that was replaced
+--     .map .env .cuts   of the copy
 --     .old .new     tensors of start, and tensors of Q -> tensors of net
 --     .laid         the wires of net that are wires of Q without a tensor
---     .from         the key of start
---   derivation  .src .dst     from one graph to another
---               .there .back  the steps from src, and those from dst, up to where they meet
---               .meet         the last graph of either side; they are equal
 local S = require_tenkz 'syntax'
 local Graph = require_tenkz 'graph'
 local is_open, split, half = Graph.is_open, Graph.split, Graph.half
@@ -60,18 +54,6 @@ local function unify(pattern, label, vars, env)
   return env
 end
 
--- a label with its variables replaced
-local function substitute(label, env)
-  if type(label) == 'string' then return label end
-  local out = {}
-  for _, x in ipairs(label) do
-    if type(x) == 'string' and env[x] then
-      for _, y in ipairs(env[x]) do out[#out + 1] = y end
-    else out[#out + 1] = substitute(x, env) end
-  end
-  return out
-end
-
 -- The same for tensors: a variable stands for any tensor, and  \bar X  for its conjugate.  In
 -- a binding the conjugate has a bar in front.
 local function unify_tensors(P, v, G, w, vars, env)
@@ -83,12 +65,12 @@ local function unify_tensors(P, v, G, w, vars, env)
 end
 
 local function substitute_tensor(label, bar, env)
-  if #label > 1 or not env[label[1]] then return substitute(label, env), bar end
+  if #label > 1 or not env[label[1]] then return S.substitute(label, env), bar end
   local base, conjugate = S.bar(env[label[1]])
   return base, bar ~= conjugate
 end
 
--- a graph of a rule as it is used in a step
+-- a graph with its variables replaced
 function Match.instance(P, env)
   return P:relabel(function(label, bar) return substitute_tensor(label, bar, env) end)
 end
@@ -188,9 +170,9 @@ function Search:place_parts(copy, k)
   end end
 end
 
--- Calls  visit(copy)  for every copy of P in G, until it returns true.  The list of cuts is
--- used again for the next copy.
-local function each_copy(P, G, vars, visit)
+-- Calls  visit(copy)  for every copy of P in G, until it returns true;  vars['{x}']  says that x
+-- is a variable in P.  The list of cuts is used again for the next copy.
+function Match.copies(P, G, vars, visit)
   if P.loops > G.loops then return end
   local bare = {}
   for _, wire in ipairs(P:wires()) do
@@ -209,7 +191,7 @@ end
 --   surgery  .G .P .Q .copy   as above
 --            .H               the result
 --            .back[w]         the tensor of P at tensor w of G
---            .old .new        as in a step
+--            .old .new        as in a rewriting
 --            .mate            pieces of wire: end of H or of a seam -> the other end
 local Surgery = {}
 Surgery.__index = Surgery
@@ -297,8 +279,8 @@ function Surgery:count_circles(seen)
   return count
 end
 
-local function rewrite(G, rule, copy)
-  local P, Q, H = rule[1], rule[2], Graph.new()
+function Match.rewrite(G, P, Q, copy)
+  local H = Graph.new()
   local surgery = setmetatable({ G = G, P = P, Q = Q, copy = copy, H = H,
                                  back = {}, old = {}, new = {}, mate = {} }, Surgery)
   H.name = G.name
@@ -307,67 +289,8 @@ local function rewrite(G, rule, copy)
   surgery:inner_pieces()
   local seen, laid = surgery:join_pieces()
   H.loops = G.loops - P.loops + Q.loops + surgery:count_circles(seen)
-  return { start = G, net = H, rule = rule, from = G:key(), old = surgery.old, new = surgery.new,
-           laid = laid, map = copy.map, env = copy.env, cuts = { table.unpack(copy.cuts) } }
-end
-
--- ---------------------------------------------------------------- searching
--- The search starts from both ends of a derivation and goes on, one rewriting further, where
--- fewer graphs are waiting.
---
---   side   .found[key]   the step that led to a graph;  { net = graph }  for the first one
---          .front        the graphs found last, whose rewritings are not known yet
-local DEPTH, LIMIT = 10, 5000                      -- rounds, and graphs on both sides together
-
-local function side(G) return { found = { [G:key()] = { net = G } }, front = { G } } end
-
--- Apply all rules to the graphs in front.  Returns the key of a graph that the other side has
--- found too, if there is one, and the number of graphs.
-local function advance(mine, other, rules, vars, count)
-  local front, meeting = mine.front, nil
-  mine.front = {}
-  for _, G in ipairs(front) do for _, rule in ipairs(rules) do
-    each_copy(rule[1], G, vars, function(copy)
-      local step = rewrite(G, rule, copy)
-      local key = step.net:key()
-      if mine.found[key] then return false end
-      mine.found[key], count = step, count + 1
-      mine.front[#mine.front + 1] = step.net
-      meeting = other.found[key] and key
-      return meeting or count > LIMIT
-    end)
-    if meeting or count > LIMIT then return meeting, count end
-  end end
-  return nil, count
-end
-
--- the steps of one side up to a graph
-local function path(from, key)
-  local out, step = {}, from.found[key]
-  while step.from do
-    table.insert(out, 1, step)
-    step = from.found[step.from]
-  end
-  return out
-end
-
--- A derivation from src to dst.  If there is none: nothing, and a reason if the search was
--- given up.
-function Match.search(src, dst, rules, vars)
-  local A, B, count = side(src), side(dst), 2
-  local meeting = A.found[dst:key()] and dst:key()
-  for _ = 1, DEPTH do
-    if meeting or #A.front + #B.front == 0 then break end
-    local forward = #A.front > 0 and (#B.front == 0 or #A.front <= #B.front)
-    if forward then meeting, count = advance(A, B, rules, vars, count)
-    else meeting, count = advance(B, A, rules, vars, count) end
-    if not meeting and count > LIMIT then
-      return nil, 'no derivation among the first ' .. LIMIT .. ' networks'
-    end
-  end
-  if not meeting then return nil end
-  return { src = src, dst = dst, there = path(A, meeting), back = path(B, meeting),
-           meet = { A.found[meeting].net, B.found[meeting].net } }
+  return { start = G, net = H, old = surgery.old, new = surgery.new, laid = laid,
+           map = copy.map, env = copy.env, cuts = { table.unpack(copy.cuts) } }
 end
 
 return Match

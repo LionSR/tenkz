@@ -175,6 +175,18 @@ function S.key(l)
   return '{' .. table.concat(out, ' ') .. '}'
 end
 
+-- a label with names replaced by the tokens they stand for
+function S.substitute(l, env)
+  if type(l) == 'string' then return l end
+  local out = {}
+  for _, x in ipairs(l) do
+    if type(x) == 'string' and env[x] then
+      for _, y in ipairs(env[x]) do out[#out + 1] = y end
+    else out[#out + 1] = S.substitute(x, env) end
+  end
+  return out
+end
+
 local function set(words)
   local out = {}
   for w in words:gmatch '%S+' do out[w:gsub('_', ' ')] = true end
@@ -243,6 +255,35 @@ function S.nucleus(s)
     t, bare = t .. (x:sub(1, 1) == '{' and x or '{' .. x .. '}'), bare - 1
   end
   return t
+end
+
+-- the symbol at i with its accent, its scripts and its primes, and the place behind it
+function S.is_accent(t) return ACCENT[t] or FONT[t] end
+function S.symbol(s, i)
+  local first, j = i, i
+  repeat
+    local t
+    t, j = token(s, j)
+  until not S.is_accent(t) or j > #s
+  while s:match("^%s*[_^']", j) do
+    local script
+    script, j = token(s, s:match('^%s*()', j))
+    if script ~= "'" then j = select(2, token(s, s:match('^%s*()', j))) end
+  end
+  return s:sub(first, j - 1), j
+end
+
+-- a token that is only for the eye
+local SILENT = set [[& , . {} \quad \qquad \, \; \: \! \cdot \displaystyle \textstyle \limits
+  \notag \nonumber]]
+function S.is_silent(t) return SILENT[t] == true or t:match '^[%s~]$' ~= nil end
+
+-- the names in a table in the order of the alphabet
+function S.sorted(t)
+  local out = {}
+  for name in pairs(t) do out[#out + 1] = name end
+  table.sort(out)
+  return out
 end
 
 -- dots stand for a column or a row that repeats

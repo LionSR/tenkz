@@ -47,9 +47,20 @@ local function follow(first, steps)
   return origin, cut, laid
 end
 
+-- the tensors that stay until a law makes the picture zero
+local function before_zero(derivation)
+  local last = derivation.there[#derivation.there]
+  local origin, wires = follow(derivation.src, { table.unpack(derivation.there, 1, #derivation.there - 1) })
+  local stays, goes = {}, {}
+  for _, v in pairs(last.map) do goes[v] = true end
+  for v, first in pairs(origin) do if not goes[v] then stays[first] = v end end
+  return stays, wires
+end
+
 -- the tensors of src that stay, each with the one of dst that it is, and the wires on which
 -- something new will stand
 local function compare(derivation)
+  if not derivation.dst then return before_zero(derivation) end
   local M, N = derivation.meet[1], derivation.meet[2]
   local origin, wires = follow(derivation.src, derivation.there)
   local kept, _, laid = follow(derivation.dst, derivation.back)
@@ -70,6 +81,13 @@ local function number_of(l)
   for k, m in ipairs(l.node.legs) do if m == l then return k end end
 end
 
+local function note_wire(change, l)
+  local id = l and l.node.id
+  if not id then return end
+  change.wires[id] = change.wires[id] or {}
+  change.wires[id][number_of(l)] = true
+end
+
 -- the change that some derivations, for different numbers of copies, make in one picture
 function Change.of(derivations)
   local change = { tensors = {}, wires = {} }
@@ -79,12 +97,8 @@ function Change.of(derivations)
       if not stays[v] then change.tensors[d.src.node[v].id or ''] = true end
     end
     for _, w in ipairs(wires) do
-      local l = d.src.leg[w[1]]
-      local id = l and l.node.id
-      if id then
-        change.wires[id] = change.wires[id] or {}
-        change.wires[id][number_of(l)] = true
-      end
+      note_wire(change, d.src.leg[w[1]])
+      if is_open(w[1]) then note_wire(change, d.src.leg[w[2]]) end        -- both halves of a wire cell
     end
   end
   return change
@@ -104,14 +118,23 @@ local function by_name(G, without)
   return out
 end
 
--- The tensors that a reader finds again after the step, as pairs of the ids of their cells:
--- those that stay, and those that are replaced by as many with the same name.
+-- the tensors at the open legs that go up or down, which are the sites of a state
+local function sites(src, dst, add)
+  for _, e in ipairs(src:open_ends()) do
+    local side = Graph.side(e)
+    local l, m = src.leg[e], dst.leg[e]
+    if (side == 'up' or side == 'down') and l and m then add(l.node, m.node) end
+  end
+end
+
+-- What a reader finds again after the step, as pairs of the ids of cells: the sites, if there are
+-- any, or else the tensors that stay, and those that are replaced by as many with the same name.
 function Change.kept(derivation)
   local out, src, dst = {}, derivation.src, derivation.dst
-  local function add(v, w)
-    local a, b = src.node[v].id, dst.node[w].id
-    if a and b then out[#out + 1] = { a, b } end
-  end
+  local function add_cells(n, m) if n.id and m.id then out[#out + 1] = { n.id, m.id } end end
+  local function add(v, w) add_cells(src.node[v], dst.node[w]) end
+  sites(src, dst, add_cells)
+  if #out > 0 then return out end
   local stays, taken = compare(derivation), {}
   for v, w in pairs(stays) do
     add(v, w)
