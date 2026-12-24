@@ -28,11 +28,13 @@ local function line_style(pen, n)
   local tint = Pen.colour(n.look.tint)
   return chain(pen.st.sty.remark, tint and 'color=' .. tint, n.sty.tensor)
 end
-local function paled(tint, percent) return 'fill=' .. tint .. '!' .. num(percent) .. '!paper' end
 
--- a surface, or the ground of a region: a pale colour with a border that is hardly darker
-local function ground(pen, tint)
-  return paled(tint, min(pen.st.colour, 25)) .. ',draw=' .. tint .. '!60!paper'
+-- a surface, or the ground of a region: a pale colour with a border that is hardly darker, any other
+-- tone with one of ink
+local function ground(pen, look, tint)
+  local quiet = tint and (look.tone or 'pale') == 'pale'
+  local fill = tint and Pen.fill(look, tint, min(pen.st.colour, 25)) or look.tone == 'hollow' and 'fill=none'
+  return chain(fill, Pen.outline(look, quiet and tint .. '!60!paper'))
 end
 
 -- a text beside the point p, moved outward until it is free
@@ -69,7 +71,7 @@ function write.region(pen, n)
       .. ',y radius=' .. num(h * M.region.ellipse) .. ']'
   end
   local tint = Pen.colour(n.look.tint)
-  local style = chain(pen.st.sty.remark, tint and ground(pen, tint), n.sty.tensor)
+  local style = chain(pen.st.sty.remark, ground(pen, n.look, tint), n.sty.tensor)
   pen:stroke(Pen.BACK - w * h, 'tnregion', style, path)      -- the larger, the further back
   if n.text == '' then return end
   local side = Pen.side(n.look.label or 'below')
@@ -90,7 +92,7 @@ local function half_disc(p, q, aim)
   return Path.connect(p, out, q, out):tikz(), x + c * u[2], y - c * u[1]
 end
 
--- A surface; one that is `strong' stands out from others.  Two corners give a half disc on the right, or
+-- A surface.  Two corners give a half disc on the right, or
 -- toward the corners left out.
 function write.face(pen, n)
   local q, x, y = {}, 0, 0
@@ -101,8 +103,8 @@ function write.face(pen, n)
   local path = n.round and Path.smooth(q, true):tikz() or G.polyline(q)
   if #q == 2 then path, x, y = half_disc(q[1], q[2], n.bulge and pen.frame:point(n.aim)) end
   local tint = Pen.colour(n.look.tint) or 'gray'
-  local fill = n.look.strong and paled(tint, min(100, 2 * pen.st.colour)) or ground(pen, tint)
-  pen:stroke(Pen.BACK, 'tnface', chain(pen.st.sty.remark, fill, n.sty.tensor), path .. '--cycle')
+  local style = chain(pen.st.sty.remark, ground(pen, n.look, tint), n.sty.tensor)
+  pen:stroke(Pen.BACK, 'tnface', style, path .. '--cycle')
   for i, t in ipairs(n.at) do                      -- on a torus the tensor may stand elsewhere
     if t and not Space.same(t.middle, n.corners[i]) then
       pen:stroke(Pen.NODE - .5, 'tnshapeat', 'draw=ink!50!paper', 'ring', q[i][1], q[i][2], t.w, t.h, '')
@@ -211,7 +213,8 @@ end
 -- a wide pale line behind wires, ways and rows of tensors
 function write.band(pen, n)
   local tint = Pen.colour(n.look.tint)
-  local style = chain('band', 'color=' .. (tint and tint .. '!30!paper' or 'ground'), n.sty.tensor)
+  local colour = tint and Pen.fill(n.look, tint, M.band):gsub('^fill', 'color') or 'color=ground'
+  local style = chain('band', colour, n.sty.tensor)
   local paths = {}
   for i, t in ipairs(n.on) do
     local path = along(pen, t, n.boxes[i])

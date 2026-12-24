@@ -64,6 +64,8 @@ return {
     slanted = .36,             -- around the sites in a plane that is seen from the side; in sites
     ellipse = .62,             -- half an axis of an ellipse, a fraction of the width
   },
+  full = 70, band = 30, ribbon = 17,   -- percent of a colour in a thing that is full of it, a band, ...
+  clear = .5,                  -- the opacity of a thing through which one sees others
   text = {                     -- from a point to a text
     above = .15, below = .17, beside = .14, corner = { .16, .18 },
     high = .46,                -- letters below a point have at least this height, so that they align

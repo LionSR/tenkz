@@ -57,8 +57,8 @@ local function fill_of(pen, n)
   if dot then                                  -- black, or the full colour that was asked for
     return n.tinted and tint ~= 'none' and 'fill=' .. tint .. ',draw=' .. tint or ''
   end
-  local percent = n.tinted and pen.st.strong or pen.st.colour
-  return tint == 'none' and 'fill=none' or 'fill=' .. tint .. '!' .. num(percent) .. '!paper'
+  local fill = Pen.fill(n.look, tint, n.tinted and pen.st.asked or pen.st.colour)
+  return chain(fill, Pen.outline(n.look))
 end
 
 -- Each of these draws a shape at some depth and returns the place of its text.

@@ -68,11 +68,12 @@ end
 local PART = {}
 for word in ('tensor label note wire bond physical string remark'):gmatch '%a+' do PART[word] = true end
 local LOOK, NUMBER = {}, { wide = true, tall = true }
+local TONE = { hollow = true, pale = true, strong = true, full = true }   -- how much colour is in a thing
 local SHORT = { mid = true, trace = true, above = true, below = true }
-W.PART, W.LOOK, W.NUMBER, W.SHORT = PART, LOOK, NUMBER, SHORT
+W.PART, W.LOOK, W.NUMBER, W.SHORT, W.TONE = PART, LOOK, NUMBER, SHORT, TONE
 function W.word(...) for _, k in ipairs { ... } do LOOK[k] = true end end   -- a module adds words of its own
 W.word('tint', 'shape', 'label', 'note', 'badge', 'name', 'pose', 'size', 'rotate', 'auto', 'fan')
-W.word('coarse', 'lying', 'remark', 'pad', 'extend', 'reach', 'passes', 'hidden', 'strong', 'legs')
+W.word('coarse', 'lying', 'remark', 'pad', 'extend', 'reach', 'passes', 'hidden', 'bare', 'clear', 'legs')
 -- a colour, or a number that chooses one:  tint=mod(x-y,3) ;  red!50  is mixed with white
 local COLOURS = { 'red', 'blue', 'green', 'violet', 'orange' }
 function W.colour(t)
@@ -88,7 +89,7 @@ W.chain = chain
 local function unknown(w, n, o)
   if o.style then Spell.fail('part', o.key, PART, LOOK, DIR, DIAGONAL) end
   Spell.fail('option', o.key, n.untyped and {} or w.types, w.shapes, w.colours, PART, LOOK, NUMBER,
-    SHORT, DIR, DIAGONAL, n.words or {})
+    SHORT, TONE, DIR, DIAGONAL, n.words or {})
 end
 
 function W.apply(w, n, list, own)
@@ -106,6 +107,7 @@ function W.apply(w, n, list, own)
     elseif k == 'mid' then n.tall = 2; n.centred = true
     elseif k == 'trace' then n.trace = true
     elseif not v and (k == 'above' or k == 'below') then n.look.label = k       -- short for label=above
+    elseif not v and TONE[k] and not n.untyped then n.look.tone = k
     elseif LOOK[k] then if v or not o.style then n.look[k] = v or true end
     elseif PART[k] then if v then n.sty[k] = chain(n.sty[k], v) end
     elseif not v and w.types[k] and not n.untyped then -- read before

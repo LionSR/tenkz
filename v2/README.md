@@ -110,7 +110,10 @@ Everywhere (theme, picture, type, name, cell, wire, remark) an option is
   above), `badge=1` (a small number), `size=2`, `rotate=30`, `name=q`, `hidden`, `wide tall link`
 * a **part with a style**: `bond[red]` (left and right legs), `physical[wavy]` (up and down legs),
   `up[blue]=i`, `label[scale=.8]`, `tensor[...]`, `wire[...]`
-* **anything else goes to TikZ**: `dashes`, `heavy`, `wavy`, `fill=none`, `opacity=.4`, `<->`
+* how much of its colour is in a thing: `hollow`, `pale` (as without a word), `strong`, `full`; `bare` takes its outline
+  away and `clear` lets one see through it. This holds for tensors, surfaces, regions and bands
+* a style of a line: `dashes`, `dots`, `heavy`, `wavy`, `<->`
+* **anything else goes to TikZ**: `draw=red`, `line cap=butt`
 
 The later wins: theme, picture, type, name, cell, leg. `\tn[mps[red], bond[heavy]]{...}` changes one
 picture, `\tnset{...}` the rest of the document. A word that neither tenkz nor TikZ knows is an error that
@@ -124,7 +127,7 @@ list of points or TikZ code: `\tnshape{kite}{(-w/2,0), (0,h/2), (w/2,0), (0,-h)}
 Themes: `soft` (default), `ink`, `slides`, `compact`, `dots` (small dots, labels beside), `rmp` (the look of
 the review arXiv:2011.12127: white boxes, black dots in a plane, thick red strings with tiles). Numbers of a
 theme, in em, are also picture options: `size` of a tensor (1.5), `gap` between two (.8), `rowgap`, `leg`
-(.6), `dot` (.45), `stroke`, `rounding` of the corners, and in percent `colour` for all colours and `strong` for those you ask for.
+(.6), `dot` (.45), `stroke`, `rounding` of the corners, and in percent `colour` for all colours and `asked` for those you ask for.
 `\tntheme{mine}{theme=soft, gap=1, mps[round], string[heavy]}` makes one, with looks for types and parts.
 
 ## 4. Options of a picture
@@ -188,7 +191,7 @@ exchanged and no more; `over`, `under` and `alternate` make braids of them.
    \tn[wire[tube]]{ : joint, name=v \at (2,1.5) \\ \wire (.8,3), v \\ \wire (3.2,3), v \\ \wire v, (2,0) } \]
 ```
 
-`wire[tube]` draws a wire as a tube, `wire[ribbon]` as a ribbon with the wire in its middle; `tube=1.2` gives
+`wire[tube]` draws a wire as a tube, `wire[ribbon]` as a gray ribbon with the wire in its middle; `tube=1.2` gives
 the width in em and `fill=blue!10` the colour inside. Tubes that meet in a joint are open to each other.
 
 A style with an arrow, `bond[->]`, follows the wire from end to end. Wires run as one reads, from left to

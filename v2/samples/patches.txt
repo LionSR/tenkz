@@ -28,17 +28,17 @@
 \code{ : surface \face (1,1), (12,1), (12,5), (10,5), (5,5), (1,5) }
 ## 1808.06709 Fig. 6 | Merge and split: new checks, whose product is $\bar Z_1\bar Z_2$, are measured in the seam; $[[50,2]]\to[[55,1]]$
 \code{ : surface \face (x,1)..(x+4,5) \for x=1..7..6 \\ {+} : text, scale=.7 \at (6,y) \for y=1..5 } \;\to\;
-\code{ : surface \face (1,1)..(11,5) \\ : zcheck, fill=blue!75 \face (x,y)..(x+1,y+1) \for x=5..6, y=0..5 \where mod(x+y,2)=0 }
+\code{ : surface \face (1,1)..(11,5) \\ : zcheck, full \face (x,y)..(x+1,y+1) \for x=5..6, y=0..5 \where mod(x+y,2)=0 }
 ## 1111.4022 Fig. 18 | A logical controlled-not in two steps: $\bar X\bar X$ of $C$ and the patch in the corner, then $\bar Z\bar Z$ of the corner and $T$; $[[80,2]]\to[[80,2]]$
 \code{ : surface \face (1,1)..(5,11) \\ : surface \face (7,7)..(11,11) \\
-  : xcheck, fill=red!70 \face (x,y)..(x+1,y+1) \for x=0..5, y=5..6 \where mod(x+y,2)=1 \\ T : text \at (9,12.6) \\ C : text \at (6.7,3) } \;\to\;
+  : xcheck, full \face (x,y)..(x+1,y+1) \for x=0..5, y=5..6 \where mod(x+y,2)=1 \\ T : text \at (9,12.6) \\ C : text \at (6.7,3) } \;\to\;
 \code{ : surface \face (1,1)..(5,5) \\ : surface \face (1,7)..(11,11) \\
-  : zcheck, fill=blue!70 \face (x,y)..(x+1,y+1) \for x=5..6, y=6..11 \where mod(x+y,2)=0 \\ T : text \at (9,12.6) \\ C : text \at (6.7,3) }
+  : zcheck, full \face (x,y)..(x+1,y+1) \for x=5..6, y=6..11 \where mod(x+y,2)=0 \\ T : text \at (9,12.6) \\ C : text \at (6.7,3) }
 ## 1808.06709 Fig. 8 | The product $\bar X_1\bar X_2\bar X_3$ is measured by the dark checks of an ancilla that touches three patches: [[152,2]]
 \code[gap=1.2, dot=.35]{ \for x=1..16, y=1..11 \where y<6 or mod(x-1,6)<4 \\ : zcheck \face (x,y)..(x+1,y+1) \for x=1..15, y=1..11 \where mod(x+y,2)=0 and (y<5 or mod(x-1,6)<3) \\
-  : xcheck \face (x,y)..(x+1,y+1) \for x=0..16, y=6..10 \where mod(x+y,2)=1 \\ : xcheck, fill=red!70 \face (x,y)..(x+1,y+1) \for x=0..16, y=0..5 \where mod(x+y,2)=1 \\ {q_{k}} : text \at (6*k-3.5,12.7) \for k=1..3 }
+  : xcheck \face (x,y)..(x+1,y+1) \for x=0..16, y=6..10 \where mod(x+y,2)=1 \\ : xcheck, full \face (x,y)..(x+1,y+1) \for x=0..16, y=0..5 \where mod(x+y,2)=1 \\ {q_{k}} : text \at (6*k-3.5,12.7) \for k=1..3 }
 ## 2009.07851 | The XZZX code: every check is the same, X on two corners and Z on two; [[25,1]]
-\code[gap=2.2, dot=.4]{ \for x=1..5, y=1..5 \\ : zcheck, orange \face (x,y)..(x+1,y+1) \for x=1..4, y=0..5 \where mod(x+y,2)=0 \\ : xcheck, orange, opacity=.6 \face (x,y)..(x+1,y+1) \for x=0..5, y=1..4 \where mod(x+y,2)=1 \\
+\code[gap=2.2, dot=.4]{ \for x=1..5, y=1..5 \\ : zcheck, orange \face (x,y)..(x+1,y+1) \for x=1..4, y=0..5 \where mod(x+y,2)=0 \\ : xcheck, orange, clear \face (x,y)..(x+1,y+1) \for x=0..5, y=1..4 \where mod(x+y,2)=1 \\
   X : text, red, scale=.6 \at (x+.24,y+.76) \for x=1..4, y=1..4 \\ X : text, red, scale=.6 \at (x+.76,y+.24) \for x=1..4, y=1..4 \\
   Z : text, blue, scale=.6 \at (x+.24,y+.24) \for x=1..4, y=1..4 \\ Z : text, blue, scale=.6 \at (x+.76,y+.76) \for x=1..4, y=1..4 }
 ## 1612.04795 | A twist: a row of qubits ends in the bulk, the check at its end has five corners; [[46,1]]
@@ -57,18 +57,18 @@
 \code[gap=2.2, view={(1,0),(.5,.866)}, node[round, size=.9, label[scale=.7]]]{ 1 : node \at (0,3) \\ 2 : node \at (0,1.5) \\ 3 : node \at (1,1) \\ 4 : node \at (1.5,1.5) \\ 5 : node \at (0,0) \\ 6 : node \at (1.5,0) \\ 7 : node \at (3,0) \\
   : check, red \face (0,3), (0,1.5), (1,1), (1.5,1.5) \\ : check, blue \face (0,1.5), (0,0), (1.5,0), (1,1) \\ : check, green \face (1,1), (1.5,0), (3,0), (1.5,1.5) \\ \bar X \wire (0,0), (1.5,0), (3,0) : heavy, violet }
 ## the smallest colour code in space | One X check on all eight corners, Z checks on the faces of a cube: [[8,3]]
-\code[gap=3, layer=3, view={(1,0),(1.3,1)}]{ \for x=0..1, y=0..1, z=0..1 \\ : zcheck, red, opacity=.5 \face (0,0,z), (1,0,z), (1,1,z), (0,1,z) \for z=0..1 \\ : zcheck, blue, opacity=.5 \face (x,0,0), (x,1,0), (x,1,1), (x,0,1) \for x=0..1 \\ : zcheck, green, opacity=.5 \face (0,y,0), (1,y,0), (1,y,1), (0,y,1) \for y=0..1 \\
-  : xcheck, fill=none, draw=none \face (0,0,0), (1,0,0), (1,1,0), (0,1,0), (0,0,1), (1,0,1), (1,1,1), (0,1,1) }
+\code[gap=3, layer=3, view={(1,0),(1.3,1)}]{ \for x=0..1, y=0..1, z=0..1 \\ : zcheck, red, clear \face (0,0,z), (1,0,z), (1,1,z), (0,1,z) \for z=0..1 \\ : zcheck, blue, clear \face (x,0,0), (x,1,0), (x,1,1), (x,0,1) \for x=0..1 \\ : zcheck, green, clear \face (0,y,0), (1,y,0), (1,y,1), (0,y,1) \for y=0..1 \\
+  : xcheck, hidden \face (0,0,0), (1,0,0), (1,1,0), (0,1,0), (0,0,1), (1,0,1), (1,1,1), (0,1,1) }
 ## Reed--Muller, 3D colour code | A qubit for every vertex, edge, face and the inside of a tetrahedron: X checks are four cells, Z checks their faces; [[15,1]]
 \code[gap=1.6]{ q_{a+2*b+4*c+8*d} : point, label=none \at ((9*b+6.4*c+4*d)/(a+b+c+d), (3*c+8*d)/(a+b+c+d)) \for a=0..1, b=0..1, c=0..1, d=0..1 \where a+b+c+d>0 \\
-  : zcheck, red, opacity=.5 \face q_{3}, q_{7}, q_{15}, q_{11} \\ : zcheck, green, opacity=.5 \face q_{5}, q_{7}, q_{15}, q_{13} \\ : zcheck, blue, opacity=.5 \face q_{9}, q_{11}, q_{15}, q_{13} \\ : zcheck, blue, opacity=.5 \face q_{6}, q_{7}, q_{15}, q_{14} \\ : zcheck, green, opacity=.5 \face q_{10}, q_{11}, q_{15}, q_{14} \\ : zcheck, red, opacity=.5 \face q_{12}, q_{13}, q_{15}, q_{14} \\ : zcheck, fill=none \face q_{1}, q_{3}, q_{7}, q_{5} \\ : zcheck, fill=none \face q_{1}, q_{3}, q_{11}, q_{9} \\ : zcheck, fill=none \face q_{1}, q_{5}, q_{13}, q_{9} \\ : zcheck, fill=none \face q_{2}, q_{3}, q_{7}, q_{6} \\ : zcheck, fill=none \face q_{2}, q_{3}, q_{11}, q_{10} \\ : zcheck, fill=none \face q_{2}, q_{6}, q_{14}, q_{10} \\ : zcheck, fill=none \face q_{4}, q_{5}, q_{7}, q_{6} \\ : zcheck, fill=none \face q_{4}, q_{5}, q_{13}, q_{12} \\ : zcheck, fill=none \face q_{4}, q_{6}, q_{14}, q_{12} \\ : zcheck, fill=none \face q_{8}, q_{9}, q_{11}, q_{10} \\ : zcheck, fill=none \face q_{8}, q_{9}, q_{13}, q_{12} \\ : zcheck, fill=none \face q_{8}, q_{10}, q_{14}, q_{12} \\ : xcheck, fill=none, draw=none \face q_{1}, q_{3}, q_{5}, q_{9}, q_{7}, q_{11}, q_{13}, q_{15} \\ : xcheck, fill=none, draw=none \face q_{2}, q_{3}, q_{6}, q_{10}, q_{7}, q_{11}, q_{14}, q_{15} \\ : xcheck, fill=none, draw=none \face q_{4}, q_{5}, q_{6}, q_{12}, q_{7}, q_{13}, q_{14}, q_{15} \\ : xcheck, fill=none, draw=none \face q_{8}, q_{9}, q_{10}, q_{12}, q_{11}, q_{13}, q_{14}, q_{15} }
+  : zcheck, red, clear \face q_{3}, q_{7}, q_{15}, q_{11} \\ : zcheck, green, clear \face q_{5}, q_{7}, q_{15}, q_{13} \\ : zcheck, blue, clear \face q_{9}, q_{11}, q_{15}, q_{13} \\ : zcheck, blue, clear \face q_{6}, q_{7}, q_{15}, q_{14} \\ : zcheck, green, clear \face q_{10}, q_{11}, q_{15}, q_{14} \\ : zcheck, red, clear \face q_{12}, q_{13}, q_{15}, q_{14} \\ : zcheck, hollow \face q_{1}, q_{3}, q_{7}, q_{5} \\ : zcheck, hollow \face q_{1}, q_{3}, q_{11}, q_{9} \\ : zcheck, hollow \face q_{1}, q_{5}, q_{13}, q_{9} \\ : zcheck, hollow \face q_{2}, q_{3}, q_{7}, q_{6} \\ : zcheck, hollow \face q_{2}, q_{3}, q_{11}, q_{10} \\ : zcheck, hollow \face q_{2}, q_{6}, q_{14}, q_{10} \\ : zcheck, hollow \face q_{4}, q_{5}, q_{7}, q_{6} \\ : zcheck, hollow \face q_{4}, q_{5}, q_{13}, q_{12} \\ : zcheck, hollow \face q_{4}, q_{6}, q_{14}, q_{12} \\ : zcheck, hollow \face q_{8}, q_{9}, q_{11}, q_{10} \\ : zcheck, hollow \face q_{8}, q_{9}, q_{13}, q_{12} \\ : zcheck, hollow \face q_{8}, q_{10}, q_{14}, q_{12} \\ : xcheck, hidden \face q_{1}, q_{3}, q_{5}, q_{9}, q_{7}, q_{11}, q_{13}, q_{15} \\ : xcheck, hidden \face q_{2}, q_{3}, q_{6}, q_{10}, q_{7}, q_{11}, q_{14}, q_{15} \\ : xcheck, hidden \face q_{4}, q_{5}, q_{6}, q_{12}, q_{7}, q_{13}, q_{14}, q_{15} \\ : xcheck, hidden \face q_{8}, q_{9}, q_{10}, q_{12}, q_{11}, q_{13}, q_{14}, q_{15} }
 ## quant-ph/0110143 Fig. 3 | The toric code, opposite sides identified: two strings along the lattice, two across it; [[72,2]]
 \code[gap=1.6, dot=.3, periodic=xy]{ : edges, hidden \face (0,0)..(6,6) \\ \wire (0,y), (6,y) : gray \for y=0..6 \\ \wire (x,0), (x,6) : gray \for x=0..6 \\
   \wire (1,0), (1,6) : blue, heavy \\ \wire (0,4), (6,4) : blue, heavy \\ \wire (3.5,0), (3.5,6) : red, heavy, dashes \\ \wire (0,2.5), (6,2.5) : red, heavy, dashes \\
   \bar Z_1 : text, blue \at (1,-.6) \\ \bar Z_2 : text, blue \at (-.7,4) \\ \bar X_2 : text, red \at (3.5,-.6) \\ \bar X_1 : text, red \at (-.7,2.5) }
 ## quant-ph/0110143 Fig. 2 | A loop that bounds a region is a product of plaquettes; a loop around the torus is not
 \code[gap=1.4, dot=.25]{ \at (x+.5,y) \for x=0..7, y=0..5 \\ \at (x,y+.5) \for x=0..7, y=0..5 \\ \wire (0,y), (8,y) : gray \for y=0..6 \\ \wire (x,0), (x,6) : gray \for x=0..8 \\
-  Z : zcheck, blue, draw=none \face (x+.5,y), (x+1,y+.5), (x+.5,y+1), (x,y+.5) \for x=1..3, y=1..4 \where not (x=3 and y>2) \\
+  Z : zcheck, blue, bare \face (x+.5,y), (x+1,y+.5), (x+.5,y+1), (x,y+.5) \for x=1..3, y=1..4 \where not (x=3 and y>2) \\
   \wire (1,1), (4,1), (4,3), (3,3), (3,5), (1,5), (1,1) : blue, heavy \\ \wire (6,0), (6,2), (7,2), (7,4), (6,4), (6,6) : violet, heavy }
 ## quant-ph/0110143 Fig. 4 | Two sites and the many chains that end there: they give the same syndrome and differ by a loop
 \code[gap=1.4, dot=.25]{ \at (x+.5,y) \for x=0..6, y=0..5 \\ \at (x,y+.5) \for x=1..6, y=0..4 \\ \wire (0,y), (7,y) : gray \for y=0..5 \\ \wire (x,0), (x,5) : gray \for x=1..6 \\
@@ -81,7 +81,7 @@
   \uparrow : text \at (x+.5,y+.5) \for x=0..7, y=0..5 \where x<3 or x>5 or y<2 or y>3 \\ \downarrow : text, red \at (x+.5,y+.5) \for x=3..5, y=2..3 \\
   \wire (3,2), (6,2), (6,4) : red, heavy \\ \wire (3,2), (3,4), (6,4) : blue, heavy, dashes \\ : point, size=.6 \at (3,2) \\ : point, size=.6 \at (6,4) \\ E : text, red, scale=.8 \at (6.35,3) \\ E' : text, blue, scale=.8 \at (2.7,3) }
 ## 2108.10457 Fig. 1 | The honeycomb code as a brick wall: XX, YY, ZZ are measured on red, green, blue edges in turn
-\code[gap=1.8]{ \for x=0..7, y=0..6 \\ : check, tint=mod(y,3), draw=none \face (x,y), (x+1,y), (x+1,y+1), (x+1,y+2), (x,y+2), (x,y+1) \for x=0..6, y=0..4 \where mod(x+y,2)=0 \\
+\code[gap=1.8]{ \for x=0..7, y=0..6 \\ : check, tint=mod(y,3), bare \face (x,y), (x+1,y), (x+1,y+1), (x+1,y+2), (x,y+2), (x,y+1) \for x=0..6, y=0..4 \where mod(x+y,2)=0 \\
   \wire (x,y), (x+1,y) : heavy, red \for x=0..6, y=0..6 \where mod(x+y,2)=0 and mod(y+2,3)=0 \\ \wire (x,y), (x,y+1) : heavy, red \for x=0..7, y=0..5 \where mod(y+1,3)=0 \\
   \wire (x,y), (x+1,y) : heavy, blue \for x=0..6, y=0..6 \where mod(x+y,2)=0 and mod(y+2,3)=1 \\ \wire (x,y), (x,y+1) : heavy, blue \for x=0..7, y=0..5 \where mod(y+1,3)=1 \\
   \wire (x,y), (x+1,y) : heavy, green \for x=0..6, y=0..6 \where mod(x+y,2)=0 and mod(y+2,3)=2 \\ \wire (x,y), (x,y+1) : heavy, green \for x=0..7, y=0..5 \where mod(y+1,3)=2 }
@@ -94,13 +94,13 @@
 \code[gap=2.4, layer=2, view={(1,0),(.9,.7)}, dot=.3]{ \at (cos(60*k),sin(60*k),z) \for k=0..5, z=0..5 \\ \wire (cos(60*k),sin(60*k),z), (cos(60*k),sin(60*k),z+1) : gray \for k=0..5, z=0..4 \\
   \wire (cos(60*k),sin(60*k),z), (cos(60*k+60),sin(60*k+60),z) : gray \for k=0..5, z=0..5 \where mod(z,3)=2 or mod(k+z,2)!=mod(z-mod(z,3),2) \\
   \wire (cos(60*k),sin(60*k),z), (cos(60*k+60),sin(60*k+60),z) : red, heavy \for k=0..4..2, z=0..3..3 \\ \wire (cos(60*k),sin(60*k),z), (cos(60*k+60),sin(60*k+60),z) : green, heavy \for k=1..5..2, z=1..4..3 \\ \wire (cos(60*k),sin(60*k),z), (1.7*cos(60*k),1.7*sin(60*k),z) : blue, heavy \for k=0..5, z=2..5..3 \\
-  {r+z} : text \at (-2.6,0,z) \for z=0..5 \\ : zcheck, blue, draw=none \face (cos(0),sin(0),z), (cos(60),sin(60),z), (cos(120),sin(120),z), (cos(180),sin(180),z), (cos(240),sin(240),z), (cos(300),sin(300),z) \for z=1..4..3 }
+  {r+z} : text \at (-2.6,0,z) \for z=0..5 \\ : zcheck, blue, bare \face (cos(0),sin(0),z), (cos(60),sin(60),z), (cos(120),sin(120),z), (cos(180),sin(180),z), (cos(240),sin(240),z), (cos(300),sin(300),z) \for z=1..4..3 }
 ## 2409.17595 Fig. 9 | A colour code grows: the new qubits are prepared in Bell pairs, then the larger code is measured; $[[19,1]]\to[[19,1]]$
 \code[gap=1.5, view={(1,0),(.5,.866)}]{ \for x=0..6, y=0..6 \where x+y<=6 and mod(x-y,3)!=1 \\ : check, blue \face (0,0), (2,0), (1,1), (0,1) \\ : check, red \face (0,1), (1,1), (1,2), (0,3) \\ : check, green \face (2,0), (3,0), (1,2), (1,1) \\
   : check, violet \face (0,4), (1,4) \\ : check, violet \face (2,2), (2,3) \\ : check, violet \face (3,1), (4,1) \\ : check, violet \face (5,0), (6,0) \\ : check, violet \face (0,6), (1,5) \\ : check, violet \face (3,3), (4,2) } \;\to\;
 \code[gap=1.5, view={(1,0),(.5,.866)}]{ : hexagons \face (0,0), (6,0), (0,6) }
 ## 1808.02892 Fig. 1 | A patch as a tile: dashed and solid boundaries for the two kinds of strings; a patch with six corners holds two qubits
-\code[gap=2.2, dot=.35]{ \at (x,y) \for x=0..1, y=0..1 \\ \at (x,y) \for x=3..6..(1.5), y=0..1 \\  : check, orange, draw=none \face (0,0)..(1,1) \\ : check, orange, draw=none \face (3,0)..(6,1) \\
+\code[gap=2.2, dot=.35]{ \at (x,y) \for x=0..1, y=0..1 \\ \at (x,y) \for x=3..6..(1.5), y=0..1 \\  : check, orange, bare \face (0,0)..(1,1) \\ : check, orange, bare \face (3,0)..(6,1) \\
   \wire (0,y), (1,y) : heavy, dashes, blue \for y=0..1 \\ \wire (x,0), (x,1) : heavy, red \for x=0..1 \\
   \wire (3,0), (3,1) : heavy, red \\ \wire (3,0), (4.5,0) : heavy, dashes, blue \\ \wire (4.5,0), (6,0) : heavy, red \\ \wire (6,0), (6,1) : heavy, dashes, blue \\ \wire (6,1), (4.5,1) : heavy, red \\ \wire (4.5,1), (3,1) : heavy, dashes, blue \\
   X : text, red \at (1.3,.5) \\ Z : text, blue \at (.5,1.3) \\ X_1 : text, red \at (2.65,.5) \\ Z_1 : text, blue \at (3.75,-.3) \\ X_1X_2 : text, red \at (5.25,-.3) \\ Z_2 : text, blue \at (6.35,.5) \\ X_2 : text, red \at (5.25,1.3) \\ Z_1Z_2 : text, blue \at (3.75,1.3) }
@@ -117,8 +117,8 @@
 \code[gap=3, dot=.45]{ : surface \face (1,1)..(3,3) \\
   \wire (x+.2,y+.8), (x+.8,y+.8), (x+.2,y+.2), (x+.8,y+.2) : -> \for x=1..2, y=1..2 \where mod(x+y,2)=0 \\ \wire (x+.2,y+.8), (x+.2,y+.2), (x+.8,y+.8), (x+.8,y+.2) : -> \for x=1..2, y=1..2 \where mod(x+y,2)=1 }
 ## quant-ph/0110143 | Syndrome and matching: X errors flip two Z checks each; the lit checks are joined in pairs or to the boundary; [[49,1]]
-\code[gap=1.5, zcheck[fill=blue!10], xcheck[fill=paper]]{ : surface \face (1,1)..(7,7) \\
-  : zcheck, fill=orange!70 \face (x,y)..(x+1,y+1) \for x=1..5, y=1..5 \where (x=3 and y=5) or (x=5 and y=3) or (x=1 and y=1) \\ \wire (3.5,5.5), (5.5,3.5) : heavy, green \\ \wire (1.5,1.5), (.5,2.5) : heavy, green \\ X : node, round, red, size=.9, label[scale=.7] \at (4,5) \\ X : node, round, red, size=.9, label[scale=.7] \at (5,4) \\ X : node, round, red, size=.9, label[scale=.7] \at (1,2) }
+\code[gap=1.5, zcheck[pale], xcheck[hollow]]{ : surface \face (1,1)..(7,7) \\
+  : zcheck, orange, full \face (x,y)..(x+1,y+1) \for x=1..5, y=1..5 \where (x=3 and y=5) or (x=5 and y=3) or (x=1 and y=1) \\ \wire (3.5,5.5), (5.5,3.5) : heavy, green \\ \wire (1.5,1.5), (.5,2.5) : heavy, green \\ X : node, round, red, size=.9, label[scale=.7] \at (4,5) \\ X : node, round, red, size=.9, label[scale=.7] \at (5,4) \\ X : node, round, red, size=.9, label[scale=.7] \at (1,2) }
 ## 2009.14226 | Clusters around the lit checks grow until each holds an even number of them
 \code[gap=1.2]{ \wire (x,1), (x,7) : gray \for x=1..11 \\ \wire (1,y), (11,y) : gray \for y=1..7 \\ : region, orange \on (2,2)..(4,3), (3,4) \\ : region, violet \on (7,4)..(9,6) \\ : point, size=.6 \at (2,3) \\ : point, size=.6 \at (3,3) \\ : point, size=.6 \at (3,4) \\ : point, size=.6 \at (4,2) \\ : point, size=.6 \at (7,5) \\ : point, size=.6 \at (9,5) }
 ## 1907.09528 | The heavy-hexagon lattice: data qubits (dark), flags on the edges, syndrome qubits between them
@@ -148,7 +148,7 @@
   \wire (x,y), (x+1,y) : blue, heavy \for x=0..5, y=0..4..2 \\ \wire (x,y), (x,y+1) : blue, heavy \for x=1..5..2, y=0..3 \\ \wire (x,y), (x+1,y) : red, heavy \for x=0..5, y=1..3..2 \\ \wire (x,y), (x,y+1) : red, heavy \for x=0..6..2, y=0..3 }
 ## 1809.10704 Fig. 2 | Correlated noise: an ellipse around two qubits makes a coupling between the checks that they violate
 \code[gap=1.3]{ \wire (0,y), (12,y) : gray \for y=1..7..2 \\ \wire (x,0), (x,8) : gray \for x=1..11..2 \\ \at (x,y) \for x=0..12, y=0..8 \where mod(x+y,2)=1 \\ : ring \at (x,y) \for x=1..11..2, y=1..7..2 \\
-  \wire (3,5), (5,5), (5,7), (3,5) : blue, heavy \\ : region, ellipse, green, fill=none \on (4,5)..(5,6) \\ \wire (7,3), (7,1), (9,1), (9,3), (7,3) : blue, heavy \\ : region, ellipse, green, fill=none \on (7,2)..(9,2) }
+  \wire (3,5), (5,5), (5,7), (3,5) : blue, heavy \\ : region, ellipse, green, hollow \on (4,5)..(5,6) \\ \wire (7,3), (7,1), (9,1), (9,3), (7,3) : blue, heavy \\ : region, ellipse, green, hollow \on (7,2)..(9,2) }
 ## 1808.06709 Fig. 11 | A patch grows: new qubits start in product states, then the whole patch is measured; $[[9,1]]\to[[49,1]]$
 \code{ : surface \face (1,5)..(3,7) \\ {+} : text, red, scale=.8 \at (x,y) \for x=1..7, y=1..7 \where x>3 and x+y>7 \\ 0 : text, blue, scale=.8 \at (x,y) \for x=1..7, y=1..4 \where x+y<8 } \;\to\;
 \code[axis=c]{ : point, name=c \at (4,6) \\ : surface \face (1,1)..(7,7) }
@@ -166,13 +166,13 @@
   : check, red \face (0,0,1), (0,1,1), (0,1,6), (0,0,6) \\ : check, blue \face (0,0,1), (1,0,1), (1,0,6), (0,0,6) \\ : check, blue \face (0,0,6), (1,0,6), (1,1,6), (0,1,6) } \;=\;
 \code[gap=2, axis=middle]{ \wire (0,0), (0,3) \\ \wire (1,.4), (1,2.6) \\ \wire (2,0), (2,3) \\ \wire (0,1), (1,1) \\ \wire (1,2), (2,2) \\ : node, round, size=.8, green \at (x,1) \for x=0..1 \\ : node, round, size=.8, red \at (x,2) \for x=1..2 \\ : node, round, size=.8, green \at (1,.4) \\ : node, round, size=.8, red \at (1,2.6) }
 ## 1208.0928 | World lines of defects, time upward: a rough one goes around a smooth one
-\code[gap=1.5]{ \wire (6,0), (6,1), (2,1), (2,3) : red!50, line width=6pt \\ \wire (x,0), (x,6) : blue!50, line width=6pt, preaction={draw=white, line width=9pt} \for x=1..4..3 \\ \wire (2,3), (2,5), (6,5), (6,6) : red!50, line width=6pt, preaction={draw=white, line width=9pt} \\ \wire (8,0), (8,6) : red!50, line width=6pt }
+\code[gap=1.5]{ \wire (6,0), (6,1), (2,1), (2,3) : red, tube=.5 \\ \wire (x,0), (x,6) : blue, tube=.5, over \for x=1..4..3 \\ \wire (2,3), (2,5), (6,5), (6,6) : red, tube=.5, over \\ \wire (8,0), (8,6) : red, tube=.5 }
 ## quant-ph/0510135 | A cell of the cluster state: qubits on the edges and on the faces of a cube, a face is joined to its four edges
 \code[gap=2, layer=1.1, view={(1,0),(1.3,.9)}]{ \wire (a,b,-1), (a,b,1) : gray, dashes \for a=-1..1..2, b=-1..1..2 \\ \wire (a,-1,b), (a,1,b) : gray, dashes \for a=-1..1..2, b=-1..1..2 \\ \wire (-1,a,b), (1,a,b) : gray, dashes \for a=-1..1..2, b=-1..1..2 \\
   : point \at (a*x,a*y,a*z) \for a=-1..1..2, x=0..1, y=0..1, z=0..1 \where x+y+z=1 \\ : ring \at (x,y,z) \for x=-1..1, y=-1..1, z=-1..1 \where abs(x)+abs(y)+abs(z)=2 \\
   \wire (a,0,0), (a,b,0) \for a=-1..1..2, b=-1..1..2 \\ \wire (a,0,0), (a,0,b) \for a=-1..1..2, b=-1..1..2 \\ \wire (0,a,0), (b,a,0) \for a=-1..1..2, b=-1..1..2 \\ \wire (0,a,0), (0,a,b) \for a=-1..1..2, b=-1..1..2 \\ \wire (0,0,a), (b,0,a) \for a=-1..1..2, b=-1..1..2 \\ \wire (0,0,a), (0,b,a) \for a=-1..1..2, b=-1..1..2 }
 ## 2303.08829 Fig. 4 | The same check is measured twice: the outcomes agree unless an error sits on the shaded web
-\code[gap=1.5]{ \wire (0,y), (1,y) \for y=-1..1..2 \\ \wire (5,y), (7.5,y) \for y=-1..1..2 \\ \wire (1,y), (5,y) : preaction={draw=red!30, line width=6pt} \for y=-1..1..2 \\ \wire (x,1), (x+1,0), (x,-1) : preaction={draw=red!30, line width=6pt} \for x=1..5..4 \\ \wire (2,0), (3,0) : heavy \\ \wire (6,0), (7,0) : heavy \\
+\code[gap=1.5]{ \wire (0,y), (1,y) \for y=-1..1..2 \\ \wire (5,y), (7.5,y) \for y=-1..1..2 \\ \wire (1,y), (5,y) \for y=-1..1..2 \\ \wire (x,1), (x+1,0), (x,-1) \for x=1..5..4 \\ : band, red \on (1,-1)--(5,-1)--(6,0)--(5,1)--(1,1)--(2,0)--(1,-1) \\ \wire (2,0), (3,0) : heavy \\ \wire (6,0), (7,0) : heavy \\
   : node, round, green, size=.8 \at (x,y) \for x=1..5..4, y=-1..1..2 \\ : node, round, red, size=.8 \at (x,0) \for x=2..6..4 \\ \pi : node, round, red, size=.9, label[scale=.7] \at (3.5,1) \\ b_1 : text \at (3.4,0) \\ b_2 : text \at (7.4,0) }
 ## quant-ph/0110143 | A site particle goes around a face particle: the loop is the product of the plaquettes inside
 \code[gap=1.2, dot=.2]{ \wire (x,0), (x,4) : gray \for x=0..5 \\ \wire (0,y), (5,y) : gray \for y=0..4 \\ m : node, round, red, size=1 \at (2.5,2.5) \\ e : node, round, blue, size=1 \at (1,1) \\ \wire (1,1), (4,1) : blue, heavy \\ \wire (4,1), (4,4), (1,4) : blue, heavy \\ \wire (1,4), (1,1) : blue, heavy, -> } \;=\; -\,\code[gap=1.2, dot=.2]{ \wire (x,0), (x,4) : gray \for x=0..5 \\ \wire (0,y), (5,y) : gray \for y=0..4 \\ m : node, round, red, size=1 \at (2.5,2.5) \\ e : node, round, blue, size=1 \at (1,1) }

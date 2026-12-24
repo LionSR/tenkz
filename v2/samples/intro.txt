@@ -19,8 +19,8 @@
 ## 1603.03039 expectation value | An operator between two layers
 \tn[closed]{ A & A & A & A \\ & h : gate, wide=2 & & \\ \bar A & \bar A & \bar A & \bar A }
 ## 1603.03039 contraction order | Order of contraction, bubbles around the network
-\tn[closed]{ A & A & A \\ \bar A & \bar A & \bar A \\ : region, fill=none, dashes \on (1,1)..(1,2) }\quad
-\tn[closed]{ A & A & A \\ \bar A & \bar A & \bar A \\ : region, fill=none, dashes \on (1,1)..(2,2), (3,2) }
+\tn[closed]{ A & A & A \\ \bar A & \bar A & \bar A \\ : region, hollow, dashes \on (1,1)..(1,2) }\quad
+\tn[closed]{ A & A & A \\ \bar A & \bar A & \bar A \\ : region, hollow, dashes \on (1,1)..(2,2), (3,2) }
 ## 1603.03039 hexagon | A graph of small tensors
 \graph{ & b & \\ a & & c \\ & d & \\ \wire a, b, c, d, a \\ \wire b, d }
 ## 1603.03039 tree | Tree tensor network and MERA

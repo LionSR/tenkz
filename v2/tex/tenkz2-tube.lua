@@ -1,7 +1,7 @@
 -- tenkz2, tubes: wires with a width.
 --
 --   tube=1     the wire is a tube: only its two sides are drawn, in the style of the wire
---   ribbon=1   the wire runs in the middle of a ribbon
+--   ribbon=1   the wire runs in the middle of a ribbon, a gray surface
 --
 -- Both are words of a style and may stand wherever a style may:  \wire a, b : tube=1.2 ,
 -- wire[ribbon, red] ,  bond[tube] .  With  fill=blue!10  the inside has a colour.
@@ -11,20 +11,22 @@
 local S = require_tenkz 'syntax'
 local G = require_tenkz 'geometry'
 local Pen = require_tenkz 'pen'
+local M = require_tenkz 'measure'
 local Tube = {}
 local WORDS = { tube = 'tube', ribbon = 'ribbon' }
 local chain, pt = Pen.chain, G.pt
 
 -- the width of a wire with this style, 0 for a line; the kind of the tube, and its colour inside
 function Tube.of(style)
-  local width, kind, fill = 0, nil, nil
+  local width, kind, fill, inside = 0, nil, nil, nil
   for _, o in ipairs(style and S.options(style) or {}) do
     if WORDS[o.key] then
       kind = o.key
       width = tonumber(o.value or 1) or S.fail('%s=%s is not a number', o.key, o.value)
     elseif o.key == 'fill' then fill = o.value end
   end
-  return width, kind, fill
+  if kind == 'ribbon' then inside = 'gray!' .. M.ribbon .. '!paper' end
+  return width, kind, fill or inside
 end
 
 -- Draws the path of a wire;  first  and  last : does it end at a tensor there?

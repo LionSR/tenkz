@@ -78,6 +78,19 @@ end
 
 Pen.colour = W.colour
 
+-- The fill of a thing with some percent of a colour.  Its tone is  hollow , only the outline;  pale ,
+-- as it is without a word;  strong , twice as much;  full .  One that is  bare  has no outline, and one
+-- sees through one that is  clear .
+function Pen.fill(look, tint, percent)
+  if look.tone == 'hollow' or tint == 'none' then return 'fill=none' end
+  if look.tone == 'strong' then percent = min(100, 2 * percent) end
+  if look.tone == 'full' then percent = max(percent, M.full) end
+  return 'fill=' .. tint .. '!' .. num(percent) .. '!paper'
+end
+function Pen.outline(look, colour)
+  return chain(look.bare and 'draw=none' or colour and 'draw=' .. colour, look.clear and 'opacity=' .. M.clear)
+end
+
 -- ---------------------------------------------------------------- wires
 function Pen:wire(depth, path, style)
   self:stroke(depth, 'tnwire', style, path:tikz())

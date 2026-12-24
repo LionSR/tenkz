@@ -17,7 +17,7 @@ MAY = {
     "size": "syntax spell measure space geometry", "frame": "syntax number measure space geometry size",
     "course": "measure space geometry path way", "ends": "measure space geometry path course",
     "layout": "syntax measure space geometry outline size frame ends refer",
-    "pen": "syntax measure spell geometry world", "tube": "syntax geometry pen", "leader": "syntax geometry path pen",
+    "pen": "syntax measure spell geometry world", "tube": "syntax measure geometry pen", "leader": "syntax geometry path pen",
     "notes": "syntax number measure space geometry path layout pen leader",
     "weave": "measure way tube", "strand": "syntax measure space geometry path way course tube weave pen",
     "draw": "syntax measure space geometry layout pen strand notes",

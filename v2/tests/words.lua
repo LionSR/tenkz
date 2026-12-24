@@ -18,7 +18,7 @@ local SAME = {
 local w = T.fresh ''
 local kinds = {
   type = w.types, shape = w.shapes, layout = w.layouts, colour = w.colours,
-  direction = { W.DIR, W.DIAGONAL }, part = W.PART, option = { W.LOOK, W.NUMBER, W.SHORT },
+  direction = { W.DIR, W.DIAGONAL }, part = W.PART, option = { W.LOOK, W.NUMBER, W.SHORT, W.TONE },
   ['option of a wire'] = Line.WORDS, ['option of a picture'] = N.PICTURE, clause = Read.CLAUSE,
   ['number of a theme'] = W.theme(w, 'soft'),
 }

@@ -19,7 +19,7 @@
 \tn[gap=.45]{ \wire {(1.1*cos(120*k+90)+1.8*cos(t), 1.1*sin(120*k+90)+1.8*sin(t)) \for t=0..330..30}, cycle
   : smooth, alternate, heavy \for k=0..2 } \qquad
 \tn[gap=.7]{ \wire {(sin(t)+2*sin(2*t), cos(t)-2*cos(2*t)) \for t=0..345..15}, cycle
-  : smooth, alternate, ribbon=.7, blue, fill=blue!10 }
+  : smooth, alternate, ribbon=.7, blue }
 \end{example}
 \begin{example}{Anyons: vertices, a bubble, a move of a tree, and what a line around another one gives}
 \tn{ : point, name=v \at (1,1) \\ \wire (0,2), v : >, start=a \\ \wire (2,2), v : >, start=b \\ \wire v, (1,0) : >, end=c } \qquad
@@ -33,7 +33,7 @@
 \tn[wire[tube]]{ : joint, name=v \at (2,1.5) \\ \wire (.8,3), v \\ \wire (3.2,3), v \\ \wire v, (2,0) } \qquad
 \tn[wire[tube]]{ : joint, name=u \at (2,1.2) \\ : joint, name=v \at (2,3.8) \\ \wire v, (1,2.5), u : smooth \\
   \wire v, (3,2.5), u : smooth \\ \wire (2,5), v \\ \wire u, (2,0) } \qquad
-\tn[wire[ribbon, fill=black!10]]{ \wire (0,2), (4,2) : red, -> \\ \wire (2,0), (2,4) : -> } \qquad
+\tn[wire[ribbon]]{ \wire (0,2), (4,2) : red, -> \\ \wire (2,0), (2,4) : -> } \qquad
 \tn{ \times : over, wire[tube=.6] & \\ \times : over, wire[tube=.6] & }
 \end{example}
 
