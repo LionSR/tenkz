@@ -14,6 +14,8 @@
 \gates[wires={a,b,c,d,s}]{ |0\rangle(s) \\ \bullet(a) \oplus(s); \bullet(b) \oplus(s); \bullet(c) \oplus(s); \bullet(d) \oplus(s) \\ {\meter : bit=m_1}(s); |0\rangle(s) \\ \bullet(a) \oplus(s); \bullet(b) \oplus(s); \bullet(c) \oplus(s); \bullet(d) \oplus(s) \\ {\meter : bit=m_2}(s) }
 ## products of Pauli operators | Two products are measured; a power of a gate waits for the sum of bits
 \gates{ {X : pauli, bit=a}(1) {X : pauli}(2) {Z : pauli}(3); {-Z : pauli, bit=b}(1) {Z : pauli}(2) \\ Z^{a+b}(3) }
+## T by a magic state | A power of a gate that is a power itself has brackets
+\gates[wires={q,m}]{ |T^\dagger\rangle(m); \bullet(q) \oplus(m); {\meter : bit=a}(m); {(S^\dagger)^{a}}(q) }
 ## noise | Faults stand on the wires, their rates above them
 \gates{ H(1); {\mathcal D : fault, noise=p}(1); \bullet(1) \oplus(2); {\mathcal D : fault, noise=p_2}(1) {\mathcal D : fault}(2); {\meter : noise=q}(1); {\meter : noise=q}(2) }
 ## read upward | The same text; only the option differs

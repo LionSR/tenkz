@@ -8,10 +8,11 @@
 --              .parities      { name = 'D0' or 'L0', of = bits, at = coordinates }: detectors, observables
 --              .places        { [qubit] = coordinates } in a plane or in space, if they are known
 --   operation  .gate          a name of gateset, or of its own;  measure reset noise barrier
+--                             Only a gate has controls.
 --              .args          its arguments in the words of arithmetic, see angle
 --              .on            its qubits
 --              .controls .open   qubits that control it if they are 1, if they are 0
---              .when          bits, whose sum controls it
+--              .when          bits, whose sum controls it.  A bit is 0 until something is measured into it.
 --              .pauli         what a measurement measures and in which basis a reset is, one letter for each
 --                             qubit; .minus : with a sign
 --              .bit           the name of the bit that a measurement writes
@@ -28,10 +29,25 @@ function Program.new()
   return setmetatable({ qubits = {}, parities = {}, gates = {}, places = {} }, Program)
 end
 
+local NO_GATE = { measure = 'a measurement', reset = 'the preparation of a state', noise = 'noise' }
+
+local function all_differ(list, op)
+  local seen = {}
+  for _, x in ipairs(list) do
+    if seen[x] then S.fail('%s  has two times the same qubit or bit', op.gate) end
+    seen[x] = true
+  end
+end
+
 -- one more operation; what it does not say is empty
 function Program:add(op)
   op.on, op.args = op.on or {}, op.args or {}
   op.controls, op.open = op.controls or {}, op.open or {}
+  if NO_GATE[op.gate] and #op.controls + #op.open > 0 then
+    S.fail('a qubit controls gates, but not  %s', NO_GATE[op.gate])
+  end
+  all_differ(Program.touched(op), op)
+  all_differ(op.when or {}, op)
   self[#self + 1] = op
   return op
 end
@@ -55,11 +71,12 @@ local function carry_out(program, gates, visit)
     if not gate then visit(op) else
       local value = {}
       for k, name in ipairs(gate.args) do value[name] = '(' .. op.args[k] .. ')' end
+      local function put(name) return value[name] end
       carry_out(gate, gates, function(inner)
         local one = {}
         for k, x in pairs(inner) do one[k] = x end
         one.when, one.args, one.on = op.when, {}, {}
-        for k, a in ipairs(inner.args) do one.args[k] = a:gsub('[%a_][%w_]*', value) end
+        for k, a in ipairs(inner.args) do one.args[k] = Angle.renamed(a, put) end
         for k, q in ipairs(inner.on) do one.on[k] = op.on[q] end
         for _, kind in ipairs { 'controls', 'open' } do      -- a gate with a control is its steps with it
           one[kind] = table.move(op[kind], 1, #op[kind], 1, {})
@@ -121,10 +138,12 @@ local function is_one_box(op, on)
   return op.gate ~= 'swap'
 end
 
-local function write_gate(op)
-  local controlled = #op.controls + #op.open > 0
-  if op.gate == 'x' and controlled then return { { '\\oplus', op.on } } end
-  if op.gate == 'z' and #op.controls > 0 then return { { '\\bullet', op.on } } end
+-- A gate that waits for a bit is a box, and Z a dot only among dots for qubits.
+local function write_gate(op, bits)
+  local plain, controlled = not op.when, #op.controls + #op.open > 0
+  for _, q in ipairs(op.controls) do plain = plain and (op.gate == 'x' or not bits.on[q]) end
+  if plain and controlled and op.gate == 'x' then return { { '\\oplus', op.on } } end
+  if plain and #op.controls > 0 and op.gate == 'z' then return { { '\\bullet', op.on } } end
   local args = {}
   for k, a in ipairs(op.args) do args[k] = Angle.tex(a) end
   local out, known, on = {}, Set.named[op.gate], op.on
@@ -137,43 +156,86 @@ local function write_gate(op)
   return out
 end
 
--- The bits that decide about it: a dot on the wire of a bit that is still there, else a power.  .wire
--- are the wires of the bits, .named the bits in powers, whose measurement has to say its name.
-local function write_bits(op, cells, bits)
-  local rest, dots = {}, {}
+-- What the wires of a picture say about bits, while it is written.  Behind a measurement a wire has a bit
+-- until a gate acts there, and a dot on it is this bit.
+--   .on[qubit]   { name =, sharp = } , the bit there; no name if it was written over since, and sharp if the
+--                qubit is in the state of the bit, so that a dot may stand for either
+--   .named       the bits in powers, whose measurement has to say its name;  .written  all that were measured
+local Bits = {}
+Bits.__index = Bits
+function Bits.new(named) return setmetatable({ on = {}, named = named, written = {} }, Bits) end
+
+-- An operation that waits for bits has a dot on the wire of the bit, if it is one that is still there and
+-- does not lie between its qubits, or else a power.
+function Bits:wait(op, cells)
+  local when = op.when or {}
+  if #when == 0 then return end
   local first, last = math.min(table.unpack(op.on)), math.max(table.unpack(op.on))
-  for _, bit in ipairs(op.when or {}) do
-    local wire = bits.wire[bit]
-    if wire and (wire < first or last < wire) then dots[#dots + 1] = { '\\bullet', { wire } }
-    else rest[#rest + 1], bits.named[bit] = bit, true end
+  for q, bit in pairs(#when == 1 and self.on or {}) do
+    if bit.name == when[1] and (q < first or last < q) then return { { '\\bullet', { q } } } end
   end
-  if #rest > 0 then cells[1][1] = Set.powered(cells[1][1], rest) end
-  table.move(cells, 1, #cells, #dots + 1)
-  table.move(dots, 1, #dots, 1, cells)
+  if NO_GATE[op.gate] then
+    S.fail('in a picture %s waits only for a bit that is on its wire, not for  %s', NO_GATE[op.gate], when[1])
+  end
+  for _, bit in ipairs(when) do self.named[bit] = true end
+  cells[1][1] = Set.powered(cells[1][1], when)
+end
+
+-- the dots of the qubits that control an operation
+function Bits:controls(op)
+  local out = {}
+  local function add(controls, dot)
+    for _, q in ipairs(controls) do
+      local bit = self.on[q]
+      if bit and not (bit.name and bit.sharp and dot == '\\bullet' and #(op.when or {}) == 0) then
+        S.fail('in a picture a dot behind a measurement is its bit, but the qubit  %s  is meant', q)
+      end
+      out[#out + 1] = { dot, { q } }
+    end
+  end
+  add(op.open, '\\circ')
+  add(op.controls, '\\bullet')
+  local bits = 0
+  for _, q in ipairs(op.controls) do bits = bits + (self.on[q] and 1 or 0) end
+  if bits > 1 then S.fail 'in a picture a gate does not wait for the product of two bits' end
+  return out
+end
+
+-- what is on the wires behind an operation
+function Bits:pass(op)
+  local bit = op.gate == 'measure' and (op.bit or '')
+  if op.when and self.written[bit] then
+    S.fail('in a picture nothing says that the bit  %s  keeps its value if it is not measured', bit)
+  end
+  if bit then self.written[bit] = true end
+  for _, there in pairs(self.on) do if there.name == bit then there.name = nil end end
+  local controls = S.set(table.concat(op.controls, ' '))
+  for _, q in ipairs(Program.touched(op)) do
+    if not controls[tostring(q)] then self.on[q] = nil end
+  end
+  if bit and #op.on == 1 then
+    local sharp = op.pauli == 'Z' and not op.minus and not op.when and #op.args == 0
+    self.on[op.on[1]] = { name = bit, sharp = sharp }
+  end
 end
 
 local function write_cells(op, bits)
-  local waits = #(op.when or {}) > 0 and op.gate == 'x' and #op.controls + #op.open == 0
-  local cells = waits and { { 'X', op.on } } or (WRITE[op.gate] or write_gate)(op)
+  local cells = (WRITE[op.gate] or write_gate)(op, bits)
+  if op.gate == 'reset' and op.when then S.fail 'in a picture no state waits for a bit' end
   if op.bit and bits.named[op.bit] then
     local text = cells[1][1]
     cells[1][1] = text:match '^{(.*)}$' and '{' .. text:sub(2, -2) .. ', bit=' .. op.bit .. '}'
       or cell(text, 'bit=' .. op.bit)
   end
-  write_bits(op, cells, bits)
-  for k, q in ipairs(op.controls) do table.insert(cells, k, { '\\bullet', { q } }) end
-  for k, q in ipairs(op.open) do table.insert(cells, k, { '\\circ', { q } }) end
-  -- the bits that are still on their wires after it
-  for _, q in ipairs(Program.touched(op)) do
-    for bit, wire in pairs(bits.wire) do if wire == q then bits.wire[bit] = nil end end
-  end
-  if op.gate == 'measure' and #op.on == 1 and op.bit then bits.wire[op.bit] = op.on[1] end
-  return cells
+  local out = bits:controls(op)
+  table.move(bits:wait(op, cells) or {}, 1, 1, #out + 1, out)
+  bits:pass(op)
+  return table.move(cells, 1, #cells, #out + 1, out)
 end
 
 -- ---------------------------------------------------------------- the text of a picture
 function Program:lines(named)
-  local lines, line, bits = {}, {}, { wire = {}, named = named }
+  local lines, line, bits = {}, {}, Bits.new(named)
   for _, op in ipairs(self) do
     if op.gate == 'barrier' then
       if #line > 0 then lines[#lines + 1], line = table.concat(line, '; '), {} end

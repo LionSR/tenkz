@@ -13,11 +13,13 @@
 --              [column]       the text of its cells
 --              .passed        { [column] = true } where a gate on other wires stands over it
 --              .last          the column of the last one;  .measured .closed  say what it was
+--              .bit           the bit that is on it since it was measured
 --   gates      its wires
 --              .row[key]      the row of the wire with this name
 --              .across        the word for a gate on several of them:  tall  or  wide
 --              .taken[column][row]    does something stand or pass there?
---              .bit_called[key]       the bits by their names, and  .written[bit]  the column of the meter
+--              .bit_called[key]       the bits by their names
+--              .written[bit] .used[bit]    the columns of its last meter, and of the last cell with it
 local S = require_tenkz 'syntax'
 local Read = require_tenkz 'read'
 local Cell = require_tenkz 'cell'
@@ -80,14 +82,14 @@ function Gates:cell(text, names)
 end
 
 -- The cells of an operation as  { text, wires } .  The last bracket before the next cell holds the wires:
--- R_z(\theta)(a) .
+-- R_z(\theta)(a) ,  R_z(\theta)^{c}(a) .
 local function cells_of(s)
   local cells, i, from = {}, 1, 1
   while i <= #s do
     local t, j = S.token(s, i)
     if t == '(' then
       local names, behind = S.bracket(s, i)
-      if s:sub(from, i - 1):find '%S' and s:match('^%s*(.?)', behind) ~= '(' then
+      if s:sub(from, i - 1):find '%S' and not s:find('^%s*[(^]', behind) then
         cells[#cells + 1], from = { s:sub(from, i - 1), names }, behind
       end
       j = behind
@@ -139,13 +141,21 @@ local function link(cells)
 end
 
 -- ---------------------------------------------------------------- columns
+-- The bits that a cell reads.  They were written before, and are written over only later.
+function Gates:bits_of(cell)
+  local out = { table.unpack(cell.bits or {}) }
+  if cell.controls then out[#out + 1] = self[cell.on[1]].bit end
+  return out
+end
+
 -- the first column from  t  on in which nothing stands or passes between the outer cells
 function Gates:column(cells, t)
   local top, bottom = cells[1].on[1], 0
   for _, c in ipairs(cells) do
     bottom = math.max(bottom, c.on[#c.on])
     for _, row in ipairs(c.on) do t = math.max(t, self[row].free) end
-    for _, bit in ipairs(c.bits or {}) do t = math.max(t, self.written[bit] + 1) end
+    for _, bit in ipairs(self:bits_of(c)) do t = math.max(t, self.written[bit] + 1) end
+    t = math.max(t, (self.used[c.bit] or 0) + 1)
   end
   local function room(column)
     for row = top, bottom do if self.taken[column] and self.taken[column][row] then return false end end
@@ -185,15 +195,17 @@ function Gates:put(cell, column)
   local wire = self[row]
   if cell.link then more[1] = 'link=' .. cell.link end
   if #cell.on > 1 then more[#more + 1] = self.across .. '=' .. self:legs(cell, column) end
-  if cell.ket and wire.begun then
+  if cell.ket and column > 1 then
     if wire.measured or wire.closed then self:interrupt(wire, column) else more[#more + 1] = 'op' end
   end
   wire[column] = write(cell, more)
-  if cell.bit then self.written[cell.bit] = column end
+  if cell.bit then self.written[cell.bit], self.used[cell.bit] = column, column end
+  for _, bit in ipairs(self:bits_of(cell)) do self.used[bit] = math.max(self.used[bit], column) end
   for _, r in ipairs(cell.on) do
     local w = self[r]
     w.free, w.last, w.begun, w.closed = column + 1, column, true, cell.bra
     w.measured = cell.measures or w.measured and cell.controls or nil
+    w.bit = cell.measures and cell.bit or w.measured and w.bit or nil
   end
 end
 
@@ -253,7 +265,7 @@ local function wires_of(moments)
 end
 
 local function read(lines, given, world, time)
-  local self = setmetatable({ row = {}, taken = {}, bit_called = {}, written = {},
+  local self = setmetatable({ row = {}, taken = {}, bit_called = {}, written = {}, used = {},
                               across = (time == 'right' or time == 'left') and 'tall' or 'wide',
                               scope = { world = world, scope = 'circuit', type = 'op' } }, Gates)
   local moments = moments_of(lines)

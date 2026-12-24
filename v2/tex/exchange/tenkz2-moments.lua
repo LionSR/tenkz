@@ -59,7 +59,6 @@ function WRITE.measure(self, op)
 end
 
 local function write_gate(self, op)
-  if op.when then S.fail('a gate of FTQCLean does not wait for a bit, but  %s  does', op.gate) end
   local name = #op.open == 0 and Set.join(op.gate, #op.controls)
   if not name then S.fail('FTQCLean has no gate  %s', Program.name(op)) end
   self:gate(name, op.args, Program.touched(op))
@@ -69,7 +68,10 @@ end
 function Moments.write(program, name)
   program = program:plain()
   local self = setmetatable({ free = {}, from = 1 }, Writer)
-  for _, op in ipairs(program) do (WRITE[op.gate] or write_gate)(self, op) end
+  for _, op in ipairs(program) do
+    if op.when then S.fail('nothing in FTQCLean waits for a bit, but  %s  does', op.gate) end
+    (WRITE[op.gate] or write_gate)(self, op)
+  end
   local lines, bits, about = {}, {}, 'The qubits are `' .. table.concat(program.qubits, '`, `') .. '`'
   for t, moment in ipairs(self) do
     table.sort(moment, function(a, b) return a.top < b.top end)
@@ -78,6 +80,9 @@ function Moments.write(program, name)
     lines[t] = '[' .. table.concat(texts, ',\n     ') .. ']'
   end
   if #bits > 0 then about = about .. ' and the outcomes `' .. table.concat(bits, '`, `') .. '`' end
+  for _, p in ipairs(program.parities) do
+    about = about .. (';\n%s is the sum of `%s`'):format(p.name, table.concat(p.of, '`, `'))
+  end
   return ('/-- %s. -/\ndef %s : MomentCircuit (Fin %d) :=\n  [ %s ]\n'):format(about, name, #program.qubits,
     table.concat(lines, ',\n    '))
 end

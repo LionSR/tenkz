@@ -189,9 +189,14 @@ function Stim.read(src)
 end
 
 -- ---------------------------------------------------------------- writing
+-- the name of a gate, and the factors in front of it, see turn
 local function clifford(op)
-  local gate = Set.named[(Set.turn(op.gate, op.args))]
-  return gate and gate.stim or S.fail('Stim has only Clifford gates, not  %s', Set.label(op.gate, op.args))
+  local name, _, phase = Set.turn(op.gate, op.args)
+  local gate = Set.named[name]
+  if not gate or not gate.stim then
+    S.fail('Stim has only Clifford gates, not  %s', Set.label(op.gate, op.args))
+  end
+  return gate.stim, phase
 end
 
 --   writer   .names         the numbers of the qubits
@@ -243,17 +248,23 @@ function WRITE.measure(self, op)
   self:line(head('MPP', op.args), sign .. table.concat(out, '*'))
 end
 
+local PAULI = S.set 'X Y Z'
+-- a factor in front of a controlled gate is a gate on the control
+local FACTOR = { [2] = 'S_DAG', [4] = 'Z', [6] = 'S' }
+
 local function write_gate(self, op)
-  local gate, controls = clifford(op), #op.controls + #op.open
-  local pauli = gate == 'X' or gate == 'Y' or gate == 'Z'
-  if #op.open > 0 or controls > 1 or controls == 1 and (not pauli or op.when) then
+  local gate, phase = clifford(op)
+  local controls, pauli = #op.controls + #op.open, PAULI[gate]
+  if #op.open > 0 or controls > 1 or controls == 1 and (not pauli and gate ~= 'I' or op.when) then
     S.fail('Stim has only one control, on a gate X, Y or Z, not  %s', Program.name(op))
   end
   if op.when then
     if not pauli then S.fail('in Stim a bit controls only X, Y and Z, not  %s', op.gate) end
     local on = ' ' .. self:targets(op.on)
     for _, bit in ipairs(op.when) do self:line('C' .. gate, self:record(bit) .. on) end
-  elseif controls == 1 then self:line('C' .. gate, self:targets(Program.touched(op)))
+  elseif controls == 1 then
+    if pauli then self:line('C' .. gate, self:targets(Program.touched(op))) end
+    if FACTOR[phase] then self:line(FACTOR[phase], self:targets(op.controls)) end
   else self:line(gate, self:targets(op.on)) end
 end
 
@@ -269,7 +280,10 @@ function Stim.write(program)
     local at = program.places[name]
     if at then self:line(head('QUBIT_COORDS', at), self.names[k]) end
   end
-  for _, op in ipairs(program) do (WRITE[op.gate] or write_gate)(self, op) end
+  for _, op in ipairs(program) do
+    if op.when and WRITE[op.gate] then S.fail('in Stim a bit controls only X, Y and Z, not  %s', op.gate) end
+    (WRITE[op.gate] or write_gate)(self, op)
+  end
   for _, p in ipairs(program.parities) do
     local out, number = {}, p.name:match '^L(%d+)$'
     for k, bit in ipairs(p.of) do out[k] = self:record(bit) end

@@ -1,6 +1,7 @@
 -- tenkz2, OpenQASM: programs are read from versions 2 and 3 and written in version 3.
 --
--- Read: qubits and bits, gates with  ctrl  negctrl  inv , measure, reset, barrier, and  if  on one bit.
+-- Read: qubits and bits, gates with  ctrl  negctrl  inv , measure, reset, barrier, and  if  on bits or
+-- their sum.
 -- A gate that the file defines is drawn as one gate with its name; one that has a name of gateset is that
 -- gate, so  rzz  and  ccz  look like it.  Loops and functions are refused.
 local S = require_tenkz 'syntax'
@@ -40,15 +41,23 @@ local function statements(src, visit)
   end
 end
 
+-- what stdgates.inc has; everything else is written with  ctrl @  or by its steps
+local STANDARD = S.set [[
+  id x y z h s sdg t tdg sx p rx ry rz swap cx cy cz ch cp crx cry crz ccx cswap]]
+
 -- ---------------------------------------------------------------- reading
 --   reader   .program
 --            .register[name]   { first, size }, its qubits
 --            .bits[name]       the number of bits in it, or false if it is one bit
 --            .when             the bits of the  if  around a statement
+--            .written          is one of them measured in it?
+--            .version          2 or 3
 local Reader = {}
 Reader.__index = Reader
 
-function Reader.new() return setmetatable({ program = Program.new(), register = {}, bits = {} }, Reader) end
+function Reader.new()
+  return setmetatable({ program = Program.new(), register = {}, bits = {}, version = 3 }, Reader)
+end
 
 local function name_of(register, k)
   local text = register:gsub('_', '\\_')
@@ -92,6 +101,14 @@ function Reader:bits_of(text)
   return out
 end
 
+-- One more operation.  All in a block of  if  wait for the bits as they were in front of it.
+function Reader:add(op)
+  if self.written then S.fail 'OpenQASM: a bit is written in the block that waits for it' end
+  op.when = self.when
+  self.program:add(op)
+  for _, bit in ipairs(op.when or {}) do self.written = self.written or bit == op.bit end
+end
+
 -- a gate on whole registers is one for each of their qubits
 local function broadcast(operands, visit)
   local many = 1
@@ -120,6 +137,15 @@ local function modifiers(text, op)
   end
 end
 
+-- 1/2  is  0.5  in version 2, and in version 3 the integer below it
+function Reader:check_division(a)
+  for before, x, y in ('(' .. a):gmatch '([(+,-])%s*(%d+)%s*/%s*(%d+)%f[^%w_.]' do
+    if self.version > 2 and tonumber(x) % tonumber(y) ~= 0 then
+      S.fail('OpenQASM: %s/%s  is a division of integers in  %s ; write  %s.0/%s', x, y, a, x, y, before)
+    end
+  end
+end
+
 function Reader:gate(text)
   local op = { args = {} }
   local rest, signs = modifiers(text, op)
@@ -127,6 +153,7 @@ function Reader:gate(text)
   if not name then S.fail('OpenQASM: cannot read  %s', text) end
   local args = behind:match '^%b()'
   if args then op.args, behind = list(args:sub(2, -2)), behind:sub(#args + 1) end
+  for _, a in ipairs(op.args) do self:check_division(a) end
   local base, controls = name, 0
   local own = self.program:own(name)
   if not own then base, controls = Set.split(name) end
@@ -147,37 +174,44 @@ function Reader:gate(text)
     op.gate, op.args = undone or S.fail('OpenQASM:  inv @ %s  has no name', name), turned
   end
   broadcast(operands, function(on)
-    local one = { gate = op.gate, args = op.args, controls = {}, open = {}, on = {}, when = self.when }
+    local one = { gate = op.gate, args = op.args, controls = {}, open = {}, on = {} }
     for i, q in ipairs(on) do
       table.insert(signs[i] == 'ctrl' and one.controls or signs[i] and one.open or one.on, q)
     end
-    self.program:add(one)
+    self:add(one)
   end)
 end
 
 function Reader:measure(qubits, bits)
-  bits = bits and self:bits_of(bits) or {}
-  for k, q in ipairs((self:qubits(qubits))) do
-    self.program:add { gate = 'measure', pauli = 'Z', on = { q }, bit = bits[k], when = self.when }
+  local on, names = self:qubits(qubits), bits and self:bits_of(bits) or {}
+  if bits and #names ~= #on then S.fail('OpenQASM: %d qubits are measured into %d bits', #on, #names) end
+  for k, q in ipairs(on) do
+    self:add { gate = 'measure', pauli = 'Z', on = { q }, bit = names[k] }
   end
 end
 
---  if (c[1] == 1) { ... }
+--  if (c[1] == 1) { ... }  and  if (a ^ b) { ... }
 function Reader:condition(text, block)
-  local bit, is = text:match '^(.-)%s*==%s*(%w+)$'
-  local bits = self:bits_of(bit or text)
-  if #bits > 1 or is and is ~= '1' and is ~= 'true' then
-    S.fail('OpenQASM: only a condition that one bit is 1 can be drawn, not  if (%s)', text)
+  if self.when then S.fail('OpenQASM: a condition inside of another one cannot be drawn:  if (%s)', text) end
+  local when = {}
+  for _, part in ipairs(S.split(text, '^')) do
+    local bit, is = part:match '^(.-)%s*==%s*(%w+)%s*$'
+    local bits = self:bits_of(trim(bit or part))
+    if #bits > 1 or is and is ~= '1' and is ~= 'true' then
+      S.fail('OpenQASM: only a condition that one bit or a sum of bits is 1 can be drawn, not  if (%s)', text)
+    end
+    when[#when + 1] = bits[1]
   end
-  local outer = self.when
-  self.when = bits
+  self.when = when
   self:block(block)
-  self.when = outer
+  self.when, self.written = nil, nil
 end
 
 local WORD = {}
 local function nothing() end
-WORD.OPENQASM, WORD.include, WORD.input, WORD.global = nothing, nothing, nothing, nothing
+function WORD.OPENQASM(self, rest) self.version = tonumber(rest:match '^%d+') end
+WORD.include = nothing
+WORD.input = nothing                               -- whatever has a name is an input, see write
 
 function WORD.qreg(self, rest)
   local name, size = rest:match '^([%w_]+)%s*%[(%d+)%]$'
@@ -195,12 +229,15 @@ function WORD.bit(self, rest)
   local size, name, value = rest:match '^%[?%s*(%d*)%s*%]?%s*([%w_]+)%s*=?%s*(.*)$'
   self.bits[name] = tonumber(size) or false
   local measured = value:match '^measure%s+(.*)$'
-  if measured then self:measure(measured, name) end
+  if measured then self:measure(measured, name)
+  elseif value:find '[^0"]' and value ~= 'false' then
+    S.fail('OpenQASM: a bit that is  %s  from the beginning cannot be drawn', value)
+  end
 end
 function WORD.barrier(self) self.program:add { gate = 'barrier' } end
 function WORD.reset(self, rest)
   for _, q in ipairs((self:qubits(rest))) do
-    self.program:add { gate = 'reset', pauli = 'Z', on = { q }, when = self.when }
+    self:add { gate = 'reset', pauli = 'Z', on = { q } }
   end
 end
 function WORD.measure(self, rest)
@@ -221,6 +258,7 @@ function Reader:define(text, block)
   if known then S.fail('OpenQASM: %s is the name of another gate', name) end
   local gate = Reader.new()
   gate.program.gates, gate.program.name, gate.program.args = self.program.gates, name, args
+  gate.version = self.version
   for _, q in ipairs(qubits) do gate:declare(q) end
   gate:block(block)
   gate.program.gates = {}
@@ -231,11 +269,11 @@ function Reader:block(src)
   statements(src, function(head, block)
     local word, rest = head:match '^([%a_][%w_]*)%s*(.*)$'
     local bit, measured = head:match '^(.-)%s*=%s*measure%s+(.*)$'
-    if bit and word ~= 'bit' then self:measure(measured, bit)
-    elseif word == 'gate' then self:define(rest, block)
-    elseif word == 'if' then
+    if word == 'if' then
       local condition = rest:match '^%b()'
       self:condition(trim(condition:sub(2, -2)), block or rest:sub(#condition + 1) .. ';')
+    elseif bit and word ~= 'bit' then self:measure(measured, bit)
+    elseif word == 'gate' then self:define(rest, block)
     elseif WORD[word] then WORD[word](self, rest)
     else self:gate(head) end
   end)
@@ -252,26 +290,38 @@ end
 local BEFORE = { X = { 'h' }, Y = { 'sdg', 'h' }, Z = {} }         -- from this basis to that of Z
 local AFTER = { X = { 'h' }, Y = { 'h', 's' }, Z = {} }
 
--- what stdgates.inc has; everything else is written with  ctrl @  or by its steps
-local STANDARD = S.set [[
-  id x y z h s sdg t tdg sx p rx ry rz swap cx cy cz ch cp crx cry crz ccx cswap]]
-
-local function name_with_controls(op, known)
+local function name_with_controls(op)
   local name = #op.open == 0 and Set.join(op.gate, #op.controls)
   if STANDARD[name] then return name end
-  if not known and not op.gate:find '^[%a_][%w_]*$' then S.fail('OpenQASM has no gate  %s', op.gate) end
   return ('ctrl @ '):rep(#op.controls) .. ('negctrl @ '):rep(#op.open) .. (op.gate == 'u' and 'U' or op.gate)
 end
 
--- the lines of one gate on its qubits;  q  gives their names
-local function write_gate(op, q, line)
-  local on, known, steps = {}, Set.named[op.gate], Set.steps(op.gate, op.args)
-  for i, k in ipairs(Program.touched(op)) do on[i] = q(k) end
+-- An angle in OpenQASM, where 1/2 is a division of integers and is 0.  A number that needs more than + - * /
+-- is worked out, for few programs read anything else.
+local function real(a)
+  local x = (a:find('**', 1, true) or a:find '%a%s*%(') and Angle.value(a)
+  if x then return ('%.17g'):format(x) end
+  a = a:gsub('(%b())(%s*/)', function(b, sign) return b:gsub('%f[%w_.](%d+)%f[^%w_.]', '%1.0') .. sign end)
+  return (a:gsub('%f[%w_.](%d+)(%s*/)', '%1.0%2'))
+end
+
+--   words   what the names in a text are:  .q(k)  a qubit,  .angle(name)  a number that has a name,
+--           .gate(name)  is there such a gate?  .bit(op)  the bit that a measurement writes
+
+-- the lines of one gate
+local function write_gate(op, words, line)
+  local on, args, known = {}, {}, Set.named[op.gate]
+  if not known and not words.gate(op.gate) then
+    S.fail('nothing says what the gate  %s  does, so OpenQASM cannot have it', op.gate)
+  end
+  for i, k in ipairs(Program.touched(op)) do on[i] = words.q(k) end
+  for i, a in ipairs(op.args) do args[i] = real(Angle.renamed(a, words.angle)) end
+  local steps = Set.steps(op.gate, args)
   local function write(name, args, qubits)
     if #args > 0 then name = name .. '(' .. table.concat(args, ', ') .. ')' end
     line(name .. ' ' .. table.concat(qubits, ', '))
   end
-  if not steps then return write(name_with_controls(op, known), op.args, on) end
+  if not steps then return write(name_with_controls(op), args, on) end
   if #on > known.qubits then S.fail('OpenQASM has no name for  %s  with controls', op.gate) end
   for _, step in ipairs(steps) do
     local qubits = {}
@@ -282,16 +332,18 @@ end
 
 local WRITE = {}
 function WRITE.barrier(_, _, line) line 'barrier q' end
-function WRITE.reset(op, q, line)
-  line('reset ' .. q(op.on[1]))
-  for _, g in ipairs(AFTER[op.pauli]) do line(g .. ' ' .. q(op.on[1])) end
+function WRITE.reset(op, words, line)
+  local q = words.q(op.on[1])
+  line('reset ' .. q)
+  for _, g in ipairs(AFTER[op.pauli]) do line(g .. ' ' .. q) end
 end
 function WRITE.noise(op) S.fail('OpenQASM has no noise, but there is  %s', op.kind) end
 
 -- A product is measured by turning every factor into Z and adding the parities on the last qubit; then all
 -- this is undone.
-function WRITE.measure(op, q, line, bit)
+function WRITE.measure(op, words, line)
   if #op.args > 0 then S.fail 'OpenQASM has no measurement that errs' end
+  local q = words.q
   local last, undo = q(op.on[#op.on]), {}
   local function both(gate, back) line(gate); table.insert(undo, 1, back) end
   for k, on in ipairs(op.on) do
@@ -304,50 +356,95 @@ function WRITE.measure(op, q, line, bit)
     both(cx, cx)
   end
   if op.minus then both('x ' .. last, 'x ' .. last) end
-  line(bit(op) .. ' = measure ' .. last)
+  line(words.bit(op) .. ' = measure ' .. last)
   for _, step in ipairs(undo) do line(step) end
 end
 
 -- the definition of a gate of its own
-local function write_definition(gate)
-  local out, names = {}, {}
-  local function q(k) return 'q' .. k end
-  for k in ipairs(gate.qubits) do names[k] = q(k) end
-  for _, op in ipairs(gate) do write_gate(op, q, function(s) out[#out + 1] = '  ' .. s .. ';\n' end) end
+local function write_definition(gate, is_gate)
+  local out, names, is_arg = {}, {}, S.set(table.concat(gate.args, ' '))
+  local words = { gate = is_gate }
+  function words.q(k) return 'q' .. k end
+  function words.angle(name)
+    if not is_arg[name] then S.fail('nothing says what  %s  is in the gate  %s', name, gate.name) end
+  end
+  for k in ipairs(gate.qubits) do names[k] = words.q(k) end
+  local function line(s) out[#out + 1] = '  ' .. s .. ';\n' end
+  for _, op in ipairs(gate) do
+    if op.gate == 'barrier' then line('barrier ' .. table.concat(names, ', '))
+    else write_gate(op, words, line) end
+  end
   local args = #gate.args > 0 and '(' .. table.concat(gate.args, ', ') .. ')' or ''
   return ('gate %s%s %s {\n%s}\n'):format(gate.name, args, table.concat(names, ', '), table.concat(out))
 end
 
-local HEAD = 'OPENQASM 3.0;\ninclude "stdgates.inc";\n'
--- the text of a program, in OpenQASM 3
-function Qasm.write(program)
-  local out, bits, place = {}, 0, {}
-  local function q(k) return 'q[' .. k - 1 .. ']' end
-  local function bit(op)
-    bits = bits + 1
-    if op.bit then place[op.bit] = bits - 1 end
-    return 'c[' .. bits - 1 .. ']'
+-- What OpenQASM means something else by, beside the names of gates.  The qubits are  q  and the bits  c .
+local TAKEN = S.set [[
+  q c pi tau euler im gate input output if else for while in bit qubit qreg creg int uint float angle bool
+  complex const measure reset barrier let def end return box delay duration stretch array true false ctrl
+  negctrl inv pow gphase include pragma extern opaque switch case default break continue cal defcal void]]
+
+-- The words of a program, see write_gate.  Angles that have a name are inputs,  .inputs , and one with a name
+-- that is taken gets a _ behind it.  A bit is a number,  .place[name] , and stays it if it is measured again.
+local function words_of(program, is_gate)
+  local words, called, used = { gate = is_gate, inputs = {}, place = {}, bits = 0 }, {}, {}
+  local function is_taken(name)
+    return used[name] or TAKEN[name] or STANDARD[name] or Set.size(name) or program:own(name)
   end
-  for _, op in ipairs(program) do
-    local first = #out + 1
-    local function line(s) out[#out + 1] = s .. ';' end
-    (WRITE[op.gate] or write_gate)(op, q, line, bit)
-    if op.when then
-      local sum = {}
-      for i, b in ipairs(op.when) do
-        sum[i] = 'c[' .. (place[b] or S.fail('nothing measures the bit  %s', b)) .. ']'
-      end
-      out[first] = 'if (' .. table.concat(sum, ' ^ ') .. ') { ' .. table.concat(out, ' ', first) .. ' }'
-      for k = #out, first + 1, -1 do out[k] = nil end
+  function words.q(k) return 'q[' .. k - 1 .. ']' end
+  function words.angle(name)
+    if not called[name] then
+      local free = name
+      while is_taken(free) do free = free .. '_' end
+      called[name], used[free] = free, true
+      table.insert(words.inputs, ('input float[64] %s;\n'):format(free))
     end
+    return called[name]
   end
-  local names = {}
-  for k, name in ipairs(program.qubits) do names[k] = ('// %s  %s\n'):format(q(k), name) end
-  local gates = {}
-  for k, gate in ipairs(program.gates) do gates[k] = write_definition(gate) end
-  return HEAD .. table.concat(gates) .. ('qubit[%d] q;\n'):format(#program.qubits)
-    .. (bits > 0 and ('bit[%d] c;\n'):format(bits) or '') .. table.concat(names)
-    .. table.concat(out, '\n') .. '\n'
+  function words.bit(op)
+    local place = words.place[op.bit] or words.bits
+    if place == words.bits then words.bits = place + 1 end
+    words.place[op.bit or place] = place
+    return 'c[' .. place .. ']'
+  end
+  return words
+end
+
+local HEAD = 'OPENQASM 3.0;\ninclude "stdgates.inc";\n'
+
+-- the lines of an operation, as one line if it waits for bits
+local function write_operation(op, words)
+  local out = {}
+  local function line(s) out[#out + 1] = s .. ';' end
+  local sum = {}                                   -- the bits before it writes one of them
+  for i, b in ipairs(op.when or {}) do
+    sum[i] = 'c[' .. (words.place[b] or S.fail('nothing measures the bit  %s', b)) .. ']'
+  end
+  (WRITE[op.gate] or write_gate)(op, words, line)
+  if #sum == 0 then return table.concat(out, '\n') end
+  for _, b in ipairs(op.when) do if b == op.bit and not out[#out]:find '= measure' then
+    S.fail('OpenQASM: the bit  %s  is written while it is what the measurement waits for', b)
+  end end
+  return 'if (' .. table.concat(sum, ' ^ ') .. ') { ' .. table.concat(out, ' ') .. ' }'
+end
+
+-- the text of a program, in OpenQASM 3; its detectors are remarks
+function Qasm.write(program)
+  local defined, gates, out, names, parities = {}, {}, {}, {}, {}
+  local function is_gate(name) return defined[name] end
+  for k, gate in ipairs(program.gates) do
+    gates[k], defined[gate.name] = write_definition(gate, is_gate), true
+  end
+  local words = words_of(program, is_gate)
+  for k, op in ipairs(program) do out[k] = write_operation(op, words) end
+  for k, name in ipairs(program.qubits) do names[k] = ('// %s  %s\n'):format(words.q(k), name) end
+  for k, p in ipairs(program.parities) do
+    parities[k] = ('// %s  is the sum of  %s\n'):format(p.name, table.concat(p.of, ' '))
+  end
+  return HEAD .. table.concat(gates) .. table.concat(words.inputs)
+    .. ('qubit[%d] q;\n'):format(#program.qubits)
+    .. (words.bits > 0 and ('bit[%d] c;\n'):format(words.bits) or '') .. table.concat(names)
+    .. table.concat(out, '\n') .. '\n' .. table.concat(parities)
 end
 
 return Qasm

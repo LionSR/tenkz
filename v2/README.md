@@ -555,6 +555,9 @@ tenkz.read("paper.tex", picture=3).quimb(A=a, B=b)      # a picture with arrays 
 tenkz.read(r"\gates{ H(a); \bullet(a) \oplus(b) }").stim()
 ```
 
+In quimb the outcomes are indices with the names of the bits, and those of a bit that is written several times are `c@2 c@1 c`,
+the last one with its name.
+
 A network without places gets some: distances on paper follow those along the wires, and a chain, a ladder or a lattice
 comes out straight. `net.tex` is the source, to go on from by hand. `tests/exchange.py` sends random circuits and
 networks through all of this and lets Qiskit, Stim and quimb say whether they are still the same.
@@ -585,8 +588,13 @@ their qubits, the controls first:
 | `kind` | the noise, by its name in Stim |
 
 `gates` are the circuits that define gates of their own, `parities` the detectors and observables of Stim, `places` the
-coordinates of qubits. What a program cannot say is an error and never left out: OpenQASM has no noise, Stim only
-Clifford gates.
+coordinates of qubits. An operation that has a bit writes into it, and one that waits for a bit reads what was written last.
+
+What a language cannot say is an error and never left out: OpenQASM has no noise, Stim only Clifford gates, and a dot
+behind a measurement is its bit, so a picture cannot have a dot for the qubit there. The factor of a rotation, which a control
+sees, is kept too. A name in an angle becomes an `input` of OpenQASM. Only what a circuit does not do is a remark: detectors
+in OpenQASM and Lean, and no word in a picture. `tests/kept.py` writes random circuits that use all of this in every language,
+reads them again, and works out by itself that they do the same.
 
 ## 13. Braids, trees, graphs and diagrams
 

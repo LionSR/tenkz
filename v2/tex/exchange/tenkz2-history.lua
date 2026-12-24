@@ -10,6 +10,7 @@
 --             .wire[end]       the qubit at an end of a wire
 --             .bit[qubit]      the bit on its wire, behind a measurement
 --             .bit_called[key] the bits by their names
+--             .used[bit]       when it was written or read last;  .time  is now
 --             .measured        how many measurements there were
 local S = require_tenkz 'syntax'
 local Angle = require_tenkz 'angle'
@@ -105,11 +106,18 @@ function Reader:groups()
   return out
 end
 
-function Reader:prepare(text, q)
+local LOST = {}                                    -- in place of a bit whose value nobody has any more
+
+-- the operations that prepare a state
+local function prepared(text, q)
   local how = Notation.state(text) or S.fail('nobody knows how to prepare  %s', text)
+  local reset = { gate = 'reset', pauli = how.basis, on = { q } }
+  return reset, how.gate and { gate = how.gate, on = { q } } or nil
+end
+
+function Reader:prepare(text, q)
   self.bit[q] = nil
-  self.program:add { gate = 'reset', pauli = how.basis, on = { q } }
-  if how.gate then self.program:add { gate = how.gate, on = { q } } end
+  for _, op in ipairs { prepared(text, q) } do self.program:add(op) end
 end
 
 -- the qubits of a wire that is bent are a Bell pair
@@ -130,41 +138,69 @@ local function all_qubits(cells)
   return on
 end
 
-function Reader:new_bit(cell)
+-- What the cells of one operation say about it: it does not matter which of them does, but two may not
+-- say different things.
+local function said(cells, option)
+  local value
+  for _, c in ipairs(cells) do
+    local this = c.look[option]
+    if value and this and this ~= value then
+      S.fail('%s  has  %s=%s  and  %s=%s', cells[1].text, option, value, option, this)
+    end
+    value = value or this
+  end
+  return value
+end
+
+function Reader:new_bit(cells)
   self.measured = self.measured + 1
-  local bit = cell.look.bit or Angle.indexed('m', self.measured)
-  self.bit_called[key(bit)] = bit
+  local bit = said(cells, 'bit') or Angle.indexed('m', self.measured)
+  if self.used[bit] == self.time then S.fail('the bit  %s  has two values in one column', bit) end
+  self.bit_called[key(bit)], self.used[bit] = bit, self.time
   return bit
 end
 
 local READ = {}
 
+function READ.state(_, cells)
+  local ops = {}
+  for _, c in ipairs(cells) do for _, op in ipairs { prepared(c.text, c.on[1]) } do ops[#ops + 1] = op end end
+  return ops
+end
+
 function READ.measurement(self, cells)
-  local c = cells[1]
-  return { gate = 'measure', on = c.on, args = Notation.args(c.look.noise), bit = self:new_bit(c),
-           pauli = Notation.basis(c.text) }
+  local ops = {}
+  for k, c in ipairs(cells) do
+    ops[k] = { gate = 'measure', on = c.on, args = Notation.args(c.look.noise), bit = self:new_bit { c },
+               pauli = Notation.basis(c.text) }
+  end
+  return ops
 end
 
 function READ.pauli(self, cells)
-  local op = { gate = 'measure', pauli = '', on = all_qubits(cells), bit = self:new_bit(cells[1]),
-               args = Notation.args(cells[1].look.noise) }
+  local op = { gate = 'measure', pauli = '', on = all_qubits(cells), bit = self:new_bit(cells),
+               args = Notation.args(said(cells, 'noise')) }
   for _, c in ipairs(cells) do
     local sign, letter = c.text:match '^(%-?)%s*([XYZ])$'
     op.pauli = op.pauli .. (letter or S.fail('%s  is no Pauli operator', c.text))
     if sign == '-' then op.minus = not op.minus end
   end
-  return op
+  return { op }
 end
 
 function READ.fault(_, cells)
   local kind = Notation.noise_in(cells) or S.fail('%s  is no noise that has a name', cells[1].text)
-  return { gate = 'noise', kind = kind, args = Notation.args(cells[1].look.noise), on = all_qubits(cells) }
+  local args = Notation.args(said(cells, 'noise'))
+  return { { gate = 'noise', kind = kind, args = args, on = all_qubits(cells) } }
 end
 
 -- a gate on all wires of some cells
 local function merged(cells)
   local out = { text = cells[1].text, on = all_qubits(cells) }
-  for _, c in ipairs(cells) do out.when = out.when or c.when end
+  for _, c in ipairs(cells) do
+    if out.when and c.when then S.fail('%s  waits for bits at two places', out.text) end
+    out.when = out.when or c.when
+  end
   return out
 end
 
@@ -198,16 +234,55 @@ local function read_gate(gate)
   return { gate = name, args = args, on = gate.on, when = gate.when }
 end
 
--- A dot is a control, on the wire of a bit one by this bit.  Dots alone are a controlled Z.
+function READ.gate(self, cells)
+  local ops = self:gates(cells)
+  for k, gate in ipairs(ops) do ops[k] = read_gate(gate) end
+  return ops
+end
+
+-- What all these cells are: states, measurements, factors of a product, noise, or gates.  Only some of them
+-- have a bit or a probability.
+local MAY_HAVE = { measurement = S.set 'bit noise', pauli = S.set 'bit noise', fault = S.set 'noise',
+                   state = {}, gate = {} }
+local function kind_of(cells)
+  local kind
+  for _, c in ipairs(cells) do
+    local this = S.is_vector(c.text) and 'state' or READ[c.kind] and c.kind or 'gate'
+    if kind and this ~= kind then S.fail('%s  and  %s  are not one operation', cells[1].text, c.text) end
+    kind = this
+    for _, option in ipairs { 'bit', 'noise' } do
+      if c.look[option] and not MAY_HAVE[kind][option] then
+        S.fail('%s  is no operation that has  %s', c.text, option)
+      end
+    end
+  end
+  return kind
+end
+
+-- A dot is a control, on the wire of a bit one by this bit.  Dots alone are a controlled Z.  Several bits
+-- would be multiplied, as all controls are, but an operation waits for a sum.
 function Reader:controls(op, cells)
   for _, c in ipairs(cells) do
     local q = c.on[1]
     if self.bit[q] then
       if c.kind == 'opencontrol' then S.fail('a gate can wait for a bit that is 1, not for one that is 0') end
-      op.when = op.when or {}
-      table.insert(op.when, self.bit[q])
+      if self.bit[q] == LOST then S.fail('the bit behind the measurement was written over') end
+      if op.when then S.fail('a gate can wait for the sum of some bits,  X^{a+b} , not for their product') end
+      op.when = { self.bit[q] }
     else table.insert(c.kind == 'opencontrol' and op.open or op.controls, q) end
   end
+end
+
+-- some dots are together a gate:  Z  on the last qubit that has to be 1, with the others as its controls
+function Reader:last_control(controls)
+  for k = #controls, 1, -1 do
+    local on = controls[k].on
+    if controls[k].kind == 'control' and not self.bit[on[1]] then
+      table.remove(controls, k)
+      return { text = 'Z', kind = 'op', on = on, look = {} }
+    end
+  end
+  S.fail 'these dots are no gate, for none is a control on a qubit'
 end
 
 function Reader:operation(cells)
@@ -215,27 +290,23 @@ function Reader:operation(cells)
   for _, c in ipairs(cells) do
     table.insert((c.kind == 'control' or c.kind == 'opencontrol') and controls or gates, c)
   end
-  if #gates == 0 then
-    local last = table.remove(controls)
-    gates[1] = { text = 'Z', kind = 'op', on = last.on, look = {} }
-  end
-  if S.is_vector(gates[1].text) then return self:prepare(gates[1].text, gates[1].on[1]) end
-  local read, ops = READ[gates[1].kind], {}
-  if read then ops[1] = read(self, gates)
-  else for k, gate in ipairs(self:gates(gates)) do ops[k] = read_gate(gate) end end
+  if #gates == 0 then gates[1] = self:last_control(controls) end
+  local ops = READ[kind_of(gates)](self, gates)
   for _, op in ipairs(ops) do
     op.controls, op.open = {}, {}
     self:controls(op, controls)
     self.program:add(op)
+    for _, bit in ipairs(op.when or {}) do self.used[bit] = self.time end
   end
   self:keep_bits(ops)
 end
 
--- a bit is on its wire until a gate acts there
+-- A bit is on its wire until a gate acts there.  It is lost if another measurement is written into it.
 function Reader:keep_bits(ops)
   for _, op in ipairs(ops) do
-    local bit = op.gate == 'measure' and #op.on == 1 and op.bit
-    for _, q in ipairs(Program.touched(op)) do self.bit[q] = bit or nil end
+    local bit = op.gate == 'measure' and op.bit
+    for q, other in pairs(self.bit) do if other == bit then self.bit[q] = LOST end end
+    for _, q in ipairs(Program.touched(op)) do self.bit[q] = #op.on == 1 and bit or nil end
   end
 end
 
@@ -253,21 +324,33 @@ function Reader:cell(v)
     on[k] = far and self.wire[far] or self.qubit[self:height(came[k] or go[k])]
     if go[k] then self.wire[go[k]] = on[k] end
   end
-  return { text = n.text, kind = n.type.name, on = on, look = n.look, begins = #came == 0, ends = #go == 0 }
+  return { text = S.unbrace(n.text), kind = n.type.name, on = on, look = n.look,
+           begins = #came == 0, ends = #go == 0 }
 end
 
--- A tensor without wires says nothing, and one that begins a wire only if it is a state that is known.
+-- the kinds of cells that do something, and so need a wire that comes in
+local ACTS = S.set 'op not swap control opencontrol measurement pauli fault discard'
+
+-- A tensor without wires is a remark.  One that begins a wire is the name of the qubit, or a state; if it is
+-- one that everybody knows, it is prepared.
 function Reader:group(group)
   local cells = {}
+  self.time = group.time
   for _, v in ipairs(group) do
     local cell = self:cell(v)
     if cell.begins then
-      if #cell.on > 0 and Notation.state(cell.text) then self:prepare(cell.text, cell.on[1]) end
+      if #cell.on > 0 and Notation.state(cell.text) then self:prepare(cell.text, cell.on[1])
+      elseif ACTS[cell.kind] and not S.is_vector(cell.text) then
+        S.fail('no wire goes into  %s', cell.text)
+      end
     elseif cell.kind == 'discard' then             -- whatever it is, it is lost: the same as a reset
       self:prepare('|0\\rangle', cell.on[1])
     elseif cell.ends and cell.kind ~= 'measurement' and cell.kind:find 'control' == nil then
       S.fail('a wire ends at  %s , which is no measurement', cell.text)
     else cells[#cells + 1] = cell end
+  end
+  if #cells > 0 and #cells < #group then
+    S.fail('%s  begins no wire, but what is joined to it does', cells[1].text)
   end
   if #cells > 0 then self:operation(cells) end
 end
@@ -292,7 +375,8 @@ end
 -- the program of a network
 function History.of(net)
   local self = setmetatable({ net = net, graph = Graph.of(net), program = Program.new(),
-                              qubit = {}, wire = {}, bit = {}, bit_called = {}, measured = 0 }, Reader)
+                              qubit = {}, wire = {}, bit = {}, bit_called = {}, used = {},
+                              measured = 0 }, Reader)
   self:find_qubits()
   for _, group in ipairs(self:groups()) do self:group(group) end
   for _, wire in ipairs(self.graph:wires()) do

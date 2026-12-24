@@ -179,35 +179,42 @@ function Set.read(text, qubits)
   local head, args = split_label(text)
   local gate = by_key[key(head) .. #args .. qubits]
   if gate then return gate.name, args end
-  return head:match '^\\mathrm%s*{(.*)}%s*$' and head:match '{(.*)}':gsub('\\_', '_') or S.trim(head), args
+  local name = head:match '^%s*\\mathrm%s*(%b{})%s*$'
+  return name and S.unbrace(name):gsub('\\_', '_') or S.trim(head), args
 end
 
 -- X^{a+b}  is  X  if the sum of these bits is one.  known  has the bits by their keys; anything else is no
 -- such power, and nothing is returned.
 function Set.power(text, known)
-  local base, bits = text:match '^(.-)%s*%^%s*(%b{})%s*$'
+  local base, bits = S.unbrace(text):match '^(.-)%s*%^%s*(%b{})%s*$'
   if not base then return end
   bits = S.split(S.unbrace(bits), '+')
   for k, bit in ipairs(bits) do
     bits[k] = known[key(bit)]
     if not bits[k] then return end
   end
-  return base, bits
+  return base:match '^%((.*%^.*)%)$' or base, bits
 end
 
--- the text of a cell with its bits, as  Set.power  reads it
-function Set.powered(text, bits) return text .. '^{' .. table.concat(bits, '+') .. '}' end
+-- the text of a cell with its bits, as  Set.power  reads it; one that is a power has brackets
+function Set.powered(text, bits)
+  local power = '^{' .. table.concat(bits, '+') .. '}'
+  return text:find('^', 1, true) and '{(' .. text .. ')' .. power .. '}' or text .. power
+end
 
 local TURNS = { rx = { [0] = 'id', 'sx', 'x', 'sxdg' }, ry = { [0] = 'id', 'sy', 'y', 'sydg' },
                 rz = { [0] = 'id', 's', 'z', 'sdg' }, p = { [0] = 'id', 's', 'z', 'sdg' } }
--- A rotation by right angles is the gate that is such a rotation:  rz, { 'pi/2' }  ->  s ; any other gate is
+-- A rotation by right angles is the gate that is such a rotation:  rz, { 'pi/2' }  ->  s, {}, 1 .  The number
+-- counts the factors  e^{-i pi/4}  in front of the gate, for with a control they matter.  Any other gate is
 -- itself.
 function Set.turn(name, args)
   local angle = TURNS[name] and Angle.value(args[1])
   local quarters = angle and angle / (math.pi / 2)
   local whole = quarters and math.floor(quarters + .5)
-  if whole and math.abs(quarters - whole) < 1e-9 then return TURNS[name][whole % 4], {} end
-  return name, args
+  if whole and math.abs(quarters - whole) < 1e-9 then
+    return TURNS[name][whole % 4], {}, name == 'p' and 0 or whole % 8
+  end
+  return name, args, 0
 end
 
 -- Each of these gates undoes itself, one with a single argument is a turn by it, and  dg  stands behind the

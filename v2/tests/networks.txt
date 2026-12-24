@@ -531,6 +531,7 @@ programs | 1208.0928 Fig. 1 | One round of a check; a qubit is measured and prep
 programs | Bell pair | A bent wire is a pair of qubits: 17 things, 18 wires, 0 ends, eb250295
 programs | Deutsch-Jozsa | The names of inputs and outputs stand in the box: 9 things, 8 wires, 2 ends, be3254b6
 programs | Fourier transform | Every gate goes into the first column with room for it: 48 things, 50 wires, 4 ends, f0b302ec
+programs | T by a magic state | A power of a gate that is a power itself has brackets: 10 things, 7 wires, 1 ends, e2b8ec6d
 programs | a gate on wires that are apart | The wire between them passes over the box: 19 things, 20 wires, 4 ends, e14b0c23
 programs | noise | Faults stand on the wires, their rates above them: 14 things, 12 wires, 0 ends, 52ab57d6
 programs | one control for many | A logical operator that waits for a qubit: 36 things, 33 wires, 5 ends, 2e159d1a

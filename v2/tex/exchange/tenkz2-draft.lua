@@ -94,11 +94,28 @@ function Sheet:open_leg(e, far)
   options[#options + 1] = side .. (name and '={' .. name .. '}' or '')
 end
 
+function Sheet:line(...) self.lines[#self.lines + 1] = (...):format(select(2, ...)) end
+
+-- a wire without a tensor, below everything else
+function Sheet:bare_wire(a, b)
+  local names, options = self.network.names or {}, {}
+  if names[a] then options[1] = 'start={' .. names[a] .. '}' end
+  if names[b] then options[#options + 1] = 'end={' .. names[b] .. '}' end
+  self.below = self.below - 1
+  self:line('\\wire (0,%d), (1,%d)%s', self.below, self.below,
+            #options > 0 and ' : ' .. table.concat(options, ', ') or '')
+end
+
+-- a circle without a tensor
+function Sheet:circle(k)
+  self.below = self.below - 1
+  self:line(': wires={up-down}, name=o%d \\at (0,%d)', k, self.below)
+  self:line('\\wire o%d.up, o%d.down', k, k)
+end
+
 function Sheet:wire(a, b)
   local open = (Graph.is_open(a) and 1 or 0) + (Graph.is_open(b) and 1 or 0)
-  if open == 2 then
-    self.below = (self.below or 1) - 1
-    self.lines[#self.lines + 1] = ('\\wire (0,%d), (1,%d)'):format(self.below - 1, self.below - 1)
+  if open == 2 then self:bare_wire(a, b)
   elseif open == 1 then
     if Graph.is_open(a) then a, b = b, a end
     self:open_leg(a, b)
@@ -108,7 +125,7 @@ function Sheet:wire(a, b)
       local v, port = Graph.split(e)
       text[k] = 't' .. v .. (direction(port) and '.' .. port or '')
     end
-    self.lines[#self.lines + 1] = '\\wire ' .. table.concat(text, ', ')
+    self:line('\\wire %s', table.concat(text, ', '))
   end
 end
 
@@ -125,7 +142,10 @@ function Draft.of(network)
   end end
   self.common = self:common_side(ends)
   for v in ipairs(network.tensors) do self.options[v] = { 'name=t' .. v } end
+  self.below = 0
+  for _, p in ipairs(self.places) do self.below = math.min(self.below, math.floor(p[2])) end
   for _, wire in ipairs(network.wires) do self:wire(wire[1], wire[2]) end
+  for k = 1, network.loops or 0 do self:circle(k) end
   return self
 end
 

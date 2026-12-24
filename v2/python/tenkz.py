@@ -12,7 +12,7 @@
 
 It asks the command line of tenkz, tex/tn.lua, so `texlua` has to be there; quimb, Stim and Qiskit only if they
 are used.  The networks are described in section 12 of the README."""
-import ast, functools, json, math, operator, pathlib, re, subprocess, tempfile
+import ast, functools, json, math, operator, pathlib, re, subprocess, tempfile, warnings
 
 TN = pathlib.Path(__file__).resolve().parent.parent / "tex" / "tn.lua"
 
@@ -25,6 +25,7 @@ def _tn(*args):
     out = subprocess.run(["texlua", str(TN), *map(str, args)], capture_output=True, text=True)
     if out.returncode:
         raise TenkzError(out.stderr.strip() or out.stdout.strip())
+    for line in out.stderr.splitlines(): warnings.warn(line, stacklevel=2)            # what is left out
     return out.stdout
 
 
@@ -39,6 +40,7 @@ def _convert(kind, text, suffix, *flags):
 # ------------------------------------------------------------------ numbers
 _DO = {ast.Add: operator.add, ast.Sub: operator.sub, ast.Mult: operator.mul, ast.Div: operator.truediv,
        ast.Pow: operator.pow, ast.USub: operator.neg, ast.UAdd: operator.pos}
+_FUNCTION = {name: getattr(math, name) for name in ("sin", "cos", "tan", "exp", "sqrt", "log")}
 
 
 def angle(text, values):
@@ -46,11 +48,13 @@ def angle(text, values):
     def value(e):
         if isinstance(e, ast.Constant) and isinstance(e.value, (int, float)): return e.value
         if isinstance(e, ast.Name) and e.id in values: return values[e.id]
+        if isinstance(e, ast.Call) and getattr(e.func, "id", "") in _FUNCTION and len(e.args) == 1:
+            return _FUNCTION[e.func.id](value(e.args[0]))
         if isinstance(e, ast.BinOp) and type(e.op) in _DO: return _DO[type(e.op)](value(e.left), value(e.right))
         if isinstance(e, ast.UnaryOp) and type(e.op) in _DO: return _DO[type(e.op)](value(e.operand))
         raise TenkzError(f"the angle {text} needs a value for {ast.unparse(e)}")
-    values = {"pi": math.pi} | values
-    return value(ast.parse(text, mode="eval").body)
+    values = {"pi": math.pi} | {re.sub("^lambda$", "lambda_", k): x for k, x in values.items()}
+    return value(ast.parse(re.sub(r"\blambda\b", "lambda_", text), mode="eval").body)      # a word of Python
 
 
 @functools.lru_cache(1)
@@ -79,8 +83,47 @@ def _controlled(u, controls, opens):
 
 # ------------------------------------------------------------------ networks
 def _word(label):
-    """a label as a name in Python:  A_{1}  is  A_1 ,  \\Lambda^{-1}  is  Lambda_inv"""
-    return re.sub(r"[\W_]+", "_", re.sub(r"\^\s*\{\s*-\s*1\s*\}", "_inv", label)).strip("_")
+    """a label as a name in Python:  A_{1}  is  A_1 ,  \\Lambda^{-1}  is  Lambda_inv ,  A'  is  A_prime"""
+    label = re.sub(r"\^\s*\{\s*-\s*1\s*\}", "_inv", label).replace("'", "_prime")
+    return re.sub(r"[\W_]+", "_", label).strip("_")
+
+
+def _words(labels, taken=()):
+    """the names of some labels; no two of them have the same one"""
+    words = {}
+    for label in dict.fromkeys(labels):
+        word = _word(label)
+        if word in taken or word in words.values():
+            raise TenkzError(f"two things are called {word}, one of them is {label}")
+        words[label] = word
+    return words
+
+
+def _same(label):
+    """a label without the braces and spaces that make no difference:  A_{+}  is  A_+"""
+    return re.sub(r"\{(.|\\[A-Za-z]+)\}", r"\1", label).replace(" ", "")
+
+
+class _Given:
+    """what the user has for labels: by the label itself, or by its name if no other label has the same"""
+
+    def __init__(self, tensors, more, labels):
+        self.by_label, self.by_word, self.labels = {_same(k): x for k, x in (tensors or {}).items()}, {}, set(labels)
+        for key, x in (*(tensors or {}).items(), *more.items()): self.by_word[_word(key)] = x
+
+    def inside(self, values):
+        """the same inside of a gate, whose arguments have these values"""
+        out = _Given({}, {}, self.labels)
+        out.by_label, out.by_word = self.by_label, self.by_word | values
+        return out
+
+    def get(self, label):
+        if _same(label) in self.by_label: return self.by_label[_same(label)]
+        same = sorted(other for other in self.labels if _word(other) == _word(label))
+        if len(same) > 1 and _word(label) in self.by_word:
+            raise TenkzError(f"{' and '.join(same)} have the same name {_word(label)}: "
+                             "give them by their labels in a dictionary")
+        return self.by_word.get(_word(label))
 
 
 class Network:
@@ -114,16 +157,16 @@ class Network:
         """The network for quimb.  Give an array for every label, with an axis for each port in the order of
         .data["tensors"][k]["ports"], or a tensor of quimb with the names of the ports as indices.  Labels that are no
         names stand in a dictionary: net.quimb({r"\\Lambda": s}, A=a).  Open ends keep their names; the wires of a
-        circuit are  in0 out0 ... , its bits have their names, and the angles that are names need a value."""
-        given = {_word(k): x for k, x in ({} if tensors is None else tensors).items()} | more
+        circuit are  in0 out0 ... , and its bits have their names; if one is written again, the outcome
+        before the last is c@1, the one before it c@2.  The angles that are names need a value."""
+        labels = [t.get("label") or t.get("gate") for t in self.data["tensors"]]
+        given = _Given(tensors, more, labels)
         return _circuit(self.data, given) if self.is_circuit else _network(self.data, given)
 
 
 def _array(t, given):
-    name = _word(t["label"])
-    if name not in given:
-        raise TenkzError(f"there is no tensor {name}; its ports are {', '.join(t['ports'])}")
-    x = given[name]
+    name, x = _word(t["label"]), given.get(t["label"])
+    if x is None: raise TenkzError(f"there is no tensor {name}; its ports are {', '.join(t['ports'])}")
     if hasattr(x, "inds"): x = x.transpose(*t["ports"]).data
     if len(x.shape) != len(t["ports"]):
         raise TenkzError(f"{name} has {len(x.shape)} axes for the ports {', '.join(t['ports'])}")
@@ -132,11 +175,14 @@ def _array(t, given):
 
 def _network(data, given):
     import quimb.tensor as qtn
-    index, names = {}, data.get("names", {})
+    index, names, called = {}, data.get("names", {}), []
     for k, (a, b) in enumerate(data["wires"]):
         ends = [e for e in (a, b) if e.startswith("!")]
         if len(ends) == 2: raise TenkzError("a wire without a tensor is not translated")
-        index[a] = index[b] = _word(names.get(ends[0], ends[0])) if ends else f"w{k}"
+        index[a] = index[b] = _word(names.get(ends[0], ends[0])) if ends else f"_w{k}"      # no name begins with _
+        if ends: called.append(index[a])
+    if len(set(called)) < len(called):
+        raise TenkzError(f"two open ends have the same name: {', '.join(sorted(called))}")
     if data.get("loops"): raise TenkzError("a circle without a tensor is not translated")
     return qtn.TensorNetwork([
         qtn.Tensor(_array(t, given), [index[f"{v}.{p}"] for p in t["ports"]], [_word(t["label"])])
@@ -149,10 +195,23 @@ _BACK = {"X": ["h"], "Y": ["h", "s"], "Z": []}
 
 
 class _Wires:
-    """the tensors of a circuit so far, and the index that every qubit has reached"""
+    """the tensors of a circuit so far, the index that every qubit has reached, and that of every bit"""
 
-    def __init__(self, count):
-        self.tensors, self.now, self.count = [], [f"in{q}" for q in range(count)], 0
+    def __init__(self, data):
+        self.now, self.tensors, self.count = [f"in{q}" for q in range(len(data["qubits"]))], [], 0
+        written = [op["bit"] for op in data["tensors"] if "bit" in op]
+        self.words = _words(written, [f"{side}{q}" for q in range(len(self.now)) for side in ("in", "out")])
+        self.left = {b: written.count(b) for b in written}           # how often a bit is still measured
+        self.bit = {}
+
+    def new_bit(self, name):
+        """the index of an outcome;  name  is the bit that it is written into, if there is one"""
+        self.count += 1
+        if name is None: return f"_m{self.count}"
+        self.left[name] -= 1
+        again = f"@{self.left[name]}" if self.left[name] else ""
+        self.bit[name] = self.words[name] + again
+        return self.bit[name]
 
     def apply(self, u, on, tags=(), bits=()):
         """a matrix on some qubits; the axes in front of it belong to  bits"""
@@ -160,36 +219,41 @@ class _Wires:
         old = [self.now[q] for q in on]
         for q in on:
             self.count += 1
-            self.now[q] = f"w{self.count}"
+            self.now[q] = f"_w{self.count}"
         shape = (2,) * (len(bits) + 2 * len(on))
         self.tensors.append(qtn.Tensor(u.reshape(shape), [*bits, *(self.now[q] for q in on), *old], tags))
 
 
-def _measure(wires, op, on, bit):
+def _measure(wires, op, on):
     import numpy as np
+    if any(angle(p, {}) for p in op.get("args", ())):
+        raise TenkzError("a measurement that errs is no network of its gates")
     pauli = functools.reduce(np.kron, [matrix(p.lower()) for p in op["pauli"]])
     one = np.eye(len(pauli))
     sign = -1 if op.get("minus") else 1
-    wires.apply(np.stack([(one + sign * pauli) / 2, (one - sign * pauli) / 2]), on, ["measure"], [bit])
+    both = np.stack([(one + sign * pauli) / 2, (one - sign * pauli) / 2])
+    wires.apply(both, on, ["measure"], [wires.new_bit(op.get("bit"))])
 
 
 def _own_matrix(gate, args, given, gates):
     """the matrix of a gate that the circuit defines"""
     n = len(gate["qubits"])
-    net = _circuit(gate, given | dict(zip(gate.get("args", ()), args)), gates)
+    net = _circuit(gate, given.inside(dict(zip(gate.get("args", ()), args))), gates)
     return net.contract(output_inds=[f"{side}{q}" for side in ("out", "in") for q in range(n)]).data.reshape(2 ** n, -1)
 
 
 def _gate(wires, op, on, given, own):
     import numpy as np
-    name, args = op["gate"], [angle(a, given) for a in op.get("args", ())]
+    name, args = op["gate"], [angle(a, given.by_word) for a in op.get("args", ())]
     controls, opens = op.get("controls", 0), op.get("open", 0)
     if name in gates(): u = matrix(name, args)
     elif name in own: u = _own_matrix(own[name], args, given, own)
-    elif _word(name) in given: u = np.asarray(given[_word(name)])
+    elif given.get(name) is not None: u = np.asarray(given.get(name))
     else: raise TenkzError(f"there is no matrix for {name}")
     u = _controlled(u.reshape(2 ** (len(on) - controls - opens), -1), controls, opens)
-    bits = [_word(b) for b in op.get("when", ())]
+    if missing := [b for b in op.get("when", ()) if b not in wires.bit]:
+        raise TenkzError(f"nothing measures the bit {missing[0]}")
+    bits = [wires.bit[b] for b in op.get("when", ())]
     if bits:                                               # it happens if the sum of the bits is one
         u = np.stack([u if bin(k).count("1") % 2 else np.eye(len(u)) for k in range(2 ** len(bits))])
     wires.apply(u, on, [name], bits)
@@ -198,19 +262,21 @@ def _gate(wires, op, on, given, own):
 def _circuit(data, given, own=None):
     import numpy as np, quimb.tensor as qtn
     own = own or {g["name"]: g for g in data.get("gates", ())}
-    wires, qubit = _Wires(len(data["qubits"])), {f"!in.{q + 1}": q for q in range(len(data["qubits"]))}
+    wires, qubit = _Wires(data), {f"!in.{q + 1}": q for q in range(len(data["qubits"]))}
     mate = {b: a for a, b in data["wires"]} | {a: b for a, b in data["wires"]}
     for v, op in enumerate(data["tensors"], 1):
         on = [qubit[mate[f"{v}.in{k}"]] for k in range(1, len(op["ports"]) // 2 + 1)]
         qubit |= {f"{v}.out{k}": q for k, q in enumerate(on, 1)}
         if op["gate"] == "barrier": continue
         if op["gate"] == "noise": raise TenkzError("a circuit with noise is no network of its gates")
-        if op["gate"] == "measure": _measure(wires, op, on, _word(op["bit"]))
+        if op["gate"] in ("measure", "reset") and "when" in op:
+            raise TenkzError(f"a {op['gate']} that waits for a bit is not translated")
+        if op["gate"] == "measure": _measure(wires, op, on)
         elif op["gate"] == "reset":
             q, = on
             if wires.now[q] != f"in{q}": raise TenkzError("a qubit that is prepared again is no network of its gates")
-            wires.now[q] = f"s{q}"
-            wires.tensors.append(qtn.Tensor(np.array([1, 0], complex), [f"s{q}"], ["reset"]))
+            wires.now[q] = f"_s{q}"
+            wires.tensors.append(qtn.Tensor(np.array([1, 0], complex), [f"_s{q}"], ["reset"]))
             for g in _BACK[op["pauli"]]: wires.apply(matrix(g), on)
         else: _gate(wires, op, on, given, own)
     net = qtn.TensorNetwork(wires.tensors)
@@ -261,7 +327,12 @@ def read(source, picture=None, kind=None, copies=0, label=None):
     elif home == "qiskit":
         from qiskit import qasm3
         source, kind = qasm3.dumps(source), "qasm"
-    networks = read_all(source, kind, copies)
-    if picture is None and len(networks) != 1:
-        raise TenkzError(f"there are {len(networks)} pictures; choose one with  picture=1")
+    with warnings.catch_warnings(record=True) as left_out:
+        warnings.simplefilter("always")
+        networks = read_all(source, kind, copies)
+    why = "".join(f"\n{w.message}" for w in left_out)
+    if picture is None and len(networks) + len(left_out) != 1:
+        raise TenkzError(f"there are {len(networks)} pictures; choose one with  picture=1{why}")
+    if len(networks) < (picture or 1): raise TenkzError(f"there is no picture {picture or 1}{why}")
+    for w in left_out: warnings.warn(w.message, stacklevel=2)
     return networks[(picture or 1) - 1]

@@ -16,6 +16,7 @@ OPEN = re.compile(r"\b(function|do|then|repeat)\b|\b(end|until)\b|\belseif\b")
 def functions(text):
     """(name, first line, number of lines) of every function; do/then/end are balanced by hand."""
     stack, out = [], []
+    text = re.sub(r"\[\[.*?\]\]", lambda m: "\n" * m[0].count("\n"), text, flags=re.S)       # long strings
     for number, line in enumerate(text.split("\n"), 1):
         code = re.sub(r"'[^']*'|\"[^\"]*\"|--.*", "", re.sub(r"\\.", "", line))    # no strings, no comments
         for m in OPEN.finditer(code):
