@@ -4,6 +4,7 @@
 --   document   .format = 'tenkz-network'  .version = 1
 --              .networks
 --              .proofs       lists of networks, by number, that are equal
+--              .from         where it comes from, also of a network; it is no data and not written
 --   network    .tensors .wires .loops
 --              .names        what is written at open ends
 --              .line         where it stands in the file
@@ -110,8 +111,19 @@ function Format.document(networks, proofs)
   return { format = Format.NAME, version = Format.VERSION, networks = networks, proofs = proofs }
 end
 
--- the text of a document
-function Format.write(document) return Json.write(document) .. '\n' end
+local function without_from(record)
+  local out = {}
+  for name, x in pairs(record) do if name ~= 'from' then out[name] = x end end
+  return out
+end
+
+-- the text of a document: what its networks mean, and not how they were written
+function Format.write(document)
+  local out = without_from(document)
+  out.networks = {}
+  for k, network in ipairs(document.networks) do out.networks[k] = without_from(network) end
+  return Json.write(out) .. '\n'
+end
 
 -- every end of a wire is a port or open, and every port has one wire
 local function check(network, number)

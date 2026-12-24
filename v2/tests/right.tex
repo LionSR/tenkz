@@ -77,4 +77,7 @@
 \tndefine{\pair}[1]{ A : mps, name=l, left=a_{#1} & B : mps, right=b_{#1} }
 \begin{tnproof} \tn{ \pair{k} \at (1,2*k-1) \for k=1..2 }
   \by{} \tn{ A : mps, left=a_1 & B : mps, right=b_1 \\ & \\ A : mps, left=a_2 & B : mps, right=b_2 } \end{tnproof}
+% it begins with zero, which is no picture
+\begin{equation} \tn{P & X & Q} = 0 \label{nothing} \end{equation}
+\begin{tnproof} 0 \by{\eqref{nothing}} \tn{P & X & Q} \end{tnproof}
 \end{document}

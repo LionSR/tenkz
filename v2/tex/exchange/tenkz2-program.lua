@@ -19,6 +19,7 @@
 local S = require_tenkz 'syntax'
 local Angle = require_tenkz 'angle'
 local Set = require_tenkz 'gateset'
+local Notation = require_tenkz 'notation'
 local Program = {}
 Program.__index = Program
 
@@ -83,17 +84,15 @@ end
 function Program.name(op) return ('c'):rep(#op.controls + #op.open) .. op.gate end
 
 -- ---------------------------------------------------------------- the gates of a picture
-local KET = { X = '|+\\rangle', Y = '|{+i}\\rangle', Z = '|0\\rangle' }
-
 local function cell(text, options) return options and ('{%s : %s}'):format(text, options) or text end
-local function noise(op) return #op.args > 0 and 'noise=' .. table.concat(op.args, '/') or nil end
+local function noise(op) return #op.args > 0 and 'noise=' .. Notation.rates(op.args) or nil end
 
 -- the cells of an operation in the words of  \gates , without its controls:  { text, qubits }
 local WRITE = {}
 
 function WRITE.measure(op)
   if #op.on == 1 and not op.minus then
-    return { { cell(op.pauli == 'Z' and '\\meter' or 'M_' .. op.pauli, noise(op)), op.on } }
+    return { { cell(Notation.meter(op.pauli), noise(op)), op.on } }
   end
   local out = {}
   for k, q in ipairs(op.on) do
@@ -103,13 +102,12 @@ function WRITE.measure(op)
   return out
 end
 
-function WRITE.reset(op) return { { KET[op.pauli], op.on } } end
+function WRITE.reset(op) return { { Notation.ket(op.pauli), op.on } } end
 
 function WRITE.noise(op)
   local out = {}
   for k, q in ipairs(op.on) do
-    local letter = op.kind:match '^([XYZ])_ERROR$' or op.kind:sub(1, 1)
-    out[k] = { cell('\\mathcal ' .. letter, 'fault' .. (noise(op) and ', ' .. noise(op) or '')), { q } }
+    out[k] = { cell(Notation.fault(op.kind, k), 'fault' .. (noise(op) and ', ' .. noise(op) or '')), { q } }
   end
   return out
 end
@@ -149,7 +147,7 @@ local function write_bits(op, cells, bits)
     if wire and (wire < first or last < wire) then dots[#dots + 1] = { '\\bullet', { wire } }
     else rest[#rest + 1], bits.named[bit] = bit, true end
   end
-  if #rest > 0 then cells[1][1] = cells[1][1] .. '^{' .. table.concat(rest, '+') .. '}' end
+  if #rest > 0 then cells[1][1] = Set.powered(cells[1][1], rest) end
   table.move(cells, 1, #cells, #dots + 1)
   table.move(dots, 1, #dots, 1, cells)
 end

@@ -30,6 +30,24 @@ def test_table(rng):
         c = tenkz.read(f"qubit[{g['qubits']}] q; {g['name']}{args} {qubits};", kind="qasm").qiskit().reverse_bits()       # first qubit, last factor
         assert Operator(c).equiv(Operator(u)), f"Qiskit has another matrix for {g['name']}"
 
+def test_inverse(rng):
+    """inv @ g undoes g, for every gate of the table, or is refused; so it is for a gate that the file defines."""
+    refused = 0
+    for g in tenkz.gates().values():
+        on = ", ".join(f"q[{k}]" for k in range(g["qubits"]))
+        call = g["name"] + {0: "", 1: "(0.3)", 3: "(0.3, 0.5, 0.7)"}[g["args"]] + " " + on
+        try: c = tenkz.read(f"qubit[{g['qubits']}] q; {call}; inv @ {call};", kind="qasm").qiskit()
+        except tenkz.TenkzError as e:
+            assert "has no name" in str(e), f"inv @ {g['name']}: {e}"
+            refused += 1
+            continue
+        assert Operator(c).equiv(Operator(np.eye(2 ** g["qubits"]))), f"inv @ {g['name']} is not its inverse"
+    assert refused <= 11, f"{refused} gates have no inverse"
+    for head, call in (("rot(a) q", "rot(0.3)"), ("rho q", "rho"), ("h2dg q", "h2dg")):
+        try: tenkz.read(f"gate {head} {{ h q; }} qubit[1] q; inv @ {call} q[0];", kind="qasm")
+        except tenkz.TenkzError as e: assert "has no name" in str(e), f"inv @ {call}: {e}"
+        else: assert False, f"inv @ {call} was not refused"
+
 # ---------------------------------------------------------------- what is written by hand
 WRITTEN = [
     (r"\gates{ \bullet(a) \oplus(b) \oplus(c) }", "cx q[0], q[1]; cx q[0], q[2];"),
@@ -105,6 +123,16 @@ def test_stim(rng):
         assert out.num_measurements == c.num_measurements, f"other measurements\n{c}\n{net}"
         assert out.has_all_flows(c.flow_generators()), f"another circuit\n{c}\n{net}\n{out}"
 
+NOISE = {n: g for n, g in stim.gate_data().items() if g.is_noisy_gate and n not in ("MPAD", "HERALDED_PAULI_CHANNEL_1")
+         and (not g.produces_measurements or n.startswith("HERALDED")) and n not in ("II_ERROR", "ELSE_CORRELATED_ERROR")}
+
+def test_noise(rng):
+    """Every noise of Stim is in the picture, on its qubits."""
+    for name, g in NOISE.items():
+        args = ", ".join([".01"] * g.num_parens_arguments_range[0])
+        c = stim.Circuit(f"{name}({args}) " + ("X0 Z1 Y2" if g.takes_pauli_targets else "0 2"))
+        for net in ways(c): assert net.stim() == c, f"{name}\n{c}\n{net.stim()}"
+
 # ---------------------------------------------------------------- codes: their detectors and what they catch
 def test_code(rng):
     task = rng.choice(["surface_code:rotated_memory_z", "surface_code:unrotated_memory_x", "repetition_code:memory",
@@ -168,7 +196,7 @@ def test_lean(rng):
     text = tenkz.read(circuit)._write("lean")
     assert of_lean(text).has_all_flows(circuit.flow_generators()), f"another circuit\n{circuit}\n{text}"
 
-TESTS = {test_table: 0, test_written: 0, test_unitary: 1, test_stim: 1, test_code: .2, test_lean: .5, test_network: 1}
+TESTS = {test_table: 0, test_inverse: 0, test_noise: 0, test_written: 0, test_unitary: 1, test_stim: 1, test_code: .2, test_lean: .5, test_network: 1}
 
 def run(job):
     test, seed = job

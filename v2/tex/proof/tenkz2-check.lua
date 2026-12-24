@@ -13,7 +13,7 @@
 --              .copies    the number of extra copies for its dots
 --              .bar       true for its complex conjugate
 --              .flip      true when it is read from right to left
---           or .isotopy   a move of lines                                    (see isotopy)
+--              none of them for a move of lines                              (see isotopy)
 --   result   .line .reason   of the step                                    (see source)
 --            .status         ok, wrong, or unchecked
 --            .why            the reason if the step is not ok
@@ -45,11 +45,8 @@ local function has_dots(...)
 end
 
 local function same_outside(left, right)
-  local outside
-  for _, sum in ipairs { left, right } do for _, x in ipairs(sum) do
-    outside = outside or x[2].graph:outside()
-    if x[2].graph:outside() ~= outside then return false end
-  end end
+  local graphs = Sum.graphs { left, right }
+  for _, G in ipairs(graphs) do if G:outside() ~= graphs[1]:outside() then return false end end
   return true
 end
 
@@ -132,17 +129,11 @@ end
 
 -- the moves of lines in all pictures of a step
 local function add_moves(rules, left, right)
-  local graphs = {}
-  for _, sum in ipairs { left, right } do for _, x in ipairs(sum) do graphs[#graphs + 1] = x[2].graph end end
-  for _, rule in ipairs(rules) do
-    graphs[#graphs + 1] = rule.term.graph
-    for _, x in ipairs(rule.sum) do graphs[#graphs + 1] = x[2].graph end
-  end
-  for _, move in ipairs(Isotopy.rules(graphs)) do
+  local sums = { left, right }
+  for _, rule in ipairs(rules) do sums[#sums + 1], sums[#sums + 2] = { { { 1, 1 }, rule.term } }, rule.sum end
+  for _, move in ipairs(Isotopy.rules(Sum.graphs(sums))) do
     local before, after = Sum.term(move[1], {}, {}), Sum.term(move[2], {}, {})
-    local rule = Derive.rule({ { { 1, 1 }, before }, { { -1, 1 }, after } }, 1, {})
-    rule.isotopy = true
-    rules[#rules + 1] = rule
+    rules[#rules + 1] = Derive.rule({ { { 1, 1 }, before }, { { -1, 1 }, after } }, 1, {})
   end
 end
 
@@ -188,9 +179,9 @@ function C.step(w, equations, step)
 end
 
 -- ---------------------------------------------------------------- a proof in the document
--- Check a proof that is being typeset.  Returns the results of its steps, for each of its
--- pictures, in order, what the next step changes there, and for each step the tensors that
--- are found again; false if that is not known.
+-- Check a proof that is being typeset.  Returns three lists: the results of its steps; for each of its
+-- pictures, in order, what the next step changes there; for each step the tensors that are found
+-- again.  What is not known in the last two is false.
 function C.proof(w, equations, text)
   local proof = Source.proof(w, text)
   local results, changes, kept = {}, {}, {}
@@ -198,10 +189,11 @@ function C.proof(w, equations, text)
     local result = C.step(w, equations, step)
     local paths = result.paths or { [0] = {} }
     results[k], kept[k] = result, paths[0][1] and paths[0][1].dst and Change.kept(paths[0][1])
-    local all, own = #step.line_of // 2, #step.before // 2
-    for place = 1 - (all - own), own do
+    local own = #Source.pictures_in(step.before)
+    for _ = own + 1, #Source.pictures_in(step.line_of) do changes[#changes + 1] = false end
+    for place = 1, own do
       local d = paths[0][place]
-      changes[#changes + 1] = d and Change.of { d, paths[1] and paths[1][place] }
+      changes[#changes + 1] = d and Change.of { d, paths[1] and paths[1][place] } or false
     end
   end
   return results, changes, kept

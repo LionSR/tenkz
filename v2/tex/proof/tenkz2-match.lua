@@ -128,15 +128,12 @@ function Search:grow(copy, v, w, turn)
   return { map = map, turned = turned, used = used, env = env, cuts = {} }
 end
 
--- physical and virtual wires do not mix; an end known by its label may be either
-local SORT = { up = 'site', down = 'site', left = 'bond', right = 'bond', back = 'bond', front = 'bond' }
-local function sort_of(e) return SORT[Graph.side(e) or ''] end
-
--- Can a wire of P that ends at x lie on this wire of G?  Not if it touches the copy.
+-- Can a wire of P that ends at x lie on this wire of G?  Not if it touches the copy, and physical and
+-- virtual wires do not mix.
 local function allows(wire, x, copy)
   for _, e in ipairs(wire) do
     if not is_open(e) and copy.used[split(e)] then return false end
-    local s, t = sort_of(x), sort_of(e)
+    local s, t = Graph.sort(x), Graph.sort(e)
     if s and t and s ~= t then return false end
   end
   return true

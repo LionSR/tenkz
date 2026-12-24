@@ -74,8 +74,8 @@ end
 -- ---------------------------------------------------------------- exchange
 -- a file of any kind as networks, or one of them
 local function document_of(file, flags)
-  local document = require_tenkz('exchange').open(file, tonumber(flags.copies))
-  for _, p in ipairs(document.skipped or {}) do
+  local document, skipped = require_tenkz('exchange').open(file, tonumber(flags.copies))
+  for _, p in ipairs(skipped) do
     io.stderr:write(('%s:%d  left out: %s\n'):format(file, p.line, p.why))
   end
   if flags.picture then

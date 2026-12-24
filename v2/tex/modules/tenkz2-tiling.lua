@@ -11,9 +11,10 @@
 -- periodic axis opposite sides are the same.  A cell at the place of a qubit stands for it.
 --
 --   area    .tiling                squares, edges, hexagons, or none for a hole
+--           .cuts                  the letters of its sides as they are written
 --           .corners .letters      a polygon, and the letter of the side that begins at a corner
 --           .site                  a hole at a place: the check there
---           .mods                  other options; they are options of its checks
+--           .mods                  other options; they are options of its checks and of its name
 --   check   .corners .middle       where its qubits would be
 --           .letter                X or Z; none if it is both
 --           .mods                  its type and colour
@@ -43,8 +44,21 @@ local function inside(area, p)
   return on_border(area, p) or Geometry.inside_polygon(area.corners, p[1], p[2])
 end
 
+-- the letters of the sides on which at least two of the qubits lie; nothing if they differ
+local function side_of(area, qubits)
+  local found
+  for i, letter in ipairs(area.letters) do
+    local n = 0
+    for _, p in ipairs(qubits) do if on_side(area, i, p) then n = n + 1 end end
+    if n > 1 and found and found ~= letter then return nil end
+    if n > 1 then found = letter end
+  end
+  return found
+end
+
 -- ---------------------------------------------------------------- the tilings
--- Each gives the places of qubits, and the checks, in the box from lo to hi and one step around.
+-- Each gives the places of qubits, and the checks, in the box from lo to hi and one step around.  A
+-- third result says which checks stay at the border:  stays(check, its qubits in the area) .
 local function each_site(lo, hi, f)
   for x = floor(lo[1]) - 1, ceil(hi[1]) + 1 do for y = floor(lo[2]) - 1, ceil(hi[2]) + 1 do f(x, y) end end
 end
@@ -79,7 +93,7 @@ function TILING.squares(area, lo, hi)
     local this = (x + y) % 2 == odd and letter or letter == 'Z' and 'X' or 'Z'
     checks[#checks + 1] = { corners = around(x, y, SQUARE), middle = { x + .5, y + .5 }, letter = this }
   end)
-  return qubits, checks
+  return qubits, checks, function(check, mine) return #mine == 4 or side_of(area, mine) == check.letter end
 end
 
 -- a qubit on a side that cuts plaquettes is not there
@@ -98,7 +112,7 @@ function TILING.edges(area, lo, hi)
   return qubits, checks
 end
 
-function TILING.hexagons(_, lo, hi)
+function TILING.hexagons(area, lo, hi)
   local qubits, checks = {}, {}
   each_site(lo, hi, function(x, y)
     if (x - y) % 3 ~= 1 then qubits[#qubits + 1] = { x, y }
@@ -107,7 +121,7 @@ function TILING.hexagons(_, lo, hi)
                               mods = { { key = 'check' }, { key = 'tint', value = tostring(x % 3) } } }
     end
   end)
-  return qubits, checks
+  return qubits, checks, function(check) return inside(area, check.middle) end
 end
 
 -- ---------------------------------------------------------------- areas
@@ -149,18 +163,6 @@ local function read_area(net, cell, options)
   return area
 end
 
--- the letters of the sides on which at least two of the qubits lie; nothing if they differ
-local function side_of(area, qubits)
-  local found
-  for i, letter in ipairs(area.letters) do
-    local n = 0
-    for _, p in ipairs(qubits) do if on_side(area, i, p) then n = n + 1 end end
-    if n > 1 and found and found ~= letter then return nil end
-    if n > 1 then found = letter end
-  end
-  return found
-end
-
 local function in_hole(hole, check)
   if hole.site then
     return math.abs(check.middle[1] - hole.site[1]) + math.abs(check.middle[2] - hole.site[2]) < EPS
@@ -180,7 +182,7 @@ local function fill(net, area, holes)
     end
     return q
   end
-  local qubits, checks = TILING[area.tiling](area, lo, hi)
+  local qubits, checks, stays = TILING[area.tiling](area, lo, hi)
   local there, left = {}, {}
   for _, p in ipairs(qubits) do
     if key(wrap(p)) == key(p) and inside(area, p) then there[key(p)] = p end
@@ -198,8 +200,7 @@ local function fill(net, area, holes)
       if left[key(p)] then kept = kept + 1 end
     end
     local keep = kept > 1 and key(wrap(c.middle)) == key(c.middle)
-    if area.tiling == 'squares' and #mine < 4 then keep = keep and side_of(area, mine) == c.letter
-    elseif area.tiling == 'hexagons' then keep = keep and inside(area, c.middle) end
+    if stays then keep = keep and stays(c, mine) end
     for _, hole in ipairs(holes) do keep = keep and not in_hole(hole, c) end
     if keep then out[#out + 1] = c end
   end
@@ -230,7 +231,7 @@ local function cells_of(net, area, holes)
     out[#out + 1] = { text = '', mods = {}, free = true, repeated = true, site = p }
   end
   for _, c in ipairs(checks) do
-    local mods = table.move(c.mods or { { key = c.letter == 'X' and 'xcheck' or 'zcheck' } }, 1, 2, 1, {})
+    local mods = { table.unpack(c.mods or { { key = c.letter == 'X' and 'xcheck' or 'zcheck' } }) }
     table.move(area.mods, 1, #area.mods, #mods + 1, mods)
     local corners = {}
     for i, p in ipairs(c.corners) do corners[i] = { p } end
@@ -243,7 +244,7 @@ end
 local function name_of(cell, area)
   if cell.text == '' then return nil end
   local b = area.corners and Geometry.bounds(area.corners)
-  local name = { text = cell.text, mods = { { key = 'text' }, table.unpack(cell.mods, 2) }, free = true }
+  local name = { text = cell.text, mods = { { key = 'text' }, table.unpack(area.mods) }, free = true }
   if area.tiling == 'none' then name.site = area.site or { (b[1] + b[3]) / 2, (b[2] + b[4]) / 2 }
   else name.mods[1].key, name.area = 'note', { { { b[1], b[2] }, { b[3], b[4] } } } end
   return name

@@ -14,11 +14,11 @@ local function number(p, q)
   local d = gcd(math.abs(p), q)
   return { p // d, q // d }
 end
-Linear.number = number                             -- see above
 -- the product of two of them, and the quotient
 function Linear.times(a, b) return number(a[1] * b[1], a[2] * b[2]) end
 function Linear.over(a, b) return number(a[1] * b[2], a[2] * b[1]) end
-local times, over = Linear.times, Linear.over
+function Linear.minus(a) return { -a[1], a[2] } end
+local times, over, minus = Linear.times, Linear.over, Linear.minus
 
 -- ---------------------------------------------------------------- vectors
 -- v + c w, in the place of v
@@ -47,8 +47,6 @@ function Relations:vector(sum)
   end
   return v
 end
-
-local function minus(c) return { -c[1], c[2] } end
 
 -- what is left of a vector after the relations have been used; it is empty if they make it zero
 function Relations:rest(v)

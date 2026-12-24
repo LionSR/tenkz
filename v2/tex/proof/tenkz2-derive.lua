@@ -49,7 +49,7 @@ function Derive.rule(law, i, variables)
   local rule = { term = t, sum = {}, shrinks = true, vars = setmetatable({}, { __index = variables }) }
   for v in pairs(t.bound) do rule.vars['{' .. v .. '}'] = true end
   for k, x in ipairs(law) do if k ~= i then
-    local share = Linear.over(Linear.times({ -1, 1 }, x[1]), number)
+    local share = Linear.over(Linear.minus(x[1]), number)
     rule.sum[#rule.sum + 1] = { share, with_own_names(x[2], count) }
     rule.shrinks = rule.shrinks and x[2].graph.n < t.graph.n
   end end

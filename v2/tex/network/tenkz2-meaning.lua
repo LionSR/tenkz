@@ -14,7 +14,7 @@
 --          .mate[e]            the other end of the wire
 --          .name[e]            what is written at an open end
 --          .node[v] .leg[e]    where they are in the network, if it was read from one
---          .code .order        after key(): the canonical name, and the tensors in its order
+--          .code .order        what  key  has found: the canonical name, and the tensors in its order
 local S = require_tenkz 'syntax'
 local Graph = {}
 Graph.__index = Graph
@@ -31,6 +31,11 @@ end
 -- the direction of an end:  left  for  3.left2  and for  !left.2
 function Graph.side(e) return e:match('^!(%a+)') or e:match('^%d+%.(%a+)') end
 local is_open, split = Graph.is_open, Graph.split
+
+local SORT = { up = 'site', down = 'site', left = 'bond', right = 'bond', back = 'bond', front = 'bond' }
+-- An end up or down is physical, a  'site' , and any other side is virtual, a  'bond' .  Nothing for an end
+-- that is known by its label, which may be either.
+function Graph.sort(e) return SORT[Graph.side(e) or ''] end
 
 -- ---------------------------------------------------------------- building a graph
 function Graph.new()
@@ -227,8 +232,7 @@ local function describe_all_closed(G, keys, numbering)
   return out
 end
 
--- The canonical name: two graphs are equal if and only if their keys are.  Then the i-th
--- tensors in  .order  correspond to each other.
+-- the canonical name: two graphs are equal if and only if their keys are
 function Graph:key()
   if self.code then return self.code end
   local keys, numbering = {}, new_numbering()
@@ -244,6 +248,14 @@ function Graph:key()
   end
   self.code = open .. '\n' .. table.concat(codes, '\n') .. '\n' .. self.loops
   return self.code
+end
+
+-- the tensor of an equal graph that each tensor of this one is
+function Graph:partners(H)
+  if self:key() ~= H:key() then S.fail 'these graphs are not equal' end
+  local out = {}
+  for i, v in ipairs(self.order) do out[v] = H.order[i] end
+  return out
 end
 
 -- ---------------------------------------------------------------- from a network

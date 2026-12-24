@@ -65,10 +65,7 @@ local function compare(derivation)
   local origin, wires = follow(derivation.src, derivation.there)
   local kept, _, laid = follow(derivation.dst, derivation.back)
   local stays, back = {}, {}
-  M:key()
-  N:key()
-  for i, v in ipairs(M.order) do
-    local w = N.order[i]
+  for v, w in pairs(M:partners(N)) do
     back[w] = origin[v]
     if origin[v] then stays[origin[v]] = kept[w] end
   end
@@ -104,10 +101,10 @@ function Change.of(derivations)
   return change
 end
 
--- the tensors of a graph by their names, without some, from left to right
+-- the tensors of a graph by their names, without some, from left to right; crossings have no cell
 local function by_name(G, without)
   local out = {}
-  for v = 1, G.n do if not without[v] and G.node[v] then
+  for v = 1, G.n do if not without[v] and G.node[v] and not G.braid[v] then
     local name = G:tensor(v)
     out[name] = out[name] or {}
     table.insert(out[name], v)
@@ -121,9 +118,8 @@ end
 -- the tensors at the open legs that go up or down, which are the sites of a state
 local function sites(src, dst, add)
   for _, e in ipairs(src:open_ends()) do
-    local side = Graph.side(e)
     local l, m = src.leg[e], dst.leg[e]
-    if (side == 'up' or side == 'down') and l and m then add(l.node, m.node) end
+    if Graph.sort(e) == 'site' and l and m then add(l.node, m.node) end
   end
 end
 

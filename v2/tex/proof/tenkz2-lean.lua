@@ -36,8 +36,9 @@ local function derivations(w, equations, proof, copies)
   for k, step in ipairs(proof.steps) do
     local result = C.step(w, equations, step)
     if result.status ~= 'ok' then S.fail('step %s is not verified: %s', k, result.why) end
-    out[k] = (result.paths[copies] or result.paths[0])[1]
-    if not out[k].plain then S.fail('there is no translation of the sums and factors in step %s', k) end
+    local d = (result.paths[copies] or result.paths[0])[1]
+    if not (d and d.plain) then S.fail('there is no translation of the sums and factors in step %s', k) end
+    out[k] = d
   end
   return out
 end
@@ -72,6 +73,16 @@ local function law_sides(s)
   if s.rule.flip then a, b = b, a end
   if s.rule.bar then a, b = a:conjugate(), b:conjugate() end
   return Match.instance(a, s.env), Match.instance(b, s.env)
+end
+
+-- Lean knows no crossings, in none of the pictures on the way
+function Theorem:refuse_braids()
+  local graphs = {}
+  for _, d in ipairs(self.derivations) do table.move({ d.src, d.dst }, 1, 2, #graphs + 1, graphs) end
+  for _, s in ipairs(self:rewritings()) do table.move({ s.start, s.net }, 1, 2, #graphs + 1, graphs) end
+  for _, G in ipairs(graphs) do
+    if G:has_braids() then S.fail('there is no translation of a crossing over or under') end
+  end
 end
 
 function Theorem:find_laws()
@@ -158,10 +169,8 @@ end
 
 -- from a graph to an equal one, which may have its tensors in another order
 function Theorem:renumber(G, H)
-  G:key()
-  H:key()
   local F, E, partner = self:formula(G), self:formula(H), {}
-  for i, v in ipairs(G.order) do partner[H.order[i]] = F.factors[v] end
+  for v, w in pairs(G:partners(H)) do partner[w] = F.factors[v] end
   if text(F) == text(E) then return end
   local proof = table.concat(Calc.reorder(F, E, partner), '\n    ')
   self.chain[#self.chain + 1] = self:have(text(F), text(E), proof)
@@ -220,11 +229,7 @@ local function theorem(w, equations, proof, copies)
   local t = setmetatable({ derivations = derivations(w, equations, proof, copies), laws = {}, law = {},
                            signature = Formula.signature(), hypotheses = {}, lines = {}, count = 0,
                            chain = {} }, Theorem)
-  for _, d in ipairs(t.derivations) do
-    if d.src:has_braids() or d.dst:has_braids() then
-      S.fail('there is no translation of a crossing over or under')
-    end
-  end
+  t:refuse_braids()
   t:find_laws()
   t:learn_types()
   for _, law in ipairs(t.laws) do t:assume(law) end

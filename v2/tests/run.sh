@@ -30,6 +30,7 @@ job series  python3 samples/build.py --series
 for k in 1 2 3; do
   job "themes-$k" texlua tests/themes.lua $k 3
   job "picture-$k" texlua tests/picture.lua $k 3
+  job "whole-$k" texlua tests/whole.lua $k 3
 done
 job module  tests/module.sh
 job tikz    tests/tikz.sh

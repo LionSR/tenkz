@@ -3,6 +3,7 @@
 local S = require_tenkz 'syntax'
 local Angle = require_tenkz 'angle'
 local Set = require_tenkz 'gateset'
+local Notation = require_tenkz 'notation'
 local Program = require_tenkz 'program'
 local Stim = {}
 
@@ -11,8 +12,6 @@ local OTHER = { CNOT = 'CX', ZCX = 'CX', ZCY = 'CY', ZCZ = 'CZ', SQRT_Z = 'S', S
                 H_XZ = 'H', MZ = 'M', RZ = 'R', MRZ = 'MR', SWAPCZ = 'CZSWAP', CORRELATED_ERROR = 'E' }
 local CONTROLLED = { CX = 'x', CY = 'y', CZ = 'z' }
 local BACKWARDS = { XCZ = 'CX', YCZ = 'CY', YCX = 'XCY', SWAPCX = 'CXSWAP' }    -- on qubits  b a
-local NOISE = { X_ERROR = 1, Y_ERROR = 1, Z_ERROR = 1, DEPOLARIZE1 = 1, DEPOLARIZE2 = 2, PAULI_CHANNEL_1 = 1,
-                PAULI_CHANNEL_2 = 2, HERALDED_ERASE = 1, I_ERROR = 1 }
 
 --   reader   .program
 --            .qubit[index]    the number of a qubit of Stim
@@ -120,7 +119,7 @@ function Reader:instruction(name, args, targets)
     each_pair(targets, function(a, b) table.move({ b, a }, 1, 2, #pairs_of + 1, pairs_of) end)
     name, targets = BACKWARDS[name], pairs_of
   end
-  local known, controlled, noise = Set.stim[name], CONTROLLED[name], NOISE[name]
+  local known, controlled, noise = Set.stim[name], CONTROLLED[name], Notation.noise[name]
   if DO[name] then DO[name](self, args, targets)
   elseif controlled then each_pair(targets, function(a, b) self:controlled(controlled, a, b) end)
   elseif self:basis(name, args, targets) then return

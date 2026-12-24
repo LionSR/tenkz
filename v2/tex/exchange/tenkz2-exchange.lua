@@ -12,7 +12,12 @@ local Format = require_tenkz 'format'
 local Exchange = {}
 
 -- ---------------------------------------------------------------- pictures
--- The network of a picture; a circuit is read as one if it is one, and else  .why  says why not.
+-- What is no data, and not written into a file, stands apart:
+--
+--   document .from   of a TeX file:  .source  see there, and  .copies , how many stand for its dots
+--   network .from    .picture  as it is written;  .why  a circuit is not read as one
+
+-- The network of a picture; a circuit is read as one if it is one.
 local function network(w, picture, copies)
   local net, why = N.elaborate(w, picture, copies), nil
   if net.scope == 'circuit' then
@@ -21,18 +26,19 @@ local function network(w, picture, copies)
     why = S.reason(program)
   end
   local out = Format.of_graph(Graph.of(net), net.V)
-  out.why = why
+  out.from = { why = why }
   return out
 end
 
 -- The pictures of a source, and the chains of its proofs.  In place of dots there are some  copies  more
--- of what stands beside them.  A picture that is no network is left out and named in  .skipped .
+-- of what stands beside them.  Returns the document, and the pictures that are no network.
 local function open_tex(path, copies)
   local source, networks, chains, skipped = Source.open(path), {}, {}, {}
   local function add(picture, line)
     local ok, result = pcall(network, source.world, picture, copies)
     if ok then
-      result.line, result.source, networks[#networks + 1] = line, picture, result
+      result.from = result.from or {}
+      result.line, result.from.picture, networks[#networks + 1] = line, picture, result
       return #networks
     end
     skipped[#skipped + 1] = { line = line, why = S.reason(result) }
@@ -47,15 +53,15 @@ local function open_tex(path, copies)
     chains[i] = {}
     local function add_all(formula)
       for _, picture in ipairs(Source.pictures_in(formula)) do
-        table.insert(chains[i], add(picture, proof.line))
+        chains[i][#chains[i] + 1] = add(picture, proof.line)       -- nothing for one that is left out
       end
     end
     add_all(proof.steps[1].before)
     for _, step in ipairs(proof.steps) do add_all(step.after) end
   end
   local document = Format.document(networks, #chains > 0 and chains or nil)
-  document.source, document.skipped, document.copies = source, skipped, copies
-  return document
+  document.from = { source = source, copies = copies }
+  return document, skipped
 end
 
 -- ---------------------------------------------------------------- reading
@@ -76,19 +82,20 @@ local function circuits(name)
 end
 local OPEN = { tex = open_tex, json = from_text(Format.read), qasm = circuits 'qasm', stim = circuits 'stim' }
 
--- The networks in a file, whose name ends with its kind; without an end it is a TeX file.
---   .networks .proofs    see format
---   .source .copies      of a TeX file: the source, see there, and how many copies stand for its dots
---   .skipped             its pictures that are no network:  { line =, why = }
+-- The networks in a file as a document, see format; the end of its name says its kind, and without one it
+-- is a TeX file.  In place of the dots in its pictures there are so many copies.  Its pictures that are no
+-- network are the second result:  { line =, why = } .
 function Exchange.open(path, copies)
   local kind = path:match '%.(%w+)$' or 'tex'
   local open = OPEN[kind] or S.fail('.%s  is none of  %s', kind, table.concat(S.sorted(OPEN), '  '))
-  return open(path, copies or 0)
+  local document, skipped = open(path, copies or 0)
+  return document, skipped or {}
 end
 
 -- ---------------------------------------------------------------- writing
 local function program_of(network)
-  local why = network.why and ': ' .. network.why or ''
+  local why = network.from and network.from.why
+  why = why and ': ' .. why or ''
   return Format.program(network) or S.fail('this network is no circuit%s', why)
 end
 
@@ -103,10 +110,10 @@ end
 -- the proofs of a document as theorems, or if there are none its circuits as definitions
 local function write_lean(document)
   if document.proofs then
-    if not document.source then
+    if not document.from then
       S.fail 'Lean needs the equations of the proofs, which are only in the  .tex'
     end
-    return require_tenkz('lean').document(document.source, document.copies)
+    return require_tenkz('lean').document(document.from.source, document.from.copies)
   end
   local Moments = require_tenkz 'moments'
   local out = { Moments.HEAD }
@@ -123,7 +130,7 @@ end
 local function codes(document)
   local out = {}
   for k, n in ipairs(document.networks) do
-    local p = n.source or Exchange.picture(n)
+    local p = n.from and n.from.picture or Exchange.picture(n)
     out[k] = ('%s[%s]{\n  %s }'):format(p.command, p.opt, S.trim(p.body))
   end
   return out
@@ -131,26 +138,22 @@ end
 
 local function write_tex(document) return table.concat(codes(document), '\n\n') .. '\n' end
 
+-- the source whose declarations its pictures need; nothing if it is no TeX file
+local function source_of(document) return document.from and document.from.source end
+
 -- one image for every network
 local function write_svg(document)
   local Svg, told = require_tenkz 'svg', {}
   for k, n in ipairs(document.networks) do told[k] = Svg.tell(n) end
-  return Svg.render(codes(document), told, document.source)
+  return Svg.render(codes(document), told, source_of(document))
 end
 
 local function write_tikz(document)
-  return require_tenkz('tikz').render(codes(document), document.source)
-end
-
--- as data a network is what it means, and not how it was written
-local function write_json(document)
-  document.source, document.skipped, document.copies = nil, nil, nil
-  for _, n in ipairs(document.networks) do n.source, n.why = nil, nil end
-  return Format.write(document)
+  return require_tenkz('tikz').render(codes(document), source_of(document))
 end
 
 local WRITE = {
-  tex = write_tex, json = write_json, svg = write_svg, tikz = write_tikz, lean = write_lean,
+  tex = write_tex, json = Format.write, svg = write_svg, tikz = write_tikz, lean = write_lean,
   qasm = one_circuit 'qasm', stim = one_circuit 'stim',
 }
 

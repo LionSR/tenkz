@@ -9,9 +9,12 @@
 --             .qubit[height]   the number of a qubit
 --             .wire[end]       the qubit at an end of a wire
 --             .bit[qubit]      the bit on its wire, behind a measurement
+--             .bit_called[key] the bits by their names
+--             .measured        how many measurements there were
 local S = require_tenkz 'syntax'
 local Angle = require_tenkz 'angle'
 local Set = require_tenkz 'gateset'
+local Notation = require_tenkz 'notation'
 local Program = require_tenkz 'program'
 local Graph = require_tenkz 'meaning'
 local Space = require_tenkz 'space'
@@ -19,13 +22,6 @@ local History, Reader = {}, {}
 Reader.__index = Reader
 
 local function key(text) return S.key(S.label(text)) end
-
--- states that everybody knows: the basis, and the gate that makes them from its first state
-local STATE = {}
-local HOW = { ['0'] = 'Z', ['1'] = 'Z x', ['+'] = 'X', ['-'] = 'X z', ['{+i}'] = 'Y', ['{-i}'] = 'Y z' }
-for ket, how in pairs(HOW) do
-  STATE[key('|' .. ket .. '\\rangle')] = how
-end
 
 -- ---------------------------------------------------------------- the ends of a tensor
 -- Its ends towards the past and the future, from the first wire to the last.  The name of a port does not say
@@ -63,7 +59,7 @@ function Reader:beginnings(add)
       if Graph.is_open(a) then add(Graph.is_open(b) and a or b, G.name[a])
       else
         local v = Graph.split(a)
-        if #self:ends(v)['in'] == 0 then add(a, not STATE[key(G.node[v].text)] and G.node[v].text) end
+        if #self:ends(v)['in'] == 0 then add(a, not Notation.state(G.node[v].text) and G.node[v].text) end
       end
     end
   end end
@@ -110,11 +106,10 @@ function Reader:groups()
 end
 
 function Reader:prepare(text, q)
-  local how = STATE[key(text)] or S.fail('nobody knows how to prepare  %s', text)
-  local basis, gate = how:match '^(%u) ?(%l?)$'
+  local how = Notation.state(text) or S.fail('nobody knows how to prepare  %s', text)
   self.bit[q] = nil
-  self.program:add { gate = 'reset', pauli = basis, on = { q } }
-  if gate ~= '' then self.program:add { gate = gate, on = { q } } end
+  self.program:add { gate = 'reset', pauli = how.basis, on = { q } }
+  if how.gate then self.program:add { gate = how.gate, on = { q } } end
 end
 
 -- the qubits of a wire that is bent are a Bell pair
@@ -129,8 +124,6 @@ end
 
 -- ---------------------------------------------------------------- what a group of cells says
 -- cell: .text .kind .on .look , the kind is the name of its type
-local function arguments(cell) return cell.look.noise and S.split(cell.look.noise, '/') or {} end
-
 local function all_qubits(cells)
   local on = {}
   for _, c in ipairs(cells) do table.move(c.on, 1, #c.on, #on + 1, on) end
@@ -138,9 +131,9 @@ local function all_qubits(cells)
 end
 
 function Reader:new_bit(cell)
-  self.bits = self.bits + 1
-  local bit = cell.look.bit or Angle.indexed('m', self.bits)
-  self.known[key(bit)] = bit
+  self.measured = self.measured + 1
+  local bit = cell.look.bit or Angle.indexed('m', self.measured)
+  self.bit_called[key(bit)] = bit
   return bit
 end
 
@@ -148,13 +141,13 @@ local READ = {}
 
 function READ.measurement(self, cells)
   local c = cells[1]
-  return { gate = 'measure', on = c.on, args = arguments(c), bit = self:new_bit(c),
-           pauli = c.text:match '^M_{?([XYZ])}?$' or 'Z' }
+  return { gate = 'measure', on = c.on, args = Notation.args(c.look.noise), bit = self:new_bit(c),
+           pauli = Notation.basis(c.text) }
 end
 
 function READ.pauli(self, cells)
-  local op = { gate = 'measure', pauli = '', on = all_qubits(cells), args = arguments(cells[1]),
-               bit = self:new_bit(cells[1]) }
+  local op = { gate = 'measure', pauli = '', on = all_qubits(cells), bit = self:new_bit(cells[1]),
+               args = Notation.args(cells[1].look.noise) }
   for _, c in ipairs(cells) do
     local sign, letter = c.text:match '^(%-?)%s*([XYZ])$'
     op.pauli = op.pauli .. (letter or S.fail('%s  is no Pauli operator', c.text))
@@ -163,12 +156,9 @@ function READ.pauli(self, cells)
   return op
 end
 
-local NOISE = { X = 'X_ERROR', Y = 'Y_ERROR', Z = 'Z_ERROR', D = 'DEPOLARIZE' }
 function READ.fault(_, cells)
-  local on, kind = all_qubits(cells), NOISE[cells[1].text:match '^\\mathcal%s*{?(%u)}?$' or '']
-  if not kind then S.fail('%s  is no noise that has a name', cells[1].text) end
-  if kind == 'DEPOLARIZE' then kind = kind .. #on end
-  return { gate = 'noise', kind = kind, args = arguments(cells[1]), on = on }
+  local kind = Notation.noise_in(cells) or S.fail('%s  is no noise that has a name', cells[1].text)
+  return { gate = 'noise', kind = kind, args = Notation.args(cells[1].look.noise), on = all_qubits(cells) }
 end
 
 -- a gate on all wires of some cells
@@ -183,11 +173,11 @@ end
 function Reader:gates(cells)
   local out, parts, same = {}, {}, true
   for k, c in ipairs(cells) do
-    local base, bits = Set.power(c.text, self.known)
+    local base, bits = Set.power(c.text, self.bit_called)
     local text = base or c.kind == 'not' and 'X' or c.text
-    local head, part, tail = text:match '^(.-)%[(%d+)%]%f[%z(](.*)$'
-    out[k] = { text = part and head .. tail or text, on = c.on, when = bits }
-    if part then parts[tonumber(part)] = out[k] end
+    local whole, part = Set.part(text)
+    out[k] = { text = whole, on = c.on, when = bits }
+    if part then parts[part] = out[k] end
     same = same and key(out[k].text) == key(out[1].text)
   end
   if next(parts) then
@@ -272,7 +262,7 @@ function Reader:group(group)
   for _, v in ipairs(group) do
     local cell = self:cell(v)
     if cell.begins then
-      if #cell.on > 0 and STATE[key(cell.text)] then self:prepare(cell.text, cell.on[1]) end
+      if #cell.on > 0 and Notation.state(cell.text) then self:prepare(cell.text, cell.on[1]) end
     elseif cell.kind == 'discard' then             -- whatever it is, it is lost: the same as a reset
       self:prepare('|0\\rangle', cell.on[1])
     elseif cell.ends and cell.kind ~= 'measurement' and cell.kind:find 'control' == nil then
@@ -302,7 +292,7 @@ end
 -- the program of a network
 function History.of(net)
   local self = setmetatable({ net = net, graph = Graph.of(net), program = Program.new(),
-                              qubit = {}, wire = {}, bit = {}, bits = 0, known = {} }, Reader)
+                              qubit = {}, wire = {}, bit = {}, bit_called = {}, measured = 0 }, Reader)
   self:find_qubits()
   for _, group in ipairs(self:groups()) do self:group(group) end
   for _, wire in ipairs(self.graph:wires()) do

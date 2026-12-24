@@ -122,10 +122,17 @@ end
 -- a term that is a picture and no more
 function Term:is_plain() return not next(self.factor) and not next(self.bound) end
 
+-- the pictures of some sums
+function Sum.graphs(sums)
+  local out = {}
+  for _, sum in ipairs(sums) do for _, x in ipairs(sum) do out[#out + 1] = x[2].graph end end
+  return out
+end
+
 -- left - right , where equal terms are not added
 function Sum.minus(left, right)
   local out = { table.unpack(left) }
-  for _, x in ipairs(right) do out[#out + 1] = { Linear.times({ -1, 1 }, x[1]), x[2] } end
+  for _, x in ipairs(right) do out[#out + 1] = { Linear.minus(x[1]), x[2] } end
   return out
 end
 
@@ -168,7 +175,7 @@ local function planned(before, behind, picture, place)
   local text = before.text .. ' ' .. behind
   if not picture and Factor.is_silent(text) then return nil end
   local number, factor, bound = Factor.read(text)
-  if before.minus then number = Linear.times({ -1, 1 }, number) end
+  if before.minus then number = Linear.minus(number) end
   return { number = number, factor = factor, bound = bound, picture = picture, place = place }
 end
 

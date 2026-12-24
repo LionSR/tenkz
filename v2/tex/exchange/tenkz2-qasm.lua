@@ -106,16 +106,6 @@ local function broadcast(operands, visit)
 end
 
 --  ctrl(2) @ inv @ rz  ->  the rest and what stands before it
-local INVERSE = { s = 'sdg', t = 'tdg', sx = 'sxdg', sdg = 's', tdg = 't', sxdg = 'sx' }
-local SELF = S.set 'id x y z h swap'
-
-local function inverse(op)
-  local known = INVERSE[op.gate] or SELF[op.gate] and op.gate
-  if known then op.gate = known
-  elseif op.gate:match '^r%a+$' or op.gate == 'p' then op.args[1] = '-(' .. op.args[1] .. ')'
-  else S.fail('OpenQASM:  inv @ %s  has no name', op.gate) end
-end
-
 local function modifiers(text, op)
   local signs = {}
   while true do
@@ -142,7 +132,6 @@ function Reader:gate(text)
   if not own then base, controls = Set.split(name) end
   op.gate = base
   if name == 'u2' then op.gate = 'u'; table.insert(op.args, 1, 'pi/2') end
-  if op.inverse then inverse(op) end
   for _ = 1, controls do signs[#signs + 1] = 'ctrl' end
   local operands = {}
   for i, q in ipairs(list(behind)) do operands[i] = self:qubits(q) end
@@ -152,6 +141,10 @@ function Reader:gate(text)
   if #operands ~= #signs + known.qubits or #op.args ~= known.args then
     S.fail('OpenQASM: %s has %d arguments and %d qubits, not as in  %s', name, known.args,
            known.qubits + controls, text)
+  end
+  if op.inverse then
+    local undone, turned = Set.inverse(not own and op.gate, op.args)
+    op.gate, op.args = undone or S.fail('OpenQASM:  inv @ %s  has no name', name), turned
   end
   broadcast(operands, function(on)
     local one = { gate = op.gate, args = op.args, controls = {}, open = {}, on = {}, when = self.when }

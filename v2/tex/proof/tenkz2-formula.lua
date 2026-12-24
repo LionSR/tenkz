@@ -96,7 +96,7 @@ end
 -- An index at a leg up or down is physical, all others are virtual.  Ports may also be called
 -- upleft and the like.
 local function is_physical(e)
-  if is_open(e) then return Graph.side(e) == 'up' or Graph.side(e) == 'down' end
+  if is_open(e) then return Graph.sort(e) == 'site' end
   local _, port = split(e)
   return port:match('^up') or port:match('^down')
 end

@@ -195,6 +195,9 @@ function Set.power(text, known)
   return base, bits
 end
 
+-- the text of a cell with its bits, as  Set.power  reads it
+function Set.powered(text, bits) return text .. '^{' .. table.concat(bits, '+') .. '}' end
+
 local TURNS = { rx = { [0] = 'id', 'sx', 'x', 'sxdg' }, ry = { [0] = 'id', 'sy', 'y', 'sydg' },
                 rz = { [0] = 'id', 's', 'z', 'sdg' }, p = { [0] = 'id', 's', 'z', 'sdg' } }
 -- A rotation by right angles is the gate that is such a rotation:  rz, { 'pi/2' }  ->  s ; any other gate is
@@ -205,6 +208,19 @@ function Set.turn(name, args)
   local whole = quarters and math.floor(quarters + .5)
   if whole and math.abs(quarters - whole) < 1e-9 then return TURNS[name][whole % 4], {} end
   return name, args
+end
+
+-- Each of these gates undoes itself, one with a single argument is a turn by it, and  dg  stands behind the
+-- name of what undoes another gate.
+local SELF = S.set 'id x y z h hxy hyz hnxy hnxz hnyz swap xcx xcy ycy czswap'
+-- The gate that undoes this one, with its arguments; nothing if there is none in the table.
+function Set.inverse(name, args)
+  local gate = Set.named[name]
+  if not gate then return end
+  if SELF[name] then return name, args end
+  if gate.args == 1 then return name, { '-(' .. args[1] .. ')' } end
+  local other = name:match '^(.+)dg$' or name .. 'dg'
+  if Set.named[other] then return other, args end
 end
 
 -- h 1; rz(#1) 2  as a list of  { name, arguments, qubits }
@@ -242,6 +258,13 @@ function Set.label(name, args, part)
   local label = name:find '^%l[%w_]+$' and '\\mathrm{' .. name:gsub('_', '\\_') .. '}' or name
   if part then label = label .. '[' .. part .. ']' end
   return #args > 0 and label .. '(' .. table.concat(args, ',') .. ')' or label
+end
+
+-- U[2](\theta)  ->  U(\theta), 2 ; a label that names no part  ->  itself
+function Set.part(text)
+  local head, part, tail = text:match '^(.-)%[(%d+)%]%f[%z(](.*)$'
+  if not head then return text end
+  return head .. tail, tonumber(part)
 end
 
 return Set

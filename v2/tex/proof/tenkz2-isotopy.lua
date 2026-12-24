@@ -7,8 +7,8 @@
 -- The first one is the second move of Reidemeister, and the second one for a crossing the third.
 -- A loop in a single line, the first move, changes the framing and is not pulled away.
 --
--- Both are rules { P, Q } as in  match , with  .isotopy .  They never make new crossings, so
--- that the search ends; the search from the other side of an equation makes up for that.
+-- Both are pairs { P, Q } of graphs, where P may become Q.  They never make new crossings, so that
+-- the search ends; the search from the other side of an equation makes up for that.
 local Graph = require_tenkz 'meaning'
 local Isotopy = {}
 
@@ -23,7 +23,7 @@ local function pull_apart()
   P:join(b .. '.2', '!y')
   Q:join('!a', '!b')
   Q:join('!x', '!y')
-  return { P, Q, isotopy = true }
+  return { P, Q }
 end
 
 -- ---------------------------------------------------------------- a line around a tensor
@@ -58,7 +58,7 @@ local function pull_across(rules, kind)
   for count = (n + 1) // 2, n do for first = 1, n do for pass in pairs(PORTS) do
     rules[#rules + 1] = {
       line_around(kind, first, 1, count, pass),
-      line_around(kind, first - 1, -1, n - count, pass), isotopy = true }
+      line_around(kind, first - 1, -1, n - count, pass) }
   end end end
 end
 
