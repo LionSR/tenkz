@@ -10,6 +10,7 @@ job codes   python3 tests/codes.py
 job errors  python3 tests/errors.py
 job style   python3 tests/style.py
 job plain   python3 tests/plain.py
+job names   python3 tests/names.py
 job words   texlua tests/words.lua
 job grammar python3 tests/grammar.py
 job readme  python3 tests/readme.py

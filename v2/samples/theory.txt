@@ -91,9 +91,9 @@
 ## 2403.18573 | Two symmetries act on a matrix product state: the L symbol
 \tn{ O_g & - & X : tall=3, left*2 \\ O_h & X & \\ A & & } = L_{gh}\; \tn{ O_g & X & X : tall=3, left*2 \\ O_h & & \\ A & - & }
 ## 2112.09091 | A tensor of an operator is a crossing of two doubled lines between four regions
-\tn[gap=1.2, wire[ribbon=1.3]]{ \wire (0,2), (4,2) : red, -> \\ \wire (2,0), (2,4) : -> \\ A : text \at (.6,3.4) \\ B : text \at (3.4,3.4) \\ C : text \at (.6,.6) \\ E : text \at (3.4,.6) }
+\tn[gap=1.6, wire[ribbon=1.3]]{ \wire (0,2), (4,2) : red, -> \\ \wire (2,0), (2,4) : -> \\ A : text \at (1,3) \\ B : text \at (3,3) \\ C : text \at (1,1) \\ E : text \at (3,1) }
 ## 2112.09091 | A local term of a Hamiltonian made of two trees
-\tn[gap=1.6, wire[ribbon=1.3]]{ \wire (2,1.2), (2,3.8) : -> \\ \wire (0,0), (2,1.2) : -> \\ \wire (4,0), (2,1.2) : -> \\ \wire (2,3.8), (0,5) : -> \\ \wire (2,3.8), (4,5) : -> \\ A : text \at (.7,2.5) \\ B : text \at (3.3,2.5) \\ C : text \at (2,5.1) \\ E : text \at (2,-.1) }
+\tn[gap=1.6, wire[ribbon=1.3]]{ \wire (2,1.2), (2,3.8) : -> \\ \wire (0,0), (2,1.2) : -> \\ \wire (4,0), (2,1.2) : -> \\ \wire (2,3.8), (0,5) : -> \\ \wire (2,3.8), (4,5) : -> \\ A : text \at (1,2.5) \\ B : text \at (3,2.5) \\ C : text \at (2,5) \\ E : text \at (2,0) }
 ## 2112.09091 | The associator of a module category
 \graph[wire[blue]]{ i : up=A, up[blue], (1,1)=\alpha \\ l : down=B, down[blue], (1,1)=\beta \\ \wire i, l : blue } = \sum F\; \graph{ & m : (-1,1)=\alpha, (1,1)=\beta \\ n : up=A, up[blue], down=B, down[blue] & \\ \wire n, m }
 ## 2112.09091 | Which labels may be neighbours: a graph with loops

@@ -91,20 +91,13 @@ local function shape(pen, n, depth, style)
   return n.x, n.y
 end
 
--- where the label of a small tensor starts on one of its sides
-local function edge(n, side)
-  local function sign(x) return x > 0 and 1 or x < 0 and -1 or 0 end
-  local k = side[1] ~= 0 and side[2] ~= 0 and .7 or 1
-  return { n.x + k * sign(side[1]) * n.w / 2, n.y + k * sign(side[2]) * n.h / 2 }
-end
-
 -- the side on which the label has the shortest way to a free place, the first of them, and that way
 local AROUND = { 'below', 'above', 'upright', 'upleft', 'downright', 'downleft', 'right', 'left' }
 local function empty_side(pen, n)
   local best, least
   for _, name in ipairs(AROUND) do
     local side = SIDE[name]
-    local way = pen:clearance(edge(n, side), side, n.text, 'T', n)
+    local way = pen:clearance(Pen.edge(n, side), side, n.text, 'T', n)
     if way == 0 then return side, 0 end
     if not least or way < least then best, least = side, way end
   end
@@ -115,7 +108,7 @@ local function label_beside(pen, n, style)
   local side, way = nil, 0
   if n.beside == 'auto' then side, way = empty_side(pen, n) else side = Pen.side(n.beside) end
   local how = { size = 'T', style = chain('text=label', style), off = M.text.label + way }
-  pen:text(edge(n, side), side, n.text, how)
+  pen:text(Pen.edge(n, side), side, n.text, how)
 end
 
 local function tensor(pen, n)

@@ -117,6 +117,11 @@ function G.contains(n, p, corner)
   return in_box(n, x, y, corner)
 end
 
+-- do two rectangles, with some air between them, overlap?
+function G.overlap(a, b, air)
+  return a[1] < b[3] + air and b[1] < a[3] + air and a[2] < b[4] + air and b[2] < a[4] + air
+end
+
 -- ---------------------------------------------------------------- segments
 function G.segments_cross(a, b, c, d)
   local function turn(p, q, r)

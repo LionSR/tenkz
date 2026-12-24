@@ -11,6 +11,7 @@
 --           .ends .goes_on          the two targets that  A--B  joins; is it a further stretch of a way?
 --           .site                   the point or the middle of the tensor or of the wire
 --           .middle                 the middle of the tensor, or the point
+--           .range                  the box from here to the other end of  A..C
 local S = require_tenkz 'syntax'
 local Spell = require_tenkz 'spell'
 local Number = require_tenkz 'number'
@@ -244,7 +245,7 @@ local function targets(net, mark)
       ends[k].box = box_of(ends[k])
     end
     mark.boxes[i] = Space.hull { ends[1].box, ends[#ends].box }
-    mark.on[i], ends[1].goes_on = ends[1], part.goes_on
+    mark.on[i], ends[1].goes_on, ends[1].range = ends[1], part.goes_on, ends[2] and mark.boxes[i]
     if i == 1 then mark.from, mark.to = ends[1].site, ends[#ends].site end
   end
   local all = Space.hull(mark.boxes)

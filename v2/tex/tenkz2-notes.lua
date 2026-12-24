@@ -89,7 +89,7 @@ local function half_disc(p, q, aim)
   local out = unit { u[2], -u[1] }
   local x, y = (p[1] + q[1]) / 2, (p[2] + q[2]) / 2
   local c = 2 / (3 * math.pi)                      -- where the middle of a half disc is
-  return Path.connect(p, out, q, out):tikz(), x + c * u[2], y - c * u[1]
+  return Path.connect(p, out, q, out), x + c * u[2], y - c * u[1]
 end
 
 -- A surface.  Two corners give a half disc on the right, or
@@ -101,7 +101,11 @@ function write.face(pen, n)
     x, y = x + q[i][1] / #n.corners, y + q[i][2] / #n.corners
   end
   local path = n.round and Path.smooth(q, true):tikz() or G.polyline(q)
-  if #q == 2 then path, x, y = half_disc(q[1], q[2], n.bulge and pen.frame:point(n.aim)) end
+  if #q == 2 then
+    path, x, y = half_disc(q[1], q[2], n.bulge and pen.frame:point(n.aim))
+    pen:take(path)                                 -- it stands out from the picture, notes keep clear of it
+    path = path:tikz()
+  end
   local tint = Pen.colour(n.look.tint) or 'gray'
   local style = chain(pen.st.sty.remark, ground(pen, n.look, tint), n.sty.tensor)
   pen:stroke(Pen.BACK, 'tnface', style, path .. '--cycle')
@@ -268,12 +272,47 @@ local function string_name(pen, s)
   write(p, s.stops.cyclic and outward(pen.frame, s, p) or Pen.beside(piece:tangent(.5)))
 end
 
--- the text of a wire that meets no tensor stands in its middle
+-- the pieces of a line, a longer one first, and of equal ones that closer to the middle of the line
+local function by_length(line)
+  local out, middle = {}, (#line.pieces + 1) / 2
+  for i, l in ipairs(line.pieces) do
+    if l.curve then out[#out + 1] = { curve = l.curve, length = l.curve:length(), off = abs(i - middle) } end
+  end
+  table.sort(out, function(a, b)
+    if abs(a.length - b.length) > M.equal then return a.length > b.length end
+    return a.off < b.off
+  end)
+  if #out == 0 and line.last and line.last.curve then out[1] = line.last end
+  return out
+end
+
+-- The name of a wire stands beside the middle of its longest piece.  Where it meets something it
+-- goes to the other side, unless a side was asked for, then along the piece, then to the next one.
+local ALONG = { .5, .35, .65 }
 local function wire_name(pen, line)
-  local curve = line.last and line.last.curve or line.pieces[1] and line.pieces[1].curve
-  if not (line.joint and curve) then return end
-  local side = Pen.beside(curve:tangent(.5), line.side)
-  pen:text(curve:at(.5), side, line.text, { style = line.label_style })
+  if not (line.joint or line.how) or line.text == '' then return end
+  local how, size = line.how or { off = 0, style = line.label_style }, pen:size(line.text)
+  local first
+  for _, l in ipairs(by_length(line)) do for _, t in ipairs(ALONG) do
+    local p, side = l.curve:at(t), Pen.beside(l.curve:tangent(t), line.side)
+    for _, s in ipairs { side, not line.side and { -side[1], -side[2] } or nil } do
+      first = first or { p, s }
+      if pen:is_free(Pen.spot(p, s, size, how.off), 0, line) then return pen:text(p, s, line.text, how) end
+    end
+  end end
+  if first then pen:text(first[1], first[2], line.text, how) end
+end
+
+-- the text at the end of a wire that is at a point: beyond it, where it meets nothing
+local function end_names(pen, n)
+  for _, l in ipairs(n.legs) do
+    local b = l.beside
+    if b and b.beyond then
+      local side = b.side and Pen.side(b.side) or Pen.straighten(b.beyond)
+      local p = Pen.edge(n, side)
+      pen:text(p, side, b.text, { style = b.style, off = pen:clearance(p, side, b.text, 'S', n) })
+    end
+  end
 end
 
 -- title={...} above and caption={...} below the whole picture
@@ -295,6 +334,7 @@ function Notes.write(pen)
   end
   for _, line in ipairs(net.drawn) do (line.acts and string_name or wire_name)(pen, line) end
   for _, n in ipairs(net.nodes) do
+    end_names(pen, n)
     local note = n.kind == 'tensor' and n.look.note
     if note then beside(pen, { n.x, n.y + n.h / 2 }, SIDE.above, note) end
     if n.look.badge then badge(pen, Pen.box(n), n.look.badge, '') end

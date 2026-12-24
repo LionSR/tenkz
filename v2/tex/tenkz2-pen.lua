@@ -8,6 +8,7 @@ local Spell = require_tenkz 'spell'
 local G = require_tenkz 'geometry'
 local W = require_tenkz 'world'
 local M = require_tenkz 'measure'
+local Space = require_tenkz 'space'
 local max, min, abs, floor = math.max, math.min, math.abs, math.floor
 local num, pt = G.num, G.pt
 
@@ -35,6 +36,16 @@ function Pen.beside(d, word)
   if abs(d[2]) < .05 then side = Pen.SIDE.above elseif abs(d[1]) < .05 then side = Pen.SIDE.right end
   if wish and wish[1] * side[1] + wish[2] * side[2] < -.05 then return { -side[1], -side[2] } end
   return side
+end
+
+-- a tensor that is only a dot, to which wires give its legs
+function Pen.is_point(n) return n.class == 'dot' and #n.type.ports == 0 end
+
+-- where the label of a small tensor starts on one of its sides
+function Pen.edge(n, side)
+  local function sign(x) return x > .3 and 1 or x < -.3 and -1 or 0 end
+  local k = sign(side[1]) ~= 0 and sign(side[2]) ~= 0 and .7 or 1
+  return { n.x + k * sign(side[1]) * n.w / 2, n.y + k * sign(side[2]) * n.h / 2 }
 end
 
 -- net has its layout; sizes[style .. text] are the measured texts
@@ -88,7 +99,8 @@ function Pen.fill(look, tint, percent)
   return 'fill=' .. tint .. '!' .. num(percent) .. '!paper'
 end
 function Pen.outline(look, colour)
-  return chain(look.bare and 'draw=none' or colour and 'draw=' .. colour, look.clear and 'opacity=' .. M.clear)
+  local line = look.bare and 'draw=none' or colour and 'draw=' .. colour
+  return chain(line, look.clear and 'opacity=' .. M.clear)
 end
 
 -- ---------------------------------------------------------------- wires
@@ -168,8 +180,13 @@ function Pen:text(p, d, body, how)
 end
 
 -- ---------------------------------------------------------------- room
-local function overlap(a, b, air)
-  return a[1] < b[3] + air and b[1] < a[3] + air and a[2] < b[4] + air and b[2] < a[4] + air
+-- a path takes the room of the rectangle around it
+function Pen:take(path)
+  local b = { math.huge, math.huge, -math.huge, -math.huge }
+  for _, s in ipairs(path:segments()) do for _, p in ipairs { s[1], s[2] } do
+    b = { min(b[1], p[1]), min(b[2], p[2]), max(b[3], p[1]), max(b[4], p[2]) }
+  end end
+  self.texts[#self.texts + 1] = b
 end
 
 -- the wires as straight segments, with the legs they belong to
@@ -191,15 +208,27 @@ end
 
 function Pen.box(n) return { n.x - n.w / 2, n.y - n.h / 2, n.x + n.w / 2, n.y + n.h / 2 } end
 
--- does a rectangle meet nothing?  The tensor  own , to which it belongs, does not count.
+-- the rectangle around a range of sites and the tensors that stand in it
+function Pen:around(range)
+  local p, q = self.frame:point(range.lo), self.frame:point(range.hi)
+  local b = { min(p[1], q[1]), min(p[2], q[2]), max(p[1], q[1]), max(p[2], q[2]) }
+  for _, n in ipairs(self.net.nodes) do if Space.covers(range, n.lo) and Space.covers(range, n.hi) then
+    local c = self.box(n)
+    b = { min(b[1], c[1]), min(b[2], c[2]), max(b[3], c[3]), max(b[4], c[4]) }
+  end end
+  return b
+end
+
+-- does a rectangle meet nothing?  The tensor or the line  own , to which it belongs, does not count.
 function Pen:is_free(box, air, own)
-  for _, t in ipairs(self.texts) do if overlap(box, t, air) then return false end end
+  for _, t in ipairs(self.texts) do if G.overlap(box, t, air) then return false end end
   for _, n in ipairs(self.net.nodes) do
-    if n.w > 0 and n ~= own and overlap(box, self.box(n), air) then return false end
+    if n.w > 0 and n ~= own and G.overlap(box, self.box(n), air) then return false end
   end
   local x1, y1, x2, y2 = box[1] - air, box[2] - air, box[3] + air, box[4] + air
   for _, c in ipairs(self:lines()) do
-    if G.segment_meets(c[1], c[2], x1, y1, x2, y2) then return false end
+    local mine = own and c.leg.way and c.leg.way.line == own
+    if not mine and G.segment_meets(c[1], c[2], x1, y1, x2, y2) then return false end
   end
   return true
 end

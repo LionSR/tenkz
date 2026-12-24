@@ -100,7 +100,8 @@ local function depth_of(pen, l)
 end
 
 -- ---------------------------------------------------------------- texts on a wire
--- the label in the middle of the wire from l to m, and the mark  > < /  that one of them gives it
+-- The label in the middle of the wire from l to m, and the mark  > < /  that one of them gives it.
+-- The name of a line waits until everything else is there, see notes.
 local function write_on(pen, l, m, path, style)
   local label, mark = l.label or m.label, l.arrow or m.arrow
   if not (label or mark) then return end
@@ -108,14 +109,17 @@ local function write_on(pen, l, m, path, style)
   local d = unit { m.p[1] - l.p[1], m.p[2] - l.p[2] }
   if path then mid, d = path:at(.5), path:tangent(.5) end
   if mark and path then pen:arrow(depth_of(pen, l), mid, l.arrow and d or { -d[1], -d[2] }, mark, style) end
-  pen:text(mid, Pen.beside(d, l.label_side or m.label_side), label,
-    { off = M.text.mark[mark or marked(style)] or 0, style = l.label_style or m.label_style })
+  local how = { off = M.text.mark[mark or marked(style)] or 0, style = l.label_style or m.label_style }
+  if path and l.named then l.named.how = how
+  else pen:text(mid, Pen.beside(d, l.label_side or m.label_side), label, how) end
 end
 
--- the text at the end of a wire that is at the leg l of a tensor; the curve begins there
+-- The text at the end of a wire that is at the leg l of a tensor; the curve begins there.  At a
+-- point it stands beyond the point, see notes.
 local function write_at_end(pen, l, path)
   local b = l.beside
   if not b then return end
+  if Pen.is_point(l.node) then local d = path:tangent(0); b.beyond = { -d[1], -d[2] }; return end
   local t = min(M.end_text / path:length(), .5)
   pen:text(path:at(t), Pen.beside(path:tangent(t), b.side), b.text, { style = b.style })
 end

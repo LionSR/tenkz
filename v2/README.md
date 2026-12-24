@@ -172,7 +172,7 @@ After the rows a line may say what the cells cannot:
 | `\wire A.up, (1,2), (3,2), C.up` | from leg to leg through corners, rounded with `: smooth` |
 | `\wire (0,0), (2,1)`, `\wire (0,0)..(2,1)` | a line that meets no tensor, a rectangle; `, cycle` closes a line |
 | `X \at A--B`, `X \at A.right`, `X \at e` | a tensor on a wire: between two tensors, at a leg, on the one with `name=e` |
-| `k \wire A, B`, `: start=i`, `: end=j` | texts at its middle and its ends; `: below` puts the first on the other side |
+| `k \wire A, B`, `: start=i`, `: end=j` | its name, once and where there is room, and texts at its ends, beyond a point; `: below` is a side of it |
 | `: >`, `: bend=30`, `: red` | an arrow in the middle, a bow, a style |
 | `: >`, `: <`, `: /` | an arrow, or a stroke, in the middle; also in a style, `bond[>]` |
 | `: over`, `: under`, `: alternate` | over or under all that it crosses, or in turn |
@@ -272,6 +272,7 @@ A remark is a text, the thing it is about, and perhaps a side. The compiler find
 |---|---|
 | `"text" \on A` | a note outside, with a thin line to the tensor if that is needed |
 | `"text" \on A, B.right, A--B` | one note about several things: a tensor, a leg, a wire |
+| `"text" \on A..C`, `H : note \on A..C` | the name of a row, a side or a block, beside it; a formula needs the word `note` |
 | `"text" : region \on A..C` | a coloured background; also `\face A, B, C` for a polygon |
 | `: region \past A`, `\future A` | the light cone of `A`: what it depends on, what depends on it |
 | `"text" : brace \on A..C`, `: span` | a brace, a double arrow |
@@ -406,8 +407,8 @@ the code of Steane. A new kind of wire needs one instance, `Picture.Wires`: the 
 Points are qubits, faces are checks, wires are logical operators. An area is a whole code:
 
 ```tex
-\[ \code{ : surface \face (1,1)..(5,5) \\ \wire (0,3), (6,3) : red, heavy, start=\bar X } \quad
-   \code{ : surface \face (1,1)..(12,7) \\ : hole \at (3.5,3.5) \\ : hole, sides=Z \face (6,2)..(10,6) } \]
+\[ \code{ : surface \face (1,1)..(5,5) \\ \wire (1,3), (5,3) : red, heavy, start=\bar X } \quad
+   \code{ T : surface \face (1,1)..(12,7) \\ a : hole \at (3.5,3.5) \\ : hole, sides=Z \face (6,2)..(10,6) } \]
 ```
 
 | | |
@@ -419,8 +420,9 @@ Points are qubits, faces are checks, wires are logical operators. An area is a w
 | `: hole \face (3,3)..(6,6)` | the qubits inside and all checks there are removed; `sides=Z` keeps Z checks and cuts them |
 | `sides=ZXZX` | the checks that end at each side, in the order of the corners |
 
-The qubits of an area count as written with a `\for` (section 6), and an option such as `opacity=.5` of an area goes to
-its checks. All other codes are written check by check. A check keeps only the corners at which there is a qubit,
+The name of an area stands beside it, as in `T : surface, above \face ...`, and that of a hole inside. The name of an
+operator that ends at a qubit stands beyond it. The qubits of an area count as written with a `\for` (section 6), and an
+option such as `pale` of an area goes to its checks. All other codes are written check by check. A check keeps only the corners at which there is a qubit,
 so boundaries and holes need nothing but the condition that removes the qubits:
 
 ```tex

@@ -173,20 +173,26 @@ local function read(net, line)
   if look.label and line.text == '' and not (look.start or look['end']) then
     S.fail('label=%s  is a side; the text of a wire stands in front of  \\wire', look.label)
   end
-  line.side, line.label_style = look.label, sty.label
+  local colour = look.tint and W.colour(look.tint)      -- the name of a line has its colour
+  line.side, line.label_style = look.label, W.chain(colour and 'text=' .. colour, sty.label)
   for _, q in ipairs(line.asked) do line.side = q.dir end
   if look.bend then
     local angle = look.bend == true and 30 or look.bend
     line.bend = tonumber(angle) or S.fail('bend=%s is not a number', angle)
   end
-  line.style = W.chain(look.tint and W.colour(look.tint), W.chain(sty.wire, sty.tensor))
+  line.style = W.chain(colour, W.chain(sty.wire, sty.tensor))
   for mark in ('></'):gmatch '.' do if look[mark] then line.style = W.chain(line.style, mark) end end
 end
 
 local function dress(line, l)
-  l.sty = line.style
-  if line.text ~= '' and not (line.joint or l.way.text) then l.label = line.text end
-  l.label_style, l.label_side = line.label_style, line.side
+  l.sty, l.label_style, l.label_side = line.style, line.label_style, line.side
+end
+
+-- A line has its name once: beside one of its pieces, see notes, or at its open end.
+local function write_name(line)
+  if line.text == '' or line.joint then return end
+  local l = line.pieces[#line.pieces // 2 + 1] or line.last or line.first
+  if not l.way.text then l.label, l.named = line.text, l.to and line end
 end
 
 -- several straight wires between the same two tensors bend apart
@@ -237,6 +243,7 @@ local function draw(net, line, bundles)
   write_ends(line)
   local all = { line.first, line.last, table.unpack(line.pieces) }
   for _, l in pairs(all) do dress(line, l) end
+  write_name(line)
   for _, l in ipairs(line.pieces) do
     local straight = l.free and l.to.free and #l.way.via == 0 and l.node ~= l.to.node
     if straight then table.insert(bundle(bundles, l.node, l.to.node), l) end

@@ -7,7 +7,7 @@
 --          .aims                  the things it speaks about
 --          .side .shift           where it stands, and how far beside the things on that side
 --   aim    .box(side)             the rectangle to point at, seen from a side
---          .node or .leg          the thing itself
+--          .node .leg .range      the thing itself
 local S = require_tenkz 'syntax'
 local G = require_tenkz 'geometry'
 local Path = require_tenkz 'path'
@@ -19,12 +19,14 @@ local chain, SIDE = Pen.chain, Pen.SIDE
 local NEAR, FAR = .12, .45      -- the distance of a line of notes without and with leaders
 local AIR = .6                  -- between two notes
 local OFF = .25                 -- a note this far from its thing needs a leader; a fraction of its width
+local REACH = 2                 -- a text this close to a range of things stands beside it without a line
 local CORNER = .3               -- a corner needs this much to the side, and .2 more to the front
 local TRY = { thing = .3, text = .6 }  -- leaders also begin at this fraction, end this far from the middle
 
--- What a leader costs: a wire that it crosses, 1em to the side, a corner, 1em of length.  A side
+-- What a leader costs: a wire that it crosses, 1em to the side, a corner, 1em of length.  A text
+-- inside the picture, between the things, costs more than one outside.  A side
 -- costs more than the one before it in SIDES, and a place moved by half a cell more than the first.
-local COST = { wire = .5, slant = .35, corner = .1, length = .4, side = .1, shift = .2 }
+local COST = { wire = .5, slant = .35, corner = .1, length = .4, inside = 1, side = .1, shift = .2 }
 
 function Leader.text_style(n)
   local tint = Pen.colour(n.look.tint)
@@ -36,6 +38,10 @@ end
 -- the middle.
 function Leader.aim(pen, target)
   local n, l = target.node, target.leg
+  if target.range then
+    local box = pen:around(target.range)
+    return { range = target.range, box = function() return box end }
+  end
   if n and not l then return { node = n, box = function() return Pen.box(n) end } end
   local p = pen.frame:point(target.site)
   if l then
@@ -108,9 +114,15 @@ local function needs_leaders(notes, side, at, width)
   local i = along(side)
   for k, note in ipairs(notes) do for _, aim in ipairs(note.aims) do
     local b = aim.box(side)
-    if aim.leg or abs((b[i] + b[i + 2]) / 2 - at[k]) > OFF * width[k] then return true end
+    if aim.leg or not aim.range and abs((b[i] + b[i + 2]) / 2 - at[k]) > OFF * width[k] then return true end
   end end
   return false
+end
+
+-- how far out the whole picture reaches on this side
+local function outermost(pen, side)
+  local i, b = 3 - along(side), pen.picture
+  return side[i] > 0 and b[i + 2] or -b[i]
 end
 
 -- The line of notes on one side:  .points beside which the texts stand, .boxes they take,
@@ -135,6 +147,9 @@ local function line_up(pen, notes, side)
     return line.boxes
   end
   local off = pen:slide(place, line.leaders and FAR or NEAR, .1)
+  local inside, outer = false, max(off, outermost(pen, side) - out + NEAR)
+  for _, box in ipairs(place(off)) do inside = inside or G.overlap(box, pen.picture, 0) end
+  if inside and COST.length * (outer - off) < COST.inside then off = outer end
   place(off)
   line.leaders = line.leaders or off > FAR
   return line
@@ -164,6 +179,9 @@ local function candidates(box, side, aim)
   local cx, cy, flat = (b[1] + b[3]) / 2, (b[2] + b[4]) / 2, side[1] == 0
   local k = flat and 2 or 1
   local inner = side[k] > 0 and box[k] - .1 or box[k + 2] + .1
+  if aim.range then                                -- its nearest side
+    if flat then cy = side[2] > 0 and b[4] or b[2] else cx = side[1] > 0 and b[3] or b[1] end
+  end
   for _, f in ipairs(aim.node and { 0, TRY.thing, -TRY.thing } or { 0 }) do
     local q = flat and { cx + f * (b[3] - b[1]), cy } or { cx, cy + f * (b[4] - b[2]) }
     for _, g in ipairs { 0, TRY.text, -TRY.text } do
@@ -213,6 +231,14 @@ local function best_line(pen, box, side, aim)
   return best, least
 end
 
+-- a text beside a range of things needs no line; returns how far it is from the middle of them
+local function beside_range(box, side, aim)
+  if not aim.range then return nil end
+  local b, j = aim.box(side), 3 - along(side)
+  local far = side[j] > 0 and box[j] - b[j + 2] or b[j] - box[j + 2]
+  return far < REACH and far + (b[j + 2] - b[j]) / 2 or nil
+end
+
 -- ---------------------------------------------------------------- the choice of places
 local SIDES = { 'above', 'below', 'right', 'left' }        -- the earlier wins a tie
 
@@ -226,14 +252,19 @@ local function on_side(notes, name)
   return out
 end
 
--- what all lines of the notes on one side cost
+-- what all places and lines of the notes on one side cost
 local function side_cost(pen, notes, name)
   local list, side, sum = on_side(notes, name), SIDE[name], 0
   if #list == 0 then return 0 end
   local line = line_up(pen, list, side)
-  for k, note in ipairs(list) do for _, aim in ipairs(note.aims) do
-    sum = sum + select(2, best_line(pen, line.boxes[k], side, aim))
-  end end
+  for k, note in ipairs(list) do
+    local box = line.boxes[k]
+    if G.overlap(box, pen.picture, 0) then sum = sum + COST.inside end
+    for _, aim in ipairs(note.aims) do
+      local far = beside_range(box, side, aim)
+      sum = sum + (far and COST.length * far or select(2, best_line(pen, box, side, aim)))
+    end
+  end
   return sum
 end
 
@@ -260,7 +291,9 @@ local function write_side(pen, notes, side)
   local line = line_up(pen, notes, side)
   for k, note in ipairs(line.leaders and notes or {}) do for _, aim in ipairs(note.aims) do
     local style = chain(aim.leg and 'tnpoint' or 'tnleader', note.line)
-    pen:line(style, G.polyline(best_line(pen, line.boxes[k], side, aim)))
+    if not beside_range(line.boxes[k], side, aim) then
+      pen:line(style, G.polyline(best_line(pen, line.boxes[k], side, aim)))
+    end
   end end
   for k, note in ipairs(notes) do
     local how = { style = note.style, room = line.rooms[k], hang = along(side) == 1 }
@@ -270,6 +303,7 @@ end
 
 function Leader.write(pen, marks)
   local notes = {}
+  pen.picture = pen:extent()                       -- of everything but the notes
   for _, n in ipairs(marks) do
     local note, given = read(pen, n), n.look.label
     if given and not (given == 'above' or given == 'below' or given == 'left' or given == 'right') then

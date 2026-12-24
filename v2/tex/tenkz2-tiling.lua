@@ -239,6 +239,16 @@ local function cells_of(net, area, holes)
   return out
 end
 
+-- The name of an area is a note about all of it, that of a hole stands in its middle.
+local function name_of(cell, area)
+  if cell.text == '' then return nil end
+  local b = area.corners and Geometry.bounds(area.corners)
+  local name = { text = cell.text, mods = { { key = 'text' }, table.unpack(cell.mods, 2) }, free = true }
+  if area.tiling == 'none' then name.site = area.site or { (b[1] + b[3]) / 2, (b[2] + b[4]) / 2 }
+  else name.mods[1].key, name.area = 'note', { { { b[1], b[2] }, { b[3], b[4] } } } end
+  return name
+end
+
 N.hook('read', function(net, cells)
   local areas, holes, out = {}, {}, {}
   for _, cell in ipairs(cells) do
@@ -252,8 +262,11 @@ N.hook('read', function(net, cells)
   for _, cell in ipairs(cells) do
     local area = areas[cell]
     if not area then out[#out + 1] = cell
-    elseif area.tiling ~= 'none' then
-      for _, c in ipairs(cells_of(net, area, holes)) do out[#out + 1] = c end
+    else
+      if area.tiling ~= 'none' then
+        for _, c in ipairs(cells_of(net, area, holes)) do out[#out + 1] = c end
+      end
+      out[#out + 1] = name_of(cell, area)
     end
   end
   for i = 1, math.max(#cells, #out) do cells[i] = out[i] end
