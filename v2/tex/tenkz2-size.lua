@@ -151,7 +151,7 @@ end
 
 -- size=2  is the height of a tensor with a label and the width of every other one
 local function given_size(n)
-  local k = tonumber(n.look.size) or S.fail('size=%s is not a number', n.look.size)
+  local k = n.look.size
   if n.class == 'label' and not n.beside and not n.def.points then n.w, n.h = n.w - n.h + k, k
   else n.w, n.h = k, k * n.h / n.w end
 end

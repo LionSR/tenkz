@@ -21,6 +21,7 @@ local G = require_tenkz 'geometry'
 local Path = require_tenkz 'path'
 local Way = {}
 
+-- a site as a point of the paper with its depth behind it, and back; V is the axis of the rows
 function Way.to_plane(V, p) return { p[1], p[V], p[5 - V] } end
 function Way.to_site(V, q)
   local p = { q[1] }

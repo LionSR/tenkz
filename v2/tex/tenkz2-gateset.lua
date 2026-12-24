@@ -195,10 +195,10 @@ function Set.power(text, known)
   return base, bits
 end
 
--- A rotation by right angles is the gate that is such a rotation:  rz, { 'pi/2' }  ->  s ; any other gate is
--- itself.
 local TURNS = { rx = { [0] = 'id', 'sx', 'x', 'sxdg' }, ry = { [0] = 'id', 'sy', 'y', 'sydg' },
                 rz = { [0] = 'id', 's', 'z', 'sdg' }, p = { [0] = 'id', 's', 'z', 'sdg' } }
+-- A rotation by right angles is the gate that is such a rotation:  rz, { 'pi/2' }  ->  s ; any other gate is
+-- itself.
 function Set.turn(name, args)
   local angle = TURNS[name] and Angle.value(args[1])
   local quarters = angle and angle / (math.pi / 2)

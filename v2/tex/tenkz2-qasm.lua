@@ -107,8 +107,7 @@ end
 
 --  ctrl(2) @ inv @ rz  ->  the rest and what stands before it
 local INVERSE = { s = 'sdg', t = 'tdg', sx = 'sxdg', sdg = 's', tdg = 't', sxdg = 'sx' }
-local SELF = {}
-for name in ('id x y z h swap'):gmatch '%a+' do SELF[name] = true end
+local SELF = S.set 'id x y z h swap'
 
 local function inverse(op)
   local known = INVERSE[op.gate] or SELF[op.gate] and op.gate
@@ -249,6 +248,7 @@ function Reader:block(src)
   end)
 end
 
+-- the program of a text of OpenQASM 2 or 3
 function Qasm.read(src)
   local self = Reader.new()
   self:block((src:gsub('//[^\n]*', ''):gsub('/%*.-%*/', '')))
@@ -260,9 +260,8 @@ local BEFORE = { X = { 'h' }, Y = { 'sdg', 'h' }, Z = {} }         -- from this 
 local AFTER = { X = { 'h' }, Y = { 'h', 's' }, Z = {} }
 
 -- what stdgates.inc has; everything else is written with  ctrl @  or by its steps
-local STANDARD = {}
-for name in ([[id x y z h s sdg t tdg sx p rx ry rz swap cx cy cz ch cp crx cry crz ccx
-  cswap]]):gmatch '%a+' do STANDARD[name] = true end
+local STANDARD = S.set [[
+  id x y z h s sdg t tdg sx p rx ry rz swap cx cy cz ch cp crx cry crz ccx cswap]]
 
 local function name_with_controls(op, known)
   local name = #op.open == 0 and Set.join(op.gate, #op.controls)
@@ -327,6 +326,7 @@ local function write_definition(gate)
 end
 
 local HEAD = 'OPENQASM 3.0;\ninclude "stdgates.inc";\n'
+-- the text of a program, in OpenQASM 3
 function Qasm.write(program)
   local out, bits, place = {}, 0, {}
   local function q(k) return 'q[' .. k - 1 .. ']' end

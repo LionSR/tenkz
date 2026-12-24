@@ -12,7 +12,7 @@
 ## quant-ph/0501096 | Sequential generation: one gate after another makes a matrix product state
 \circuit[downward]{ |0\rangle & |0\rangle & |0\rangle & |0\rangle & |0\rangle \\ & & & U : wide=2 & \\ & & U : wide=2 & & \\ & U : wide=2 & & & \\ U : wide=2 & & & & } = \tn{ A : down, left=none & A : down & A : down & A : down & \urcorner }
 ## 2404.16083 Fig. 3(a) | A measurement of two ends joins two short states and leaves a defect
-\tn{ \ulcorner & A : down & \cdots & A : down & \urcorner & \ulcorner & A : down & \cdots & A : down & \urcorner \\ & & & & \meter : up & & & & & } \to \tn{ \ulcorner & A : down & \cdots & A : down & D & A : down & \cdots & A : down & \urcorner }
+\tn{ \ulcorner & A : down & \cdots & A : down & \urcorner & \ulcorner & A : down & \cdots & A : down & \urcorner \\ & & & & \meter & & & & & } \to \tn{ \ulcorner & A : down & \cdots & A : down & D & A : down & \cdots & A : down & \urcorner }
 ## 2404.16083 Fig. 3(b) | Operators on the bonds are pushed to the site, or from one bond to the other
 \tn{ O_\ell & A : down & O_r } = \tn{ A : down \\ O_p : gate } \qquad \tn{ A : down & O_r \\ O_p^\dagger : gate & } = \tn{ O_\ell^\dagger & A : down }
 ## 2404.16083 Fig. 3(d) | The same under a control: the block decides which operators act
@@ -38,7 +38,7 @@
 ## 2405.09615 Eq. (1) | A tensor that measurement and feedforward can prepare: a state, a Clifford unitary, an isometry
 \tn{ A } \propto \circuit{ \psi & & V : tall=3, out_{1,3}=none \\ & U_C : tall=3 & \\ & & \\ & & : none }
 ## 2405.09615 Eqs. (2), (3) | Three separate tensors, and measurements between them that leave operators on the bonds
-\tn{ & & \meter : down & & & \meter : down & & & \\ \llcorner & A_1 & \lrcorner & \llcorner & A_2 & \lrcorner & \llcorner & A_3 & \lrcorner } = \tn{ \llcorner & A_1 & P_1 & A_2 & P_2 & A_3 & \lrcorner }
+\tn{ & & \meter & & & \meter & & & \\ \llcorner & A_1 & \lrcorner & \llcorner & A_2 & \lrcorner & \llcorner & A_3 & \lrcorner } = \tn{ \llcorner & A_1 & P_1 & A_2 & P_2 & A_3 & \lrcorner }
 ## 2405.09615 Eqs. (5), (6) | The operators are a basis: orthogonal and complete
 \tn{ ( & P_j & ) \\ & P_i^* & } = \delta_{ij} \qquad \sum_i \tn{ \llcorner & P_i & \lrcorner \\ \ulcorner & P_i^* & \urcorner } = \tn{ | & | }
 ## 2405.09615 Eqs. (10)--(13) | Each operator is pushed to the right until it meets the end

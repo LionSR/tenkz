@@ -76,6 +76,12 @@ local function between(net, who, other)
   return t
 end
 
+-- What  \on ,  \wire  and other clauses mean by an item, which is a site or a text:
+--   .site .middle   where it is, and the middle of what stands there
+--   .node .name     the tensor there, and what the item calls it;  .word  the leg that it names
+--   .leg .ends      a wire by one of its legs, and the two targets between which it goes
+--   .block          a box of sites
+--   .is_point       it is given by its coordinates
 function Refer.target(net, item)
   if type(item) == 'table' then return at_point(net, item) end
   local key = Refer.key(item)
@@ -279,6 +285,7 @@ local function covered(net, mark)
   end end
 end
 
+-- the corners of all faces, and the tensors that stand there
 function Refer.faces(net)
   local period = periods(net)
   for _, mark in ipairs(net.remarks) do
@@ -286,6 +293,7 @@ function Refer.faces(net)
   end
 end
 
+-- what every remark is about:  .on  its targets, or the range that it covers
 function Refer.targets(net)
   for _, mark in ipairs(net.remarks) do
     if mark.cell and mark.cell.area then

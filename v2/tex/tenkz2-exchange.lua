@@ -131,7 +131,7 @@ local function write_json(document)
   return Format.write(document)
 end
 
-Exchange.WRITE = {
+local WRITE = {
   tex = write_tex, json = write_json, svg = write_svg, tikz = write_tikz, lean = write_lean,
   qasm = one_circuit 'qasm', stim = one_circuit 'stim',
 }
@@ -139,8 +139,8 @@ Exchange.WRITE = {
 -- A text, or a list of them for what holds one picture in a file.   src  is the text that the document was
 -- read from, with its declarations.
 function Exchange.write(document, kind, T, src)
-  local write = Exchange.WRITE[kind] or S.fail('nothing is written as  %s , only  %s', kind,
-    table.concat(S.sorted(Exchange.WRITE), '  '))
+  local write = WRITE[kind] or S.fail('nothing is written as  %s , only  %s', kind,
+    table.concat(S.sorted(WRITE), '  '))
   return write(document, T, src)
 end
 

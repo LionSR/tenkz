@@ -33,4 +33,4 @@
 ## ZX calculus | Fusion of spiders
 \graph{ \alpha : z, (-1,1), (-1,-1) & \beta : z, (1,1), (1,-1) \\ \wire \alpha, \beta } = \graph{ \alpha+\beta : z, (-1,1), (-1,-1), (1,1), (1,-1) }
 ## detectors | A graph of detectors in space and time
-\tn[peps, gap=.7, layer=2]{ : point \at (x,y,z) \for x=1..3, y=1..3, z=1..3 \\ \wire (x,y,z), (x+1,y,z) \for x=1..2, y=1..3, z=1..3 \\ \wire (x,y,z), (x,y+1,z) \for x=1..3, y=1..2, z=1..3 \\ \wire (x,y,z), (x,y,z+1) \for x=1..3, y=1..3, z=1..2 }
+\tn[peps, layer=2]{ : point \at (x,y,z) \for x=1..3, y=1..3, z=1..3 \\ \wire (x,y,z), (x+1,y,z) \for x=1..2, y=1..3, z=1..3 \\ \wire (x,y,z), (x,y+1,z) \for x=1..3, y=1..2, z=1..3 \\ \wire (x,y,z), (x,y,z+1) \for x=1..3, y=1..3, z=1..2 }

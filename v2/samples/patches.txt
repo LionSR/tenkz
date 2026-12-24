@@ -23,7 +23,7 @@
 ## 1808.02892 Fig. 37 | A patch, its four corners and its two kinds of boundary: [[35,1]]
 \code{ : surface \face (1,1)..(7,5) \\
   : point, size=.7 \at (x,y) \for x=1..7..6, y=1..5..4 \\
-  "rough" : blue \on (1,y)..(7,y) \for y=1..5..4 \\ "smooth" : red \on (x,1)..(x,5) \for x=1..7..6 \\ d : span, below \on (1,1)..(7,1) }
+  "rough" : blue \on (1,y)..(7,y) \for y=1..5..4 \\ "smooth" : red \on (x,1)..(x,5) \for x=1..7..6 \\ d : span \on (1,1)..(7,1) }
 ## 1808.02892 Fig. 43 | Six corners: the upper boundary changes its kind twice, [[60,2]]
 \code{ : surface \face (1,1), (12,1), (12,5), (10,5), (5,5), (1,5) }
 ## 1808.06709 Fig. 6 | Merge and split: new checks, whose product is $\bar Z_1\bar Z_2$, are measured in the seam; $[[50,2]]\to[[55,1]]$

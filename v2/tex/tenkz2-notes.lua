@@ -63,8 +63,7 @@ local function around_corners(pen, n, pad)
 end
 
 function write.region(pen, n)
-  local pad = tonumber(n.look.pad)
-  local path, b
+  local pad, path, b = n.look.pad, nil, nil
   if n.corners then path, b = around_corners(pen, n, pad or pen.frame.size / 2 + M.region.pad)
   else path, b = L.contour(pen.frame, n, pad or min(M.region.pad, M.region.tight * pen.frame.gap)) end
   local cx, cy, w, h = (b[1] + b[3]) / 2, (b[2] + b[4]) / 2, b[3] - b[1], b[4] - b[2]
@@ -146,7 +145,7 @@ local function line(pen, n)
   local a, b = place(frame, n.from), place(frame, n.to)
   local wide = abs(b[1] - a[1]) >= abs(b[2] - a[2])
   local up = n.look.label == 'above' or n.look.label == 'left'
-  local extend = arrow and 0 or tonumber(n.look.extend) or frame.size / 2 + st.leg
+  local extend = arrow and 0 or n.look.extend or frame.size / 2 + st.leg
   local d = unit { b[1] - a[1], b[2] - a[2] }
   if d[1] == 0 and d[2] == 0 then d = { 0, 1 } end
   a = { a[1] - extend * d[1], a[2] - extend * d[2] }
@@ -368,6 +367,7 @@ local function is_said_above(net, n)
   return false
 end
 
+-- everything written beside the tensors: remarks, and the names of legs, wires and strings
 function Notes.write(pen)
   local net, pointing = pen.net, {}
   for _, n in ipairs(net.remarks) do

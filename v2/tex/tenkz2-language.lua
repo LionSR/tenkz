@@ -20,9 +20,7 @@ local languages = {}
 -- `words' are options of the language and not of the picture:  given  holds those that are there;
 -- `between' stands between the statements that a loop makes.
 function Language.reader(name, words, read, between)
-  local known = {}
-  for word in words:gmatch '%a+' do known[word] = true end
-  languages[name] = { words = known, read = read, between = between or ' ' }
+  languages[name] = { words = S.set(words), read = read, between = between or ' ' }
 end
 
 -- A language whose text is no picture but says where one is:  find(body, given)  returns this picture, as
@@ -51,7 +49,7 @@ function Language.translate(w, picture)
   local name = w.languages[picture.command]
   if not name or name == '' then return picture.opt, picture.body end
   local language = languages[name]
-  if not language then return name .. ', ' .. picture.opt, picture.body end
+  if not language then return W.chain(name, picture.opt), picture.body end
   local given, others = sort_out(w, picture.opt, language.words)
   if language.find then
     local found = language.find(picture.body, given)

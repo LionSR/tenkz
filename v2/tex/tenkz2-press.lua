@@ -14,14 +14,17 @@ local function preamble(src)
   return src and src:match '^(.-)\\begin%s*{document}' or '\\documentclass{article}\n\\usepackage{tenkz2}\n'
 end
 
+-- a path as a word of the shell
 function Press.quote(path) return "'" .. path:gsub("'", "'\\''") .. "'" end
 local quote = Press.quote
 
+-- run a command; did it go well?
 function Press.shell(command)
   local ok = os.execute(command .. ' >/dev/null 2>&1')
   return ok == true or ok == 0
 end
 
+-- the text of a file; nothing if there is none
 function Press.read(path)
   local f = io.open(path)
   if not f then return nil end

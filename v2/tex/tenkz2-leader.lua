@@ -28,6 +28,7 @@ local TRY = { thing = .3, text = .6 }  -- leaders also begin at this fraction, e
 -- costs more than the one before it in SIDES, and a place moved by half a cell more than the first.
 local COST = { wire = .5, slant = .35, corner = .1, length = .4, inside = 1, side = .1, shift = .2 }
 
+-- the style of the text of a remark
 function Leader.text_style(n)
   local tint = Pen.colour(n.look.tint)
   return chain(tint and 'text=' .. tint, n.sty.label)
@@ -301,6 +302,7 @@ local function write_side(pen, notes, side)
   end
 end
 
+-- place these remarks and draw them with their lines
 function Leader.write(pen, marks)
   local notes = {}
   pen.picture = pen:extent()                       -- of everything but the notes

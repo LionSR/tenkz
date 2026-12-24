@@ -12,7 +12,8 @@ local W = require_tenkz 'world'
 local N = require_tenkz 'net'
 require_tenkz 'tiling'
 local Q = {}
-W.word('checks', 'letters', 'least')
+W.word('checks', 'letters')
+W.quantity 'least'
 
 -- checks={X,Z}  is two checks,  checks=XZZX  one with a letter for each corner
 local function read_paulis(mark)
@@ -46,7 +47,7 @@ local function cut_off(mark)
   mark.bulge = #corners < #mark.corners
   mark.corners, mark.at = corners, qubits
   if mark.look.letters then mark.corner_texts = texts end
-  return #corners >= (tonumber(mark.look.least) or 2)
+  return #corners >= (mark.look.least or 2)
 end
 
 N.hook('join', function(net)
@@ -76,6 +77,7 @@ local function checks_of(net)
   return n, checks, index
 end
 
+-- do two products of Pauli operators commute
 function Q.commute(a, b)
   local even = true
   for q in pairs(a.x) do if b.z[q] then even = not even end end

@@ -120,6 +120,7 @@ local function next_command(w, s, i)
   end
 end
 
+-- a text as a formula
 function Source.formula(w, s)
   local out, from = {}, 1
   while true do
@@ -137,6 +138,7 @@ function Source.formula(w, s)
   return out
 end
 
+-- its pictures
 function Source.pictures_in(formula)
   local out = {}
   for k = 2, #formula, 2 do out[#out + 1] = formula[k] end
@@ -159,16 +161,13 @@ function Source.pictures(w, src)
 end
 
 -- ---------------------------------------------------------------- equations
-local DISPLAY = { equation = true, multline = true, align = true, alignat = true, flalign = true,
-                  gather = true }
-local ONE_EQUATION = { equation = true, multline = true }
+local DISPLAY = S.set 'equation multline align alignat flalign gather'
+local ONE_EQUATION = S.set 'equation multline'
 
 -- A display may say several things side by side, with a space, a word or another relation in between.
-local BETWEEN = {}
-for word in ([[\quad \qquad \text \mbox ; \ne \neq \approx \simeq \sim \cong \propto \to \mapsto
-  \le \ge \leq \geq < > \Rightarrow \implies \iff \Leftrightarrow \Longrightarrow]]):gmatch '%S+' do
-  BETWEEN[word] = true
-end
+local BETWEEN = S.set [[
+  \quad \qquad \text \mbox ; \ne \neq \approx \simeq \sim \cong \propto \to \mapsto
+  \le \ge \leq \geq < > \Rightarrow \implies \iff \Leftrightarrow \Longrightarrow]]
 
 --   chains   .all                the chains so far
 --            .apart              what has there been since the last thing that counts?  'sign' for
@@ -219,7 +218,7 @@ function Chains:text(s)
   end
 end
 
-function Source.chains(formula)
+local function chains_of(formula)
   local chains = setmetatable({ all = { { { '' } } } }, Chains)
   for k, x in ipairs(formula) do
     if k % 2 == 1 then chains:text(x)
@@ -237,7 +236,7 @@ end
 local function equal_pairs(formula)
   local out = {}
   local function add(p, q) if #p + #q > 2 then out[#out + 1] = { p, q } end end
-  for _, chain in ipairs(Source.chains(formula)) do
+  for _, chain in ipairs(chains_of(formula)) do
     for k = 2, #chain do add(chain[k - 1], chain[k]) end
     if #chain > 2 then add(chain[1], chain[#chain]) end
   end
@@ -348,7 +347,7 @@ local function read_proof(w, src, first, last)
     rel, i = optional(text, 1)
     reason, i = mandatory(text, i)
     local after = with_options(Source.formula(w, text:sub(i)), options)
-    local chains, next_ones = Source.chains(before), Source.chains(after)
+    local chains, next_ones = chains_of(before), chains_of(after)
     steps[#steps + 1] = { before = chains[#chains][#chains[#chains]], after = next_ones[1][1],
                           line_of = before, rel = S.trim(rel or '='), reason = S.trim(reason or ''),
                           line = line_at(src, from + by - 1) }
@@ -377,6 +376,7 @@ local function next_display(src, i)
   end
 end
 
+-- all proofs of a document
 function Source.proofs(w, src)
   local out, signs = {}, hide_newlines(src)
   local display = next_display(signs, 1)

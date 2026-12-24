@@ -66,7 +66,7 @@ U = \tn[diagonal]{ U } = 2\, \tn{ h : block, dot, upleft & : matrix, ring & h : 
 ## 2106.07686 2505.11489 Eqs. (247)-(249) | Three neighbouring units become three units, in each of the three directions
 \tn[threeways]{ : three, orange \\ \circ \at left, down, downright } = \tn[threeways]{ : wires={left-upleft, down-up, downright-right} \\ \circ \at left, down, downright } \qquad \tn[threeways]{ : three, orange \\ \circ \at upleft, left, down } = \tn[threeways]{ : wires={upleft-up, left-right, down-downright} \\ \circ \at upleft, left, down } \qquad \tn[threeways]{ : three, orange \\ \circ \at up, upleft, left } = \tn[threeways]{ : wires={up-right, upleft-downright, left-down} \\ \circ \at up, upleft, left }
 ## 2105.08022 2505.11489 Eqs. (250), (251) | Interactions round a face: a gate on one site, controlled by both neighbours
-\tn{ : block, dot, black, up, down & U : mark=none & : block, dot, black, up, down } \qquad \tn{ U : mark=none \for x=1..7, y=1..5 \where mod(x+y,2)=0 \\ : mpo, dot, black \for x=1..7, y=1..5 \where mod(x+y,2)=1 } = \tn[diagonal]{ + : red \for x=1..6, y=1..6 \where x+y>3 and x+y<10 and abs(x-y)<5 }
+\tn{ : block, dot, black, up, down & U & : block, dot, black, up, down } \qquad \tn{ U \for x=1..7, y=1..5 \where mod(x+y,2)=0 \\ : mpo, dot, black \for x=1..7, y=1..5 \where mod(x+y,2)=1 } = \tn[diagonal]{ + : red \for x=1..6, y=1..6 \where x+y>3 and x+y<10 and abs(x-y)<5 }
 ## 2505.11489 Eq. (255) | Unitary along a tree: units on all legs but one are a unit on this one
 \tn{ : block, orange, up*3, down*3 \\ \circ \at up, down_k \for k=1..2 } = \tn{ : block, orange, up*3, down*3 \\ \circ \at up, down_k \for k=2..3 } = q^{z-2}\, \tn{ | \\ \circ \at up }
 ## 2302.07280 2505.11489 Eq. (260) | A biunitary: areas carry labels as well as wires
@@ -86,7 +86,7 @@ U = \tn[diagonal]{ : face, red, pale \face (0,1), (1,1), (1,2), (0,2) \\ : face,
 ## 1904.02140 | Only the gates in the light cone of an operator matter
 \tn[diagonal]{ U : clear \for x=1..13, y=1..13 \where x+y>9 and x+y<14 and abs(x-y)<9 \\ \bar U : clear \for x=1..13, y=1..13 \where x+y>13 and x+y<18 and abs(x-y)<9 \\ U \for x=1..7, y=1..6 \where x+y>9 \\ \bar U \for x=7..13, y=7..13 \where x+y<18 \\ b : matrix, dot, black \at (7,6.5) }
 ## 1911.11175 Fig. 1 | A matrix product state evolves in time; the transfer matrix acts across space
-\tn[diagonal]{ U \for x=1..9, y=1..9 \where x+y>5 and x+y<10 and abs(x-y)<6 \\ \bar U \for x=1..9, y=1..9 \where x+y>9 and x+y<14 and abs(x-y)<6 \\ \Psi \at (x,5-x) \for x=0..5 \\ a : matrix, dot, black \at (5,4.5) \\ E(t) : band, violet, label=above \on (3,2)--(7,6) }
+\tn[diagonal]{ U \for x=1..9, y=1..9 \where x+y>5 and x+y<10 and abs(x-y)<6 \\ \bar U \for x=1..9, y=1..9 \where x+y>9 and x+y<14 and abs(x-y)<6 \\ \Psi \at (x,5-x) \for x=0..5 \\ a : matrix, dot, black \at (5,4.5) \\ E(t) : band, violet \on (3,2)--(7,6) }
 ## 2202.12306 | An influence matrix: everything to the left of a cut, seen as one state in time
 \tn[diagonal]{ F \for x=1..7, y=1..7 \where x+y>4 and x+y<11 and x-y<0 \\ \circ \at up, left, right_k, down_k \for k=1..2 } = \tn{ I : block, tall=3, right*5 }
 ## 2207.14280 Fig. 6(d) | A state moves across space: swaps on both sides of dual-unitary gates

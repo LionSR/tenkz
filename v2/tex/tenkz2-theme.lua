@@ -10,14 +10,10 @@ local Spell = require_tenkz 'spell'
 local W = require_tenkz 'world'
 local Theme = {}
 
-local function words(s)
-  local set = {}
-  for word in s:gmatch '%a+' do set[word] = true end
-  return set
-end
-local NUMBER = words 'size gap rowgap leg dot stroke rounding colour asked'
-local OPTION = words 'theme palette shape'
-local LOOK = words 'tint shape label size rotate bare clear lying pad mark'
+local NUMBER = S.set 'size gap rowgap shear layer leg dot stroke rounding colour asked'
+local OPTION = S.set 'theme palette shape'
+local LOOK = S.set 'tint shape label size rotate bare clear lying pad mark'
+-- the words whose values are numbers
 Theme.NUMBER = NUMBER
 
 -- ---------------------------------------------------------------- looks
@@ -68,6 +64,7 @@ function Theme.options(w, name)
   return out
 end
 
+-- the looks of a theme
 function Theme.looks(w, name)
   local looks = { sty = {}, of = {}, called = {} }
   for _, o in ipairs(Theme.options(w, name)) do
@@ -110,6 +107,7 @@ local function only_looks(w, of, style)
   end
 end
 
+-- \tntheme 
 function Theme.declare(w, name, how)
   local list = S.options(how)
   for _, o in ipairs(list) do

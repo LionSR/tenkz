@@ -35,7 +35,7 @@ A_{abcd,\mu\nu} = \tn[circle, bond[red]]{ O_d : mpo \at (x,1) \for x=1..4 \\ \mu
 ## 2112.09091 | Two lines fuse and split again
 \tn{ | & | } = \sum_{\gamma,\mu} \tn{ \mu : vertex, up={\alpha,\beta}, down=\gamma & \\ \mu : covertex, down={\alpha,\beta} & }
 ## 2112.09091 | Small and coloured
-\tn[size=1, gap=.6]{ O : mpo, violet, sharp, up*2={a,b}, down=a+b, left=a, right=b }
+\tn[size=1]{ O : mpo, violet, sharp, up*2={a,b}, down=a+b, left=a, right=b }
 ## 2112.09091 | Matrices on the legs of a tensor
 \tn{ & Z & \\ - & A : mpo, violet, label=none & - \\ & & } = \tn{ Z : up & Z : up \\ A & A }
 ## 2112.09091 | Controlled gates as tensors

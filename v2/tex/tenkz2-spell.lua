@@ -20,7 +20,7 @@ local function distance(a, b)
 end
 
 -- the known word most like this one; each list has the words it knows as keys
-function Spell.nearest(word, lists)
+local function nearest(word, lists)
   local best, least = nil, math.max(1, #word // 3) + 1
   for _, list in ipairs(lists) do for known in pairs(list) do
     local d = known == '' and math.huge or distance(word, known)
@@ -31,7 +31,7 @@ end
 
 -- fail because there is no  what  with this name
 function Spell.fail(what, word, ...)
-  local near = Spell.nearest(word, { ... })
+  local near = nearest(word, { ... })
   S.fail('there is no %s  %s%s', what, word, near and ' , but there is  ' .. near or '')
 end
 

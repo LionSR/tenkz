@@ -144,8 +144,8 @@ local function end_beside(frame, l, len)
   l.e[k] = (from + len) * d[k]
 end
 
+local MARK = S.set '> < /'
 -- the mark  > < /  that a style puts in the middle of its strand, and the style without it
-local MARK = { ['>'] = true, ['<'] = true, ['/'] = true }
 function Ends.marked(style)
   if not (style and style:find '[></]') then return nil, style end
   local mark, rest = nil, {}
@@ -219,6 +219,7 @@ local function each_leg(net, visit)
   for _, n in ipairs(net.nodes) do for _, l in ipairs(n.legs) do visit(l, n) end end
 end
 
+-- where the legs begin,  .p , and leave,  .d ; and the places of tensors that stand on wires
 function Ends.find(net, frame)
   for _, line in ipairs(net.drawn) do
     local n = line.joint

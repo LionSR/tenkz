@@ -10,14 +10,17 @@ function G.num(x)
   return s == '-0' and '0' or s
 end
 local num = G.num
+-- a point as TikZ writes it
 function G.pt(p) return '(' .. num(p[1]) .. ',' .. num(p[2]) .. ')' end
 local pt = G.pt
+-- and a line through some points
 function G.polyline(points)
   local out = {}
   for i, p in ipairs(points) do out[i] = pt(p) end
   return table.concat(out, '--')
 end
 
+-- the direction of a vector; the vector 0 has none and stays
 function G.unit(d)
   local n = sqrt(d[1] ^ 2 + d[2] ^ 2)
   return n < 1e-9 and { 0, 0 } or { d[1] / n, d[2] / n }
@@ -31,6 +34,7 @@ function G.polygon(def, w, h)
   return out
 end
 
+-- is a point inside of a polygon; inside the outline of a tensor
 function G.inside_polygon(q, x, y)
   local inside, a = false, q[#q]
   for _, b in ipairs(q) do
@@ -99,6 +103,7 @@ local function in_box(n, x, y, corner)
   return x * x + y * y <= r * r + 1e-9
 end
 
+-- is a point inside of the outline of a tensor, whose corners are rounded so much
 function G.contains(n, p, corner)
   if n.loops then
     local inside = false

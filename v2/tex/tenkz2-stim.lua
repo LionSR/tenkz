@@ -6,12 +6,6 @@ local Set = require_tenkz 'gateset'
 local Program = require_tenkz 'program'
 local Stim = {}
 
-local function words(s)
-  local out = {}
-  for word in s:gmatch '%S+' do out[word] = true end
-  return out
-end
-
 -- ---------------------------------------------------------------- reading
 local OTHER = { CNOT = 'CX', ZCX = 'CX', ZCY = 'CY', ZCZ = 'CZ', SQRT_Z = 'S', SQRT_Z_DAG = 'S_DAG',
                 H_XZ = 'H', MZ = 'M', RZ = 'R', MRZ = 'MR', SWAPCZ = 'CZSWAP', CORRELATED_ERROR = 'E' }
@@ -173,6 +167,7 @@ local function instructions(lines, first, last, visit)
   end
 end
 
+-- the program of a text of Stim
 function Stim.read(src)
   local lines = {}
   for line in (src .. '\n'):gmatch '(.-)\r?\n' do
@@ -263,6 +258,7 @@ local function write_gate(self, op)
   else self:line(gate, self:targets(op.on)) end
 end
 
+-- the text of a program
 function Stim.write(program)
   program = program:plain()
   local self, plain = setmetatable({ names = {}, place = {}, count = 0 }, Writer), true

@@ -8,12 +8,14 @@ local Linear = {}
 
 -- ---------------------------------------------------------------- numbers
 local function gcd(a, b) return b == 0 and a or gcd(b, a % b) end
+-- the fraction p/q
 local function number(p, q)
   if q < 0 then p, q = -p, -q end
   local d = gcd(math.abs(p), q)
   return { p // d, q // d }
 end
-Linear.number = number
+Linear.number = number                             -- see above
+-- the product of two of them, and the quotient
 function Linear.times(a, b) return number(a[1] * b[1], a[2] * b[2]) end
 function Linear.over(a, b) return number(a[1] * b[2], a[2] * b[1]) end
 local times, over = Linear.times, Linear.over
@@ -32,6 +34,7 @@ end
 -- ---------------------------------------------------------------- relations
 local Relations = {}
 Relations.__index = Relations
+-- no relations yet
 function Linear.relations() return setmetatable({ value = {}, rows = {} }, Relations) end
 
 -- a sum  { { number, name }, ... }  in the free names; a new name is free

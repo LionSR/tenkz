@@ -13,4 +13,4 @@ s_0 = \tn[layers]{ G^l : block, tall=3 & M^c & G^r : block, tall=3 \\ & O & \\ &
 ## 2110.12726 (56) | A geometric series of the channel in the direction of a row
 s_x(k) = e^{ik}\; \tn[layers]{ G^l : block, tall=3 & M^c \\ & O \\ & \bar M^c \\ : region, hollow, dashes \on (2,2) } \left( 1 - e^{ik}\; \tn[layers]{ M^r \\ O \\ \bar M^r } \right)^{\!-1} \tn[layers]{ M^c & G^r : block, tall=3 \\ O & \\ \bar M^c & \\ : region, hollow, dashes \on (1,2) } + \mathrm{h.c.}
 ## 1809.06747 (50) | The norm of an excited state: a site, its four corners and the environments on all sides
-\tn[lattice, corner[diamond, hollow]]{ & \rho : block, hollow, wide=3, front* & & & \\ \rho : block, hollow, tall=3, right* & : corner & | & : corner & \rho : block, hollow, tall=3, left* \\ & - & O : site & - & \\ & : corner & | & : corner & \\ & \rho : block, hollow, wide=3, back* & & & }
+\tn[lattice, corner[diamond, hollow]]{ & \rho : block, hollow, wide=3, front* & & & \\ \rho : block, hollow, tall=3, right* & : corner & | & : corner & \rho : block, hollow, tall=3, left* \\ & - & O : site & - & \\ & : corner & | & : corner & \\ & \rho : block, hollow, wide=3 & & & }

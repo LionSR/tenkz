@@ -22,10 +22,12 @@ local Set = require_tenkz 'gateset'
 local Program = {}
 Program.__index = Program
 
+-- an empty one
 function Program.new()
   return setmetatable({ qubits = {}, parities = {}, gates = {}, places = {} }, Program)
 end
 
+-- one more operation; what it does not say is empty
 function Program:add(op)
   op.on, op.args = op.on or {}, op.args or {}
   op.controls, op.open = op.controls or {}, op.open or {}
@@ -68,6 +70,7 @@ local function carry_out(program, gates, visit)
   end
 end
 
+-- the same without gates of its own, each replaced by what it is made of
 function Program:plain()
   if #self.gates == 0 then return self end
   local out = Program.new()

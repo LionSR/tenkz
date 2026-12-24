@@ -9,7 +9,7 @@ local Course = {}
 local max, min, abs, floor = math.max, math.min, math.abs, math.floor
 
 -- the part of a path outside the tensors at which it begins and ends
-function Course.clip(frame, path, l, m)
+local function clip(frame, path, l, m)
   if not path then return nil end
   local corner = frame.net.st.rounding
   path = path:leave(l.node, corner)
@@ -91,14 +91,14 @@ function Course.between(frame, l, m)
   local drawn = l.link or l.way and #l.way.via > 0
   if not path and Course.is_loop(frame, l) then path = loop(frame, l, m) end
   if not path and not drawn and facing_away(l, m) then path = around(frame, l, m) end
-  return Course.clip(frame, path or direct(frame, l, m), l, m)
+  return clip(frame, path or direct(frame, l, m), l, m)
 end
 
 -- from the open leg l to its end
 function Course.open(frame, l)
   local back = { -l.d[1], -l.d[2] }
   local path = l.course or curve(frame, l.way, l.p, l.d, l.e, back, l.fan or l.free)
-  return Course.clip(frame, path, l)
+  return clip(frame, path, l)
 end
 
 return Course

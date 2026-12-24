@@ -38,7 +38,7 @@ local function open_legs(net)
 end
 
 local SIDE = { left = 1, right = 2, up = 3, down = 4, back = 5, front = 6, start = 7, ['end'] = 8 }
-local CLOSED = { left = true, right = true, back = true, front = true }
+local CLOSED = S.set 'left right back front'
 
 -- side by side; on the left and right from top to bottom, elsewhere from left to right
 local function rank(net, l)
@@ -134,6 +134,7 @@ local function name_open_end(l)
   end
 end
 
+-- the names of the open legs, by side and number, and the texts at them:  .open
 function Rim.name(net)
   local count, signature = {}, {}
   net.open = {}

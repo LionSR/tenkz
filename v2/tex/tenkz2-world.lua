@@ -5,15 +5,22 @@ local Number = require_tenkz 'number'
 local Spell = require_tenkz 'spell'
 local W = {}
 
+-- the directions of the lattice by their words
 W.DIR = {
   left = { -1, 0, 0 }, right = { 1, 0, 0 }, back = { 0, 1, 0 }, front = { 0, -1, 0 },
   up = { 0, 0, 1 }, down = { 0, 0, -1 },
 }
+-- the same between two axes of the paper
 W.DIAGONAL = { upleft = { -1, 1 }, upright = { 1, 1 }, downleft = { -1, -1 }, downright = { 1, -1 } }
 local DIR, DIAGONAL = W.DIR, W.DIAGONAL
 
 -- ---------------------------------------------------------------- declarations
 -- A world holds everything a document declares; layouts may have names of their own.
+--   .types .shapes .themes .colours   by their names
+--   .names[scope][label]     the options of a tensor with this label, in a layout or everywhere
+--   .layouts .options        the options that a layout stands for; those of all pictures
+--   .words .variables        what \tndefine and \tnvar declare
+--   .languages[command]      the name of the language in which the body of a command is written
 --   .is_tikz(key)   does TikZ know this option?  Set where TikZ is at hand.
 --   .sheet(name) .sheets()   reads the file of a theme; the names of the files there are.  See  theme .
 --   .elsewhere(type)         is this a type of a module that is not loaded?
@@ -47,6 +54,10 @@ local function read_port(o)
   p.name = p.alt[1]
   return p
 end
+-- \tntype :  .ports  the legs,  .poses  how many ways to turn it they have,  .look  its options
+--   port   .name .count      its first direction, and how many legs it has:  *  is one on every line
+--          .alt              its directions in all poses
+--          .arrow .style     how its legs look
 function W.declare_type(w, name, legs, look)
   local t = { name = name, ports = {}, poses = 1, look = S.options(look) }
   for i, o in ipairs(S.options(legs)) do
@@ -55,6 +66,7 @@ function W.declare_type(w, name, legs, look)
   end
   w.types[name] = t
 end
+-- \tndeclare : options for some names, in the languages of this scope
 function W.declare_names(w, scope, names, options)
   w.names[scope] = w.names[scope] or {}
   for _, x in ipairs(S.list(names)) do w.names[scope][S.key(S.label(x))] = S.options(options) end
@@ -80,17 +92,20 @@ end
 --   a word of the list below, or a direction, with a value    wide=2, right=i
 --   a part with a style                                bond[red], label[scale=.8]=below
 --   everything else is an option of TikZ               dashed, opacity=.5
-local PART = {}
-for word in ('tensor label note wire bond physical string remark'):gmatch '%a+' do PART[word] = true end
-local LOOK, NUMBER = {}, { wide = true, tall = true }
-local TONE = { hollow = true, pale = true, strong = true, full = true }   -- how much colour is in a thing
-local SHORT = { mid = true, trace = true, above = true, below = true, inside = true }
+local PART = S.set 'tensor label note wire bond physical string remark'
+local LOOK, NUMBER = {}, S.set 'wide tall'
+local TONE = S.set 'hollow pale strong full'       -- how much colour is in a thing
+local SHORT = S.set 'mid trace above below inside'
 W.PART, W.LOOK, W.NUMBER, W.SHORT, W.TONE = PART, LOOK, NUMBER, SHORT, TONE
-function W.word(...) for _, k in ipairs { ... } do LOOK[k] = true end end   -- a module adds words of its own
-W.word('tint', 'shape', 'label', 'note', 'badge', 'name', 'pose', 'size', 'rotate', 'auto', 'fan')
-W.word('coarse', 'lying', 'remark', 'pad', 'extend', 'reach', 'passes', 'hidden', 'bare', 'clear', 'legs')
--- a colour, or a number that chooses one:  tint=mod(x-y,3) ;  red!50  is mixed with white
+-- A module adds words of its own, which are found in  look .
+function W.word(...) for _, k in ipairs { ... } do LOOK[k] = 'text' end end
+-- the same for words whose value is a number
+function W.quantity(...) for _, k in ipairs { ... } do LOOK[k] = 'number' end end
+W.word('tint', 'shape', 'label', 'note', 'badge', 'name', 'auto', 'fan', 'coarse', 'lying', 'remark')
+W.word('reach', 'passes', 'hidden', 'bare', 'clear', 'legs')
+W.quantity('size', 'rotate', 'pad', 'extend', 'pose')
 local COLOURS = { 'red', 'blue', 'green', 'violet', 'orange' }
+-- a colour, or a number that chooses one:  tint=mod(x-y,3) ;  red!50  is mixed with white
 function W.colour(t)
   if not t then return nil end
   if t:find '!%d+$' then return t .. '!white' end
@@ -99,7 +114,7 @@ function W.colour(t)
 end
 
 local function chain(a, b) return a and a ~= '' and (b and b ~= '' and a .. ',' .. b or a) or b end
-W.chain = chain
+W.chain = chain                                    -- see above
 -- .words of what the options are for: those that only it knows;  .untyped : it is a wire
 local function unknown(w, n, o)
   if o.value and (w.types[o.key] or w.shapes[o.key]) then
@@ -109,6 +124,10 @@ local function unknown(w, n, o)
     SHORT, TONE, DIR, DIAGONAL, n.words or {})
 end
 
+local function number(k, v) return tonumber(v or '') or S.fail('%s=%s is not a number', k, v or '') end
+
+-- Give the options to a thing:  .look[word]  .sty[part]  .asked  the legs that it names, and its numbers.
+-- own : the options stand at the thing itself, not in its type, so a leg with a style is asked for.
 function W.apply(w, n, list, own)
   for _, o in ipairs(list) do
     local k, v = n.time and n.time:word(o.key) or o.key, o.value
@@ -124,11 +143,12 @@ function W.apply(w, n, list, own)
       n.asked[#n.asked + 1] = { dir = k, value = v, inside = inside, style = style }
     elseif way then -- the style of a leg the tensor may have, kept in n.sty
     elseif mine then n.look[k] = v or true
-    elseif NUMBER[k] then n[k] = tonumber(v or 1) or S.fail('%s=%s is not a number', k, v)
+    elseif NUMBER[k] then n[k] = number(k, v)
     elseif k == 'mid' then n.tall = 2; n.centred = true
     elseif k == 'trace' then n.trace = true
     elseif not v and SHORT[k] then n.look.label = k       -- short for label=above
     elseif not v and TONE[k] and not n.untyped then n.look.tone = k
+    elseif LOOK[k] == 'number' then n.look[k] = number(k, v)
     elseif LOOK[k] then if v or not o.style then n.look[k] = v or true end
     elseif PART[k] then if v then n.sty[k] = chain(n.sty[k], v) end
     elseif not v and w.types[k] and not n.untyped then -- read before

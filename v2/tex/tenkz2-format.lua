@@ -35,6 +35,7 @@ local function place(n, V)
   return z == 0 and { x, y } or { n.lo[1], n.lo[2], n.lo[3] }
 end
 
+-- the network of a graph; V is the axis of the rows of its picture
 function Format.of_graph(G, V)
   local tensors, names = {}, {}
   for v = 1, G.n do
@@ -50,6 +51,7 @@ end
 -- ---------------------------------------------------------------- circuits
 local FIELDS = { 'gate', 'args', 'pauli', 'minus', 'bit', 'when', 'kind' }
 
+-- the network of a program
 function Format.of_program(program)
   local tensors, wires, last = {}, {}, {}
   for q in ipairs(program.qubits) do last[q] = '!in.' .. q end
@@ -108,6 +110,7 @@ function Format.document(networks, proofs)
   return { format = Format.NAME, version = Format.VERSION, networks = networks, proofs = proofs }
 end
 
+-- the text of a document
 function Format.write(document) return Json.write(document) .. '\n' end
 
 -- every end of a wire is a port or open, and every port has one wire
@@ -131,6 +134,7 @@ local function check(network, number)
   for e in pairs(free) do if not used[e] then fail('the port %s has no wire', e) end end
 end
 
+-- the document of a text; fails if one of its networks is not complete
 function Format.read(text)
   local document = Json.read(text)
   if type(document) ~= 'table' or document.format ~= Format.NAME then

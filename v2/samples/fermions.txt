@@ -8,9 +8,9 @@ A = A_{\alpha\beta\gamma\delta}\,|\alpha\rangle|\beta\rangle\langle\gamma|\langl
 ## 2404.14611 (122) | Three gauges of one state
 \tn[wire[<]]{ A^c : mps, down } = \tn[wire[<]]{ A^l : mps, down & C } = \tn[wire[<]]{ C & A^r : mps, down }
 ## 2404.14611 (123) | Orthonormal tensors of fermions: a closed loop on the right needs the parity
-\tn[wire[<]]{ ( & A^l : mps, down \\ & \bar A^l : mps } = \tn[wire[<]]{ (I \\ & } \qquad \tn[wire[<]]{ A^r : mps, down & P) \\ \bar A^r : mps & } = \tn[wire[<]]{ P) \\ & }
+\tn[wire[<]]{ ( & A^l : mps \\ & \bar A^l : mps } = \tn[wire[<]]{ (I \\ & } \qquad \tn[wire[<]]{ A^r : mps & P) \\ \bar A^r : mps & } = \tn[wire[<]]{ P) \\ & }
 ## 2404.14611 (125) | An expectation value in the gauge with a centre
-\langle\Psi|O|\Psi\rangle = \tn[wire[<]]{ A^l : mps, down & A^l : mps, down & A^c : mps, down & A^r : mps, down & A^r : mps, down \\ | & | & O : gate, round & | & | \\ \bar A^l : mps & \bar A^l : mps & \bar A^c : mps & \bar A^r : mps & \bar A^r : mps } = \tn[wire[<]]{ ( : tall=3 & A^c : mps, down & P) : tall=3 \\ & O : gate, round & \\ & \bar A^c : mps & }
+\langle\Psi|O|\Psi\rangle = \tn[wire[<]]{ A^l : mps & A^l : mps & A^c : mps & A^r : mps & A^r : mps \\ | & | & O : gate, round & | & | \\ \bar A^l : mps & \bar A^l : mps & \bar A^c : mps & \bar A^r : mps & \bar A^r : mps } = \tn[wire[<]]{ ( & A^c : mps & P) \\ & O : gate, round & \\ & \bar A^c : mps & }
 ## 2404.14611 (183) | Excitations on a chain with two sites in its unit cell: the changed tensor has a leg of its own
 |\Phi^k_p\rangle = \sum_{m\ \mathrm{even}} e^{ipm} \Bigl( \tn[wire[<]]{ A_1 : down & A_2 : down & B_1 : mps, red, down & A_2 : down & A_1 : down \\ \wire B_1, (3.7,1.9) : wavy, end=k } + \tn[wire[<]]{ A_1 : down & A_1 : down & B_2 : mps, red, down & A_1 : down & A_2 : down \\ \wire B_2, (3.7,1.9) : wavy, end=k } \Bigr)
 ## 2404.14611 (220) | A gauge transformation of a projected entangled pair state

@@ -1,5 +1,5 @@
 ## 1706.07329 (6) | A projected entangled pair state
-V(B) = \tn[lattice, type=peps]{ B \for x=1..4, y=1..3 }
+V(B) = \tn[lattice]{ B \for x=1..4, y=1..3 }
 ## 1706.07329 (7) | Pairs on the edges, an operator on every site
 \tn{ : region, ellipse, red, pad=0 \on (3*x,3*y)..(3*x+1,3*y+1) \for x=1..3, y=1..3 \\
   : point \at (3*x+a,3*y+b) \for x=1..3, y=1..3, a=0..1, b=0..1 \\
@@ -11,7 +11,7 @@ V(B) = \tn[lattice, type=peps]{ B \for x=1..4, y=1..3 }
 ## 1706.07329 (12) | A minimal rank decomposition
 \tn{ : block, green, tall=2, up*2, down*2, wide=2 & \\ & } = \tn{ : block, green, tall=2, up, down, right & : block, green, tall=2, up, down, left \\ & }
 ## 1706.07329 (44) | A tensor with a left inverse
-\tn{ C : mps, orange, down \\ A } = \tn{ ) & ( \\ & }
+\tn{ C : mps, orange \\ A } = \tn{ ) & ( \\ & }
 ## gapped 2d | A region, its complement and its boundary
 \tn[lattice]{ T : dot, label=none \for x=1..7, y=1..5 \\ R : region, red, label=upright \on (3,2)..(5,4) }
 ## gapped 2d | Three regions that meet at a point
@@ -34,4 +34,4 @@ V(B) = \tn[lattice, type=peps]{ B \for x=1..4, y=1..3 }
 ## cylinder | A cylinder: periodic in one direction
 \tn[lattice, periodic=y]{ T \for x=1..4, y=1..3 }
 ## boundary theory | A slice of a cylinder becomes a row
-\tn[lattice]{ T \for x=1..4, y=1..2 \\ \sigma_L : block, violet, label=inside \on (1,3)..(4,3) \\ \sigma_R : block, violet \on (1,0)..(4,0) }
+\tn[lattice]{ T \for x=1..4, y=1..2 \\ \sigma_L : block, violet \on (1,3)..(4,3) \\ \sigma_R : block, violet \on (1,0)..(4,0) }

@@ -13,7 +13,6 @@ local D = require_tenkz 'draw'
 local Source = require_tenkz 'source'
 local Check = require_tenkz 'check'
 local Change = require_tenkz 'change'
-local Rows = require_tenkz 'rows'
 local Tex = {}
 
 -- ---------------------------------------------------------------- handing code to TeX
@@ -135,7 +134,7 @@ local function start_proofs(T)
 
   -- all rows are typeset
   function T.shifts(key)
-    local out = Rows.shifts(proof.rows, proof.kept)
+    local out = Change.shifts(proof.rows, proof.kept)
     for k, x in ipairs(out) do out[k] = ('%.3f'):format(x) end
     local code = '\\tnshifts{' .. table.concat(out, ',') .. '}'
     save(key, code)

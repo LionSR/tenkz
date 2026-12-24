@@ -28,8 +28,7 @@ Read.clause('along', 'around')
 local COLOURS = { 'red', 'blue', 'green', 'violet', 'orange' }
 
 -- Of the styles of a string those of lines,  dashes , heavy , -> , are for it, the others for its operators.
-local LINE = {}
-for word in ('dashes dots heavy wavy double tube ribbon'):gmatch '%a+' do LINE[word] = true end
+local LINE = S.set 'dashes dots heavy wavy double tube ribbon'
 local function sort_styles(list)
   local line, others = {}, {}
   for _, word in ipairs(S.list(list)) do
@@ -49,6 +48,7 @@ local function has_wires(net)
   return false
 end
 
+-- the strings of a picture, from its lines and from  loop=
 function String.read(net)
   local strings, w = {}, net.world
   for _, s in ipairs(net.lines) do if s.along or s.around then

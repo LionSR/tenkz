@@ -4,9 +4,9 @@ local S = require_tenkz 'syntax'
 local Number = require_tenkz 'number'
 local Angle = {}
 
-local GREEK = {}
-for word in ([[alpha beta gamma delta epsilon varepsilon zeta eta theta vartheta iota kappa lambda mu nu xi pi
-  rho sigma tau phi varphi chi psi omega]]):gmatch '%a+' do GREEK[word] = true end
+local GREEK = S.set [[
+  alpha beta gamma delta epsilon varepsilon zeta eta theta vartheta iota kappa lambda mu nu xi pi
+  rho sigma tau phi varphi chi psi omega]]
 
 -- ---------------------------------------------------------------- formula -> words
 -- one factor of a formula:  \frac{a}{b}  is  (a)/(b) , a bracket stays one
@@ -59,6 +59,7 @@ local function fraction(s)
   end
 end
 
+-- an expression of arithmetic as mathematics:  -3*pi/4  is  -\frac{3\pi}{4}
 function Angle.tex(s)
   local done = fraction(s)
   if done then return done end

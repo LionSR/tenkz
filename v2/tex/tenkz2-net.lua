@@ -8,6 +8,7 @@
 --         .divided           wires with tensors on them, { .from .to and stops .tensor .near .far }
 --         .traced            the axes along which the picture is closed by loops
 --         .periodic          the axes along which its ends are neighbours, these and others
+--         .world .env        what the document declares; the variables of  let=
 --         .opt .st           options of the picture; numbers and styles of its theme
 --         .spaced            the picture itself says how large its gaps are
 --         .V                 the axis of the rows: 3 seen from the side, 2 from above
@@ -15,6 +16,8 @@
 --         .names .wires      tensors, and legs of wires, with a name of their own
 --         .labelled          legs of the wires with a label
 --         .open .signature   the open legs in order, and what a proof compares
+--         .grid              .grid[row][column]  is the cell that covers this place
+--         .unanswered        a text about legs that found no partner, for a warning
 --
 -- Modules take part at four stages, through  N.hook(stage, f)  with  f(net) :
 --   read   the text is a list of cells, the second argument of f: put others in their place
@@ -40,6 +43,7 @@ local Language = require_tenkz 'language'
 local N = {}
 
 local hooks = { read = {}, join = {}, cross = {}, done = {} }
+-- f(net, cells)  is called at this stage, after those that were there before
 function N.hook(stage, f)
   table.insert(hooks[stage] or S.fail('there is no stage  %s', stage), f)
 end
@@ -48,20 +52,29 @@ local function run(stage, net, cells)
 end
 
 -- ---------------------------------------------------------------- options of a picture
-local PICTURE = {}
-for word in ([[plane type shape scope empty trace periodic closed flat rowgap shear axis layer
-  view map turn time draw theme title caption let
-  change coarse legs]]):gmatch('%a+') do PICTURE[word] = true end
+-- and the pattern of their values.  The numbers of a theme, which  .st  has,
+-- and the sides, with the labels of the open legs there, are options too.
+local AXES = '^[xyz]+$'
+local PICTURE = { plane = '^xy$', empty = '^wire$', closed = '^$', change = '^none$',
+                  trace = AXES, periodic = AXES }
+for word in ('type shape scope axis view map time draw theme title caption let coarse legs'):gmatch '%a+' do
+  PICTURE[word] = '.'
+end
+-- for the test that no word has two meanings
 N.PICTURE = PICTURE
+local ALONE = { trace = 'x', periodic = 'x', closed = '' }       -- the values that go without saying
 
--- the axes that an option names:  trace  alone is  trace=x
-local function axes(net, word)
-  local given, out = net.opt[word], {}
-  if not given then return out end
-  if given == true then given = 'x' end
-  if not given:match '^[xyz]+$' then
-    S.fail('%s=  names the axes x, y, z, as in  %s=xy , not  %s', word, word, given)
+local function value_of(o)
+  local value = o.value or ALONE[o.key]
+  if not value or not value:find(PICTURE[o.key]) then
+    S.fail('the option  %s  of a picture has no value  %s', o.key, o.value or '')
   end
+  return value
+end
+
+-- the axes that an option names
+local function axes(net, word)
+  local given, out = net.opt[word] or '', {}
   for a in given:gmatch '.' do out[a == 'x' and 1 or a == 'y' and net.V or 3] = true end
   return out
 end
@@ -79,10 +92,10 @@ local function new(world, options)
     if not (o.style or PICTURE[o.key] or Theme.NUMBER[o.key] or W.DIR[o.key]) then
       Spell.fail('option of a picture', o.key, world.layouts, PICTURE, Theme.NUMBER, W.DIR)
     end
-    if not o.style then net.opt[o.key] = o.value or true end
+    if not o.style then net.opt[o.key] = PICTURE[o.key] and value_of(o) or o.value end
     if o.style or net.st[o.key] or Theme.NUMBER[o.key] then Theme.set(world, net.st, o) end
   end
-  net.V = net.opt.plane == 'xy' and 2 or 3
+  net.V = net.opt.plane and 2 or 3
   net.time = Time.new(net.opt.time or 'right', net.V)
   net.traced, net.periodic = axes(net, 'trace'), axes(net, 'periodic')
   for a in pairs(net.traced) do net.periodic[a] = true end
@@ -185,7 +198,7 @@ local function read_cells(net, cells)
   local function put(nodes) for _, n in ipairs(nodes) do settle(net, n, rows, taken) end end
   for _, n in ipairs(list) do Cell.place(net, n, rows) end
   put(one_on_each_place(list))
-  if net.opt.empty == 'wire' then
+  if net.opt.empty then
     local size, wires = { cells.cols, rows }, {}
     local matrix = cells.rows > 0 and Space.box(Space.site({ 1, 1 }, net.V), Space.site(size, net.V)) or nil
     for i, c in ipairs(Empty.cells(net, matrix)) do

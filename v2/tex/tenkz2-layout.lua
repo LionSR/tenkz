@@ -3,6 +3,8 @@
 --   node   .x .y .w .h       the middle and the room of a tensor
 --          .points .tx .ty   the corners of a polygon around (0,0) and the place of its label
 --          .turn             the matrix of a rotated or a lying tensor
+--          .arc .lw          of a cup: the radius of its turn, and the width of the matrix there
+--          .label_at         the site at which its label stands, if that is not its middle
 --          .outline          it is drawn along  .contour ; .loops are the same as polygons
 local S = require_tenkz 'syntax'
 local Space = require_tenkz 'space'
@@ -17,7 +19,6 @@ local L = {}
 local EPS = Space.EPS
 local max, min, abs, floor, huge = math.max, math.min, math.abs, math.floor, math.huge
 
-local function integer(x) return abs(x - floor(x + .5)) < EPS end
 
 -- ---------------------------------------------------------------- tensors
 -- does it need an outline of its own, because it is not a rectangle of the table?
@@ -43,10 +44,6 @@ local function place(frame, n)
   if frame.flat and tall and not own then
     n.h = b[2] - a[2] + frame.size
   end
-  if frame.map and frame.net.opt.turn then
-    local d = frame:toward(n.middle, { 1, 0, 0 })
-    n.angle = math.deg(math.atan(d[2], d[1]))
-  end
 end
 
 local function shape(frame, n)
@@ -54,7 +51,7 @@ local function shape(frame, n)
     n.points = G.polygon(n.def, n.w, n.h)
     n.tx, n.ty = G.middle(n.points)
   end
-  local r = math.rad((n.angle or 0) + (tonumber(n.look.rotate) or 0))
+  local r = math.rad(n.look.rotate or 0)
   if r ~= 0 then n.turn = { math.cos(r), math.sin(r), -math.sin(r), math.cos(r) } end
   if n.look.lying or n.def and n.def.lying then
     local up = frame.E[frame.V]
@@ -90,6 +87,7 @@ local function axis(net, frame)
   return lo <= hi and (lo + hi) / 2 or middle(frame)
 end
 
+-- the place and the size of everything: the frame of the picture, its tensors, and the ends of the legs
 function L.layout(net, sizes)
   Size.tensors(net, sizes)
   local frame = Frame.new(net, sizes)
@@ -114,7 +112,7 @@ end
 -- ---------------------------------------------------------------- outlines on paper
 -- half the room of line v of the axis a
 local function half(frame, a, v)
-  if not integer(v) and not frame.free[a] then return M.region.site * frame.size end
+  if not Space.is_integer(v) and not frame.free[a] then return M.region.site * frame.size end
   local taken = frame.R[a].room(v) or 0
   if frame.free[a] or a == 1 and taken > 0 then return taken / 2 end
   return max(taken, M.region.least * frame.size) / 2

@@ -7,6 +7,7 @@ local Spell = require_tenkz 'spell'
 local Ports = {}
 local EPS, place = Space.EPS, Space.place
 
+-- is the word one of a leg,  up ,  upleft  or  (1,-1)
 function Ports.is_direction(word) return W.DIR[word] or W.DIAGONAL[word] or word:sub(1, 1) == '(' end
 -- a direction by its word or as a vector
 function Ports.vector(name, V)
@@ -122,7 +123,7 @@ end
 -- The poses that a cell allows: the one of  pose=2 , or those with the most of the legs it names.
 -- Two that are the same, as  out  and  right  may be, count once.
 local function allowed_poses(n)
-  if n.look.pose then return { tonumber(n.look.pose) } end
+  if n.look.pose then return { n.look.pose } end
   local best, most, seen = {}, 0, {}
   for pose = 1, n.type.poses do
     local has, count, words = {}, 0, {}
@@ -137,27 +138,34 @@ local function allowed_poses(n)
   return best
 end
 
--- how well a leg finds a partner next to it; a partner that may still turn counts less, or not
--- at all if this is to be sure
-local function score(compass, l, sure)
-  local best = 0
+-- what stands next to a leg and points at it:  { leg =, node =, pose = the one in which it has this leg }
+local function partners(compass, l)
+  local out = {}
   for _, c in ipairs(compass.facing(l)) do
-    local other = c.node
-    if not c.pose or not other.pose or other.pose == c.pose then
-      local t = Space.meets(l, c.leg)
-      local fixed = other.pose or not other.type
-      if t and t <= 1 + EPS and (fixed or not sure) then best = math.max(best, fixed and 1 or .9) end
-    end
+    local t = Space.meets(l, c.leg)
+    if t and t <= 1 + EPS then out[#out + 1] = c end
+  end
+  return out
+end
+
+-- how well a leg finds a partner; one that may still turn counts less, or not at all if this is to be sure
+local function score(near, sure)
+  local best = 0
+  for _, c in ipairs(near) do
+    local chosen = c.node.pose
+    local fixed = chosen or not c.node.type
+    local there = not c.pose or not chosen or chosen == c.pose
+    if there and (fixed or not sure) then best = math.max(best, fixed and 1 or .9) end
   end
   return best
 end
 
 -- the best pose, the first one of equals, and how much better it is than all others
-local function best_pose(compass, n, sure)
+local function best_pose(near, n, sure)
   local best, most, second = nil, -1, -1
   for _, pose in ipairs(n.allowed) do
     local sum = 0
-    for _, l in ipairs(n.poses[pose]) do sum = sum + score(compass, l, sure) end
+    for _, l in ipairs(n.poses[pose]) do sum = sum + score(near[l], sure) end
     if sum > most + EPS then best, most, second = pose, sum, most
     else second = math.max(second, sum) end
   end
@@ -166,18 +174,18 @@ end
 
 -- Tensors for which those that have their pose already decide go first, so that the order in which
 -- they are written does not matter; if there are none, the first one that is left.
-local function decide(compass, undecided)
+local function decide(near, undecided)
   local found, left = false, {}
   for _, n in ipairs(undecided) do
-    local pose, lead = best_pose(compass, n, true)
+    local pose, lead = best_pose(near, n, true)
     if lead > EPS then n.pose, found = pose, true else left[#left + 1] = n end
   end
   if #left == 0 then return end
   if not found then
     local n = table.remove(left, 1)
-    n.pose = (best_pose(compass, n))
+    n.pose = (best_pose(near, n))
   end
-  return decide(compass, left)
+  return decide(near, left)
 end
 
 -- the poses with all legs, those of the type and what the cell says about them
@@ -204,6 +212,7 @@ function Ports.may_reach(n, side, p)
   return false
 end
 
+-- Every tensor takes the pose in which most of its legs meet legs of its neighbours.
 function Ports.choose(net)
   local undecided, compass = {}, Space.compass()
   local function show(n, legs, pose)
@@ -216,7 +225,11 @@ function Ports.choose(net)
       for _, pose in ipairs(n.allowed) do show(n, n.poses[pose], pose) end
     else show(n, n.legs) end
   end
-  decide(compass, undecided)
+  local near = {}                                  -- of every leg that somebody may have
+  for _, n in ipairs(undecided) do for _, pose in ipairs(n.allowed) do
+    for _, l in ipairs(n.poses[pose]) do near[l] = partners(compass, l) end
+  end end
+  decide(near, undecided)
   for _, n in ipairs(net.nodes) do if n.type then n.legs, n.poses = n.poses[n.pose], nil end end
 end
 
@@ -367,6 +380,7 @@ function Ports.unanswered(net)
   end
 end
 
+-- Blocks without legs of their own, and tensors that join whatever points at them, get legs where others ask.
 function Ports.touch(net)
   local blocks = {}
   for _, n in ipairs(net.nodes) do if n.look.auto then blocks[#blocks + 1] = n end end

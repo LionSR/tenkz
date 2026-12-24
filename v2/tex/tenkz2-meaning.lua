@@ -38,6 +38,7 @@ function Graph.new()
                         name = {}, node = {}, leg = {} }, Graph)
 end
 
+-- a new tensor; returns its number
 function Graph:add(label, bar, ports, braid)
   self.n = self.n + 1
   self.label[self.n], self.ports[self.n], self.braid[self.n] = label, ports, braid
@@ -45,12 +46,14 @@ function Graph:add(label, bar, ports, braid)
   return self.n
 end
 
+-- contract two ends
 function Graph:join(a, b) self.mate[a], self.mate[b] = b, a end
 
 -- ---------------------------------------------------------------- crossings
 local HALF = { ['1'] = '3', ['2'] = '4', ['3'] = '1', ['4'] = '2' }
+-- a new crossing; returns its number
 function Graph:add_braid() return self:add({ '\\braid' }, false, { '1', '2', '3', '4' }, true) end
-
+-- has it any?
 function Graph:has_braids() return next(self.braid) ~= nil end
 
 -- the port of a crossing after half a turn, if it is turned
@@ -78,6 +81,7 @@ end
 -- equal tensors have equal names
 function Graph:tensor(v) return (self.bar[v] and '\\bar' or '') .. S.key(self.label[v]) end
 
+-- the open ends in order
 function Graph:open_ends()
   local out = {}
   for e in pairs(self.mate) do if is_open(e) then out[#out + 1] = e end end
@@ -85,6 +89,7 @@ function Graph:open_ends()
   return out
 end
 
+-- the same as one text, equal for graphs that can stand for each other
 function Graph:outside() return table.concat(self:open_ends(), ' ') end
 
 -- every wire once, as { a, b } with a < b, in the order of a
@@ -399,6 +404,7 @@ function Reader:read_circles(net)
   end end
 end
 
+-- the graph of a network
 function Graph.of(net)
   local graph = Graph.new()
   local reader = setmetatable({ graph = graph, number = {}, turned = {}, pair = {}, crossing = {} }, Reader)

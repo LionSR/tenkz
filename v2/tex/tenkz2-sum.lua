@@ -102,6 +102,7 @@ local function name_bound(t)
   return best
 end
 
+-- a term in the form in which equal ones have equal names
 function Sum.term(graph, factor, bound)
   local t = term(graph, factor, bound)
   if next(factor) then t = share_names(use_deltas(t)) end
@@ -128,6 +129,7 @@ function Sum.minus(left, right)
   return out
 end
 
+-- the complex conjugate
 function Sum.conjugate(sum)
   local out = {}
   for i, x in ipairs(sum) do

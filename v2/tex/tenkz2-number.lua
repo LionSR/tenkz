@@ -41,7 +41,7 @@ local REWRITE = {
   { '\\(%a+)', '%1' }, { '{', '(' }, { '}', ')' },
   { '(%d)%s*([%a(])', '%1*%2' }, { '%*(and%A)', ' %1' }, { '%*(or%A)', ' %1' },
 }
-local WORDS = { ['and'] = true, ['or'] = true, ['not'] = true }
+local WORDS = S.set 'and or not'
 local with_points
 function with_points(e)
   return (e:gsub('()(%b())', function(i, inside)
@@ -62,6 +62,7 @@ local function compile(expr)
     or S.fail('cannot read the expression  %s', expr)
 end
 
+-- the value of an expression, with the variables and functions of  env  if there are any
 function Number.value(expr, env)
   compiled[expr] = compiled[expr] or compile(expr)
   local scope = setmetatable({}, { __index = function(_, k)
@@ -90,6 +91,7 @@ local function point(s, env)
   local ok, v = pcall(Number.value, s, env)
   return ok and type(v) == 'table' and v or nil
 end
+-- is it a point, and which one
 function Number.is_point(s, env) return point(S.trim(s), env) ~= nil end
 function Number.point(s, env)
   return point(S.trim(s), env) or S.fail('a site is written (x,y), (x,y,z) or (angle:radius), not  %s', s)

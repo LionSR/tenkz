@@ -48,7 +48,8 @@ function Strand.style(l, style, seen)
 end
 
 -- A string looks as it was told, every other wire as its tensors say.
-local UPRIGHT = { up = true, down = true, inner = true }
+local UPRIGHT = S.set 'up down inner'
+-- the style of every wire, from the theme, its tensors and itself
 function Strand.style_all(net)
   local sty, seen = net.st.sty, {}                 -- a style goes over a wire once
   for _, n in ipairs(net.nodes) do for _, l in ipairs(n.legs) do
@@ -324,6 +325,7 @@ local function strands_of(pen)
   return strands
 end
 
+-- all wires with their gaps
 function Strand.draw(pen)
   local strands, pieces = strands_of(pen), {}
   for _, strand in ipairs(strands) do for _, p in ipairs(strand) do

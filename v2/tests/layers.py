@@ -22,7 +22,7 @@ MAY = {
     "notes": "syntax number measure space geometry path room layout pen leader",
     "weave": "measure way tube", "strand": "syntax measure space geometry path way ends course tube weave pen",
     "draw": "syntax measure theme line space geometry layout pen strand notes",
-    "rows": "", "tex": "syntax net size draw source check change rows",
+    "tex": "syntax net size draw source check change",
     # modules: a step of the compiler each, by the hooks of net
     "onwire": "measure space way", "route": "syntax measure space path way refer line",
     "string": "syntax measure read world space cell refer line route onwire",
@@ -44,9 +44,6 @@ MAY = {
 MODULES = "cone onwire route string tn circuit tiling code logical braid tree meaning match linear factor sum derive isotopy source change check formula calc lean json angle gateset program gates history qasm stim format moments arrange draft press svg tikz exchange file".split()
 WORDS = r"qubit|\bmeter|measurement|stabilizer|\bmps\b|\bmpo\b|peps|circuit|controls|checks\b"
 bad = []
-listed = [re.findall(r"\w+", re.search(pattern, (TEX / name).read_text())[1])
-          for name, pattern in (("tenkz2.sty", r"tnmodules \{(.*?)\}"), ("tenkz2.lua", r"MORE = \{(.*?)\}"))]
-if listed[0] != listed[1]: bad.append(f"TeX loads the modules {listed[0]}, the command line {listed[1]}")
 for path in sorted(TEX.glob("tenkz2-*.lua")):
     name = path.stem.removeprefix("tenkz2-")
     code = re.sub(r"--.*|\.\. ?controls", "", path.read_text())     # comments; TikZ's own word for a curve

@@ -279,6 +279,7 @@ function Surgery:count_circles(seen)
   return count
 end
 
+-- the rewriting that puts Q in the place of a copy of P in G
 function Match.rewrite(G, P, Q, copy)
   local H = Graph.new()
   local surgery = setmetatable({ G = G, P = P, Q = Q, copy = copy, H = H,

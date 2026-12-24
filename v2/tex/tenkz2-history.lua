@@ -4,7 +4,7 @@
 -- joined by lines between the wires are one operation.  Which qubit a wire is says its height, so a
 -- qubit that is prepared again is the same one.
 --
---   history   .graph .net      the network, see meaning
+--   reader    .graph .net      the network, see meaning
 --             .program         what has been read so far
 --             .qubit[height]   the number of a qubit
 --             .wire[end]       the qubit at an end of a wire
@@ -15,8 +15,8 @@ local Set = require_tenkz 'gateset'
 local Program = require_tenkz 'program'
 local Graph = require_tenkz 'meaning'
 local Space = require_tenkz 'space'
-local History = {}
-History.__index = History
+local History, Reader = {}, {}
+Reader.__index = Reader
 
 local function key(text) return S.key(S.label(text)) end
 
@@ -30,7 +30,7 @@ end
 -- ---------------------------------------------------------------- the ends of a tensor
 -- Its ends towards the past and the future, from the first wire to the last.  The name of a port does not say
 -- which it is, since a gate with a dagger is the conjugate with its ends exchanged; its leg does.
-function History:ends(v)
+function Reader:ends(v)
   local out, sides = { ['in'] = {}, out = {} }, self.net.time.sides
   for _, port in ipairs(self.graph.ports[v]) do
     local e = v .. '.' .. port
@@ -41,17 +41,17 @@ function History:ends(v)
 end
 
 -- the height at which a leg leaves its tensor
-function History:height(e) return Space.place(self.graph.leg[e])[self.net.time.across] end
+function Reader:height(e) return Space.place(self.graph.leg[e])[self.net.time.across] end
 
 -- does a wire begin at this end, as time goes, and not end there?
-function History:begins(e)
+function Reader:begins(e)
   local sides = self.net.time.sides
   return self.graph.leg[e].word == (Graph.is_open(e) and sides['in'] or sides.out)
 end
 
 -- Where wires begin:  add(end, name) .  A wire that is bent has two ends in the future, so it is a pair of
 -- qubits.
-function History:beginnings(add)
+function Reader:beginnings(add)
   local G = self.graph
   for _, wire in ipairs(G:wires()) do if Graph.side(wire[1]) ~= 'link' then
     local a, b = wire[1], wire[2]
@@ -71,7 +71,7 @@ end
 
 -- The qubits from the first wire to the last.  One that begins without a name, or with a state that
 -- everybody knows, gets a number.
-function History:find_qubits()
+function Reader:find_qubits()
   local G, time, starts = self.graph, self.net.time, {}
   self:beginnings(function(e, name)
     local at = G.leg[e].node.lo[time.axis]
@@ -90,7 +90,7 @@ end
 
 -- ---------------------------------------------------------------- operations
 -- the tensors that are joined by lines, and these groups in the order of time
-function History:groups()
+function Reader:groups()
   local G, time, group, out = self.graph, self.net.time, {}, {}
   for _, part in ipairs(G:parts(function(e) return e:find '%.link' end)) do
     out[#out + 1] = part
@@ -109,7 +109,7 @@ function History:groups()
   return out
 end
 
-function History:prepare(text, q)
+function Reader:prepare(text, q)
   local how = STATE[key(text)] or S.fail('nobody knows how to prepare  %s', text)
   local basis, gate = how:match '^(%u) ?(%l?)$'
   self.bit[q] = nil
@@ -118,7 +118,7 @@ function History:prepare(text, q)
 end
 
 -- the qubits of a wire that is bent are a Bell pair
-function History:pair(a, b)
+function Reader:pair(a, b)
   local p, q = self.qubit[self:height(a)], self.qubit[self:height(b)]
   if p == q then S.fail 'a bent wire has both ends on one qubit' end
   self:prepare('|+\\rangle', p)
@@ -137,7 +137,7 @@ local function all_qubits(cells)
   return on
 end
 
-function History:new_bit(cell)
+function Reader:new_bit(cell)
   self.bits = self.bits + 1
   local bit = cell.look.bit or Angle.indexed('m', self.bits)
   self.known[key(bit)] = bit
@@ -180,7 +180,7 @@ end
 
 -- The gates that these cells are.  The parts  U[1] U[2]  of a gate are one, in this order, and so are cells
 -- with the name of a gate on so many qubits,  \times \times ; else every cell is a gate,  \oplus \oplus .
-function History:gates(cells)
+function Reader:gates(cells)
   local out, parts, same = {}, {}, true
   for k, c in ipairs(cells) do
     local base, bits = Set.power(c.text, self.known)
@@ -209,7 +209,7 @@ local function read_gate(gate)
 end
 
 -- A dot is a control, on the wire of a bit one by this bit.  Dots alone are a controlled Z.
-function History:controls(op, cells)
+function Reader:controls(op, cells)
   for _, c in ipairs(cells) do
     local q = c.on[1]
     if self.bit[q] then
@@ -220,7 +220,7 @@ function History:controls(op, cells)
   end
 end
 
-function History:operation(cells)
+function Reader:operation(cells)
   local controls, gates = {}, {}
   for _, c in ipairs(cells) do
     table.insert((c.kind == 'control' or c.kind == 'opencontrol') and controls or gates, c)
@@ -242,7 +242,7 @@ function History:operation(cells)
 end
 
 -- a bit is on its wire until a gate acts there
-function History:keep_bits(ops)
+function Reader:keep_bits(ops)
   for _, op in ipairs(ops) do
     local bit = op.gate == 'measure' and #op.on == 1 and op.bit
     for _, q in ipairs(Program.touched(op)) do self.bit[q] = bit or nil end
@@ -251,7 +251,7 @@ end
 
 -- ---------------------------------------------------------------- following the wires
 -- the cell of a tensor, on the qubits of the wires that come in; behind it they go out
-function History:cell(v)
+function Reader:cell(v)
   local n, ends, on = self.graph.node[v], self:ends(v), {}
   local came, go = ends['in'], ends.out
   if #came ~= #go and #came > 0 and #go > 0 then
@@ -267,7 +267,7 @@ function History:cell(v)
 end
 
 -- A tensor without wires says nothing, and one that begins a wire only if it is a state that is known.
-function History:group(group)
+function Reader:group(group)
   local cells = {}
   for _, v in ipairs(group) do
     local cell = self:cell(v)
@@ -283,7 +283,7 @@ function History:group(group)
 end
 
 -- Wires that change their places on paper are renamed on the way; what is left of that at the end are swaps.
-function History:last_places()
+function Reader:last_places()
   local at, G = {}, self.graph
   for _, e in ipairs(G:open_ends()) do if G.leg[e].word == self.net.time.sides.out then
     local far = G.mate[e]
@@ -302,7 +302,7 @@ end
 -- the program of a network
 function History.of(net)
   local self = setmetatable({ net = net, graph = Graph.of(net), program = Program.new(),
-                              qubit = {}, wire = {}, bit = {}, bits = 0, known = {} }, History)
+                              qubit = {}, wire = {}, bit = {}, bits = 0, known = {} }, Reader)
   self:find_qubits()
   for _, group in ipairs(self:groups()) do self:group(group) end
   for _, wire in ipairs(self.graph:wires()) do

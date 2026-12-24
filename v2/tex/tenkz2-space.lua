@@ -15,13 +15,18 @@
 --          .to                   its partner
 --          .outer                true, or the side it counts for: an open end on purpose
 --          .routed               its partner was given, not found
+--          .tie                  the name  @x  that it shares with its partner
+--          .wrap                 the axis along which it meets its partner behind the end of the picture
+--          .way                  what is known of the way of a wire that was drawn, see way
+--          .link                 the wire joins two gates of a circuit and carries no qubit
 --          .on                   its wire, if tensors stand on it;  .along  if it looks along it
 --          .beyond               the leg on the other side of a tensor on a wire
---          .label .arrow .sty    what is written on it
+--          .label .arrow .sty    what is written on it;  .label_style .label_side  how and where
+--          .inner                its name in the tensor
 local Space = {}
 local EPS = 1e-6
 local abs, min, max, floor, ceil = math.abs, math.min, math.max, math.floor, math.ceil
-Space.EPS = EPS
+Space.EPS = EPS                                    -- coordinates that differ by less are equal
 Space.SITE = { 1, 1 }                              -- the grain of the finest lattice
 
 -- ---------------------------------------------------------------- sites and boxes
@@ -29,7 +34,9 @@ function Space.copy(p) return { p[1], p[2], p[3] } end
 function Space.neg(v) return { -v[1], -v[2], -v[3] } end
 function Space.add(p, q, t) t = t or 1; return { p[1] + t * q[1], p[2] + t * q[2], p[3] + t * q[3] } end
 function Space.sub(p, q) return Space.add(p, q, -1) end
-function Space.distance(p, q) return abs(p[1] - q[1]) + abs(p[2] - q[2]) + abs(p[3] - q[3]) end
+local function distance(p, q) return abs(p[1] - q[1]) + abs(p[2] - q[2]) + abs(p[3] - q[3]) end
+-- is a coordinate a whole number?
+function Space.is_integer(x) return abs(x - floor(x + .5)) <= EPS end
 -- is p on the straight way from a to b?
 function Space.is_between(p, a, b)
   local d, v = Space.sub(b, a), Space.sub(p, a)
@@ -37,6 +44,7 @@ function Space.is_between(p, a, b)
   local t = long > 0 and (d[1] * v[1] + d[2] * v[2] + d[3] * v[3]) / long or 0
   return t >= -EPS and t <= 1 + EPS and Space.same(v, { t * d[1], t * d[2], t * d[3] })
 end
+-- a list from its end
 function Space.backwards(list)
   local out = {}
   for i = #list, 1, -1 do out[#out + 1] = list[i] end
@@ -48,7 +56,7 @@ function Space.key(p)
   for a, x in ipairs(p) do out[a] = floor(1000 * x + .5) end
   return table.concat(out, ' ')
 end
-local copy, neg, add, distance = Space.copy, Space.neg, Space.add, Space.distance
+local copy, neg, add = Space.copy, Space.neg, Space.add
 
 -- Points are written (x), (x, v) or (x, y, z), where v counts along the axis V of the rows.
 -- With a .grain a point is a site of the coarser lattice, that is, a block of sites.
@@ -68,18 +76,19 @@ function Space.site(p, V)
   return p.grain and Space.middle(block) or block.lo
 end
 
--- is it a point with whole coordinates?
+-- is it a site of the finest lattice?
 function Space.is_whole(p)
-  for a = 1, 3 do if abs(p[a] - floor(p[a] + .5)) > EPS then return false end end
-  return true
+  return Space.is_integer(p[1]) and Space.is_integer(p[2]) and Space.is_integer(p[3])
 end
 
+-- the box with two opposite corners
 function Space.box(p, q)
   local box = { lo = {}, hi = {} }
   for a = 1, 3 do box.lo[a], box.hi[a] = min(p[a], q[a]), max(p[a], q[a]) end
   return box
 end
 
+-- the least box around some boxes
 function Space.hull(boxes)
   local box = { lo = copy(boxes[1].lo), hi = copy(boxes[1].hi) }
   for _, b in ipairs(boxes) do for a = 1, 3 do
@@ -88,6 +97,7 @@ function Space.hull(boxes)
   return box
 end
 
+-- the site in its middle
 function Space.middle(b)
   return { (b.lo[1] + b.hi[1]) / 2, (b.lo[2] + b.hi[2]) / 2, (b.lo[3] + b.hi[3]) / 2 }
 end
@@ -164,6 +174,14 @@ function Space.line_of(l)
   return floor((across == 1 and p - n.lo[1] or n.hi[across] - p) / grain) + 1
 end
 
+-- a leg that begins at the whole side of a box to which it points
+local function on_side(node, port, i, dir)
+  local a, l = Space.axis(dir), Space.leg(node, port, i, dir, node.lo, node.hi)
+  l.lo[a] = dir[a] > 0 and node.hi[a] or node.lo[a]
+  l.hi[a] = l.lo[a]
+  return l
+end
+
 -- The legs of one port.  `count' legs, or * for one on every line of its own lattice, share the
 -- lines of the face evenly.  Rows are counted from the top, columns from the left.
 function Space.face(node, port, dir, count)
@@ -179,9 +197,7 @@ function Space.face(node, port, dir, count)
   end
   local legs = {}
   for i = 1, count do
-    local l = Space.leg(node, port, i, dir, node.lo, node.hi)
-    l.lo[a] = dir[a] > 0 and node.hi[a] or node.lo[a]
-    l.hi[a] = l.lo[a]
+    local l = on_side(node, port, i, dir)
     if lines > 1 or count > 1 then
       local u, v = floor((i - 1) * lines / count + EPS), ceil(i * lines / count - EPS) - 1
       local t = (i - .5) * lines / count - .5
@@ -196,12 +212,9 @@ end
 
 -- the two legs of a side at its ends, the upper one first
 function Space.ends(node, port, dir)
-  local a, V = Space.axis(dir), node.V
-  local legs = {}
+  local V, legs = node.V, {}
   for i, v in ipairs { node.hi[V], node.lo[V] } do
-    local l = Space.leg(node, port, i, dir, node.lo, node.hi)
-    l.lo[a] = dir[a] > 0 and node.hi[a] or node.lo[a]
-    l.hi[a] = l.lo[a]
+    local l = on_side(node, port, i, dir)
     l.lo[V], l.hi[V], l.at, l.across = v, v, v, V
     legs[i] = l
   end
@@ -226,18 +239,39 @@ function Space.meets(L, M)
   return t > EPS and t or nil
 end
 
+-- contract two legs
 function Space.join(L, M) L.to, M.to = M, L end
 
--- legs by direction;  .facing(l)  are the legs that could be partners of l
+-- A direction and a unit cell across it, for all cells that a leg covers.  Two legs that meet share one.
+local function lanes(l, dir)
+  local out = { heading(dir) }
+  for a = 1, 3 do if abs(dir[a]) <= EPS then
+    local more = {}
+    for x = floor(l.lo[a] - EPS), floor(l.hi[a] + EPS) do
+      for _, lane in ipairs(out) do more[#more + 1] = lane .. ' ' .. x end
+    end
+    out = more
+  end end
+  return out
+end
+
+-- Legs by their lanes, so that a leg of a large network is compared with a few others only:
+--   .add(l, entry)  puts in a leg, or something that is known of it;  .facing(l)  is all that could meet l
 function Space.compass()
-  local by = {}
-  local compass = {}
+  local by, compass = {}, {}
   function compass.add(l, entry)
-    local h = heading(l.dir)
-    by[h] = by[h] or {}
-    table.insert(by[h], entry or l)
+    for _, lane in ipairs(lanes(l, l.dir)) do
+      by[lane] = by[lane] or {}
+      table.insert(by[lane], entry or l)
+    end
   end
-  function compass.facing(l) return by[heading(neg(l.dir))] or {} end
+  function compass.facing(l)
+    local out, seen = {}, {}
+    for _, lane in ipairs(lanes(l, neg(l.dir))) do for _, e in ipairs(by[lane] or {}) do
+      if not seen[e] then out[#out + 1], seen[e] = e, true end
+    end end
+    return out
+  end
   return compass
 end
 
@@ -248,12 +282,12 @@ local function offset(L, M)
   return sum
 end
 
--- the first difference of two lists of numbers decides
+-- the order of two lists of numbers: their first difference decides
 local function precedes(p, q)
   for i = 1, #p do if abs(p[i] - q[i]) > EPS then return p[i] < q[i] end end
   return false
 end
-Space.precedes = precedes
+Space.precedes = precedes                          -- see above
 
 -- Legs that reach each other along opposite directions contract, the nearest pair first.
 function Space.contract(net)

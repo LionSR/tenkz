@@ -22,6 +22,7 @@ Pen.SIDE = {
 }
 local TIKZ = { ['above right'] = 'upright', ['above left'] = 'upleft',
   ['below right'] = 'downright', ['below left'] = 'downleft' }
+-- the direction of a side,  above , or  above right  as TikZ says it
 function Pen.side(name)
   return Pen.SIDE[TIKZ[name] or name]
     or Spell.fail('side', name, Pen.SIDE, TIKZ)
@@ -66,10 +67,12 @@ function Pen.chain(...)
 end
 local chain = Pen.chain
 
+-- some code of TikZ at a depth, in front of what is there already
 function Pen:put(depth, code)
   self.strokes[#self.strokes + 1] = { depth, #self.strokes, code }
 end
 
+-- all of it, from the back to the front
 function Pen:code()
   table.sort(self.strokes, function(a, b)
     if a[1] ~= b[1] then return a[1] < b[1] end
@@ -87,7 +90,7 @@ function Pen:stroke(depth, command, style, ...)
   self:put(depth, '\\' .. command .. '[' .. (style or '') .. ']{' .. table.concat(arguments, '}{') .. '}')
 end
 
-Pen.colour = W.colour
+Pen.colour = W.colour                              -- see world
 
 -- The fill of a thing with some percent of a colour.  Its tone is  hollow , only the outline;  pale ,
 -- as it is without a word;  strong , twice as much;  full .  One that is  bare  has no outline, and one
@@ -98,6 +101,7 @@ function Pen.fill(look, tint, percent)
   if look.tone == 'full' then percent = max(percent, M.full) end
   return 'fill=' .. tint .. '!' .. num(percent) .. '!paper'
 end
+-- the style of its outline
 function Pen.outline(look, colour)
   local line = look.bare and 'draw=none' or colour and 'draw=' .. colour
   return chain(line, look.clear and 'opacity=' .. M.clear)
@@ -105,17 +109,18 @@ end
 
 -- ---------------------------------------------------------------- wires
 -- A thin line with a colour looks black from afar unless it is wider than the others.
-local PLAIN = { ink = true, gray = true, label = true, note = true, paper = true }
-function Pen:hue(style)
+local PLAIN = S.set 'ink gray label note paper'
+local function hue_of(pen, style)
   local hue
   for _, o in ipairs(S.options(style or '')) do
-    if self.net.world.colours[o.key] and not o.value then hue = not PLAIN[o.key] end
+    if pen.net.world.colours[o.key] and not o.value then hue = not PLAIN[o.key] end
   end
   return hue and chain('tnhue', style) or style
 end
 
+-- a line without a width
 function Pen:wire(depth, path, style)
-  self:stroke(depth, 'tnwire', self:hue(style), path:tikz())
+  self:stroke(depth, 'tnwire', hue_of(self, style), path:tikz())
 end
 
 -- a line of a remark, in front of everything
@@ -132,6 +137,7 @@ end
 
 -- ---------------------------------------------------------------- texts
 local NOTHING = { w = .5, h = .5, d = 0 }
+-- the size of a text on paper,  { w =, h =, d = } , that TeX has measured
 function Pen:size(body, style) return self.sizes[(style or 'S') .. body] or NOTHING end
 
 -- The place of a text of size m at the point p, moved by `off' further to the side d:
@@ -216,6 +222,7 @@ function Pen:lines()
   return self.segments
 end
 
+-- the rectangle around a tensor:  { left, below, right, above }
 function Pen.box(n) return { n.x - n.w / 2, n.y - n.h / 2, n.x + n.w / 2, n.y + n.h / 2 } end
 
 -- the rectangle around a range of sites and the tensors that stand in it

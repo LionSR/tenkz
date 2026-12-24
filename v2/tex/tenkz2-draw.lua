@@ -92,7 +92,7 @@ local function polygon(pen, n, depth, style)
 end
 
 local function shape(pen, n, depth, style)
-  local turn = 'rotate=' .. num((n.angle or 0) + (tonumber(n.look.rotate) or 0))
+  local turn = 'rotate=' .. num(n.look.rotate or 0)
   local lean = (n.look.lying or n.def.lying) and pen.frame.E[pen.frame.V]
   if lean then turn = 'cm={1,0,' .. num(lean[1]) .. ',' .. num(lean[2]) .. ',(0,0)}' end
   pen:stroke(depth, 'tnshapeat', style, n.shape, n.x, n.y, n.w, n.h, turn)
@@ -201,6 +201,7 @@ local function own_code(pen)
   pen:put(Pen.FRONT, table.concat(c) .. code)
 end
 
+-- the code of a picture
 function D.draw(net, sizes)
   Strand.style_all(net)
   L.layout(net, sizes)

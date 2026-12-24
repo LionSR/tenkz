@@ -118,6 +118,7 @@ local function cut(w)
   for _, key in ipairs(MOVES) do before[key], l[key] = l[key], nil end
 end
 
+-- divide every wire on which something stands
 function OnWire.cut(net)
   for _, w in ipairs(net.divided) do cut(w) end
 end

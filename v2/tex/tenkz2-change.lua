@@ -172,7 +172,7 @@ end
 
 -- Put a coloured ground behind what changes, unless the picture has one already.
 function Change.show(net, change)
-  if net.opt.change == 'none' then return end
+  if net.opt.change then return end
   for _, m in ipairs(net.remarks) do if m.look.remark == 'region' then return end end
   local boxes = {}
   for _, n in ipairs(net.nodes) do
@@ -186,6 +186,33 @@ function Change.show(net, change)
     end
   end
   if #boxes > 0 then remark(net, 'region', boxes) end
+end
+
+-- ---------------------------------------------------------------- the rows of a proof
+-- how far the row b must move to the right so that its tensors move least on the whole: by the
+-- median of what each of them wants, and the tensor further left decides between two of these
+local function move(a, b, pairs)
+  local want = {}
+  for i, p in ipairs(pairs) do want[i] = { by = a[p[1]] - b[p[2]], x = a[p[1]] } end
+  table.sort(want, function(p, q) return p.by < q.by or p.by == q.by and p.x < q.x end)
+  local low, high = want[(#want + 1) // 2], want[#want // 2 + 1]
+  return not low and 0 or low.x <= high.x and low.by or high.by
+end
+
+-- The shift of every row of a proof, so that a step moves the tensors on its two sides as little as it can;
+-- the least one is 0.
+--   row    .x[id]   how far the tensor from the cell with this id stands behind the left end of
+--                   the row; no .x if the row is not a single picture
+--   kept   for every step the pairs of  Change.kept , or false
+function Change.shifts(rows, kept)
+  local shifts, least = { 0 }, 0
+  for k = 2, #rows do
+    local a, b, pairs = rows[k - 1].x, rows[k].x, kept[k - 1]
+    shifts[k] = shifts[k - 1] + (a and b and pairs and move(a, b, pairs) or 0)
+    least = math.min(least, shifts[k])
+  end
+  for k, x in ipairs(shifts) do shifts[k] = x - least end
+  return shifts
 end
 
 return Change

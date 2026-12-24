@@ -1,7 +1,7 @@
 -- tenkz2, files:  \tninput{bell.stim}  is the picture of what is in the file.
 local S = require_tenkz 'syntax'
 local Language = require_tenkz 'language'
-local KINDS = { stim = true, qasm = true, json = true }
+local KINDS = S.set 'stim qasm json'
 
 local function text_of(name)
   local f = io.open(name) or io.open(kpse.find_file(name, 'tex') or name)

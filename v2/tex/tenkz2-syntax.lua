@@ -1,8 +1,8 @@
 -- tenkz2, syntax: TeX source as tokens, lists, options and labels.  No meaning, no numbers.
 local S = {}
 
--- A mistake of the user is an error of its own kind; any other error is a mistake in here and
--- goes on.
+-- A mistake of the user is an error of its own kind, with a text as from  string.format ; any other error
+-- is a mistake in here and goes on.
 function S.fail(...) error({ tenkz = string.format(...) }, 0) end
 function S.reason(e) return type(e) == 'table' and e.tenkz or error(e, 0) end
 
@@ -55,8 +55,9 @@ local function token(s, i)
   local ch = s:match('^[%z\1-\127\194-\253][\128-\191]*', i) or c
   return ch, i + #ch
 end
-S.token = token
+S.token = token                                    -- see above
 
+-- without the spaces at both ends; without them and a pair of braces around everything
 function S.trim(s) return (s:gsub('^%s+', ''):gsub('%s+$', '')) end
 function S.unbrace(s)
   s = S.trim(s)
@@ -90,6 +91,7 @@ local function balanced(s)
   local bare = s:gsub('"[^"]*"', '')
   return select(2, bare:gsub('[%(%[]', '')) <= select(2, bare:gsub('[%)%]]', ''))
 end
+-- the parts between separators that are in no bracket, as long as the brackets match
 function S.divide(s, sep)
   local out, item = {}, nil
   for _, x in ipairs(S.split(s, sep)) do
@@ -100,6 +102,7 @@ function S.divide(s, sep)
   return out
 end
 
+-- the parts between commas, trimmed; no part for an empty text
 function S.list(s)
   local out = S.divide(s or '', ',')
   for i, x in ipairs(out) do out[i] = S.trim(x) end
@@ -118,6 +121,7 @@ local function styled(part)
   return part:sub(1, #word), style, rest
 end
 
+-- options in order:  { key =, value =, style =, text = }  for  key[style]=value , .text is all of it
 function S.options(s)
   local out = {}
   for _, part in ipairs(S.list(s)) do
@@ -164,6 +168,7 @@ end
 -- A text is mathematics;  "words"  in it are words, and  \\  breaks their line.
 function S.is_words(s) return s:sub(1, 1) == '"' or s:match('^\\text%s*{') ~= nil end
 function S.is_vector(s) return s:sub(1, 1) == '|' or s:match('^\\langle%A') ~= nil end
+-- the text as TeX reads it, with  "words"  as words
 function S.tex(s)
   if not s:find('"', 1, true) then return s end
   local out, i = {}, 1
@@ -173,6 +178,13 @@ function S.tex(s)
     i = j
   end
   return table.concat(out)
+end
+
+-- the set of the words in a text:  { word = true }
+function S.set(words)
+  local out = {}
+  for word in words:gmatch '%S+' do out[word] = true end
+  return out
 end
 
 -- ---------------------------------------------------------------- labels
@@ -201,7 +213,8 @@ local function label(s)
   end
   return out
 end
-S.label = label
+S.label = label                                    -- see above
+-- one string for a label, equal for equal labels
 function S.key(l)
   if type(l) ~= 'table' then return l end
   local out = {}
@@ -221,12 +234,6 @@ function S.substitute(l, env)
   return out
 end
 
-local function set(words)
-  local out = {}
-  for w in words:gmatch '%S+' do out[w:gsub('_', ' ')] = true end
-  return out
-end
-
 -- A label without the bar over all of it, and whether there was one:  \bar V , \overline{V_g}
 function S.bar(l)
   if #l < 2 or l[1] ~= '\\bar' and l[1] ~= '\\overline' then return l, false end
@@ -237,7 +244,9 @@ end
 
 -- A label without the sign of transposition at its end, whether there was one, and whether
 -- it conjugates too:  V^T , V^\dagger
-local TRANSPOSE = set [[{T} {t} {\top} {\mathsf_T} {\mathrm_T} {\intercal} {\dagger}]]
+local TRANSPOSE = S.set [[{T} {t} {\top} {\intercal} {\dagger}]]
+TRANSPOSE['{\\mathsf T}'], TRANSPOSE['{\\mathrm T}'] = true, true
+-- the label without a sign of transposition; is there one, and does it conjugate too
 function S.transposed(l)
   local n = #l
   local sign = n >= 3 and l[n - 1] == '^' and S.key(l[n])
@@ -245,14 +254,14 @@ function S.transposed(l)
   return { table.unpack(l, 1, n - 2) }, true, sign == '{\\dagger}'
 end
 
+local REAL = S.set [[\bullet \circ \oplus \times \otimes]]
 -- dots and signs are real tensors: they have no conjugate
-local REAL = set [[\bullet \circ \oplus \times \otimes]]
 function S.is_real(l) return REAL[l[1]] == true end
 
 -- The nucleus of \bar{A}_i^{[k]} is A, that of \mathcal{E}_1 is \mathcal{E}.
-local ACCENT = set [[\bar \overline \tilde \widetilde \hat \widehat \check \breve \dot \ddot \vec
+local ACCENT = S.set [[\bar \overline \tilde \widetilde \hat \widehat \check \breve \dot \ddot \vec
   \underline \mathring]]
-local FONT = set [[\mathcal \mathbb \mathbf \mathrm \mathsf \mathfrak \mathscr \boldsymbol \bm
+local FONT = S.set [[\mathcal \mathbb \mathbf \mathrm \mathsf \mathfrak \mathscr \boldsymbol \bm
   \operatorname \mathit \text]]
 -- the place behind an optional argument [ ... ] at i, or i
 function S.behind_optional(s, i)
@@ -268,6 +277,7 @@ function S.behind_optional(s, i)
 end
 
 local BARE = { ['\\frac'] = 2, ['\\tfrac'] = 2, ['\\dfrac'] = 2, ['\\binom'] = 2, ['\\sqrt'] = 1 }
+-- the first symbol of a text with its font, without accents, scripts and what follows
 function S.nucleus(s)
   s = S.trim(s)
   if s == '' then return '' end
@@ -318,8 +328,9 @@ function S.symbol(s, i)
 end
 
 -- a token that is only for the eye
-local SILENT = set [[& , . {} \quad \qquad \, \; \: \! \cdot \displaystyle \textstyle \limits
+local SILENT = S.set [[& , . {} \quad \qquad \, \; \: \! \cdot \displaystyle \textstyle \limits
   \notag \nonumber]]
+-- does a token say nothing about the value of a formula
 function S.is_silent(t) return SILENT[t] == true or t:match '^[%s~]$' ~= nil end
 
 -- the names in a table in the order of the alphabet

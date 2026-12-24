@@ -4,8 +4,8 @@ local S = require_tenkz 'syntax'
 local W = require_tenkz 'world'
 local Graph = require_tenkz 'meaning'
 local Arrange = require_tenkz 'arrange'
-local Draft = {}
-Draft.__index = Draft
+local Draft, Sheet = {}, {}
+Sheet.__index = Sheet
 
 local function direction(port)
   local word = port:match '^%a+'
@@ -37,7 +37,7 @@ local SIDES = { { 'up', 90 }, { 'down', -90 }, { 'left', 180 }, { 'right', 0 },
                 { 'upright', 45 }, { 'upleft', 135 }, { 'downright', -45 }, { 'downleft', -135 } }
 
 -- how far a side is from the wires of a tensor; from a right angle on there is enough
-function Draft:room(v, side)
+function Sheet:room(v, side)
   local room = 90
   for _, angle in ipairs(self.angles[v]) do
     room = math.min(room, math.abs((side[2] - angle + 180) % 360 - 180))
@@ -48,7 +48,7 @@ end
 -- One side for all tensors with one open end, if there is one that is free everywhere; so the ends of a
 -- chain look like its middle.
 local FREE = 44
-function Draft:common_side(ends)
+function Sheet:common_side(ends)
   for _, side in ipairs(SIDES) do
     local free = true
     for v, count in pairs(ends) do free = free and (count > 1 or self:room(v, side) >= FREE) end
@@ -56,7 +56,7 @@ function Draft:common_side(ends)
   end
 end
 
-function Draft:free_side(v)
+function Sheet:free_side(v)
   local best, most = self.common, 0
   if not best or self:room(v, best) < FREE then
     for _, side in ipairs(SIDES) do
@@ -68,7 +68,7 @@ function Draft:free_side(v)
   return best[1]
 end
 
-function Draft:measure_angles(graph)
+function Sheet:measure_angles(graph)
   self.angles = {}
   for v = 1, graph.n do self.angles[v] = {} end
   for _, e in ipairs(graph) do if e[1] ~= e[2] then
@@ -87,14 +87,14 @@ local function point(p)
 end
 
 -- an end that is open, as an option of its tensor:  up=i
-function Draft:open_leg(e, far)
+function Sheet:open_leg(e, far)
   local v, port = Graph.split(e)
   local side, name = direction(port) or self:free_side(v), self.network.names and self.network.names[far]
   local options = self.options[v]
   options[#options + 1] = side .. (name and '={' .. name .. '}' or '')
 end
 
-function Draft:wire(a, b)
+function Sheet:wire(a, b)
   local open = (Graph.is_open(a) and 1 or 0) + (Graph.is_open(b) and 1 or 0)
   if open == 2 then
     self.below = (self.below or 1) - 1
@@ -112,8 +112,9 @@ function Draft:wire(a, b)
   end
 end
 
+-- the source of a picture
 function Draft.of(network)
-  local self = setmetatable({ network = network, lines = {}, options = {} }, Draft)
+  local self = setmetatable({ network = network, lines = {}, options = {} }, Sheet)
   local graph = edges_of(network)
   self.places = places_of(network, graph)
   self:measure_angles(graph)
@@ -129,7 +130,7 @@ function Draft.of(network)
 end
 
 -- the picture, as its command, options and body
-function Draft:picture()
+function Sheet:picture()
   local out = {}
   for v, t in ipairs(self.network.tensors) do
     if t.label == '\\braid' then S.fail 'a network with crossings is not drawn' end

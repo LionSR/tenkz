@@ -1,5 +1,6 @@
 -- What the samples mean does not change behind one's back.  networks.txt has a line for every sample: how
 -- many things, wires between them and open ends its pictures have, and a sum over all their connections.
+-- Nor do large networks become slow.
 --   texlua tests/networks.lua            compare
 --   texlua tests/networks.lua --write    accept what the samples mean now; the difference is for review
 kpse.set_program_name 'lualatex'
@@ -73,4 +74,14 @@ for _, l in ipairs(now) do
 end
 for i = 1, math.min(#bad, 20) do print(bad[i]) end
 print(('networks: %d samples, %d mean something else than in %s'):format(#now, #bad, FILE))
-os.exit(#bad == 0)
+
+-- four times as many tensors may take ten times as long and not a hundred times
+local function seconds(size)
+  collectgarbage()
+  local start = os.clock()
+  N.elaborate(T.fresh '', { command = '\\tn', opt = 'peps', body = ('T \\for x=1..%d, y=1..%d'):format(size, size) })
+  return os.clock() - start
+end
+local growth = seconds(16) / seconds(8)
+if growth > 20 then print(('networks: 256 tensors take %.0f times as long as 64'):format(growth)) end
+os.exit(#bad == 0 and growth <= 20)

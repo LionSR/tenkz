@@ -11,6 +11,7 @@ Path.__index = Path
 local max, min, abs, sqrt = math.max, math.min, math.abs, math.sqrt
 local pt, unit = G.pt, G.unit
 
+-- a path from pieces, each a list of points: two for a line, four for a cubic
 function Path.new(pieces) return setmetatable(pieces, Path) end
 local path = Path.new
 
@@ -88,9 +89,9 @@ function Path.smooth(points, closed)
   return path(out)
 end
 
+local K = .5523                                    -- of a cubic that is nearly a quarter of a circle
 -- Straight pieces that meet at an angle are joined by arcs that begin at the distance r from
 -- the corner, or halfway to the next corner if that is nearer.
-local K = .5523                                    -- of a cubic that is nearly a quarter of a circle
 function Path:rounded(r)
   local n, out = #self, {}
   local closed = n > 1 and distance(self:first(), self:last()) < 1e-3
@@ -134,13 +135,13 @@ local function follows(v, u)
   return nowhere or abs(v[1] * u[2] - v[2] * u[1]) < .02 and v[1] * u[1] + v[2] * u[2] > -.5
 end
 
--- the directions at p and q of a wire between them that turns by an angle at each end
 -- from p in the direction d and back to q: half a circle, or flatter to be no deeper than told
 function Path.arch(p, d, q, depth)
   local h = min(distance(p, q) / 2, depth) * 4 / 3
   return path { { p, ahead(p, d, h), ahead(q, d, h), q } }
 end
 
+-- the directions in which a wire leaves p and arrives at q if it is bent by this angle
 function Path.bent(p, q, angle)
   local u = unit { q[1] - p[1], q[2] - p[2] }
   local c, s = math.cos(math.rad(angle)), math.sin(math.rad(angle))
@@ -216,6 +217,7 @@ local function locate(self, t)
   return #self, 1
 end
 
+-- the point at the share t of the length, and the direction there
 function Path:at(t)
   local i, s = locate(self, t)
   return piece_at(self[i], s)
@@ -246,6 +248,7 @@ local function split(self, x)
   return i, x - i + 1
 end
 
+-- the same at the place  x = i + t , with  0 <= t <= 1  on the piece i
 function Path:point(x)
   local i, t = split(self, x)
   return piece_at(self[i], t)
@@ -255,11 +258,13 @@ local function heading_at(c, t)
   local a, b = piece_at(c, max(0, t - .01)), piece_at(c, min(1, t + .01))
   return unit { b[1] - a[1], b[2] - a[2] }
 end
+-- the direction at a place
 function Path:heading(x)
   local i, t = split(self, x)
   return heading_at(self[i], t)
 end
 
+-- the direction at the share t of the length
 function Path:tangent(t)
   local i, s = locate(self, t)
   return heading_at(self[i], s)
@@ -280,11 +285,13 @@ function Path:fraction(x)
   return x > 0 and whole > 0 and self:slice(0, x):length() / whole or 0
 end
 
+-- this path and then the other one, which begins where it ends
 function Path:join(other)
   local out = { table.unpack(self) }
   return path(table.move(other, 1, #other, #out + 1, out))
 end
 
+-- its two ends
 function Path:first() return self[1][1] end
 function Path:last() local c = self[#self]; return c[#c] end
 

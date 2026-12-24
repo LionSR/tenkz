@@ -14,6 +14,7 @@ local function write(name, text)
   f:close()
 end
 
+-- Runs inside of LuaLaTeX: keep the code of every picture, and what its shapes and colours are.
 function Tikz.start(T)
   local count, shapes = 0, {}
   function T.drawn(_, code)

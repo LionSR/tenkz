@@ -14,6 +14,7 @@ Time.__index = Time
 local BACK = { right = 'left', left = 'right', up = 'down', down = 'up' }
 local ABOVE = { up = 'back', down = 'front' }      -- seen from above, up on paper is back
 
+-- the time of a picture in which it runs  right ,  left ,  up  or  down
 function Time.new(way, V)
   if not BACK[way] then S.fail('time=%s: time runs  right ,  left ,  up  or  down', way) end
   local level = way == 'right' or way == 'left'

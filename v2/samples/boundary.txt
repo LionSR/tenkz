@@ -15,9 +15,9 @@
 ## 1309.4596 Fig. 2 | The columns of a cylinder as a chain: transfer operators, their fixed point, one term v
 \tn{ \bar B & \cdots & \bar B & \bar B & \bar B & \cdots & \bar B \\ | & & v : gate, wide=2, red & & | & & | \\ B & \cdots & B & B & B & \cdots & B \\ \mathbb E^\ell : brace, above \on (1,3)..(2,3) \\ \mathbb E_v : brace, above \on (3,3)..(4,3) \\ \rho_{\mathrm{fp}} : cut, above \on (5.5,.6)..(5.5,3.4) }
 ## 1709.07691 Fig. 1 | A region of a plane of tensors, and one of them
-\tn[lattice]{ P \for x=1..4, y=1..4 \\ A : region, gray, label=below \on (1,1)..(4,4) } \qquad \tn[lattice]{ T : peps, left=j_1, back=j_2, right=j_3, front=j_4, up=k }
+\tn[lattice]{ P \for x=1..4, y=1..4 \\ A : region, gray \on (1,1)..(4,4) } \qquad \tn[lattice]{ T : peps, left=j_1, back=j_2, right=j_3, front=j_4, up=k }
 ## 1709.07691 Figs. 2, 6 | The bulk is contracted: a state of the boundary, or a power of the transfer operator
-\tn{ \bar A & \bar A & \bar A & \bar A & \bar A \\ A & A & A & A & A } = \tn{ \rho_{\partial A} : box, wide=2, tall=2, left*2, right*2 & \\ & } = \mathbb E^5
+\tn{ \bar A & \bar A & \bar A & \bar A & \bar A \\ A & A & A & A & A } = \tn{ \rho_{\partial A} : box, tall=2, left*2, right*2 & \\ & } = \mathbb E^5
 ## 1709.07691 Fig. 2 | The same for a region of the plane
 \rho_{\partial A} = \tn[peps]{ P \at (x,y,1) \for x=1..4, y=1..3 \\ \bar P \at (x,y,2) \for x=1..4, y=1..3 }
 ## 1709.07691 Figs. 3, 4 | Three regions in a row, and the parts of their boundaries
@@ -25,7 +25,7 @@
 ## 1709.07691 Fig. 5 | Two projectors that share B are nearly the one for all three regions; at the ends, the inverse of the boundary state
 \tn{ (\Delta & A & A & A & A & \Delta) & & \\ & \bar A : down & \bar A : down & \bar A : down & \bar A : down & & & \\ & & (\Delta & A & A & A & A & \Delta) \\ & & & \bar A : down & \bar A : down & \bar A : down & \bar A : down & } \approx \tn{ (\Delta & A & A & A & A & A & A & \Delta) \\ & \bar A : down & \bar A : down & \bar A : down & \bar A : down & \bar A : down & \bar A : down & }
 ## 1709.07691 Fig. 7 | Pulling through: the operator on the boundary of AB passes the tensors of A
-\tn[lattice]{ P \for x=1..6, y=1..3 \\ J \along (.5,.5)..(6.5,3.5) \\ B : region, gray, label=below \on (4,1)..(6,3) } = \tn[lattice]{ P \for x=1..6, y=1..3 \\ B : region, gray, label=below \on (4,1)..(6,3) \\ J \along (3.5,.5)..(6.5,3.5) }
+\tn[lattice]{ P \for x=1..6, y=1..3 \\ J \along (.5,.5)..(6.5,3.5) \\ B : region, gray \on (4,1)..(6,3) } = \tn[lattice]{ P \for x=1..6, y=1..3 \\ B : region, gray \on (4,1)..(6,3) \\ J \along (3.5,.5)..(6.5,3.5) }
 ## 1210.5601 Fig. 5(b) | Singlets of three on the triangles, and a projector on every site of the kagome lattice
 \graph[let={v(k)=(60*k+30:2), w(k)=(60*k+30:3.6), a(k)=(3*v(k)+2*v(k+1))/5, b(k)=(2*v(k)+3*v(k+1))/5}]{ \wire {v(k) \for k=1..6}, cycle : green, heavy \\ \wire v(k), w(k) : green, heavy \for k=1..6 \\ \bullet : green, name=p_{k} \at a(k) \for k=1..6 \\ \bullet : green, name=q_{k} \at b(k) \for k=1..6 \\ : band, red \on p_{k}--q_{k} \for k=1..6 }
 ## 1902.05100 Fig. 2 | A column of the plane is unzipped: the centre moves one column to the right

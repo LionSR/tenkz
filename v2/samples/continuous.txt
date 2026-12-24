@@ -13,9 +13,9 @@
 ## 1002.1824 p. 1 | The same state, sorted by the number of particles and by their places
 \graph{ \sheet{6} } = \sum_n \int_{x_1<\dots<x_n}\, \tn{ e^{Qx_1} : matrix, violet & R : up=x_1 & e^{Q(x_2-x_1)} : matrix, violet & R : up=x_2 & \cdots & R : up=x_n & e^{Q(L-x_n)} : matrix, violet }
 ## 1002.1824 p. 2 | The transfer operator of a short length: Q above, Q below, or a particle that both have
-\tn{ A \\ \bar A } = \tn{ - \\ - } + \varepsilon \biggl( \tn{ Q \\ - } + \tn{ - \\ \bar Q } + \tn{ R : down \\ \bar R : up } \biggr)
+\tn{ A \\ \bar A } = \tn{ - \\ - } + \varepsilon \biggl( \tn{ Q \\ - } + \tn{ - \\ \bar Q } + \tn{ R \\ \bar R } \biggr)
 ## 1002.1824 p. 2 | The gauge in which the unit is a fixed point from the left
-\tn{ ( & Q \\ & - } + \tn{ ( & - \\ & \bar Q } + \tn{ ( & R : down \\ & \bar R : up } = 0
+\tn{ ( & Q \\ & - } + \tn{ ( & - \\ & \bar Q } + \tn{ ( & R \\ & \bar R } = 0
 ## 1002.1824 p. 2 | A particle is taken away at one place and brought back at another
 \langle \psi^\dagger(x)\, \psi(0) \rangle = \graph{ \norm{8} \\ R : node, red \at (2,1.5) \\ \bar R : node, red \at (6,0) \\ 0 : note \on (2,1.5) \\ x : note \on (6,0) }
 ## 1211.3935 | Operators at two places act on the sheet between the state and its conjugate

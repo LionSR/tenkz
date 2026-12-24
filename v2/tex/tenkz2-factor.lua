@@ -50,6 +50,7 @@ local function multiply(factor, s, power)
   factor[key] = n ~= 0 and { label = s.label, bar = s.bar, delta = s.delta, power = n } or nil
 end
 
+-- the product of two factors
 function Factor.product(a, b)
   local out = {}
   for _, s in pairs(a) do multiply(out, s, 1) end
@@ -68,6 +69,7 @@ function Factor.quotient(a, b)
   return out
 end
 
+-- a factor with its variables replaced:  env  is variable -> label
 function Factor.substitute(factor, env)
   local out = {}
   for _, s in pairs(factor) do
@@ -78,6 +80,7 @@ function Factor.substitute(factor, env)
   return out
 end
 
+-- its complex conjugate
 function Factor.conjugate(factor)
   local out = {}
   for _, s in pairs(factor) do
@@ -95,6 +98,7 @@ function Factor.occurs(v, label)
   return false
 end
 
+-- does the variable stand in it
 function Factor.contains(factor, v)
   for _, s in pairs(factor) do if Factor.occurs(v, s.label) then return true end end
   return false
@@ -109,15 +113,10 @@ function Factor.key(factor)
 end
 
 -- ---------------------------------------------------------------- reading
-local function set(words)
-  local out = {}
-  for w in words:gmatch '%S+' do out[w] = true end
-  return out
-end
-local LETTER = set [[\alpha \beta \gamma \delta \epsilon \varepsilon \zeta \eta \theta \vartheta \iota \kappa
-  \lambda \mu \nu \xi \pi \rho \sigma \tau \upsilon \phi \varphi \chi \psi \omega \Gamma \Delta \Theta \Lambda
-  \Xi \Pi \Sigma \Upsilon \Phi \Psi \Omega \ell \hbar]]
-local FRACTION = set [[\frac \tfrac \dfrac]]
+local LETTER = S.set [[\alpha \beta \gamma \delta \epsilon \varepsilon \zeta \eta \theta \vartheta \iota
+  \kappa \lambda \mu \nu \xi \pi \rho \sigma \tau \upsilon \phi \varphi \chi \psi \omega \Gamma \Delta \Theta
+  \Lambda \Xi \Pi \Sigma \Upsilon \Phi \Psi \Omega \ell \hbar]]
+local FRACTION = S.set [[\frac \tfrac \dfrac]]
 
 --   reader   .s .i       the text, and the place that is read next
 --            .number     the product of the numbers so far

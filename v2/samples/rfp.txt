@@ -12,7 +12,7 @@
 \tn{ A } = \tn{ & & U^\dagger & & \\ X & \Lambda & \lrcorner & \llcorner & X^{-1} } \qquad
 \tn[trace]{ U^\dagger & & & U^\dagger & & & \cdots & U^\dagger & \\ \lrcorner & \llcorner & \Lambda & \lrcorner & \llcorner & \Lambda & \cdots & \lrcorner & \llcorner }
 ## 1606.00608 | The canonical form with its sectors: the lines j and q are copied, never changed
-\tn{ X : mps, orange, wide=2, down*2 & & A_j : mpo & X^{-1} : mps, orange, wide=2, down*2 & \\ \bullet & + & \bullet & \bullet & + \\ - & \bullet & - & - & \bullet }
+\tn{ X : mps, orange, wide=2 & & A_j : mpo & X^{-1} : mps, orange, wide=2 & \\ \bullet & + & \bullet & \bullet & + \\ - & \bullet & - & - & \bullet }
 ## 1606.00608 | A density operator from a pure state: the ancilla is contracted
 \tn{ M } = \tn{ A : mpo \\ \bar A : mpo, up[dashes] }
 ## 1606.00608 | Zero correlation length: the trace over one site leaves the transfer matrix as it was
@@ -47,6 +47,6 @@ d_\alpha = \tn[trace]{ M_\alpha : trace & \tilde M : trace & \cdots & \tilde M :
 ## 1606.00608 | A fixed point in the plane: unitaries on the bonds of two sites set one of them free
 \tn[peps]{ V^\dagger \on (1,1)..(1,2) \\ T \at (2,y) \for y=1..2 \\ V \on (3,1)..(3,2) } = \tn[peps]{ T : up[heavy] \at (2,2) \\ \phi : matrix \at (1,1) }
 ## 1606.00608 | The tensor of the boundary: ket over bra, and their bonds on one side joined
-M = \tn[peps]{ T \at (1,1,1) \\ \bar T \at (1,1,0) \\ \wire T.left, \bar T.left \\ "ket" : right \on T.right \\ "bra" : right \on \bar T.right }
+M = \tn[peps]{ T \at (1,1,1) \\ \bar T \at (1,1,0) \\ \wire T.left, \bar T.left \\ "ket" \on T.right \\ "bra" \on \bar T.right }
 ## 1606.00608 | The property of the plane becomes that of the boundary: a site is traced out, or put in
 \diagram{ \tn[peps]{ T \at (1,y,1) \for y=1..2 \\ \bar T \at (1,y,0) \for y=1..2 \\ V \on (2,1,1)..(2,2,1) \\ V^\dagger \on (2,1,0)..(2,2,0) \\ \wire (1,y,1).left, (1,y,0).left \for y=1..2 } & \tn[peps]{ T \at (1,1,1) \\ \bar T \at (1,1,0) \\ \wire T.left, \bar T.left } \\ \mathcal S \wire (1,1), (2,1) \\ \mathcal T \wire (2,1), (1,1) }

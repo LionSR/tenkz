@@ -82,6 +82,7 @@ function Moments.write(program, name)
     table.concat(lines, ',\n    '))
 end
 
+-- what stands before the circuits in a file
 Moments.HEAD = 'import FTQCLean.Machine.Schedule\n\n/-! Circuits, written by `tn to lean`. -/\n'
 
 return Moments

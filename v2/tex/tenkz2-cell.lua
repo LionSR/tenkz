@@ -9,9 +9,14 @@
 --          .single           it is one site of a coarser lattice
 --          .legs             see space
 --          .pairs .crossed   of a wire: the legs that are the two ends of one line; its lines cross
+--          .dots .perm .curved   it is dots, a permutation, lines that are bent
+--          .cup .bend        the side on which a cup is closed; what stands there is bent with the wire
+--          .centred .trace   words of its options:  mid  between two rows,  trace  joins up and down
+--          .floating         it stands on a wire, and takes no room in a row
 --          .time             of the picture, see time
 --          .arches           on how many of its sides wires come back to where they came from
 --          .look .sty        words and TikZ styles, see world
+--          .tinted           somebody asked for its colour, so every theme shows it
 --          .asked            legs named in the cell:  up=i  is  { dir = 'up', value = 'i' }
 local S = require_tenkz 'syntax'
 local W = require_tenkz 'world'
@@ -112,7 +117,7 @@ function Cell.kind(net, cell)
 end
 
 -- can the cell have a leg to the left (right)?
-function Cell.has_side(net, cell, side)
+local function has_side(net, cell, side)
   local wire, found = WIRE[cell.text], false
   if wire then
     for _, p in ipairs(wire) do found = found or p[1] == side or p[2] == side end
@@ -133,9 +138,17 @@ local function depth_of_cup(net, cell, side)
   for row = cell.row + 1, #grid do
     if grid[row][cell.col] and grid[row][cell.col].text ~= '' then break end
     local c = grid[row][beside]
-    if c and c.text ~= '' and Cell.has_side(net, c, side) then return row - cell.row + 1 end
+    if c and c.text ~= '' and has_side(net, c, side) then return row - cell.row + 1 end
   end
   return 2
+end
+
+-- coarse=2  makes the tensor a site of a coarser lattice; its size was given in these sites
+local function coarsen(net, n)
+  n.grain = Read.grain(n.look.coarse, net.V == 2, net.env) or n.cell.grain or Space.SITE
+  n.single = n.grain[1] * n.grain[2] > 1 and n.wide == 1 and n.tall == 1 and not n.cell.area
+  n.wide = n.wide * n.grain[1]
+  if not n.cup then n.tall = n.tall * n.grain[2] end
 end
 
 -- ---------------------------------------------------------------- reading
@@ -150,17 +163,9 @@ local function read_wire(net, n, cell, wire, side)
   if side then n.tall = cell.site and 2 or depth_of_cup(net, cell, side) end
   W.apply(net.world, n, mods, true)
   n.tall = wire and wire.tall or n.tall
-  Cell.coarsen(net, n)
+  coarsen(net, n)
   n.sty.wire = W.chain(W.chain(n.look.tint, n.sty.tensor), n.sty.wire)
   n.sty.tensor = nil
-end
-
--- coarse=2  makes the tensor a site of a coarser lattice; its size was given in these sites
-function Cell.coarsen(net, n)
-  n.grain = Read.grain(n.look.coarse, net.V == 2, net.env) or n.cell.grain or Space.SITE
-  n.single = n.grain[1] * n.grain[2] > 1 and n.wide == 1 and n.tall == 1 and not n.cell.area
-  n.wide = n.wide * n.grain[1]
-  if not n.cup then n.tall = n.tall * n.grain[2] end
 end
 
 -- The options of the type, of the name, of the cell: the later wins.  Theme and picture may add to
@@ -195,7 +200,7 @@ local function read_tensor(net, n, cell)
   local kind, own = Cell.kind(net, cell)
   n.type = Cell.dress(net, n, kind, own, cell.mods)
   take_legs(n, n.look.legs or net.opt.legs)
-  Cell.coarsen(net, n)
+  coarsen(net, n)
   if S.is_vector(n.text) then n.look.shape = n.look.shape or 'plain' end
   -- Words in a cell of the matrix, or with a name, take room like a tensor; with legs or a
   -- shape they are one.
@@ -261,6 +266,7 @@ local function arch(n, legs)
   n.arches = (n.arches or 0) + 1
 end
 
+-- a cell that is a wire has a leg on every side that  .wire  names, and  .pairs  of them are joined
 function Cell.wire_legs(net, n)
   local up, down = net.V == 2 and 'back' or 'up', net.V == 2 and 'front' or 'down'
   local word = { above = up, up = up, below = down, down = down }

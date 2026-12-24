@@ -12,6 +12,7 @@
 --          .pieces                 the first leg of every piece between two anchors
 --          .first .last            its legs at open ends
 --          .joint                  it meets no tensor
+--   leg    .heading                the direction in which a drawn wire leaves the tensor
 --   stop   .p                      its site
 --          .node .word             the tensor there and the leg that was named
 --          .pass                   over or under, up to the next stop
@@ -26,8 +27,7 @@ local Line = {}
 local EPS, abs = Space.EPS, math.abs
 
 -- the words that only lines know
-Line.WORDS = { over = true, under = true, alternate = true, smooth = true, bend = true, paint = true,
-               start = true, ['end'] = true, ['>'] = true, ['<'] = true, ['/'] = true }
+Line.WORDS = S.set 'over under alternate smooth bend paint start end > < /'
 
 -- ---------------------------------------------------------------- stops
 -- The stops of a list of references.  Between two of them may stand  over  or  under ; a line
@@ -49,6 +49,7 @@ function Line.stops(net, list, pass)
   return stops
 end
 
+-- does the line pass over or under what it crosses
 function Line.pass_of(line) return line.look.over and 'over' or line.look.under and 'under' or nil end
 
 -- the tensors among these that the line runs through, on the straight ways from stop to stop
@@ -65,6 +66,7 @@ function Line.runs_through(line, nodes)
   return out
 end
 
+-- take a line into the network
 function Line.new(net, line)
   net.drawn[#net.drawn + 1] = line
   line.number, line.pieces = #net.drawn, {}
@@ -367,6 +369,7 @@ local function outward(V, line, l)
   return { -d[1], -d[2] }
 end
 
+-- the names of the ports of tensors, and the side to which each free end of a line points
 function Line.name_ends(net)
   for _, n in ipairs(net.nodes) do if n.kind == 'tensor' then name_ports(net, n) end end
   for _, line in ipairs(net.drawn) do if not line.acts then

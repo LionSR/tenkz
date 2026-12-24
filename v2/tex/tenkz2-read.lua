@@ -9,6 +9,9 @@
 --          .corners                    \face  ranges too: the corners of a rectangle
 --          .on                         \at    the reference of a wire
 --          .rim                        \at    a side:  down  or  down_3 , { side =, which = }
+--          .hangs                      in a copy: a cell of a row, so that it reaches down from its place
+--   cells  .rows .cols                 the size of the matrix, and all cells in order
+--          .caps                       those with a  .rim
 --
 -- A reference is a point or the name of something:  { 1, 2 } , 'A' , 'A.right' , 'A--B' .
 local S = require_tenkz 'syntax'
@@ -126,18 +129,19 @@ function put_in(words, s, level)
 end
 
 -- ---------------------------------------------------------------- one line
+-- the clauses, and the names that a line has for them; modules add theirs
 local CLAUSE = { ['\\at'] = 'at', ['\\for'] = 'for_', ['\\where'] = 'where',
   ['\\on'] = 'area', ['\\wire'] = 'wire', ['\\face'] = 'face' }
-Read.CLAUSE = CLAUSE
--- Clauses of modules:  Read.clause 'along'  makes  line.along  the ranges behind  \along .
+Read.CLAUSE = CLAUSE                               -- for the test that no word has two meanings
 local extra = {}
+-- Clauses of modules:  Read.clause 'along'  makes  line.along  the ranges behind  \along .
 function Read.clause(...)
   for _, name in ipairs { ... } do CLAUSE['\\' .. name], extra[name] = name, true end
 end
 
 -- The text before the first keyword, then every clause.  Options may also stand behind what a
 -- line is about:  T \at (1,2) : red .
-local PLACES = { at = true, area = true, wire = true, face = true }
+local PLACES = S.set 'at area wire face'
 local function clauses(s)
   local out, i, from, key = { options = '' }, 1, 1, 'head'
   local function close(last)
@@ -162,6 +166,7 @@ local function clauses(s)
   return out
 end
 
+-- coarse=2 ,  coarse=2x1 : the columns and rows of a block
 function Read.grain(text, plane, env)
   if not text then return nil end
   local list = S.split(text, 'x')
@@ -180,6 +185,7 @@ local function head(s)
   for k = 2, #parts do for _, o in ipairs(S.options(parts[k])) do table.insert(cell.mods, o) end end
   return cell
 end
+-- the text and the options before its clauses, see head
 Read.head = head
 
 -- ---------------------------------------------------------------- matrix rows
@@ -255,7 +261,7 @@ function Read.statements(body, words, between)
 end
 
 -- ---------------------------------------------------------------- repeated columns
-local DOTS = { ['\\cdots'] = true, ['\\dots'] = true, ['\\ldots'] = true }
+local DOTS = S.set [[\cdots \dots \ldots]]
 
 -- what a column says, without the names of indices
 local function column_key(matrix, j)

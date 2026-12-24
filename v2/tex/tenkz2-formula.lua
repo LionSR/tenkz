@@ -23,6 +23,7 @@ local Graph = require_tenkz 'meaning'
 local is_open, split = Graph.is_open, Graph.split
 local Formula = {}
 
+-- the entries  x[key]  of the things in a list
 function Formula.pick(list, key)
   local out = {}
   for i, x in ipairs(list) do out[i] = x[key] end
@@ -60,6 +61,7 @@ end
 -- A source of names for indices that are not taken yet:  i j k l i1 ...  for physical types
 -- and  a b c d e a1 ...  for virtual ones.
 local LETTERS = { ['ι'] = { 'i', 'j', 'k', 'l' }, ['κ'] = { 'a', 'b', 'c', 'd', 'e' } }
+-- a function that gives an index of a type the next name that is free
 function Formula.names(taken)
   local used = {}
   for _, name in pairs(taken or {}) do used[name] = true end
@@ -79,6 +81,7 @@ end
 local Signature = {}
 Signature.__index = Signature
 
+-- a new one, that speaks about nothing
 function Formula.signature()
   local new = { tensors = {}, order = {}, types = {}, parent = {}, physical = {}, type = {} }
   return setmetatable(new, Signature)
@@ -213,6 +216,7 @@ function Formula.sum(indices, body)
   return table.concat(out) .. body
 end
 
+-- the product of its tensors in Lean, without the sums
 function Formula.product(F)
   local out = {}
   for i, f in ipairs(F.factors) do

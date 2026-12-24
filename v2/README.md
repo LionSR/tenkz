@@ -640,7 +640,7 @@ A picture goes through these files in this order:
 
 | step | files | result |
 |---|---|---|
-| **read** | `syntax` `number` `copy` `read` `language` | the source as cells and lines, all loops carried out |
+| **read** | `syntax` `spell` `number` `copy` `read` `language` | the source as cells and lines, all loops carried out |
 | **contract** | `world` `theme` `time` `cell` `ports` `empty` `refer` `way` `line` `rim` `cross` `net` | tensors with legs, which leg meets which, and which lines cross |
 | **lay out** | `size` `room` `frame` `ends` `outline` `layout` | places and sizes on paper |
 | **draw** | `pen` `course` `weave` `tube` `strand` `leader` `notes` `draw` | strokes, written as TikZ code |
@@ -649,10 +649,16 @@ A picture goes through these files in this order:
 picture, every number of them with its meaning.
 
 `tex` connects this with LuaLaTeX. Programs that want the network and no picture stop after the second step:
-`meaning` `match` `isotopy` (one picture), `linear` `factor` `sum` `derive` (sums of them), `source` `change` `check` `rows`
+`meaning` `match` `isotopy` (one picture), `linear` `factor` `sum` `derive` (sums of them), `source` `change` `check`
 (proofs), `formula` `calc` `lean`, and `tn`, the command line. Between networks and the rest of the world stand `json` `format`
 `exchange` `press` `svg` `tikz`, for circuits `angle` `gateset` (the table of all gates) `program` `history` (the operations in a picture) `qasm`
 `stim`, and for networks without places `arrange` `draft`.
+
+The code follows a few rules, and `tests/style.py` keeps them. A module offers only what another one uses, and a comment
+says what that is, so that nobody has to read how it is done. What goes through the whole compiler, the network, its
+nodes and their legs, is explained field by field in the heads of `net`, `cell`, `space` and `layout`. A decision is written in one
+place: numbers of a drawing in `measure`, gates in `gateset`, options of a picture with their values in `net`, words of a tensor
+in `world`. A function fits on a screen, and nothing is a global.
 
 Your own module is a file `tenkz2-NAME.tex` beside your paper (and `tenkz2-NAME.lua` if it computes),
 loaded with `\tnuse{NAME}`. The compiler calls it at four stages: `N.hook('read', f)` when the text is a list of

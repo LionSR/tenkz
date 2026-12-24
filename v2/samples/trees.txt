@@ -21,4 +21,4 @@
 ## swap | A permutation of tensor factors
 \tn{ : perm={2,3,1} & & \\ A : gate & B : gate & C : gate } = \tn{ B : gate & C : gate & A : gate }
 ## partial trace | Reduced state of two parties
-\rho_A = \tn{ \rho_{AB} : gate, wide=2, right=none & }
+\rho_A = \tn{ \rho_{AB} : gate, wide=2 & }

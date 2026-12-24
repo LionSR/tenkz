@@ -63,23 +63,28 @@ T.arguments = {
 
 -- ---------------------------------------------------------------- the world of a source text
 local library = {}
+-- a file of TeX without its comments
+local function source_of(path)
+  local f = io.open(path)
+  local text = f:read('a'):gsub('([^\\])%%[^\n]*', '%1'):gsub('^%%[^\n]*', '')
+  f:close()
+  return text
+end
 local function vocabulary(name)
-  if not library[name] then
-    local f = io.open(find(name, 'tex') or S.fail('there is no module  %s', name))
-    library[name] = f:read('a'):gsub('([^\\])%%[^\n]*', '%1'):gsub('^%%[^\n]*', '')
-    f:close()
-  end
+  library[name] = library[name] or source_of(find(name, 'tex') or S.fail('there is no module  %s', name))
   return library[name]
 end
 
--- The modules a document loads:  \usepackage[circuit]{tenkz2}  the core and circuits,  without
--- options all of them, as in tenkz2.sty.
-local ALWAYS = { 'core', 'tn' }
-local MORE = { 'braid', 'tree', 'diagram', 'graph', 'circuit', 'gates', 'zx', 'code', 'file' }
+-- The modules a document loads: the core and tensor networks always; then those that it names,
+-- \usepackage[circuit]{tenkz2} , or without options all in the list that tenkz2.sty begins with.
+local everything
+local function all_modules()
+  everything = everything or S.list(source_of(here .. 'tenkz2.sty'):match '\\tnmodules%s*{(.-)}')
+  return everything
+end
 local function modules(src)
   local chosen = src:match '\\usepackage%s*(%b[])%s*{tenkz2}'
-  local list = table.move(ALWAYS, 1, #ALWAYS, 1, {})
-  return table.move(chosen and S.list(chosen:sub(2, -2)) or MORE, 1, #MORE, #list + 1, list)
+  return { 'core', 'tn', table.unpack(chosen and S.list(chosen:sub(2, -2)) or all_modules()) }
 end
 
 -- What a world knows of files: the themes that have one, beside the compiler or beside the paper, and
@@ -93,7 +98,7 @@ local function sheets()
   return names
 end
 local function elsewhere(type)
-  for _, name in ipairs(MORE) do
+  for _, name in ipairs(all_modules()) do
     if vocabulary(name):find('\\tntype%s*{' .. type .. '}') then return true end
   end
 end

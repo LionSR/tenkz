@@ -32,6 +32,7 @@ local C = {}
 
 local MORE = 2                                     -- extra copies for the dots, at most
 
+-- the graph of a picture with some more copies for its dots
 function C.build(w, picture, copies)
   return Graph.of(N.elaborate(w, picture, copies or 0))
 end
@@ -178,6 +179,7 @@ local function verify(w, equations, step, result)
   result.status, result.paths, result.rewrites = 'ok', paths, counts
 end
 
+-- the result of a step
 function C.step(w, equations, step)
   local result = { line = step.line, reason = step.reason, status = 'unchecked', why = '' }
   local ok, e = pcall(verify, w, equations, step, result)

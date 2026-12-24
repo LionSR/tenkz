@@ -96,15 +96,23 @@ local function majorize(list, far, places)
 end
 
 -- ---------------------------------------------------------------- turning and rounding
--- edges along the axes, rather wide than high, and the first vertex on the left
-local function turn(list, places, graph)
-  local inside, re, im = {}, 0, 0
+-- see(x, y)  for every edge of a part, as the vector from one end to the other
+local function each_edge(list, places, graph, see)
+  local inside = {}
   for _, v in ipairs(list) do inside[v] = true end
   for _, e in ipairs(graph) do if inside[e[1]] and e[1] ~= e[2] then
     local p, q = places[e[1]], places[e[2]]
-    local angle = 4 * math.atan(q[2] - p[2], q[1] - p[1])
-    re, im = re + math.cos(angle), im + math.sin(angle)
+    see(q[1] - p[1], q[2] - p[2])
   end end
+end
+
+-- edges along the axes, rather wide than high, and the first vertex on the left
+local function turn(list, places, graph)
+  local re, im = 0, 0
+  each_edge(list, places, graph, function(dx, dy)
+    local angle = 4 * math.atan(dy, dx)
+    re, im = re + math.cos(angle), im + math.sin(angle)
+  end)
   local angle, x, y, xx, yy = -math.atan(im, re) / 4, 0, 0, 0, 0
   local function rotate(a)
     for _, v in ipairs(list) do
@@ -123,12 +131,10 @@ end
 
 -- an edge has the length one on the average
 local function scale(list, places, graph)
-  local inside, sum, count = {}, 0, 0
-  for _, v in ipairs(list) do inside[v] = true end
-  for _, e in ipairs(graph) do if inside[e[1]] and e[1] ~= e[2] then
-    local p, q = places[e[1]], places[e[2]]
-    sum, count = sum + math.sqrt((p[1] - q[1]) ^ 2 + (p[2] - q[2]) ^ 2), count + 1
-  end end
+  local sum, count = 0, 0
+  each_edge(list, places, graph, function(dx, dy)
+    sum, count = sum + math.sqrt(dx ^ 2 + dy ^ 2), count + 1
+  end)
   for _, v in ipairs(list) do
     local p = places[v]
     p[1], p[2] = p[1] * count / math.max(sum, 1e-9), p[2] * count / math.max(sum, 1e-9)

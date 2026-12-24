@@ -10,8 +10,9 @@ local function quote(s)
   end) .. '"'
 end
 
--- A table stands in one line if there is room for it; else every entry has a line of its own.
 local WIDTH = 100
+-- The text of a value.  A table stands in one line if there is room for it; else every entry has a line of
+-- its own, behind  indent .
 function Json.write(v, indent)
   if type(v) == 'string' then return quote(v) end
   if type(v) == 'number' then return ('%.14g'):format(v) end
@@ -86,6 +87,7 @@ function value(s, i)
   return tonumber(word or '') or fail(i, 'a value is missing'), j
 end
 
+-- the value of a text; fails where it is no JSON
 function Json.read(s)
   local v, i = value(s, 1)
   if s:find('%S', i) then fail(i, 'there is more behind the end') end

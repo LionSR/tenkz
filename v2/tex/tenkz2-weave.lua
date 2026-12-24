@@ -95,6 +95,7 @@ local function view(frame, pieces)
   end end
 end
 
+-- give every piece its gaps
 function Weave.cut(net, pieces)
   for _, p in ipairs(pieces) do p.cuts = {} end
   braids(net, pieces)
