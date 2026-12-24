@@ -9,10 +9,10 @@ MAY = {
     "geometry": "number", "path": "geometry", "way": "space geometry path",
     # core: text -> cells -> network
     "read": "syntax number space", "language": "syntax read", "world": "syntax spell number",
-    "cell": "syntax spell read world space", "ports": "syntax spell number world space",
+    "theme": "syntax spell world", "cell": "syntax spell read world space", "ports": "syntax spell number world space",
     "empty": "syntax space ports", "refer": "syntax spell number space ports", "line": "syntax world space ports refer way",
     "cross": "measure space geometry path way",
-    "net": "syntax spell number read language world space time way cell ports empty refer line cross",
+    "net": "syntax spell number read language world theme space time way cell ports empty refer line cross",
     # core: network -> paper
     "size": "syntax spell measure space geometry", "frame": "syntax number measure space geometry size",
     "course": "measure space geometry path way", "ends": "measure space geometry path course",
@@ -20,7 +20,7 @@ MAY = {
     "pen": "syntax measure spell geometry world space", "tube": "syntax measure geometry pen", "leader": "syntax geometry path pen",
     "notes": "syntax number measure space geometry path layout pen leader",
     "weave": "measure way tube", "strand": "syntax measure space geometry path way course tube weave pen",
-    "draw": "syntax measure space geometry layout pen strand notes",
+    "draw": "syntax measure theme space geometry layout pen strand notes",
     "rows": "", "tex": "syntax net size draw source check change rows",
     # modules: a step of the compiler each, by the hooks of net
     "onwire": "measure space way", "route": "syntax measure space path way refer line",
@@ -37,6 +37,9 @@ MAY = {
 MODULES = "cone onwire route string tn circuit tiling code logical braid tree meaning match linear factor sum derive isotopy source change check export formula calc lean".split()
 WORDS = r"qubit|\bmeter|measurement|stabilizer|\bmps\b|\bmpo\b|peps|circuit|controls|checks\b"
 bad = []
+listed = [re.findall(r"\w+", re.search(pattern, (TEX / name).read_text())[1])
+          for name, pattern in (("tenkz2.sty", r"tnmodules \{(.*?)\}"), ("tenkz2.lua", r"MORE = \{.*?\}, \{(.*?)\}"))]
+if listed[0] != listed[1]: bad.append(f"TeX loads the modules {listed[0]}, the command line {listed[1]}")
 for path in sorted(TEX.glob("tenkz2-*.lua")):
     name = path.stem.removeprefix("tenkz2-")
     code = re.sub(r"--.*|\.\. ?controls", "", path.read_text())     # comments; TikZ's own word for a curve

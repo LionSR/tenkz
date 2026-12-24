@@ -15,6 +15,8 @@ local DIR, DIAGONAL = W.DIR, W.DIAGONAL
 -- ---------------------------------------------------------------- declarations
 -- A world holds everything a document declares; layouts may have names of their own.
 --   .is_tikz(key)   does TikZ know this option?  Set where TikZ is at hand.
+--   .sheet(name) .sheets()   reads the file of a theme; the names of the files there are.  See  theme .
+--   .elsewhere(type)         is this a type of a module that is not loaded?
 function W.new()
   return { types = {}, names = { [''] = {} }, shapes = {}, layouts = {}, themes = {}, colours = {},
     variables = {}, options = {}, words = {}, languages = {}, is_tikz = function() return true end }
@@ -116,25 +118,6 @@ function W.apply(w, n, list, own)
     elseif not w.is_tikz(k) then unknown(w, n, o)
     else n.sty.tensor = chain(n.sty.tensor, k .. (v and '={' .. v .. '}' or '')) end
   end
-end
-
--- ---------------------------------------------------------------- themes
--- numbers and texts, styles of parts, and options of types
-function W.theme(w, name, into)
-  into = into or { sty = {}, of = {} }
-  for _, o in ipairs(w.themes[name] or Spell.fail('theme', name, w.themes)) do
-    if o.key == 'theme' then W.theme(w, o.value, into) else W.setting(w, into, o) end
-  end
-  return into
-end
-function W.setting(w, st, o)
-  if o.style and w.types[o.key] then
-    local list = {}
-    for _, x in ipairs(st.of[o.key] or {}) do list[#list + 1] = x end
-    for _, x in ipairs(S.options(o.style)) do list[#list + 1] = x end
-    st.of[o.key] = list
-  elseif o.style then st.sty[o.key] = chain(st.sty[o.key], o.style)
-  else st[o.key] = tonumber(o.value or '') or o.value or true end
 end
 
 return W

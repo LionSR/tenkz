@@ -31,9 +31,10 @@ end
 
 -- a surface, or the ground of a region: a pale colour with a border that is hardly darker, any other
 -- tone with one of ink
-local function ground(pen, look, tint)
+local function ground(pen, n, tint)
+  local look, percent = n.look, n.tinted and pen.st.asked or pen.st.colour
   local quiet = tint and (look.tone or 'pale') == 'pale'
-  local fill = tint and Pen.fill(look, tint, min(pen.st.colour, 25)) or look.tone == 'hollow' and 'fill=none'
+  local fill = tint and Pen.fill(look, tint, min(percent, 25)) or look.tone == 'hollow' and 'fill=none'
   return chain(fill, Pen.outline(look, quiet and tint .. '!60!paper'))
 end
 
@@ -48,7 +49,7 @@ end
 local write = {}                                   -- by the kind of the remark
 
 function write.text(pen, n)
-  local how = { size = 'T', style = chain('text=label', n.sty.tensor, text_style(n)) }
+  local how = { size = 'T', style = chain('text=note', n.sty.tensor, text_style(n)) }
   pen:text(pen.frame:point(Space.middle(n)), Pen.side(n.look.label or 'inside'), n.text, how)
 end
 
@@ -71,7 +72,7 @@ function write.region(pen, n)
       .. ',y radius=' .. num(h * M.region.ellipse) .. ']'
   end
   local tint = Pen.colour(n.look.tint)
-  local style = chain(pen.st.sty.remark, ground(pen, n.look, tint), n.sty.tensor)
+  local style = chain(pen.st.sty.remark, ground(pen, n, tint), n.sty.tensor)
   pen:stroke(Pen.BACK - w * h, 'tnregion', style, path)      -- the larger, the further back
   if n.text == '' then return end
   local side = Pen.side(n.look.label or 'below')
@@ -107,7 +108,7 @@ function write.face(pen, n)
     path = path:tikz()
   end
   local tint = Pen.colour(n.look.tint) or 'gray'
-  local style = chain(pen.st.sty.remark, ground(pen, n.look, tint), n.sty.tensor)
+  local style = chain(pen.st.sty.remark, ground(pen, n, tint), n.sty.tensor)
   pen:stroke(Pen.BACK, 'tnface', style, path .. '--cycle')
   for i, t in ipairs(n.at) do                      -- on a torus the tensor may stand elsewhere
     if t and not Space.same(t.middle, n.corners[i]) then

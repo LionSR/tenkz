@@ -84,8 +84,7 @@ end
 -- the type of a cell and the options that belong to its name
 local function kind_of(net, cell)
   local w, text = net.world, cell.text
-  local names = w.names[net.scope] or {}
-  local own = names[S.key(S.label(text))] or names[S.key(S.label(S.nucleus(text)))] or {}
+  local own = S.named(w.names[net.scope], text) or {}
   local kind = net.type or 'matrix'
   if S.is_vector(text) then own = w.names[''][S.key { 'end' }] or own; kind = 'end'
   elseif S.is_words(text) then kind = cell.area and 'note' or 'text'
@@ -148,17 +147,21 @@ function Cell.coarsen(net, n)
   if not n.cup then n.tall = n.tall * n.grain[2] end
 end
 
--- the options of the type, of the type in this theme, of the name, of the cell: the later wins
+-- The options of the type, of the name, of the cell: the later wins.  Theme and picture may add to
+-- those of a type and of a name.  A colour that a type has as a word,  red , means something and is
+-- shown in every theme like one that was asked for;  tint=red  is only how it looks by default.
 function Cell.dress(net, n, kind, own, mods)
   local w = net.world
   local type = w.types[kind] or Spell.fail('type', kind, w.types)
   W.apply(w, n, type.look)
-  local tint = n.look.tint
+  local tint, meant = n.look.tint, false
+  for _, o in ipairs(type.look) do meant = meant or w.colours[o.key] and not o.value and not o.style end
   n.look.tint = nil
   W.apply(w, n, net.st.of[kind] or {})
   W.apply(w, n, own)
+  W.apply(w, n, S.named(net.st.called, n.text) or {})
   W.apply(w, n, mods, true)
-  n.tinted = n.look.tint ~= nil                    -- was a colour asked for?
+  n.tinted = meant or n.look.tint ~= nil           -- was a colour asked for?
   n.look.tint = n.look.tint or tint
   return type
 end

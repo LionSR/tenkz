@@ -91,7 +91,8 @@ local function arguments(s, i, form)
   return complete and args or nil, i
 end
 
--- run the declarations of a source text in the world w; T holds the commands
+-- Run the declarations of a source text in the world w; T holds the commands.  One in the body of a
+-- macro, with #1 , says nothing before the macro is used.
 function Source.declare(T, w, src)
   local i = 1
   while true do
@@ -102,7 +103,8 @@ function Source.declare(T, w, src)
     if form then
       local args, after = arguments(src, i, form)
       if args then
-        T.declare[name](w, table.unpack(args, 1, #form))
+        local waits = name ~= 'tndefine' and table.concat(args, ' ', 2, #form):find '#%d'
+        if not waits then T.declare[name](w, table.unpack(args, 1, #form)) end
         i = after
       end
     end

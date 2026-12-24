@@ -29,7 +29,7 @@ In all of them text before a colon is what one reads and words after it are opti
 
 Start by copying from `examples/`: `tn.tex`, `algorithms.tex` (DMRG, TEBD, TDVP, CTMRG, TRG, MERA),
 `circuit.tex`, `code.tex` (stabilizer codes), `strings.tex`, `braiding.tex`, `equations.tex`, `annotate.tex`,
-`style.tex`, and `blueprint.tex`, `symmetry.tex`, `fundamental.tex` (proofs).
+`style.tex`, `themes.tex`, and `blueprint.tex`, `symmetry.tex`, `fundamental.tex` (proofs).
 
 [1 Cells](#1-cells) · [2 Types](#2-types-say-which-legs-a-tensor-has) · [3 Options](#3-one-rule-for-options) ·
 [4 Pictures](#4-options-of-a-picture) · [5 Wires](#5-wires) · [6 Programs](#6-programs) ·
@@ -115,20 +115,42 @@ Everywhere (theme, picture, type, name, cell, wire, remark) an option is
 * a style of a line: `dashes`, `dots`, `heavy`, `wavy`, `<->`
 * **anything else goes to TikZ**: `draw=red`, `line cap=butt`
 
-The later wins: theme, picture, type, name, cell, leg. `\tn[mps[red], bond[heavy]]{...}` changes one
-picture, `\tnset{...}` the rest of the document. A word that neither tenkz nor TikZ knows is an error that
+The later wins: theme, picture, type, name, cell, leg. `\tn[mps[red], A_L[blue], bond[heavy]]{...}` changes a type, a
+name and a part in one picture, `\tnset{...}` in the rest of the document. A word that neither tenkz nor TikZ knows is an error that
 names the nearest one it knows.
 
-Colours: `red blue green violet orange gray ink paper`; a colour fills a shape, and is that of the text where there is
+Colours: `red blue green violet orange gray ink paper`, and those of the theme; a colour fills a shape, and is that of the text where there is
 none. Shapes: `box sharp round ellipse plain diamond
 tri-right tri-left tri-up tri-down taper-right taper-left taper-up taper-down leftnormal rightnormal bar dot ring square tile`. A shape is a
 list of points or TikZ code: `\tnshape{kite}{(-w/2,0), (0,h/2), (w/2,0), (0,-h)}`.
 
-Themes: `soft` (default), `ink`, `slides`, `compact`, `dots` (small dots, labels beside), `rmp` (the look of
-the review arXiv:2011.12127: white boxes, black dots in a plane, thick red strings with tiles). Numbers of a
-theme, in em, are also picture options: `size` of a tensor (1.5), `gap` between two (.8), `rowgap`, `leg`
-(.6), `dot` (.45), `stroke`, `rounding` of the corners, and in percent `colour` for all colours and `asked` for those you ask for.
-`\tntheme{mine}{theme=soft, gap=1, mps[round], string[heavy]}` makes one, with looks for types and parts.
+### Style sheets
+
+A paper, a series of papers or a talk has one style sheet, and names it once:
+
+    \tnset{theme=litinski}
+
+The pictures stay as they are. A theme `NAME` is the file `tenkz2-theme-NAME.tex`, in `tex/` or beside your paper, and is
+read when its name is used first; `\tn[theme=ink]{...}` takes it for one picture. `examples/themes.tex` shows the same
+pictures under all of them:
+
+| | |
+|---|---|
+| for every kind of paper | `soft` (default), `ink` (black and white), `compact`, `dots` (labels beside), `print` (greys that stay apart), `slides`, `dark` |
+| after a series of papers | `rmp` 2011.12127, `tangent` 1810.07006, `handwaving` 1603.03039, `brickwork` 2207.14280, `fusion` 2112.09091, `fowler` 1208.0928, `litinski` 1808.02892 |
+
+Your own sheet begins with another one and says what is different:
+
+    \tntheme{mine}{theme=ink, gap=1, rounding=.3, palette={wine=8E2A45},
+      mps[round], A_L[wine, full], bond[heavy]}
+
+* **numbers**, in em, which are also picture options: `size` of a tensor (1.5), `gap` between two (.8), `rowgap`, `leg` (.6),
+  `dot` (.45), `stroke`, `rounding` of the corners, and in percent `colour` for all colours and `asked` for those you ask for
+* **palette**: colours by name. `label` is what is written on tensors, `note` what is written on paper
+* **looks** of a type (`mps[...]`), of a name (`A_L[...]`, also for `\bar A_L` and `A_L^\dagger`), of a part (`bond[...]`)
+
+A sheet may also hold a `\tnshape`. It says how things look and never what they are: legs and types are an error there, so a
+picture has the same network, and a proof the same meaning, under every sheet.
 
 ## 4. Options of a picture
 
@@ -496,7 +518,7 @@ A picture goes through these files in this order:
 | step | files | result |
 |---|---|---|
 | **read** | `syntax` `number` `read` `language` | the source as cells and lines, all loops carried out |
-| **contract** | `world` `time` `cell` `ports` `empty` `refer` `way` `line` `cross` `net` | tensors with legs, which leg meets which, and which lines cross |
+| **contract** | `world` `theme` `time` `cell` `ports` `empty` `refer` `way` `line` `cross` `net` | tensors with legs, which leg meets which, and which lines cross |
 | **lay out** | `size` `frame` `ends` `outline` `layout` | places and sizes on paper |
 | **draw** | `pen` `course` `weave` `tube` `strand` `leader` `notes` `draw` | strokes, written as TikZ code |
 
@@ -516,5 +538,6 @@ and lines. If not, `Language.reader('flow', 'option option', f)` gives a functio
 `tenkz2-tree.lua` does.
 
 `examples/` is for users. `samples/` is for us: redrawn pictures of the literature, which decide what is a
-primitive and guard against regressions; `samples/build.py FILE.txt` typesets them. `tests/run.sh` runs
+primitive and guard against regressions; `samples/build.py FILE.txt` typesets them, with `--series` each in the sheet of
+its source. `tests/run.sh` runs
 every check, `tests/lean.sh FTQCLEAN` lets Lean check the proofs that `tn lean` writes and write the circuits again.

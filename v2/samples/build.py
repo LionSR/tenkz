@@ -8,13 +8,18 @@ A sample file holds entries of the form
 
 Lines before the first entry are declarations for this file (names.tex holds those of all).
 
-Usage: build.py [FILE ...]          (default: every *.txt here; writes build/NAME.pdf,
+Usage: build.py [--series] [FILE ...]    (default: every *.txt here; writes build/NAME.pdf,
 or build/NAME-1.pdf, ... for a long file)
+
+--series writes build/series/NAME.pdf, where a sample has the style sheet of its source: the one of the
+files tenkz2-theme-*.tex that mentions its arXiv number, or the default.
 """
 import collections, concurrent.futures, os, pathlib, re, subprocess, sys, textwrap
 
 HERE = pathlib.Path(__file__).resolve().parent
-OUT = HERE / "build"
+TEX = HERE.parent / "tex"
+SERIES = "--series" in sys.argv
+OUT = HERE / "build" / "series" if SERIES else HERE / "build"
 PART = 25                                         # samples in one document
 
 HEAD = r"""\documentclass[9pt]{extarticle}
@@ -24,6 +29,15 @@ HEAD = r"""\documentclass[9pt]{extarticle}
 \input{%s/names.tex}
 \begin{document}
 """
+
+
+def sheets():
+    """arXiv number -> the theme that is made after it"""
+    return {number: path.stem.removeprefix("tenkz2-theme-") for path in TEX.glob("tenkz2-theme-*.tex")
+            for number in re.findall(r"arXiv:([\w./-]*\d)", path.read_text())}
+
+
+SHEET = sheets()
 
 
 def declarations(path):
@@ -53,6 +67,7 @@ def verbatim(lines):
 
 def page(name, k, source, title, code):
     return ("\\typeout{sample %s-%d}\n" % (name, k) +
+            ("\\tnset{theme=%s}\n" % SHEET.get(source.split(" ")[0], "soft") if SERIES else "") +
             "\\begin{minipage}{\\linewidth}{\\footnotesize\\textbf{%s-%d}\\enspace %s\\hfill\\textit{%s}}\n"
             "\\[\\displaystyle %s\\]\n{\\fontsize{6}{7}\\selectfont %s}\\end{minipage}\\par\\medskip\\hrule\\medskip\n"
             % (name, k, title, source, "\n".join(code), verbatim(code)))
@@ -66,7 +81,7 @@ def words_of(text):
 def typeset(name):
     """The errors of build/name.tex, and the warnings of tenkz2, each with its sample."""
     subprocess.run(["lualatex", "-interaction=nonstopmode", name + ".tex"], cwd=OUT, stdout=subprocess.DEVNULL,
-                   env={**os.environ, "TEXINPUTS": f"{HERE.parent / 'tex'}:",
+                   env={**os.environ, "TEXINPUTS": f"{TEX}:",
                                  "max_print_line": "1000"})
     log = (OUT / (name + ".log")).read_text(errors="replace")
     found, sample = [], name
@@ -79,8 +94,8 @@ def typeset(name):
 
 
 def main():
-    OUT.mkdir(exist_ok=True)
-    files = [pathlib.Path(a).resolve() for a in sys.argv[1:]] or sorted(HERE.glob("*.txt"))
+    OUT.mkdir(exist_ok=True, parents=True)
+    files = [pathlib.Path(a).resolve() for a in sys.argv[1:] if a != "--series"] or sorted(HERE.glob("*.txt"))
     words, total, parts = collections.Counter(), 0, []
     for path in files:
         entries = list(read(path))

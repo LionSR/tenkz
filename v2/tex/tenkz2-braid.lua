@@ -27,8 +27,7 @@ local LETTERS = {
 
 -- how many columns a cell takes, or nothing if its tensor was not declared
 local function width(world, text, mods)
-  local names = world.names['']
-  local declared, wide = names[S.key(S.label(text))] or names[S.nucleus(text)], nil
+  local declared, wide = S.named(world.names[''], text), nil
   local function look(options)
     for _, o in ipairs(options) do
       if o.key == 'wide' then wide = tonumber(o.value) end

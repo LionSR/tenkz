@@ -27,6 +27,7 @@ local W = require_tenkz 'world'
 local Spell = require_tenkz 'spell'
 local Space = require_tenkz 'space'
 local Time = require_tenkz 'time'
+local Theme = require_tenkz 'theme'
 local Cell = require_tenkz 'cell'
 local Ports = require_tenkz 'ports'
 local Empty = require_tenkz 'empty'
@@ -57,14 +58,16 @@ local function new(world, options)
   net.names, net.wires, net.labelled = {}, {}, {}
   local given, all = S.options(options), {}
   for _, o in ipairs(given) do if o.key == 'theme' then net.opt.theme = o.value end end
-  net.st = W.theme(world, net.opt.theme or world.theme or 'soft')
+  net.st = Theme.looks(world, net.opt.theme or world.theme or 'soft')
   local function set(list)
     for _, o in ipairs(list) do
       local layout = not o.value and world.layouts[o.key]
       if layout then set(layout)
       else
-        local known = o.style or PICTURE[o.key] or net.st[o.key] or W.DIR[o.key]
-        if not known then Spell.fail('option of a picture', o.key, world.layouts, PICTURE, net.st, W.DIR) end
+        local known = o.style or PICTURE[o.key] or Theme.NUMBER[o.key] or W.DIR[o.key]
+        if not known then
+          Spell.fail('option of a picture', o.key, world.layouts, PICTURE, Theme.NUMBER, W.DIR)
+        end
         if not o.style then net.opt[o.key] = o.value or true end
         if o.key == 'gap' then net.opt.unit = nil end        -- of two words for one distance the last
         all[#all + 1] = o
@@ -73,7 +76,9 @@ local function new(world, options)
   end
   set(world.options)
   set(given)
-  for _, o in ipairs(all) do if o.style or net.st[o.key] then W.setting(world, net.st, o) end end
+  for _, o in ipairs(all) do
+    if o.style or net.st[o.key] or Theme.NUMBER[o.key] then Theme.set(world, net.st, o) end
+  end
   net.V = net.opt.plane == 'xy' and 2 or 3
   net.time = Time.new(net.opt.time or 'right', net.V)
   net.traced, net.periodic = {}, {}

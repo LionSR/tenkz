@@ -13,14 +13,14 @@ local SAME = {
   remark = 'what is said about a thing', shape = 'the shape of a tensor, of all tensors',
   size = 'the size of a tensor, of all tensors', wire = 'a wire',
   peps = 'a tensor of a plane with a physical leg, and such a plane',
-  coarse = 'a block of sites', legs = 'the legs of a tensor, of all tensors', trace = 'the last is joined to the first',
+  coarse = 'a block of sites', rowgap = 'the distance of two rows', legs = 'the legs of a tensor, of all tensors', trace = 'the last is joined to the first',
 }
 local w = T.fresh ''
 local kinds = {
   type = w.types, shape = w.shapes, layout = w.layouts, colour = w.colours,
   direction = { W.DIR, W.DIAGONAL }, part = W.PART, option = { W.LOOK, W.NUMBER, W.SHORT, W.TONE },
   ['option of a wire'] = Line.WORDS, ['option of a picture'] = N.PICTURE, clause = Read.CLAUSE,
-  ['number of a theme'] = W.theme(w, 'soft'),
+  ['number of a theme'] = require_tenkz 'theme'.NUMBER,
 }
 local of = {}
 for kind, words in pairs(kinds) do

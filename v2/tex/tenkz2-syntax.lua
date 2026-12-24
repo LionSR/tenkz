@@ -108,19 +108,22 @@ function S.list(s)
 end
 
 -- word, word=value, word[style], word[style]=value  as a list, so that the order is kept
+-- Before [style] stands a word or the name of a tensor, which may have braces of its own.
+local function styled(part)
+  local open = part:gsub('%b{}', function(b) return ('.'):rep(#b) end)
+  local word, behind = open:match '^([^=%[]*[^=%[%s])%s*%b[]()'
+  if not word then return end
+  local style = part:sub(#word + 1, behind - 1):match '^%s*%[(.*)%]$'
+  return part:sub(1, #word), style, S.trim(part:sub(behind))
+end
+
 function S.options(s)
   local out = {}
   for _, part in ipairs(S.list(s)) do
     if part ~= '' then
-      local kv = S.split(part, '=', 2)
-      local key, value, style = S.trim(kv[1]), kv[2] and S.unbrace(kv[2]), nil
-      local word, inside = part:match('^([%a%d ]-)%s*(%b[])')
-      if word and word ~= '' then
-        key, style = word, inside:sub(2, -2)
-        local rest = S.trim(part:sub(#part:match('^[%a%d ]-%s*%b[]') + 1))
-        value = rest:sub(1, 1) == '=' and S.unbrace(rest:sub(2)) or nil
-      end
-      out[#out + 1] = { key = key, value = value, style = style }
+      local key, style, rest = styled(part)
+      local kv = S.split(style and rest or part, '=', 2)
+      out[#out + 1] = { key = key or S.trim(kv[1]), value = kv[2] and S.unbrace(kv[2]), style = style }
     end
   end
   return out
@@ -255,6 +258,16 @@ function S.nucleus(s)
     t, bare = t .. (x:sub(1, 1) == '{' and x or '{' .. x .. '}'), bare - 1
   end
   return t
+end
+
+-- What a list has for a name.  \bar A_L  and  A_L^\dagger  are looked for as they are, then as  A_L ,
+-- then as  A .
+function S.named(list, text)
+  if not list then return end
+  local whole = S.label(text)
+  local part = S.bar(whole)
+  if #part > 2 and part[#part - 1] == '^' then part = { table.unpack(part, 1, #part - 2) } end
+  return list[S.key(whole)] or list[S.key(part)] or list[S.key(S.label(S.nucleus(text)))]
 end
 
 -- the symbol at i with its accent, its scripts and its primes, and the place behind it

@@ -81,7 +81,7 @@ A = \tn{ : node, dashes, hollow, size=1.6 \at (0,0) \\ \wire (s,.2*t), (.2*s,.2*
 |\Phi_p(B)\rangle = \sum_n e^{ipn}\; \tn{ \cdots & A_L : down=s_{n-2} & A_L : down=s_{n-1} & B : red, down=s_n & A_R : down=s_{n+1} & A_R : down=s_{n+2} & \cdots }
 ## 1810.07006 (194) | A geometric series of transfer matrices is an inverse
 \tn{ (L_B \\ & } = \sum_{n\ge0} e^{-ipn}\; \tn{ ( & B : red & \{ A_R & \cdots & A_R \}^{n} \\ & \bar A_L & \bar A_L & \cdots & \bar A_L } = \tn{ ( & B : red & (1-e^{-ip}E)^{-1} : block, gray, tall=2, wide=3, right*2 & & \\ & \bar A_L & & & }
-## 1810.07006 (197) | The effective Hamiltonian acts on a particle: many positions of the same pieces
+## 1810.07006 (197) | The effective Hamiltonian acts on a particle: many positions of the same tensors
 \begin{aligned} H(p)B &= \tn{ ( : tall=3 & B : red & A_R & ) : tall=3 \\ & h : gate, wide=2 & & \\ & | & \bar A_R & } + e^{ip}\, \tn{ ( : tall=3 & A_L & B : red & ) : tall=3 \\ & h : gate, wide=2 & & \\ & | & \bar A_R & } + e^{-ip}\, \tn{ ( : tall=3 & B : red & A_R & ) : tall=3 \\ & h : gate, wide=2 & & \\ & \bar A_L & | & } + \tn{ ( : tall=3 & A_L & B : red & ) : tall=3 \\ & h : gate, wide=2 & & \\ & \bar A_L & | & } \\ &+ \tn{ (L_h & B : red & ) \\ & | & } + \tn{ ( & B : red & R_h) \\ & | & } + e^{-ip}\, \tn{ (L_B & A_R & ) \\ & | & } + e^{ip}\, \tn{ ( & A_L & R_B) \\ & | & } \end{aligned}
 ## 1810.07006 (250) | Fixed points of the channels, and the two maps whose leading vectors are the new tensors
 \tn{ F_L & A_L \\ & O \\ & \bar A_L } = \lambda\; \tn{ F_L : right*3 \\ \\ } \qquad \tn{ F_L & A_C & F_R \\ & O & \\ & & } = \lambda\; \tn{ A_C } \qquad \tn{ F_L & X : matrix & F_R \\ & - & \\ & & } = \tn{ X : matrix }

@@ -45,7 +45,7 @@ function String.read(net)
   end
   for k, s in ipairs(strings) do
     s.label, s.look, s.sty, s.asked, s.words = S.label(s.text), {}, {}, {}, Line.WORDS
-    Cell.dress(net, s, 'bead', (w.names[net.scope] or {})[S.key(s.label)] or {}, s.mods)
+    Cell.dress(net, s, 'bead', S.named(w.names[net.scope], s.text) or {}, s.mods)
     s.look.tint = s.look.tint or COLOURS[(k - 1) % #COLOURS + 1]
     s.style = W.chain(W.chain(s.look.tint, net.st.sty.string), W.chain(s.sty.string, s.sty.bond))
     s.written = (w.shapes[s.look.shape] or {}).class == 'label'

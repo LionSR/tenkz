@@ -64,7 +64,8 @@ function Strand.style_all(net)
     if l.word and not (line and line.acts) then
       local word = l.on and l.on.from.word or l.word
       local class = not n.line and (UPRIGHT[word] and 'physical' or 'bond')
-      local s = chain(class and sty[class], n.sty.wire, class and n.sty[class], n.sty[l.word], l.sty)
+      local s = chain(class and sty[class], class and sty[l.word])
+      s = chain(s, n.sty.wire, class and n.sty[class], n.sty[l.word], l.sty)
       if s then
         seen[s] = seen[s] or {}
         Strand.style(l, s, seen[s])

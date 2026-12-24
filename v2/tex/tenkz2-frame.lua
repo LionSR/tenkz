@@ -116,16 +116,17 @@ function Frame:spacing()
   self.size, self.gap = st.size, max(st.gap, table_like and 0 or across)
   local rows = self.hi[2] - self.lo[2] + 1
   local stagger = self.layered and self.V == 2 and not opt.flat and max(2, min(4, rows))
+  local rowgap = tonumber(opt.rowgap or '') or st.rowgap
   self.shear = tonumber(opt.shear or '') or 0
   if stagger then
     self.gap = max(self.gap, stagger * (self.size / 2 + M.layer.lean) - self.size)
     self.shear = (self.size + self.gap) / stagger
     self.rowgap = M.layer.rows * self.size
   else
-    self.rowgap = max(tonumber(opt.rowgap or '') or M.grid.row * st.gap, table_like and 0 or along)
+    self.rowgap = max(rowgap or M.grid.row * st.gap, table_like and 0 or along)
   end
   self.unit = tonumber(opt.unit or '')
-  if (self.free[1] or self.free[self.V]) and not opt.rowgap or self.unit or self:is_metric() then
+  if (self.free[1] or self.free[self.V]) and not rowgap or self.unit or self:is_metric() then
     self.gap = max(self.gap, across, along)
     self.free[1], self.free[self.V], self.rowgap = true, true, self.gap
   end

@@ -166,14 +166,15 @@
     \__tnz_run:nnnnn {#1} {#2} {#3} {#4} {#5}
   }
 \NewDocumentCommand \tntype    { o m +m O{} } { \__tnz_declare:nnnnn { tntype }    {#1} {#2} {#3} {#4} }
-\NewDocumentCommand \tndeclare { o m +m o }   { \__tnz_declare:nnnnn { tndeclare } {#1} {#2} {#3} {#4} }
-\NewDocumentCommand \tnlayout  { o m +m o }   { \__tnz_declare:nnnnn { tnlayout }  {#1} {#2} {#3} {#4} }
-\NewDocumentCommand \tntheme   { o m +m o }   { \__tnz_declare:nnnnn { tntheme }   {#1} {#2} {#3} {#4} }
+\NewDocumentCommand \tndeclare { o m +m }     { \__tnz_declare:nnnnn { tndeclare } {#1} {#2} {#3} { } }
+\NewDocumentCommand \tnlayout  { o m +m }     { \__tnz_declare:nnnnn { tnlayout }  {#1} {#2} {#3} { } }
+\NewDocumentCommand \tntheme   { o m +m }
+  { \__tnz_sheets:n {#3} \cs_gset:cpn { __tnz_module_theme-#2: } { } \__tnz_declare:nnnnn { tntheme } {#1} {#2} {#3} { } }
 \NewDocumentCommand \tnshape   { o m +m }
   { \__tnz_declare:nnnnn { tnshape } {#1} {#2} {#3} { } \cs_gset_protected:cpn { tnshape@#2 } {#3} }
 \NewDocumentCommand \tndefine { m O{0} +m } { \__tnz_declare:nnnnn { tndefine } {#1} {#2} {#3} { } }
 \NewDocumentCommand \tnvar { o +m } { \__tnz_declare:nnnnn { tnvar } {#1} {#2} { } { } }
-\NewDocumentCommand \tnset { o +m } { \__tnz_declare:nnnnn { tnset } {#1} {#2} { } { } \__tnz_palette: }
+\NewDocumentCommand \tnset { o +m } { \__tnz_sheets:n {#2} \__tnz_declare:nnnnn { tnset } {#1} {#2} { } { } \__tnz_palette: }
 % every language has a command; the first argument here is its name as a text
 \tl_new:N \l__tnz_command_tl
 \msg_new:nnnn { tenkz2 } { taken } { #1~is~defined~already~and~keeps~its~meaning. }
@@ -191,6 +192,7 @@
     \mode_if_math:TF { \use:n } { \__tnz_alone:n }
       {
         \begingroup
+        \__tnz_sheets:n {#2}
         \tl_set:Ne \l__tnz_command_tl {#1}
         \tnem = \fontdimen 6 \textfont 0 \scan_stop:
         \int_incr:N \l__tnz_depth_int
@@ -293,7 +295,19 @@
 \cs_new_protected:Npn \__tnz_input:n #1
   {
     \cs_if_exist:cF { __tnz_module_#1: }
-      { \cs_new:cpn { __tnz_module_#1: } { } \ExplSyntaxOff \file_input:n { tenkz2-#1.tex } }
+      { \cs_gset:cpn { __tnz_module_#1: } { } \ExplSyntaxOff \file_input:n { tenkz2-#1.tex } }
+  }
+% theme=name  reads the style sheet  tenkz2-theme-name.tex , unless the theme is there.  This may
+% happen within a formula, so a sheet is read in a box; what it declares holds everywhere.
+\seq_new:N \l__tnz_themes_seq
+\cs_new_protected:Npn \__tnz_sheets:n #1
+  {
+    \tl_if_in:nnT {#1} { theme }
+      {
+        \regex_extract_all:nnN { theme \s* = \s* \{? \s* \K [\w\-]+ } {#1} \l__tnz_themes_seq
+        \seq_map_inline:Nn \l__tnz_themes_seq
+          { \file_if_exist:nT { tenkz2-theme-##1.tex } { \hbox_set:Nn \l_tmpa_box { \__tnz_input:n { theme-##1 } } } }
+      }
   }
 \ExplSyntaxOff
 % the saved pictures are ordinary TeX, so they are read after \ExplSyntaxOff

@@ -10,6 +10,7 @@ local Pen = require_tenkz 'pen'
 local Strand = require_tenkz 'strand'
 local Notes = require_tenkz 'notes'
 local M = require_tenkz 'measure'
+local Theme = require_tenkz 'theme'
 local D = {}
 local abs = math.abs
 local num, pt, unit, chain = G.num, G.pt, G.unit, Pen.chain
@@ -107,14 +108,16 @@ end
 local function label_beside(pen, n, style)
   local side, way = nil, 0
   if n.beside == 'auto' then side, way = empty_side(pen, n) else side = Pen.side(n.beside) end
-  local how = { size = 'T', style = chain('text=label', style), off = M.text.label + way }
+  local how = { size = 'T', style = style, off = M.text.label + way }
   pen:text(Pen.edge(n, side), side, n.text, how)
 end
 
 local function tensor(pen, n)
   local style = chain(fill_of(pen, n), pen.st.sty.tensor, n.sty.tensor)
   local depth, label = tensor_depth(pen, n), chain(pen.st.sty.label, n.sty.label)
-  if n.def.text and n.tinted then label = chain('text=' .. Pen.colour(n.look.tint), label) end
+  -- a label stands on its tensor, or on the paper like a note, or has itself the colour of the tensor
+  if n.def.text and n.tinted then label = chain('text=' .. Pen.colour(n.look.tint), label)
+  elseif n.def.text or n.beside or n.look.tone == 'hollow' then label = chain('text=note', label) end
   local x, y = (n.outline and union or n.points and polygon or shape)(pen, n, depth, style)
   if n.beside then label_beside(pen, n, label)
   elseif n.class == 'label' then
@@ -126,7 +129,7 @@ local function tensors(pen)
   for _, n in ipairs(pen.net.nodes) do
     if n.dots then
       local drop = n.text == '\\vdots' and M.cell.vdrop or M.cell.drop
-      pen:stroke(Pen.NODE, 'tnlabel', '', n.x, n.y - drop, n.text)
+      pen:stroke(Pen.NODE, 'tnlabel', 'text=note', n.x, n.y - drop, n.text)
     elseif n.kind ~= 'wire' and not n.look.hidden then tensor(pen, n) end
   end
 end
@@ -163,22 +166,12 @@ function D.draw(net, sizes)
     .. '}{' .. colours .. '}' .. pen:code() .. '\\end{tnpicture}'
 end
 
--- the colours of a theme, as TeX code; a theme may begin with another one
+-- the colours of a theme, as TeX code
 function D.palette(world, name)
-  local out, value, order = {}, {}, {}
-  local function read(theme)
-    for _, o in ipairs(world.themes[theme]) do
-      if o.key == 'theme' then read(o.value)
-      elseif o.key == 'palette' then
-        for _, c in ipairs(S.options(o.value)) do
-          if not value[c.key] then order[#order + 1] = c.key end
-          value[c.key] = c.value
-        end
-      end
-    end
+  local out = {}
+  for i, c in ipairs(Theme.palette(world, name)) do
+    out[i] = ('\\definecolor{%s}{HTML}{%s}'):format(c[1], c[2])
   end
-  read(name)
-  for i, k in ipairs(order) do out[i] = '\\definecolor{' .. k .. '}{HTML}{' .. value[k] .. '}' end
   return table.concat(out)
 end
 

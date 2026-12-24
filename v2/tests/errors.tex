@@ -9,6 +9,14 @@
 \tn{A : wide=x}                      % wide=x is not a number
 \tn[circut]{A}                       % there is no option of a picture circut , but there is circuit
 \tn[theme=sofft]{A}                  % there is no theme sofft , but there is soft
+\tn[bnod[red]]{A}                    % there is no part bnod , but there is bond
+\tn[gap=wide]{A}                     % gap=wide is not a number
+\tntheme{t}{theme=ink, gpa=1}        % there is no option of a theme gpa , but there is gap
+\tntheme{t}{theme=ink, matirx[red]}  % there is no part matirx , but there is matrix
+\tntheme{t}{theme=imk}               % there is no theme imk , but there is ink
+\tntheme{t}{mps[up=none]}            % mps[up] changes more than the look; it belongs to a type or a picture, not to a theme
+\tntheme{t}{matrix[mpo]}             % matrix[mpo] changes more than the look; it belongs to a type or a picture, not to a theme
+\tntheme{t}{palette={red=crimson}}   % the colour red needs six hexadecimal digits, like red=2C6FB0
 \tn{Abc & B \\ \wire Abd, B}         % there is no tensor Abd , but there is Abc
 \tn{A & B & A \\ "x" \on A}         % which A ? There are 2 of them: call one by its site, or give it a name=
 \tn{A & B \\ \wire A, B : smoth}     % there is no option smoth , but there is smooth

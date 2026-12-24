@@ -23,7 +23,7 @@ end
 function Spell.nearest(word, lists)
   local best, least = nil, math.max(1, #word // 3) + 1
   for _, list in ipairs(lists) do for known in pairs(list) do
-    local d = distance(word, known)
+    local d = known == '' and math.huge or distance(word, known)
     if d < least or d == least and best and known < best then best, least = known, d end
   end end
   return best

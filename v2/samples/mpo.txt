@@ -4,7 +4,7 @@
 \tn{ O_a \\ O_b } = \sum_{c,\mu}\; \tn{ X_{ab}^{c\mu} : fuse & O_c : mid & X_{ab}^{c\mu+} : split \\ & & }
 ## 1409.2150 | Zipper
 \tn{ X_\mu^+ : split & O_a & O_a \\ & O_b & O_b } = \tn{ O_c : mid & O_c : mid & X_\mu^+ : split \\ & & }
-## 1409.2150 | Pentagon in pieces: the F move
+## 1409.2150 | The F move, one step of the pentagon
 \tn{ X : fuse & X : fuse, tall=3, left*2 \\ & \\ - & } = \sum F\; \tn{ - & X : fuse, tall=3, left*2 \\ X : fuse & \\ & }
 ## 1409.2150 | Pulling a string through a tensor
 \tn[lattice]{ T \\ O_a \along (1,1).left, (1,1).up } = \tn[lattice]{ T \\ O_a \along (1,1).down, (1,1).right }
