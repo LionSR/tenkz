@@ -16,6 +16,7 @@ job examples tests/examples.sh
 job samples python3 samples/build.py
 job module  tests/module.sh
 job warnings tests/warnings.sh
+job time    python3 tests/time.py
 job values  python3 tests/values.py
 job refused refused
 for f in examples/blueprint examples/symmetry examples/strings examples/braiding examples/renormalization examples/fundamental tests/right tests/braids; do

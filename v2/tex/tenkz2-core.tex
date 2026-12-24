@@ -16,7 +16,7 @@
 \tntype{point} {}[shape=dot]
 \tntype{joint} {}[shape=joint]
 %   a vector at the end of a wire;  |0\rangle  and  \langle 0|  are ends without being told
-\tntype{end}   {right|left|up|down}[tint=orange]
+\tntype{end}   {out|in|right|left|up|down}[tint=orange]
 
 % ------------------------------------------------------------------ remarks
 % Types without legs that are drawn behind or in front of the network.  A "text" in quotes is
@@ -95,4 +95,7 @@
 \tnset{theme=soft}
 
 % ------------------------------------------------------------------ the language of rows
+%   read upward or downward, where the wires run on through empty cells
+\tnlayout{upward}  {time=up, empty=wire, rowgap=.65}
+\tnlayout{downward}{time=down, empty=wire, rowgap=.65}
 \tnlanguage{\tn}{}

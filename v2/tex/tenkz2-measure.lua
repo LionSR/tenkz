@@ -37,6 +37,7 @@ return {
   },
   grid = {                     -- the lines of a table
     empty = .7,                -- a column without tensors
+    upright = .5,              -- a column that is a wire, of the size of a tensor
     row = .95,                 -- the gap between rows, a fraction of that between columns
     cup = .3,                  -- the gap to a cup
     turn = 1.7,                -- the radius of a cup is at most this

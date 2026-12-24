@@ -19,9 +19,9 @@
 ## magic states | Injection of a T gate
 \circuit{ |\psi\rangle & \oplus & \meter & \bullet \\ |T\rangle & \bullet & & S X }
 ## brickwork | A brickwork circuit
-\tn{ U : gate, wide=2 & & U : gate, wide=2 & & U : gate, wide=2 & \\ | & U : gate, wide=2 & & U : gate, wide=2 & & | \\ U : gate, wide=2 & & U : gate, wide=2 & & U : gate, wide=2 & }
+\circuit[upward]{ U : wide=2 & & U : wide=2 & & U : wide=2 & \\ & U : wide=2 & & U : wide=2 & & \\ U : wide=2 & & U : wide=2 & & U : wide=2 & }
 ## light cone | The past of one qubit
-\tn{ U : gate, wide=2, gray & & U : gate, wide=2 & & U : gate, wide=2, gray & \\ | & U : gate, wide=2 & & U : gate, wide=2 & & | \\ U : gate, wide=2 & & U : gate, wide=2 & & U : gate, wide=2 & \\ : region \on (3,3)..(4,3), (2,2)..(5,2), (1,1)..(6,1) }
+\circuit[upward]{ U : wide=2, gray & & U : wide=2 & & U : wide=2, gray & \\ & U : wide=2 & & U : wide=2 & & \\ U : wide=2 & & U : wide=2 & & U : wide=2 & \\ : region \past (3,3) }
 ## fault propagation | An error spreads through two gates
 \circuit{ & \bullet & X : plain & \bullet & X : red, note=\text{error} \\ & \oplus & & \oplus & X : red }
 ## circuit identity | A gate moves through a control

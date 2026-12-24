@@ -6,22 +6,22 @@ local N = require_tenkz 'net'
 W.word('controls', 'target', 'link')
 
 -- ---------------------------------------------------------------- control lines
--- A control joins the nearest gate of its column, a target first, else the one below it;
--- two controls or two swaps with nothing else in the column join each other.  link=2 names
--- the tensor two rows below, link=none none.
-local function gate_at(net, x, v)
-  local V = net.V
+-- A control joins the nearest gate of its time, a target first, else the one on the wires after
+-- it; two controls or two swaps with nothing else at this time join each other.  link=2 names the
+-- tensor two wires on, link=none none.  Time may run any way, see time.
+local function gate_at(net, t, s)                  -- at the time t on the wire s
+  local a, b = net.time.axis, net.time.across
   for _, n in ipairs(net.nodes) do
-    local here = n.lo[1] <= x and x <= n.hi[1] and n.lo[V] <= v and v <= n.hi[V]
+    local here = n.lo[a] <= t and t <= n.hi[a] and n.lo[b] <= s and s <= n.hi[b]
     if here and (n.type or n.kind == 'wire') then return n end
   end
 end
 
 -- a state between the two ends of a control line stands on paper of its own, over the line
 local function lift(net, n, m)
-  local V = net.V
-  for v = math.min(n.hi[V], m.hi[V]) + 1, math.max(n.lo[V], m.lo[V]) - 1 do
-    local g = gate_at(net, n.lo[1], v)
+  local a, b = net.time.axis, net.time.across
+  for s = math.min(n.hi[b], m.hi[b]) + 1, math.max(n.lo[b], m.lo[b]) - 1 do
+    local g = gate_at(net, n.lo[a], s)
     if g and g.type and S.is_vector(g.text) then g.sty.label = W.chain('fill=paper', g.sty.label) end
   end
 end
@@ -38,18 +38,18 @@ local function leg_for(n, d, site)
 end
 
 local function draw_line(net, n, m)
+  local b, d = net.time.across, { 0, 0, 0 }
   lift(net, n, m)
-  local d = { 0, 0, 0 }
-  d[net.V] = m.lo[net.V] < n.lo[net.V] and -1 or 1
-  Space.join(leg_for(n, d, n.lo), leg_for(m, Space.neg(d), m.hi))
+  if m.lo[b] < n.lo[b] then n, m = m, n end
+  d[b] = 1
+  Space.join(leg_for(n, d, n.hi), leg_for(m, Space.neg(d), m.lo))
 end
 
--- the first gate above (step 1) or below (step -1), and the first control of the same kind
+-- the first gate on the wires in one direction, and the first control of the same kind
 local function look(net, n, step)
-  local V, twin = net.V, nil
-  local last = net.span[step]
-  for v = n.lo[V] + step, last, step do
-    local m = gate_at(net, n.lo[1], v)
+  local a, b, twin = net.time.axis, net.time.across, nil
+  for s = n.lo[b] + step, net.span[step], step do
+    local m = gate_at(net, n.lo[a], s)
     if m and m.type then
       if m.look.controls == n.look.controls then twin = twin or m
       elseif m.look.controls then return nil, twin
@@ -60,21 +60,21 @@ local function look(net, n, step)
 end
 
 local function gate_of(net, n)
-  local below, twin = look(net, n, -1)
+  local after, twin = look(net, n, net.time.next)
   if n.look.controls == 'equal' then return twin end
-  local above = look(net, n, 1)
-  if below and above then return above.look.target and not below.look.target and above or below end
-  return below or above or twin
+  local before = look(net, n, -net.time.next)
+  if after and before then return before.look.target and not after.look.target and before or after end
+  return after or before or twin
 end
 
 N.hook('join', function(net)
   if #net.nodes == 0 then return end
-  local all, V = Space.hull(net.nodes), net.V
-  net.span = { [-1] = all.lo[V], [1] = all.hi[V] }
+  local all, a, b = Space.hull(net.nodes), net.time.axis, net.time.across
+  net.span = { [-1] = all.lo[b], [1] = all.hi[b] }
   for _, n in ipairs(net.nodes) do
     local link, controls = n.look.link, n.look.controls
     if tonumber(link or '') then
-      local m = gate_at(net, n.lo[1], n.lo[V] - tonumber(link))
+      local m = gate_at(net, n.lo[a], n.lo[b] + net.time.next * tonumber(link))
       draw_line(net, n, m or S.fail('link=%s leads to no gate', link))
     elseif controls and controls ~= 'none' and link ~= 'none' then
       local m = gate_of(net, n)

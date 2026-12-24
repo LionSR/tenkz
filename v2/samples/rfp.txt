@@ -21,8 +21,8 @@
 \diagram{ \tn{ M } & \tn{ M & M } \\ \mathcal T \wire (1,1), (2,1) \\ \mathcal S \wire (2,1), (1,1) } \qquad
 \diagram{ \tn{ \mathcal K & \mathcal K } & \tn{ \mathcal K & \mathcal K & \mathcal K } \\ \mathcal T \wire (1,1), (2,1) \\ \mathcal S \wire (2,1), (1,1) }
 ## 1606.00608 | The two channels of a pure state: a site is added and turned, or turned and traced out
-\mathcal T(X) = \tn{ U : gate, wide=2 & \\ X : gate & e : state \\ | & \bar e : state \\ U^\dagger : gate, wide=2 & } \qquad
-\mathcal S(Y) = \tn{ | & \cap & \\ U^\dagger : gate, wide=2 & & | \\ Y : gate, wide=2 & & | \\ U : gate, wide=2 & & | \\ | & \cup & }
+\mathcal T(X) = \tn[upward]{ U : gate, wide=2 & \\ X : gate & e : state \\ & \bar e : state \\ U^\dagger : gate, wide=2 & } \qquad
+\mathcal S(Y) = \tn[upward]{ & \cap & \\ U^\dagger : gate, wide=2 & & \\ Y : gate, wide=2 & & \\ U : gate, wide=2 & & \\ & \cup & }
 ## 1606.00608 | The structure of a fixed point: a sum of products, up to an isometry
 \tn{ \mathcal K } = \bigoplus_k \; \tn{ U^\dagger & \\ l_k & r_k \\ U & } \qquad \eta_{k,h} = \tn{ r_h & l_k } \ge 0
 ## 1606.00608 | The channels act in the middle: a pair of factors is traced out, others are prepared
@@ -39,7 +39,7 @@ d_\alpha = \tn[trace]{ M_\alpha : trace & \tilde M : trace & \cdots & \tilde M :
 ## 1606.00608 | Channels up to a gauge on the bonds
 \diagram{ \tn{ M } & \tn{ Y & M & M & Y^{-1} } \\ \tn{ Z & M & Z^{-1} } & \tn{ M & M } \\ \mathcal T \wire (1,2), (2,2) \\ \mathcal S \wire (2,1), (1,1) }
 ## 1606.00608 | A site is added in the state P and turned
-\tn{ U : gate, wide=2 & \\ M & + \\ | & P : gate \\ U^\dagger : gate, wide=2 & } = \tn{ M & M }
+\tn[upward]{ U : gate, wide=2 & \\ M & + \\ & P : gate \\ U^\dagger : gate, wide=2 & } = \tn{ M & M }
 ## 1606.00608 | The tensor of a plane and the state it makes
 \tn[peps]{ T } \qquad \tn[peps]{ T \for x=1..4, y=1..3 }
 ## 1606.00608 | The transfer operator of a column, ket above bra

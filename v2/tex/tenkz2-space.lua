@@ -55,6 +55,12 @@ function Space.site(p, V)
   return p.grain and Space.middle(block) or block.lo
 end
 
+-- is it a point with whole coordinates?
+function Space.is_whole(p)
+  for a = 1, 3 do if abs(p[a] - floor(p[a] + .5)) > EPS then return false end end
+  return true
+end
+
 function Space.box(p, q)
   local box = { lo = {}, hi = {} }
   for a = 1, 3 do box.lo[a], box.hi[a] = min(p[a], q[a]), max(p[a], q[a]) end
@@ -79,6 +85,16 @@ function Space.covers(n, p)
     local inside = true
     for a = 1, 3 do inside = inside and b.lo[a] - EPS <= p[a] and p[a] <= b.hi[a] + EPS end
     if inside then return true end
+  end
+  return false
+end
+
+-- does one of the boxes of n have a site in common with the box b?
+function Space.touches(n, b)
+  for _, c in ipairs(n.boxes or { n }) do
+    local apart = false
+    for a = 1, 3 do apart = apart or c.lo[a] > b.hi[a] + EPS or c.hi[a] < b.lo[a] - EPS end
+    if not apart then return true end
   end
   return false
 end

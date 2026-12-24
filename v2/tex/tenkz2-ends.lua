@@ -22,8 +22,11 @@ local function exit(frame, n, p, d)
   if n.w == 0 and n.h == 0 or d[1] == 0 and d[2] == 0 then return p end
   return Path.line({ p, moved(p, d, n.w + n.h) }):leave(n, frame.net.st.rounding):first()
 end
+-- a wire that runs through a whole site ends beside the tensors of its line
 local function reach(frame, n, d)
-  if not n.def then return 0 end
+  if n.wire and n.wide == 1 and n.tall == 1 and frame.flat then
+    return (abs(d[1]) > abs(d[2]) and frame.R[1].room(n.lo[1]) or frame.R[frame.V].room(n.lo[frame.V])) / 2
+  elseif not n.def then return 0 end
   local q = exit(frame, n, { n.x, n.y }, d)
   return sqrt((q[1] - n.x) ^ 2 + (q[2] - n.y) ^ 2)
 end

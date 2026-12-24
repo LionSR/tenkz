@@ -258,13 +258,13 @@ local function read_label(n)
   if turned then
     local seen = {}
     for _, l in ipairs(n.legs) do seen[l.port] = true end
-    local flat, tall = seen.left or seen.right, seen.up or seen.down
+    local flat, tall = seen.left or seen.right or seen.out or seen['in'], seen.up or seen.down
     if not flat == not tall then return label, bar, false end
   end
   return base, bar ~= conjugate, turned
 end
 
-local OTHER = { left = 'right', right = 'left', up = 'down', down = 'up' }
+local OTHER = { left = 'right', right = 'left', up = 'down', down = 'up', out = 'in', ['in'] = 'out' }
 function Reader:port(l)
   local word = self.turned[l.node] and OTHER[l.port] or l.port
   return word .. (l.index > 1 and l.index or '')

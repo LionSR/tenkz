@@ -117,7 +117,7 @@ S_{ab} = \tn[dot=.02]{ : point, name=a \at (0,0) \\ : point, name=b \at (3,0) \\
 ## 1703.09188 | A matrix product unitary is cut along a diagonal
 \tn{ U \\ \wire (.3,1.7), (1.7,.3) : dashes } = \tn{ r : matrix, wedgeup, up, right, down[heavy], left=none \\ l : matrix, wedgedown, gray, left, down, up, right=none }
 ## 1703.09188 | A circuit is cut in two
-\tn{ | & | & | & | \\ u : gate, wide=2 & & u : gate, wide=2 & \\ | & v : gate, wide=2 & & | \\ u^\dagger : gate, wide=2 & & u^\dagger : gate, wide=2 & \\ X : region, gray, label=left \on (1,1)..(2,4) \\ Y : region, gray, label=right \on (3,1)..(4,4) }
+\circuit[upward]{ & & & \\ u : wide=2 & & u : wide=2 & \\ & v : wide=2 & & \\ u^\dagger : wide=2 & & u^\dagger : wide=2 & \\ X : region, gray, label=left \on (1,1)..(2,4) \\ Y : region, gray, label=right \on (3,1)..(4,4) }
 ## quantum double | A ribbon operator: a strip of triangles
 \code[view={(1,0),(.5,.866)}]{ \for x=0..7, y=0..3 \\ : zcheck, opacity=.5 \face (x,1), (x+1,1), (x,2) \for x=1..5 \\ : xcheck, opacity=.5 \face (x+1,1), (x+1,2), (x,2) \for x=1..5 \\ \wire (x,y), (x+1,y) \for x=0..6, y=0..3 \\ \wire (x,y), (x,y+1) \for x=0..7, y=0..2 \\ \wire (x+1,y), (x,y+1) \for x=0..6, y=0..2 \\ \wire (1.15,1.5), (6.15,1.5) : violet, heavy, -> }
 ## 1711.07982 | A symmetry acts inside a region: a domain wall

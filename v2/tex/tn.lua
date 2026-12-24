@@ -77,20 +77,29 @@ local function json(args)
   print(X.json(X.chains(T, Source.load(args[1]), tonumber(args[2] or 0))))
 end
 
--- ---------------------------------------------------------------- show
-local function show(args)
-  local opt, body = args[2] and args[1] or '', args[2] or args[1]
-  local G = C.build(T.fresh(''), { command = '\\tn', opt = opt, body = body })
-  for v = 1, G.n do print(('tensor %d  %s'):format(v, G:tensor(v))) end
-  local wires = {}
-  for i, wire in ipairs(G:wires()) do wires[i] = ('wire  %s -- %s'):format(wire[1], wire[2]) end
-  print(table.concat(wires, '\n'))
+-- ---------------------------------------------------------------- show and text
+-- the pictures of a formula on the command line; without a command it is the text of a  \tn
+local function pictures(args)
+  local w = T.fresh('')
+  local list = Source.pictures(w, args[1])
+  if #list == 0 then list[1] = { command = '\\tn', opt = '', body = args[1] } end
+  return list, w
 end
 
--- the pictures of a formula, each as the text that the compiler reads
+-- what a picture means: its tensors and wires
+local function show(args)
+  local list, w = pictures(args)
+  for _, picture in ipairs(list) do
+    local G = C.build(w, picture)
+    for v = 1, G.n do print(('tensor %d  %s'):format(v, G:tensor(v))) end
+    for _, wire in ipairs(G:wires()) do print(('wire  %s -- %s'):format(wire[1], wire[2])) end
+  end
+end
+
+-- the text that the compiler reads
 local function text(args)
-  local w = T.fresh('')
-  for _, picture in ipairs(Source.pictures(w, args[1])) do
+  local list, w = pictures(args)
+  for _, picture in ipairs(list) do
     print(('\\tn[%s]{\n  %s }'):format(Language.translate(w, picture)))
   end
 end
@@ -107,8 +116,8 @@ local COMMANDS = {
     'write the proofs as theorems of Lean, with COPIES more copies in place of dots' } },
   { name = 'json', run = json, usage = 'FILE.tex [COPIES]', help = {
     'print the networks of all pictures of the proofs, with COPIES more copies in place of dots' } },
-  { name = 'show', run = show, usage = "[OPTIONS] 'V & A & V^\\dagger'", help = {
-    'print the network behind a picture' } },
+  { name = 'show', run = show, usage = "'\\tn{ V & A & V^\\dagger }'", help = {
+    'print the tensors and wires of a picture of any language' } },
   { name = 'text', run = text, usage = "'\\braid{ s_1 s_2 }'", help = {
     'print a picture of any language as rows and lines, the text of \\tn' } },
 }

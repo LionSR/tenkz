@@ -93,7 +93,7 @@ end
 
 function W.apply(w, n, list, own)
   for _, o in ipairs(list) do
-    local k, v = o.key, o.value
+    local k, v = n.time and n.time:word(o.key) or o.key, o.value
     local word = k:match('^(%a+)')
     local way = DIR[word] or DIAGONAL[word] or k:sub(1, 1) == '('
     local mine = n.words and n.words[k]            -- a word only things of this kind know

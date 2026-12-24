@@ -9,6 +9,7 @@
 --          .single           it is one site of a coarser lattice
 --          .legs             see space
 --          .pairs .crossed   of a wire: the legs that are the two ends of one line; its lines cross
+--          .time             of the picture, see time
 --          .arches           on how many of its sides wires come back to where they came from
 --          .look .sty        words and TikZ styles, see world
 --          .asked            legs named in the cell:  up=i  is  { dir = 'up', value = 'i' }
@@ -103,8 +104,10 @@ function Cell.has_side(net, cell, side)
     return found
   elseif cup_of(cell.text) then return cup_of(cell.text) ~= side end
   local t = net.world.types[kind_of(net, cell)]
-  for _, p in ipairs(t and t.ports or {}) do for _, d in ipairs(p.alt) do found = found or d == side end end
-  for _, o in ipairs(cell.mods) do if o.key == side then found = o.value ~= 'none' end end
+  for _, p in ipairs(t and t.ports or {}) do for _, d in ipairs(p.alt) do
+    found = found or net.time:word(d) == side
+  end end
+  for _, o in ipairs(cell.mods) do if net.time:word(o.key) == side then found = o.value ~= 'none' end end
   return found
 end
 
@@ -180,8 +183,8 @@ end
 -- what a cell says; its place is found by  Cell.place
 function Cell.read(net, cell)
   local n = {
-    kind = 'tensor', id = cell.id, text = cell.text, cell = cell, V = net.V, wide = 1, tall = 1,
-    legs = {}, asked = {}, look = {}, sty = {}, copied = cell.copied,
+    kind = 'tensor', id = cell.id, text = cell.text, cell = cell, V = net.V, time = net.time,
+    wide = 1, tall = 1, legs = {}, asked = {}, look = {}, sty = {}, copied = cell.copied,
   }
   local wire, side, inner = wire_of(net, cell), cup_of(cell.text)
   if wire or side then read_wire(net, n, cell, wire, side) else read_tensor(net, n, cell) end

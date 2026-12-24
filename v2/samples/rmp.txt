@@ -51,6 +51,6 @@ A^i_{\alpha\beta} = \tn{ A : left=\alpha, right=\beta, up=i }
 ## 2011.12127 | Matrix product unitary
 \tn{ U & U & U \\ \bar U & \bar U & \bar U } = \tn{ | & | & | \\ | & | & | }
 ## 2011.12127 | Sequential preparation
-\tn{ & & & u : gate, wide=2 & \\ & & u : gate, wide=2 & & | \\ & u : gate, wide=2 & & | & | \\ u : gate, wide=2 & & | & | & | }
+\circuit[upward]{ & & & u : wide=2 & \\ & & u : wide=2 & & \\ & u : wide=2 & & & \\ u : wide=2 & & & & }
 ## 2011.12127 | Shift
 \tn{ \ulcorner & + \\ }

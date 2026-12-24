@@ -10,6 +10,7 @@
 --         .periodic          the axes along which its ends are neighbours, these and others
 --         .opt .st           options of the picture; numbers and styles of its theme
 --         .V                 the axis of the rows: 3 seen from the side, 2 from above
+--         .time              which way it is read, see time
 --         .names .wires      tensors, and legs of wires, with a name of their own
 --         .labelled          legs of the wires with a label
 --         .open .signature   the open legs in order, and what a proof compares
@@ -25,8 +26,10 @@ local Read = require_tenkz 'read'
 local W = require_tenkz 'world'
 local Spell = require_tenkz 'spell'
 local Space = require_tenkz 'space'
+local Time = require_tenkz 'time'
 local Cell = require_tenkz 'cell'
 local Ports = require_tenkz 'ports'
+local Empty = require_tenkz 'empty'
 local Refer = require_tenkz 'refer'
 local Way = require_tenkz 'way'
 local Line = require_tenkz 'line'
@@ -45,7 +48,7 @@ end
 -- ---------------------------------------------------------------- options of a picture
 local PICTURE = {}
 for word in ([[plane type shape scope empty trace periodic closed flat rowgap shear axis layer
-  view map turn unit draw theme title caption let
+  view map turn time unit draw theme title caption let
   change coarse]]):gmatch('%a+') do PICTURE[word] = true end
 N.PICTURE = PICTURE
 
@@ -71,6 +74,7 @@ local function new(world, options)
   set(given)
   for _, o in ipairs(all) do if o.style or net.st[o.key] then W.setting(world, net.st, o) end end
   net.V = net.opt.plane == 'xy' and 2 or 3
+  net.time = Time.new(net.opt.time or 'right', net.V)
   net.traced, net.periodic = {}, {}
   local axis, trace = { x = 1, y = net.V, z = 3 }, net.opt.trace
   for a in (trace == true and 'x' or trace or ''):gmatch '[xyz]' do
@@ -165,37 +169,6 @@ local function brackets(net, cells, rows)
   end
 end
 
--- With  empty=-  the wires of a row run on through cells that say nothing: from a cell with a
--- leg to the right, and toward the first one if it has a leg to the left.  A vector between
--- other cells begins a wire if it is a ket and ends one if it is a bra.
-local function runs_on(net, taken, x, v, cols)
-  local function nearest(from, to, step, side)
-    for k = from, to, step do
-      local n = taken[k .. ',' .. v]
-      if n and S.is_vector(n.text) and not n.look[side] then
-        return k == 1 or k == cols or (n.text:find '\\rangle' and 'right' or 'left') == side
-      elseif n then return Cell.has_side(net, n.cell, side) end
-    end
-  end
-  local left = nearest(x - 1, 1, -1, 'right')
-  if left ~= nil then return left end
-  return nearest(x + 1, cols, 1, 'left') ~= false
-end
-
-local function fill_empty(net, taken, rows, cols)
-  local list = {}
-  for r = 1, rows do for x = 1, cols do
-    local v = rows + 1 - r
-    if not taken[x .. ',' .. v] and runs_on(net, taken, x, v, cols) then
-      list[#list + 1] = Cell.read(net, { text = net.opt.empty, mods = {}, row = r, col = x })
-    end
-  end end
-  for _, n in ipairs(list) do
-    Cell.place(net, n, rows)
-    settle(net, n, rows, taken)
-  end
-end
-
 local function read_cells(net, cells)
   net.grid = grid_of(cells)
   local list, taken, rows = {}, {}, cells.rows
@@ -204,9 +177,18 @@ local function read_cells(net, cells)
     list[#list + 1] = n
     if not c.free then rows = math.max(rows, c.row + n.tall - 1) end
   end end
+  local function put(nodes) for _, n in ipairs(nodes) do settle(net, n, rows, taken) end end
   for _, n in ipairs(list) do Cell.place(net, n, rows) end
-  for _, n in ipairs(one_on_each_place(list)) do settle(net, n, rows, taken) end
-  if net.opt.empty then fill_empty(net, taken, rows, cells.cols) end
+  put(one_on_each_place(list))
+  if net.opt.empty == 'wire' then
+    local size, wires = { cells.cols, rows }, {}
+    local matrix = cells.rows > 0 and Space.box(Space.site({ 1, 1 }, net.V), Space.site(size, net.V)) or nil
+    for i, c in ipairs(Empty.cells(net, matrix)) do
+      wires[i] = Cell.read(net, c)
+      Cell.place(net, wires[i], rows)
+    end
+    put(wires)
+  end
   brackets(net, cells, rows)
 end
 

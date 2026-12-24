@@ -12,6 +12,7 @@ local Refer = require_tenkz 'refer'
 local OnWire = require_tenkz 'onwire'
 local String = require_tenkz 'string'
 local N = require_tenkz 'net'
+require_tenkz 'cone'
 W.word 'flow'
 
 -- ---------------------------------------------------------------- on wires
@@ -49,7 +50,7 @@ end)
 -- `up' is an output and `down' an input; for a conjugate tensor it is the other way round.
 -- An operator between a ket and a bra is read so that outputs meet inputs, whichever of the
 -- two is drawn on top, and a matrix in a cup likewise.  Only port names change, not legs.
-local OUT = { up = 1, right = 1, down = -1, left = -1 }
+local OUT = { up = 1, right = 1, out = 1, down = -1, left = -1, ['in'] = -1 }
 local TURN = { up = 'down', down = 'up', left = 'right', right = 'left' }
 
 -- the other end of a wire, through wire cells

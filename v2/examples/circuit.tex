@@ -1,6 +1,7 @@
 % Circuits with tenkz2: rows are wires, a cell is a gate, controls find their gates.
 \documentclass{article}
 \usepackage{tnexample}
+\tndeclare[circuit]{u,o}{op, wide=2}
 \begin{document}
 \begin{example}{Teleportation: a wire is classical after its measurement}
 \circuit{ |\psi\rangle & \bullet & H & \meter & & \bullet : right=none & \\
@@ -31,10 +32,11 @@
 \begin{example}{An error spreads}
 \circuit{ & \bullet & X : red & \bullet & X : red & \\ & \oplus & & \oplus & X : red & }
 \end{example}
-\begin{example}{Time upward, as a tensor network: a brickwork circuit and a light cone}
-\tn{ U : gate, wide=2, gray & & U : gate, wide=2 & & U : gate, wide=2, gray & \\
-  | & U : gate, wide=2 & & U : gate, wide=2 & & | \\
-  U : gate, wide=2 & & U : gate, wide=2 & & U : gate, wide=2 & \\
-  : region \on (3,3)..(4,3), (2,2)..(5,2), (1,1)..(6,1) }
+\begin{example}{Time upward: a column is a wire. The past of one gate}
+\circuit[upward]{ u & & o & & u & \\ & u & & u & & \\ u & & u & & u & \\ : region \past o }
+\end{example}
+\begin{example}{Bricks by a rule, and what one of them can reach}
+\circuit[upward]{ : wide=2 \at (x,y) \for x=1..9, y=1..4 \where mod(x+y,2)=0 \\
+  A : wide=2, red \at (5,1) \\ : region, blue \future A }
 \end{example}
 \end{document}

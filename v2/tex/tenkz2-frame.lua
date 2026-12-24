@@ -270,6 +270,11 @@ function Frame:columns(sizes)
   for _, n in ipairs(self.nodes) do
     if n.hi[1] > n.lo[1] and n.class == 'label' then self:widen(n, room, gaps) end
   end
+  if self.net.time.axis ~= 1 and self.net.opt.empty then       -- the wires are equally far apart
+    local same = M.grid.upright * self.size
+    for x = first, last do same = max(same, room[x]) end
+    for x = first, last do room[x] = same end
+  end
   self.R[1] = ruler(first, last, room, gaps, self.gap)
 end
 

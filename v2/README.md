@@ -47,7 +47,7 @@ leg toward the other; the other legs are open. Nothing is said about coordinates
 
 | cell | meaning |
 |---|---|
-| *empty* | nothing (in a circuit: the wire goes on) |
+| *empty* | nothing; in a circuit, and in a network that is read `upward` or `downward`, the wire goes on |
 | `-` `\|` `+` | a wire across, along, both |
 | `\ulcorner \urcorner \llcorner \lrcorner` | a wire around a corner |
 | `(` `)` | a wire bent from this row down to the next one that can take it; `(l`, `r)` put a matrix on it |
@@ -132,6 +132,8 @@ theme, in em, are also picture options: `size` of a tensor (1.5), `gap` between 
 |---|---|
 | `trace`, `trace=y`, `trace=xy` | close the rows, the columns, both |
 | `periodic=xy` | the ends are neighbours too, drawn as stubs |
+| `time=up` | the way in which the sides `in` and `out` of a type point: `right` `left` `up` `down` |
+| `empty=wire` | wires run on through empty cells, along the time |
 | `left=none`, `closed` | hide the open legs of one side, of all sides but above and below |
 | `left={i,j}`, `up={...}` | labels of the open legs, in order |
 | `title="..."`, `caption="..."` | a text above, below |
@@ -145,6 +147,7 @@ and the layouts
 * `lattice`: the plane seen from above, legs left, right, back, front;
 * `peps`: the plane seen from the side, with physical legs up or down; `\at (x,y,z)` stacks layers;
 * `circle`: rows become circles;
+* `upward`, `downward`: read in this direction, and wires run on through empty cells;
 * `circuit`, `code`: see below.
 
 `view={(1,0),(.5,.866)}` gives the plane other axes, `shear` leans it, `layer` is the height of a layer.
@@ -265,6 +268,7 @@ A remark is a text, the thing it is about, and perhaps a side. The compiler find
 | `"text" \on A` | a note outside, with a thin line to the tensor if that is needed |
 | `"text" \on A, B.right, A--B` | one note about several things |
 | `"text" : region \on A..C` | a coloured background; also `\face A, B, C` for a polygon |
+| `: region \past A`, `\future A` | the light cone of `A`: what it depends on, what depends on it |
 | `"text" : brace \on A..C`, `: span` | a brace, a double arrow |
 | `D : cut \on A.right`, `: arrow \on (1,2)..(4,2)` | a line across the wires, an arrow |
 | `1 : badge \on A` | a small number |
@@ -364,6 +368,18 @@ A wire runs from the first cell to the last, starts at a ket and ends at a bra o
 `link=none` none. `U : tall=2` covers two wires, `left=/n` draws a bundle, `t : cut \on (3.5,1)..(3.5,3)`
 a slice through three wires, `q_1 : qubit` names a wire, and at `: none` there is none.
 
+`\circuit[upward]{ ... }` is read upward: a column is a wire, the last row comes first, and `U : wide=2 &` covers two
+wires. Nothing else changes, since a gate has its legs `in` and `out` and not left and right; `downward` and `time=left`
+are the other ways. `\tn[upward]` does the same for a network: wires run on through its empty cells.
+
+```tex
+\[ \tndeclare[circuit]{u,o}{op, wide=2}
+   \circuit[upward]{ u & & o & & u & \\ & u & & u & & \\ u & & u & & u & \\ : region \past o } \]
+```
+
+`\past o` is the light cone of `o`: all gates that it depends on, and the wires between them, found by following
+the wires; `\future o` is what depends on it. Both take a list of places like `\on`, in every picture.
+
 **Circuits from Lean.** `lean/Circuit.lean` writes a circuit of [FTQCLean](https://github.com/LionSR/FTQCLean) in this
 language: `Picture.circuit C` is the text of a `\circuit`, made by Lean from the same `C` that the theorems are
 about. `samples/lean.txt` is what it prints: a Bell pair, and the syndrome extraction of the repetition code and of
@@ -442,7 +458,7 @@ this true, and the order of the files too: each uses only those before it.
 | | declares (`tenkz2-*.tex`) | computes (`tenkz2-*.lua`) |
 |---|---|---|
 | **core** | `matrix block node point end`, remarks, shapes, themes | the four steps below |
-| **tn** | `mps mpo gate isometry peps corner ...`, layouts `lattice peps ring` | `route` `onwire` `string` `tn`: strings and what they cross; which layer is the conjugate one |
+| **tn** | `mps mpo gate isometry peps corner ...`, layouts `lattice peps circle` | `route` `onwire` `string` `tn`: strings and what they cross; which layer is the conjugate one; `cone`: light cones |
 | **circuit** | `op`, controls, `\meter`, `\times`, layout `circuit` | a control finds its gate |
 | **code** | `xcheck zcheck check surface edges hexagons hole`, layouts `code triangular` | `tiling`: an area becomes qubits and checks; checks end at boundaries and holes; `[[n,k]]`, commutation |
 | **diagram** | `object`, layout `diagram` | |
@@ -453,7 +469,7 @@ A picture goes through these files in this order:
 | step | files | result |
 |---|---|---|
 | **read** | `syntax` `number` `read` `language` | the source as cells and lines, all loops carried out |
-| **contract** | `world` `cell` `ports` `refer` `way` `line` `cross` `net` | tensors with legs, which leg meets which, and which lines cross |
+| **contract** | `world` `time` `cell` `ports` `empty` `refer` `way` `line` `cross` `net` | tensors with legs, which leg meets which, and which lines cross |
 | **lay out** | `size` `frame` `ends` `outline` `layout` | places and sizes on paper |
 | **draw** | `pen` `course` `weave` `tube` `strand` `leader` `notes` `draw` | strokes, written as TikZ code |
 

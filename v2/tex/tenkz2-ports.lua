@@ -81,7 +81,7 @@ end
 local function legs_in_pose(n, pose)
   local legs = {}
   for _, p in ipairs(n.type.ports) do
-    local word = p.alt[math.min(pose, #p.alt)]
+    local word = n.time:word(p.alt[math.min(pose, #p.alt)])
     for _, l in ipairs(Space.face(n, p.name, Ports.vector(word, n.V), p.count)) do
       l.word, l.arrow = word, p.arrow
       legs[#legs + 1] = l
@@ -90,43 +90,87 @@ local function legs_in_pose(n, pose)
   return legs
 end
 
--- the poses that a cell allows: the one of  pose=2 , or those with the most of the legs it names
+-- The poses that a cell allows: the one of  pose=2 , or those with the most of the legs it names.
+-- Two that are the same, as  out  and  right  may be, count once.
 local function allowed_poses(n)
   if n.look.pose then return { tonumber(n.look.pose) } end
-  local best, most = {}, 0
+  local best, most, seen = {}, 0, {}
   for pose = 1, n.type.poses do
-    local has, count = {}, 0
-    for _, l in ipairs(n.poses[pose]) do has[l.word] = true end
+    local has, count, words = {}, 0, {}
+    for i, l in ipairs(n.poses[pose]) do has[l.word], words[i] = true, l.word end
+    local key = table.concat(words, ' ')
     for _, q in ipairs(n.asked) do
       if q.value ~= 'none' and has[q.dir:match '^[^*]*'] then count = count + 1 end
     end
     if count > most then best, most = {}, count end
-    if count == most then best[#best + 1] = pose end
+    if count == most and not seen[key] then best[#best + 1], seen[key] = pose, true end
   end
   return best
 end
 
--- how well a leg finds a partner next to it; a partner that may still turn counts less
-local function score(compass, l)
+-- how well a leg finds a partner next to it; a partner that may still turn counts less, or not
+-- at all if this is to be sure
+local function score(compass, l, sure)
   local best = 0
   for _, c in ipairs(compass.facing(l)) do
     local other = c.node
     if not c.pose or not other.pose or other.pose == c.pose then
       local t = Space.meets(l, c.leg)
-      if t and t <= 1 + EPS then best = math.max(best, (other.pose or not other.type) and 1 or .9) end
+      local fixed = other.pose or not other.type
+      if t and t <= 1 + EPS and (fixed or not sure) then best = math.max(best, fixed and 1 or .9) end
     end
   end
   return best
 end
 
-local function best_pose(compass, n)
-  local best, most = n.allowed[1], 0
+-- the best pose, the first one of equals, and how much better it is than all others
+local function best_pose(compass, n, sure)
+  local best, most, second = nil, -1, -1
   for _, pose in ipairs(n.allowed) do
     local sum = 0
-    for _, l in ipairs(n.poses[pose]) do sum = sum + score(compass, l) end
-    if sum > most + EPS then best, most = pose, sum end
+    for _, l in ipairs(n.poses[pose]) do sum = sum + score(compass, l, sure) end
+    if sum > most + EPS then best, most, second = pose, sum, most
+    else second = math.max(second, sum) end
   end
-  return best
+  return best, most - second
+end
+
+-- Tensors for which those that have their pose already decide go first, so that the order in which
+-- they are written does not matter; if there are none, the first one that is left.
+local function decide(compass, undecided)
+  local found, left = false, {}
+  for _, n in ipairs(undecided) do
+    local pose, lead = best_pose(compass, n, true)
+    if lead > EPS then n.pose, found = pose, true else left[#left + 1] = n end
+  end
+  if #left == 0 then return end
+  if not found then
+    local n = table.remove(left, 1)
+    n.pose = (best_pose(compass, n))
+  end
+  return decide(compass, left)
+end
+
+local function take_poses(n)
+  n.poses = {}
+  for pose = 1, n.type.poses do n.poses[pose] = legs_in_pose(n, pose) end
+  n.allowed = allowed_poses(n)
+end
+
+-- can a tensor have a leg to this side at the site p?
+function Ports.may_reach(n, side, p)
+  local function has(legs)
+    for _, l in ipairs(legs) do if l.word == side and Space.same(place(l), p) then return true end end
+    return false
+  end
+  if not n.type then return has(n.legs) end
+  take_poses(n)
+  for _, pose in ipairs(n.allowed) do
+    local m = setmetatable({ legs = n.poses[pose] }, { __index = n })
+    Ports.ask(m)
+    if has(m.legs) then return true end
+  end
+  return false
 end
 
 function Ports.choose(net)
@@ -136,14 +180,12 @@ function Ports.choose(net)
   end
   for _, n in ipairs(net.nodes) do
     if n.type then
-      n.poses = {}
-      for pose = 1, n.type.poses do n.poses[pose] = legs_in_pose(n, pose) end
-      n.allowed = allowed_poses(n)
+      take_poses(n)
       if #n.allowed == 1 then n.pose = n.allowed[1] else undecided[#undecided + 1] = n end
       for _, pose in ipairs(n.allowed) do show(n, n.poses[pose], pose) end
     else show(n, n.legs) end
   end
-  for _, n in ipairs(undecided) do n.pose = best_pose(compass, n) end
+  decide(compass, undecided)
   for _, n in ipairs(net.nodes) do if n.type then
     n.legs, n.poses = n.poses[n.pose], nil
     Ports.ask(n)
