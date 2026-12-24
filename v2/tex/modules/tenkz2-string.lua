@@ -7,7 +7,6 @@
 --   string  a line that acts                                                        (see line)
 --           .along .around             what was written
 --           .label                     its operator
---           .written                   are the beads large enough for the name?
 --           .beads                     the stops with a bead
 local S = require_tenkz 'syntax'
 local W = require_tenkz 'world'
@@ -25,24 +24,6 @@ W.word 'loop'
 Read.clause('along', 'around')
 
 -- ---------------------------------------------------------------- reading
-local COLOURS = { 'red', 'blue', 'green', 'violet', 'orange' }
-
--- Of the styles of a string those of lines,  dashes , heavy , -> , are for it, the others for its operators.
-local LINE = S.set 'dashes dots heavy wavy double tube ribbon'
-local function sort_styles(list)
-  local line, others = {}, {}
-  for _, word in ipairs(S.list(list)) do
-    local to = (LINE[word:match '^%a+'] or word:find '^%p*%-%p*$') and line or others
-    to[#to + 1] = word
-  end
-  return table.concat(line, ','), table.concat(others, ',')
-end
-
--- the colour that a style names
-local function colour_in(w, style)
-  for _, o in ipairs(S.options(style or '')) do if w.colours[o.key] and not o.value then return o.key end end
-end
-
 local function has_wires(net)
   for _, n in ipairs(net.nodes) do if #n.legs > 0 then return true end end
   return false
@@ -60,15 +41,9 @@ function String.read(net)
   if #strings > 0 and not has_wires(net) then
     S.fail('the string  %s  has no network to go through; a line of its own is a  \\wire', strings[1].text)
   end
-  for k, s in ipairs(strings) do
+  for _, s in ipairs(strings) do
     s.label, s.look, s.sty, s.asked, s.words = S.label(s.text), {}, {}, {}, Line.WORDS
     Cell.dress(net, s, 'bead', S.named(w.names[net.scope], s.text) or {}, s.mods)
-    local common, style = net.st.sty.string, nil
-    s.look.tint = s.look.tint or colour_in(w, common) or COLOURS[(k - 1) % #COLOURS + 1]
-    style, s.sty.tensor = sort_styles(s.sty.tensor)
-    style = W.chain(W.chain(s.sty.string, s.sty.bond), style)
-    s.style = W.chain(W.chain(common, s.look.tint), style)
-    s.written = (w.shapes[s.look.shape] or {}).class == 'label'
     s.acts, s.round = true, M.bend
     Line.new(net, s)
   end
@@ -117,7 +92,7 @@ local function bead(net, s, i)
   local tau, side = direction(c, before or c, after or c, net.V)
   local n = {
     kind = 'tensor', id = 'string ' .. s.number .. ',' .. i, line = s,
-    label = s.label, text = s.written and s.text or '', look = s.look, sty = s.sty, tinted = true, asked = {},
+    label = s.label, text = s.text, look = s.look, asked = {},
   }
   local leg = OnWire.stand(net, n, c, side > 0 and 'down' or 'up', side > 0 and 'up' or 'down')
   c.enter, c.leave = leg('left', Space.neg(tau), 'start'), leg('right', tau, 'end')

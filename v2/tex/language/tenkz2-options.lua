@@ -1,8 +1,8 @@
 -- tenkz2, options of a picture:  \tn[plane, gap=2, bond[red], trace]{...}
 --
 --   given   .opt[word]     their values
---           .st            how it looks: theme and picture together, see theme
---           .spaced        the picture itself says how large its gaps are
+--           .looks         what they say about its looks, without those of its theme, see theme;
+--                          .looks.spaced  if the picture itself says how large its gaps are
 --           .V             the axis of the rows: 3 seen from the side, 2 from above
 --           .time          which way it is read, see time
 --           .env           the variables of  let=
@@ -36,22 +36,17 @@ end
 
 -- the options of a picture, which stand behind those of all pictures
 function Options.of(world, text)
-  local opt, spaced = {}, false
-  local given = S.options(text)
-  for _, o in ipairs(given) do
-    if o.key == 'theme' then opt.theme = o.value end
-    spaced = spaced or o.key == 'gap'
-  end
-  local st = Theme.looks(world, opt.theme or world.theme or 'soft')
+  local opt, looks, given = {}, Theme.blank(), S.options(text)
+  for _, o in ipairs(given) do looks.spaced = looks.spaced or o.key == 'gap' end
   for _, o in ipairs(W.options(world, given)) do
     if not (o.style or PICTURE[o.key] or Theme.NUMBER[o.key] or Space.DIR[o.key]) then
       S.unknown('option of a picture', o.key, world.layouts, PICTURE, Theme.NUMBER, Space.DIR)
     end
     if not o.style then opt[o.key] = PICTURE[o.key] and value_of(o) or o.value end
-    if o.style or st[o.key] or Theme.NUMBER[o.key] then Theme.set(world, st, o) end
+    if o.style or o.key == 'shape' or Theme.NUMBER[o.key] then Theme.set(world, looks, o) end
   end
   local V = opt.plane and 2 or 3
-  return { opt = opt, st = st, spaced = spaced, V = V, time = Time.new(opt.time or 'right', V),
+  return { opt = opt, looks = looks, V = V, time = Time.new(opt.time or 'right', V),
            env = opt.let and Number.define(opt.let) }
 end
 

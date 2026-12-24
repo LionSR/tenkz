@@ -9,8 +9,7 @@
 --         .traced            the axes along which the picture is closed by loops
 --         .periodic          the axes along which its ends are neighbours, these and others
 --         .world .env        what the document declares; the variables of  let=
---         .opt .st           options of the picture; numbers and styles of its theme
---         .spaced            the picture itself says how large its gaps are
+--         .opt .looks        options of the picture; what they say about its looks    (see options)
 --         .V                 the axis of the rows: 3 seen from the side, 2 from above
 --         .time              which way it is read, see time
 --         .names .wires      tensors, and legs of wires, with a name of their own
@@ -32,6 +31,7 @@ local Ports = require_tenkz 'ports'
 local Empty = require_tenkz 'empty'
 local Refer = require_tenkz 'refer'
 local Line = require_tenkz 'line'
+local Remark = require_tenkz 'remark'
 local Rim = require_tenkz 'rim'
 local Cross = require_tenkz 'cross'
 local Language = require_tenkz 'language'
@@ -56,8 +56,8 @@ end
 
 -- one with the options of a picture and nothing in it
 local function new(world, given)
-  local net = { world = world, opt = given.opt, st = given.st, spaced = given.spaced, V = given.V,
-                time = given.time, env = given.env, nodes = {}, remarks = {}, drawn = {}, divided = {} }
+  local net = { world = world, opt = given.opt, looks = given.looks, V = given.V, time = given.time,
+                env = given.env, nodes = {}, remarks = {}, drawn = {}, divided = {} }
   net.names, net.wires, net.labelled = {}, {}, {}
   net.traced, net.periodic = axes(net, 'trace'), axes(net, 'periodic')
   for a in pairs(net.traced) do net.periodic[a] = true end
@@ -119,43 +119,6 @@ local function grid_of(cells)
   return grid
 end
 
--- a remark of some type about these boxes
-function N.remark(net, type, text, boxes)
-  local n = Cell.read(net, { text = text, mods = { { key = type } } })
-  local all = Space.hull(boxes)
-  n.boxes, n.lo, n.hi = boxes, all.lo, all.hi
-  return n
-end
-
--- [ ... ]_{text}  in consecutive rows and equal columns is one remark
-local function brackets(net, cells, rows)
-  local list, merged = {}, {}
-  for _, c in ipairs(cells) do
-    local b = c.bracket
-    if b and b.close then
-      local wide, tall = table.unpack(c.grain or Space.SITE)
-      local top = rows + 1 - c.row
-      list[#list + 1] = { type = b.type, note = b.close, top = top, low = top - tall + 1,
-                          x1 = wide * (b.first - 1) + 1, x2 = c.col + wide - 1 }
-    end
-  end
-  table.sort(list, function(a, b) return Space.precedes({ a.x1, a.x2, -a.top }, { b.x1, b.x2, -b.top }) end)
-  for _, b in ipairs(list) do
-    local above = merged[#merged] or {}
-    local goes_on = above.type == b.type and above.x1 == b.x1 and above.x2 == b.x2
-    if goes_on and above.low == b.top + 1 then
-      above.low = b.low
-      if b.note ~= '' then above.note = b.note end
-    else merged[#merged + 1] = b end
-  end
-  for _, b in ipairs(merged) do
-    local range = { lo = Space.site({ b.x1, b.low }, net.V), hi = Space.site({ b.x2, b.top }, net.V) }
-    local n = N.remark(net, b.type, S.unbrace(b.note:sub(2)), { range })
-    n.look.label = b.note:sub(1, 1) == '^' and 'above' or 'below'
-    net.remarks[#net.remarks + 1] = n
-  end
-end
-
 local function read_cells(net, cells)
   net.grid = grid_of(cells)
   local list, taken, rows = {}, {}, cells.rows
@@ -176,7 +139,7 @@ local function read_cells(net, cells)
     end
     put(wires)
   end
-  brackets(net, cells, rows)
+  Remark.brackets(net, cells, rows)
 end
 
 -- ---------------------------------------------------------------- contraction
@@ -228,7 +191,7 @@ function N.elaborate(world, picture, copies)
   read_cells(net, cells)
   Ports.choose(net)
   Ports.touch(net)
-  Refer.faces(net)
+  Remark.faces(net)
   Line.wires(net, cells.wires)
   net.lines = cells.lines
   run('join', net)
@@ -239,7 +202,7 @@ function N.elaborate(world, picture, copies)
   run('cross', net)
   periodic(net)
   Cross.find(net)
-  Refer.targets(net)
+  Remark.targets(net)
   Line.name_ends(net)
   Line.paint(net)
   level(net)

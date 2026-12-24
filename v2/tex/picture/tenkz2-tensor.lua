@@ -1,38 +1,18 @@
 -- tenkz2, tensors: what stands at the places that layout has found.
 local S = require_tenkz 'syntax'
+local W = require_tenkz 'world'
 local Space = require_tenkz 'space'
 local G = require_tenkz 'geometry'
 local Pen = require_tenkz 'pen'
-local Strand = require_tenkz 'strand'
 local M = require_tenkz 'measure'
 local Tensor = {}
 local abs, min = math.abs, math.min
-local num, pt, unit, chain = G.num, G.pt, G.unit, Pen.chain
+local num, pt, unit, chain = G.num, G.pt, G.unit, W.chain
 local SIDE = Pen.SIDE
 
 -- ---------------------------------------------------------------- tensors
--- a tensor gets the colour and the style of a remark or of a line
-local function colour(n, look, style)
-  n.look.tint, n.tinted = look.tint or n.look.tint, n.tinted or look.tint ~= nil
-  n.sty.tensor = chain(n.sty.tensor, style)
-end
-
--- paint: what is there gets another style, and so does what a line with this word runs through
-function Tensor.paint(pen)
-  for _, line in ipairs(pen.net.drawn) do
-    for n in pairs(line.painted or {}) do colour(n, line.look) end
-  end
-  for _, mark in ipairs(pen.net.remarks) do if mark.look.remark == 'paint' then
-    local seen, style = {}, chain(Pen.colour(mark.look.tint), mark.sty.wire, mark.sty.tensor)
-    for _, n in ipairs(pen.net.nodes) do
-      for _, l in ipairs(n.legs) do if mark.wires[l] then Strand.style(l, style, seen) end end
-      if mark.tensors[n] then colour(n, mark.look, mark.sty.tensor) end
-    end
-  end end
-end
-
 local function fill_of(pen, n)
-  local tint = Pen.colour(n.look.tint) or n.bend and 'orange' or 'gray'
+  local tint = n.look.tint or n.bend and 'orange' or 'gray'
   if n.def.solid then                            -- black, or the full colour that was asked for
     return n.tinted and tint ~= 'none' and 'fill=' .. tint .. ',draw=' .. tint or ''
   end
@@ -134,7 +114,7 @@ local function tensor(pen, n)
   local style = chain(fill_of(pen, n), pen.st.sty.tensor, n.sty.tensor)
   local depth, label = pen:depth_of(n), chain(pen.st.sty.label, n.sty.label)
   -- a label stands on its tensor, or on the paper like a note, or has itself the colour of the tensor
-  if n.def.text and n.tinted then label = chain('text=' .. Pen.colour(n.look.tint), label)
+  if n.def.text and n.tinted then label = chain('text=' .. n.look.tint, label)
   elseif n.def.text or n.beside or n.look.tone == 'hollow' then label = chain('text=note', label) end
   local x, y = body(pen, n, depth, style)
   if n.mark then mark(pen, n, depth) end

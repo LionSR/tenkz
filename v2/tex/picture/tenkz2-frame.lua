@@ -190,7 +190,7 @@ end
 -- A step of coordinates is the size of a tensor and the gap behind it.  Unless the picture itself says
 -- how large that is, it is enough for lines between points and for all texts.
 local function step(frame, size, gap)
-  if frame.net.spaced then return size + gap end
+  if frame.net.st.spaced then return size + gap end
   local x, y, z = table.unpack(frame.E)
   local function on_paper(p)
     return { p[1] * x[1] + p[2] * y[1] + p[3] * z[1], p[1] * x[2] + p[2] * y[2] + p[3] * z[2] }

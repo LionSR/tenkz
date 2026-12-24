@@ -4,14 +4,11 @@
 -- type: a region is filled, a range gets a brace, a tensor or a wire a thin line (see leader).
 -- Texts stand where nothing else stands.
 --
---   remark .text .look .sty        as of a tensor;  .look.remark  is the kind, .look.label the side
---          .on                     what it speaks about, see refer
---          .lo .hi .boxes          the sites of all that
---          .from .to               the two ends of the first range, as they were written
---          .corners .at .aim       of a face: its corners, the tensors there or false, its middle
---          .bulge                  two corners make a half disc toward .aim
---          .corner_texts           a text for each corner
+--   remark  see there, and from the module  code
+--           .bulge                 two corners make a half disc toward .aim
+--           .corner_texts          a text for each corner
 local S = require_tenkz 'syntax'
+local W = require_tenkz 'world'
 local Space = require_tenkz 'space'
 local G = require_tenkz 'geometry'
 local Path = require_tenkz 'path'
@@ -22,11 +19,11 @@ local Leader = require_tenkz 'leader'
 local M = require_tenkz 'measure'
 local Notes = {}
 local max, min, abs, floor = math.max, math.min, math.abs, math.floor
-local num, pt, unit, chain = G.num, G.pt, G.unit, Pen.chain
+local num, pt, unit, chain = G.num, G.pt, G.unit, W.chain
 local SIDE, text_style = Pen.SIDE, Leader.text_style
 
 local function line_style(pen, n)
-  local tint = Pen.colour(n.look.tint)
+  local tint = n.look.tint
   return chain(pen.st.sty.remark, tint and 'color=' .. tint, n.sty.tensor)
 end
 
@@ -71,7 +68,7 @@ function write.region(pen, n)
     path = pt { cx, cy } .. ' ellipse[x radius=' .. num(w * M.region.ellipse)
       .. ',y radius=' .. num(h * M.region.ellipse) .. ']'
   end
-  local tint = Pen.colour(n.look.tint)
+  local tint = n.look.tint
   local outline = tint or n.look.tone == 'hollow' and 'note' or nil     -- a frame is a remark in ink
   local style = chain(pen.st.sty.remark, ground(pen, n, tint, outline), n.sty.tensor)
   pen:stroke(Pen.BACK - w * h, 'tnregion', style, path)      -- the larger, the further back
@@ -108,7 +105,7 @@ function write.face(pen, n)
     pen:take(path)                                 -- it stands out from the picture, notes keep clear of it
     path = path:tikz()
   end
-  local tint = Pen.colour(n.look.tint) or 'gray'
+  local tint = n.look.tint or 'gray'
   local style = chain(pen.st.sty.remark, ground(pen, n, tint), n.sty.tensor)
   pen:stroke(Pen.BACK, 'tnface', style, path .. '--cycle')
   for i, t in ipairs(n.at) do                      -- on a torus the tensor may stand elsewhere
@@ -237,7 +234,7 @@ end
 
 -- a wide pale line behind wires, ways and rows of tensors
 function write.band(pen, n)
-  local tint = Pen.colour(n.look.tint)
+  local tint = n.look.tint
   local colour = tint and Pen.fill(n.look, tint, M.band):gsub('^fill', 'color') or 'color=ground'
   local style = chain('band', colour, n.sty.tensor)
   local paths = {}
@@ -257,7 +254,7 @@ local function badge(pen, box, text, style)
   pen:stroke(Pen.FRONT, 'tnbadge', style, box[3], box[4], S.tex(text))
 end
 function write.badge(pen, n)
-  local tint = Pen.colour(n.look.tint)
+  local tint = n.look.tint
   local style = chain(tint and 'fill=' .. tint, n.sty.label)
   for _, t in ipairs(n.on) do badge(pen, Leader.aim(pen, t).box(), n.text, style) end
 end
@@ -342,9 +339,9 @@ local function end_names(pen, n)
   for _, l in ipairs(n.legs) do
     local b = l.beside
     if b and b.beyond then
-      local side = b.side and Pen.side(b.side) or Pen.straighten(b.beyond)
+      local side = b.line.side and Pen.side(b.line.side) or Pen.straighten(b.beyond)
       local p = Pen.edge(n, side)
-      pen:text(p, side, b.text, { style = b.style, off = pen:clearance(p, side, b.text, 'S', n) })
+      pen:text(p, side, b.text, { style = b.line.label_style, off = pen:clearance(p, side, b.text, 'S', n) })
     end
   end
 end

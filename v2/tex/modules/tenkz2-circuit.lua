@@ -17,12 +17,12 @@ local function gate_at(net, t, s)                  -- at the time t on the wire 
   end
 end
 
--- a state between the two ends of a control line stands on paper of its own, over the line
+-- a state between the two ends of a control line stands over this line:  .over_line
 local function lift(net, n, m)
   local a, b = net.time.axis, net.time.across
   for s = math.min(n.hi[b], m.hi[b]) + 1, math.max(n.lo[b], m.lo[b]) - 1 do
     local g = gate_at(net, n.lo[a], s)
-    if g and g.type and S.is_vector(g.text) then g.sty.label = W.chain('fill=paper', g.sty.label) end
+    if g and g.type and S.is_vector(g.text) then g.over_line = true end
   end
 end
 

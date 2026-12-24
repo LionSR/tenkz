@@ -129,7 +129,7 @@ local function name_open_end(l)
   while at and not l.label do
     local from = Way.across(at)
     at = from and from.to
-    if at and at.label then l.label, l.label_style, at.label = at.label, at.label_style, nil end
+    if at and at.label then l.label, l.written_by, at.label = at.label, at.written_by, nil end
   end
 end
 

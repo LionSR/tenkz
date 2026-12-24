@@ -15,11 +15,11 @@
 --          .floating         it stands on a wire, and takes no room in a row
 --          .time             of the picture, see time
 --          .arches           on how many of its sides wires come back to where they came from
---          .look .sty        words and TikZ styles, see world
---          .tinted           somebody asked for its colour, so every theme shows it
+--          .look             words that are said about it, see world;  .said  who says them, see theme
 --          .asked            legs named in the cell:  up=i  is  { dir = 'up', value = 'i' }
 local S = require_tenkz 'syntax'
 local W = require_tenkz 'world'
+local Theme = require_tenkz 'theme'
 local Space = require_tenkz 'space'
 local Read = require_tenkz 'read'
 local Cell = {}
@@ -163,27 +163,13 @@ local function read_wire(net, n, cell, wire, side)
   W.apply(net.world, n, mods, true)
   n.tall = wire and wire.tall or n.tall
   coarsen(net, n)
-  n.sty.wire = W.chain(W.chain(n.look.tint, n.sty.tensor), n.sty.wire)
-  n.sty.tensor = nil
 end
 
--- The options of the type, of the name, of the cell: the later wins.  Theme and picture may add to
--- those of a type and of a name.  A colour that a type has as a word,  red , means something and is
--- shown in every theme like one that was asked for;  tint=red  is only how it looks by default.
+-- Gives a thing of this type the options of its type, those of its name and its own.  What the theme adds is
+-- a matter of the picture.
 function Cell.dress(net, n, kind, own, mods)
-  local w = net.world
-  local type = w.types[kind] or S.unknown('type', kind, w.types)
-  W.apply(w, n, type.look)
-  local tint, meant = n.look.tint, false
-  for _, o in ipairs(type.look) do meant = meant or w.colours[o.key] and not o.value and not o.style end
-  n.look.tint = nil
-  W.apply(w, n, net.st.of[kind] or {})
-  W.apply(w, n, own)
-  W.apply(w, n, S.named(net.st.called, n.text) or {})
-  W.apply(w, n, mods, true)
-  n.tinted = meant or n.look.tint ~= nil           -- was a colour asked for?
-  n.look.tint = n.look.tint or tint
-  return type
+  n.said = { kind = kind, own = own, mods = mods }
+  return Theme.dress(net.world, n, n.said, net.looks)
 end
 
 -- legs=none  takes the legs of its type from a tensor; it keeps those that are written, and wires
@@ -200,17 +186,13 @@ local function read_tensor(net, n, cell)
   n.type = Cell.dress(net, n, kind, own, cell.mods)
   take_legs(n, n.look.legs or net.opt.legs)
   coarsen(net, n)
-  if S.is_vector(n.text) then n.look.shape = n.look.shape or 'plain' end
   -- Words in a cell of the matrix, or with a name, take room like a tensor; with legs or a
   -- shape they are one.
   local words = n.look.remark == 'text' and (not cell.free or n.look.name)
   if words then
-    if #n.asked == 0 and not n.look.shape then n.kind = 'text' end
-    n.look.remark, n.look.shape = nil, n.look.shape or 'plain'
-  elseif n.look.remark then                          -- a remark has no legs, so left is a side
-    n.kind = 'remark'
-    for _, q in ipairs(n.asked) do n.look.label = q.dir end
-  end
+    if #n.asked == 0 and not n.look.shape and not S.is_vector(n.text) then n.kind = 'text' end
+    n.look.remark = nil
+  elseif n.look.remark then n.kind = 'remark' end
 end
 
 -- what a cell says; its place is found by  Cell.place
@@ -230,7 +212,7 @@ end
 -- rows count upwards from 1, like coordinates;  `rows' is their number
 function Cell.place(net, n, rows)
   local cell, V = n.cell, net.V
-  if n.kind == 'remark' and (cell.area or cell.corners) then return end          -- see refer
+  if n.kind == 'remark' and (cell.area or cell.corners) then return end          -- see remark
   if cell.area then
     n.boxes = {}
     for i, part in ipairs(cell.area) do

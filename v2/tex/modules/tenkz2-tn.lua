@@ -14,7 +14,7 @@ local OnWire = require_tenkz 'onwire'
 local String = require_tenkz 'string'
 local N = require_tenkz 'net'
 require_tenkz 'cone'
-W.word('flow', 'mark')
+W.word 'flow'
 
 -- ---------------------------------------------------------------- on wires
 -- X \at A.right  is read like a cell; it has the two ports of its wire
@@ -98,19 +98,10 @@ local function agreement(n, flow, fixed, through)
   return sum
 end
 
--- the direction v of a tensor that is read the other way round
-local function turned(v, turn)
-  local out = { 0, 0, 0 }
-  for word, d in pairs(Space.DIR) do
-    local c = v[1] * d[1] + v[2] * d[2] + v[3] * d[3]
-    if c > 0 then out = Space.add(out, Space.DIR[turn[word] or word], c) end
-  end
-  return out
-end
-
+--   n   .swapped[port]   the name that the leg has now, if the tensor is read the other way round
 local function read_backwards(n, turn)
   for _, l in ipairs(n.legs) do l.port = turn[l.port] or l.port end
-  n.mark = n.mark and turned(n.mark, turn)
+  n.swapped = turn
 end
 
 -- read the operators next to those that are fixed; false if there are none
@@ -139,8 +130,7 @@ N.hook('done', function(net)
   for _, n in ipairs(net.nodes) do
     for _, p in ipairs(n.pairs or {}) do through[p[1]], through[p[2]] = p[2], p[1] end
     if n.kind == 'tensor' and not n.cap then
-      local flow, mark = flow_of(n), n.look.mark
-      if mark and mark ~= 'none' then n.mark = Space.direction(mark, net.V) end
+      local flow = flow_of(n)
       if flow.turn then free[#free + 1] = { n = n, flow = flow } else fixed[n] = flow end
     end
   end

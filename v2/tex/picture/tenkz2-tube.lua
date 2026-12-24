@@ -13,10 +13,11 @@
 local S = require_tenkz 'syntax'
 local G = require_tenkz 'geometry'
 local Pen = require_tenkz 'pen'
+local W = require_tenkz 'world'
 local M = require_tenkz 'measure'
 local Tube = {}
 local WIDTH = { tube = 1, double = M.double, classical = M.double, ribbon = 1 }
-local chain, pt = Pen.chain, G.pt
+local chain, pt = W.chain, G.pt
 
 -- the width of a wire with this style, 0 for a line; its kind, its colour inside and the other words
 function Tube.of(style)

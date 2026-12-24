@@ -5,7 +5,7 @@
 -- joins A to B and B to C.  Points between two tensors are corners of the wire, points at the
 -- ends of the line are open ends.  A line without a tensor is a wire by itself.
 --
---   line   .text .look .sty        what is written on it, and its options as of a tensor
+--   line   .text .look             what is written on it, and its options as of a tensor
 --          .number                 lines are counted in the order in which they were written
 --          .stops                  where it goes, in order; .cyclic if it comes back
 --          .acts                   it puts an operator on every wire it crosses   (see string)
@@ -192,23 +192,14 @@ local function read(net, line)
   line.look, line.sty, line.asked = {}, {}, {}
   line.words, line.untyped = Line.WORDS, true
   W.apply(net.world, line, line.mods)
-  local look, sty = line.look, line.sty
+  local look = line.look
   if look.label and line.text == '' and not (look.start or look['end']) then
     S.fail('label=%s  is a side; the text of a wire stands in front of  \\wire', look.label)
   end
-  local colour = look.tint and W.colour(look.tint)      -- the name of a line has its colour
-  line.side, line.label_style = look.label, W.chain(colour and 'text=' .. colour, sty.label)
-  for _, q in ipairs(line.asked) do line.side = q.dir end
   if look.bend then
     local angle = look.bend == true and 30 or look.bend
     line.bend = tonumber(angle) or S.fail('bend=%s is not a number', angle)
   end
-  line.style = W.chain(colour, W.chain(sty.wire, sty.tensor))
-  for mark in ('></'):gmatch '.' do if look[mark] then line.style = W.chain(line.style, mark) end end
-end
-
-local function dress(line, l)
-  l.sty, l.label_style, l.label_side = line.style, line.label_style, line.side
 end
 
 -- A line has its name once: beside one of its pieces, see notes, or at its open end.
@@ -242,7 +233,7 @@ local function write_ends(line)
   if stops.cyclic and (look.start or look['end']) then S.fail('a closed line has no start and no end') end
   local function write(c, l, text)
     if c.node and l and text then
-      l.beside = { text = text, side = line.side, style = line.label_style }
+      l.beside = { text = text, line = line }
     end
   end
   write(stops[1], stops[1].leave, look.start)
@@ -282,7 +273,7 @@ local function draw(net, line, bundles)
   Line.thread(net, line)
   write_ends(line)
   local all = { line.first, line.last, table.unpack(line.pieces) }
-  for _, l in pairs(all) do dress(line, l) end
+  for _, l in pairs(all) do l.written_by = line end
   write_name(line)
   for _, l in ipairs(line.pieces) do
     local straight = l.free and l.to.free and #l.way.via == 0 and l.node ~= l.to.node

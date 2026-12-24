@@ -6,14 +6,14 @@
 --
 -- A strand runs as one reads, to the right or downward, unless a \wire says otherwise.
 --
---   leg     .style              its style
---           .curve              the path of its wire
+--   leg     .curve              the path of its wire
 --   piece   .path .style .depth
 --           .starts .ends       does it start, or end, at a tensor?
 --           .of .loop .cuts     see  weave
 --           .matrix             the matrix in its middle, if one stands on a bent wire
 --   stroke  the same, for neighbours that look the same
 local S = require_tenkz 'syntax'
+local W = require_tenkz 'world'
 local Space = require_tenkz 'space'
 local G = require_tenkz 'geometry'
 local Path = require_tenkz 'path'
@@ -26,50 +26,7 @@ local Tube = require_tenkz 'tube'
 local M = require_tenkz 'measure'
 local Strand = {}
 local min, abs = math.min, math.abs
-local pt, unit, chain = G.pt, G.unit, Pen.chain
-
--- ---------------------------------------------------------------- styles
--- what a tensor says about its leg holds along the whole wire, also through gates it passes
-function Strand.style(l, style, seen)
-  local function passed()
-    if l.beyond then return l.beyond end           -- a tensor stands on the wire
-    if not l.node.look.passes then return Way.across(l) end
-    for _, m in ipairs(l.node.legs) do if m.word == 'right' then return m end end
-  end
-  while l and not seen[l] do
-    seen[l] = true
-    l.style = chain(l.style, style)
-    l = l.to
-    if not l then return end
-    seen[l] = true
-    l.style = chain(l.style, style)
-    l = passed()
-  end
-end
-
--- A string looks as it was told, every other wire as its tensors say.
-local UPRIGHT = S.set 'up down inner'
--- the style of every wire, from the theme, its tensors and itself
-function Strand.style_all(net)
-  local sty, seen = net.st.sty, {}                 -- a style goes over a wire once
-  for _, n in ipairs(net.nodes) do for _, l in ipairs(n.legs) do
-    local line = Way.line(l)
-    if l.word and not (line and line.acts) then
-      local word = l.on and l.on.from.word or l.word
-      local class = not n.line and (UPRIGHT[word] and 'physical' or 'bond')
-      local s = chain(class and sty[class], class and sty[l.word])
-      s = chain(s, n.sty.wire, class and n.sty[class], n.sty[l.word], l.sty)
-      if s then
-        seen[s] = seen[s] or {}
-        Strand.style(l, s, seen[s])
-      end
-    end
-  end end
-  for _, n in ipairs(net.nodes) do for _, l in ipairs(n.legs) do
-    local line = Way.line(l)
-    if line and line.acts then l.style = line.style end
-  end end
-end
+local pt, unit, chain = G.pt, G.unit, W.chain
 
 -- ---------------------------------------------------------------- depth
 -- a line that passes over everything or under it does so also at tensors
@@ -92,9 +49,10 @@ local function write_on(pen, l, m, path, style)
   local d = unit { m.p[1] - l.p[1], m.p[2] - l.p[2] }
   if path then mid, d = path:at(.5), path:tangent(.5) end
   if mark and path then pen:arrow(depth_of(pen, l), mid, l.arrow and d or { -d[1], -d[2] }, mark, style) end
-  local how = { off = M.text.mark[mark or Ends.marked(style)] or 0, style = l.label_style or m.label_style }
+  local by = l.written_by or m.written_by or {}
+  local how = { off = M.text.mark[mark or Ends.marked(style)] or 0, style = by.label_style }
   if path and l.named then l.named.how = how
-  else pen:text(mid, Pen.beside(d, l.label_side or m.label_side), label, how) end
+  else pen:text(mid, Pen.beside(d, by.side), label, how) end
 end
 
 -- The text at the end of a wire that is at the leg l of a tensor; the curve begins there.  At a
@@ -104,7 +62,8 @@ local function write_at_end(pen, l, path)
   if not b then return end
   if Pen.is_point(l.node) then local d = path:tangent(0); b.beyond = { -d[1], -d[2] }; return end
   local t = min(M.end_text / path:length(), .5)
-  pen:text(path:at(t), Pen.beside(path:tangent(t), b.side), b.text, { style = b.style })
+  local side = Pen.beside(path:tangent(t), b.line.side)
+  pen:text(path:at(t), side, b.text, { style = b.line.label_style })
 end
 
 -- ---------------------------------------------------------------- pieces
@@ -152,7 +111,8 @@ local function open_end(pen, l)
   end
   write_at_end(pen, l, path)
   if l.label then
-    pen:text(l.e, Pen.straighten(outward(pen, l, path)), l.label, { style = l.label_style })
+    local by = l.written_by or {}
+    pen:text(l.e, Pen.straighten(outward(pen, l, path)), l.label, { style = by.label_style })
   end
   return { path = path, style = l.style, depth = depth, of = l.piece, starts = l.node.kind == 'tensor' }
 end

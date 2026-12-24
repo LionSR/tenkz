@@ -95,7 +95,7 @@ function W.word(...) for _, k in ipairs { ... } do LOOK[k] = 'text' end end
 -- the same for words whose value is a number
 function W.quantity(...) for _, k in ipairs { ... } do LOOK[k] = 'number' end end
 W.word('tint', 'shape', 'label', 'note', 'badge', 'name', 'auto', 'fan', 'coarse', 'lying', 'remark')
-W.word('reach', 'passes', 'hidden', 'bare', 'clear', 'legs')
+W.word('reach', 'passes', 'hidden', 'bare', 'clear', 'legs', 'mark')
 W.quantity('size', 'rotate', 'pad', 'extend', 'pose')
 local COLOURS = { 'red', 'blue', 'green', 'violet', 'orange' }
 -- a colour, or a number that chooses one:  tint=mod(x-y,3) ;  red!50  is mixed with white
@@ -106,8 +106,17 @@ function W.colour(t)
   return COLOURS[math.floor(Number.value(t)) % #COLOURS + 1]
 end
 
-local function chain(a, b) return a and a ~= '' and (b and b ~= '' and a .. ',' .. b or a) or b end
-W.chain = chain                                    -- see above
+-- one style of several, from the general to the particular; nothing if all are empty
+function W.chain(...)
+  local out = {}
+  for i = 1, select('#', ...) do
+    local x = select(i, ...)
+    if x and x ~= '' then out[#out + 1] = x end
+  end
+  return out[1] and table.concat(out, ',')
+end
+local chain = W.chain
+
 -- .words of what the options are for: those that only it knows;  .untyped : it is a wire
 local function unknown(w, n, o)
   if o.value and (w.types[o.key] or w.shapes[o.key]) then

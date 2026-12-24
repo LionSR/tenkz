@@ -89,7 +89,7 @@ function OnWire.stand(net, n, c, ahead, back)
 end
 
 -- The tensors on a wire cut it into pieces that are joined on purpose.
-local MOVES = { 'label', 'label_style', 'label_side', 'arrow' }
+local MOVES = { 'label', 'written_by', 'arrow' }
 local function cut(w)
   local l, m, whole = w.from, w.to, #w.path
   local before, from = l, 0

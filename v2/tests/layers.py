@@ -8,7 +8,7 @@ ALL = "every file"
 PARTS = {                                            # the parts it may use; its doors
     "base": ("", ALL),                               # text, numbers, sites, curves, and the proportions of a picture
     "language": ("base", ALL),                       # what is written: documents, declarations, cells and lines
-    "network": ("base language", "net meaning"),     # what a picture says: tensors and which leg meets which
+    "network": ("base language", "net remark meaning"),     # what a picture says: tensors and which leg meets which
     "picture": ("base language network", "picture"),            # how it looks
     "proof": ("base language network", "check change lean"),      # what follows from what
     "exchange": ("base language network proof", "exchange gateset json"),   # other programs, and their gates

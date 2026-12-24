@@ -3,9 +3,9 @@ algebras | 1611.08519 Fig. 16 | Fusion of three operators does not depend on the
 algebras | 1611.08519 Fig. 17 | An F symbol is a closed network of four fusion tensors, and the pentagon has such boxes in it: 7 things, 7 wires, 4 ends, 40f0d3d8
 algebras | 2008.11187 (13) | Tensors of a module category: the lines carry objects of one category, the regions of others: 2 things, 0 wires, 4 ends, 56d5d3b6
 algebras | 2008.11187 (14) | An operator is pulled through a vertex: 5 things, 4 wires, 10 ends, 644064e3
-algebras | 2008.11187 (26) | A closed operator grows until it covers the torus and leaves a network of operators: 70 things, 138 wires, 2 ends, bb1b583a
+algebras | 2008.11187 (26) | A closed operator grows until it covers the torus and leaves a network of operators: 70 things, 138 wires, 2 ends, 22b015f7
 algebras | 2008.11187 (6) | The pentagon: five trees and the moves between them: 5 things, 5 wires, 0 ends, 19c04290
-algebras | 2008.11187 Fig. 1 | Two representations of one ground state, and the operator between them: 28 things, 45 wires, 22 ends, d9fcd483
+algebras | 2008.11187 Fig. 1 | Two representations of one ground state, and the operator between them: 28 things, 45 wires, 22 ends, 7fbb6cb5
 algebras | 2008.11187 Fig. 5 | The evaluation of a graph on a sphere: 4 things, 6 wires, 0 ends, da927ae8
 algebras | 2203.12563 (16) | A symmetry acts on a state: the block g x is all that is left of the product: 5 things, 3 wires, 10 ends, 89acb920
 algebras | 2203.12563 (17) | The L symbol: two symmetries act one after the other, or fused into one: 6 things, 4 wires, 8 ends, 1e12d2f6
@@ -16,7 +16,7 @@ algebras | 2204.05940 (6.4) | An operator is pulled through a closed one: the fi
 algebras | 2204.05940 Def. 5.6 | A group-like element goes through a fusion tensor and is doubled: 10 things, 6 wires, 12 ends, d1ebbf42
 algebras | 2204.05940 Prop. 5.2 | The antipode turns a representation around: 4 things, 2 wires, 4 ends, 6783d657
 algebras | 2204.05940 Sec. 2 | Arrows say what is a vector and what a functional; a reversed arrow is the dual space: 4 things, 0 wires, 12 ends, d779e12a
-algebras | 2204.05940 Sec. 7 | An operator around a vertex: filled where a wire leaves, open where it comes in: 9 things, 12 wires, 12 ends, 8edec399
+algebras | 2204.05940 Sec. 7 | An operator around a vertex: filled where a wire leaves, open where it comes in: 9 things, 12 wires, 12 ends, b0a6586c
 algebras | 2204.05940 Sec. 7 | The group-like element may stand anywhere around a face: 10 things, 10 wires, 16 ends, a0f6942d
 algebras | 2204.05940 Thm 3.1 | A repeated coproduct is a matrix product state with a matrix on its closed bond: 5 things, 5 wires, 3 ends, 5d397fd5
 algebras | 2204.05940 Thm 5.2 | A projector: the sum of all closed representations with their dimensions: 4 things, 4 wires, 6 ends, de17b2ed
@@ -48,14 +48,14 @@ algorithms | variational compression | Overlap with one tensor removed: 9 things
 boundary | 1103.3427 Fig. 1 | A projected entangled-pair state on a cylinder, and its left half with the bonds along the cut: 65 things, 44 wires, 47 ends, 76165f46
 boundary | 1103.3427 Fig. 12 | The toric code: X and Z on the plaquettes of a checkerboard, one tensor for each shaded one: 17 things, 0 wires, 5 ends, 5bd35064
 boundary | 1210.5601 Fig. 1(b) | The symmetry of a topological tensor acts on its bonds only: 6 things, 4 wires, 10 ends, 4a69f4ab
-boundary | 1210.5601 Fig. 1(h) | A flux through the cylinder is a string along it: 30 things, 49 wires, 46 ends, b539c12e
+boundary | 1210.5601 Fig. 1(h) | A flux through the cylinder is a string along it: 30 things, 49 wires, 46 ends, 03c5a157
 boundary | 1210.5601 Fig. 5(b) | Singlets of three on the triangles, and a projector on every site of the kagome lattice: 19 things, 1 wires, 12 ends, e5882d73
 boundary | 1309.4596 Fig. 1(b) | A term of the Hamiltonian between the two layers acts on the boundary: 25 things, 48 wires, 28 ends, 2fb47ab0
 boundary | 1309.4596 Fig. 2 | The columns of a cylinder as a chain: transfer operators, their fixed point, one term v: 18 things, 22 wires, 4 ends, 09c7700c
 boundary | 1709.07691 Fig. 1 | A region of a plane of tensors, and one of them: 17 things, 24 wires, 37 ends, 1c5bce0c
 boundary | 1709.07691 Fig. 2 | The same for a region of the plane: 24 things, 46 wires, 28 ends, 2a8c5cf7
 boundary | 1709.07691 Fig. 5 | Two projectors that share B are nearly the one for all three regions; at the ends, the inverse of the boundary state: 34 things, 36 wires, 24 ends, e4ed9e6b
-boundary | 1709.07691 Fig. 7 | Pulling through: the operator on the boundary of AB passes the tensors of A: 66 things, 114 wires, 72 ends, 65acb7bd
+boundary | 1709.07691 Fig. 7 | Pulling through: the operator on the boundary of AB passes the tensors of A: 66 things, 114 wires, 72 ends, 0b6b902f
 boundary | 1709.07691 Figs. 2, 6 | The bulk is contracted: a state of the boundary, or a power of the transfer operator: 11 things, 13 wires, 8 ends, 3a4e3b2c
 boundary | 1709.07691 Figs. 3, 4 | Three regions in a row, and the parts of their boundaries: 8 things, 0 wires, 16 ends, 2801173e
 boundary | 1902.05100 Fig. 2 | A column of the plane is unzipped: the centre moves one column to the right: 29 things, 33 wires, 40 ends, a6458c36
@@ -70,9 +70,9 @@ braiding | 1004.1838 | Twist defects: a line that ends on a cut comes back as an
 braiding | 1006.4395 | Two Majorana modes are exchanged at a junction of wires: 15 things, 0 wires, 18 ends, 250ec5ab
 braiding | 1111.4022 | One hole is moved around another one: 1 things, 0 wires, 2 ends, 1cadfd0a
 braiding | 1410.4540 | A defect of a symmetry, and a line that changes when it passes: 2 things, 0 wires, 4 ends, 56d5d3b6
-braiding | 1511.08090 | One string above the other: a pair of anyons on a cylinder: 25 things, 38 wires, 22 ends, 65afc69c
-braiding | 1511.08090 | Two strings of operators cross at a tensor of their own: 25 things, 40 wires, 20 ends, 17b5224e
-braiding | 1905.02167 | A braid on a torus: a line around each of the two cycles: 36 things, 70 wires, 2 ends, 1b28e710
+braiding | 1511.08090 | One string above the other: a pair of anyons on a cylinder: 25 things, 38 wires, 22 ends, ff2fbcc8
+braiding | 1511.08090 | Two strings of operators cross at a tensor of their own: 25 things, 40 wires, 20 ends, 6b18a1d7
+braiding | 1905.02167 | A braid on a torus: a line around each of the two cycles: 36 things, 70 wires, 2 ends, 400e6e91
 braiding | 2-category | A ribbon is twisted by a full turn, and two ribbons are braided: 3 things, 2 wires, 6 ends, 8a50554a
 braiding | Temperley--Lieb | The relations of the generators: 11 things, 8 wires, 20 ends, 219dfb2a
 braiding | category | The snake identities: 9 things, 6 wires, 6 ends, 06faecee
@@ -420,20 +420,20 @@ matter | 1508.02595 Figs. 5.15, 5.18 | Cuts of a ring and of a disk: 9 things, 2
 matter | 1508.02595 Figs. 6.10, 6.12 | A spin model on a honeycomb: down spins form closed strings: 104 things, 0 wires, 106 ends, 24aea7c5
 matter | 1508.02595 Figs. 7.9, 7.13 | Gapped quantum liquids: local unitaries lead from one size to the next as well: 8 things, 10 wires, 0 ends, 1750e4ea
 matter | 1508.02595 Figs. 9.2, 9.7 | The toric code as a tensor product state: tensors on vertices and on links: 21 things, 24 wires, 24 ends, ac78d23e
-mpo | 1409.2150 | A closed string around one tensor and around two: 13 things, 21 wires, 10 ends, ec8941dc
+mpo | 1409.2150 | A closed string around one tensor and around two: 13 things, 21 wires, 10 ends, fbde9e92
 mpo | 1409.2150 | A matrix product operator algebra: 12 things, 15 wires, 12 ends, 6540aabb
 mpo | 1409.2150 | Fusion tensors: 5 things, 3 wires, 12 ends, 0985b2c8
-mpo | 1409.2150 | Pulling a string through a tensor: 6 things, 6 wires, 12 ends, 3057a331
+mpo | 1409.2150 | Pulling a string through a tensor: 6 things, 6 wires, 12 ends, de2844c8
 mpo | 1409.2150 | The F move, one step of the pentagon: 6 things, 4 wires, 8 ends, 6122cc67
 mpo | 1409.2150 | Zipper: 8 things, 8 wires, 14 ends, 3c837bfa
-mpo | 1511.08090 | A projected entangled pair state with a projector on its boundary: 21 things, 36 wires, 12 ends, e17deb9c
+mpo | 1511.08090 | A projected entangled pair state with a projector on its boundary: 21 things, 36 wires, 12 ends, e797d63b
 mpo | 1511.08090 | An element of the algebra of a ring: a closed string, with one that enters and one that leaves: 6 things, 6 wires, 10 ends, 36540eb8
 mpo | 1511.08090 | Inner and outer loop on a ring: 12 things, 18 wires, 12 ends, ae127c39
 mpo | 1511.08090 | Labels at the ends of legs: 1 things, 0 wires, 5 ends, 45abafb8
 mpo | 1511.08090 | Orientation of strings: 2 things, 1 wires, 6 ends, 117350ed
 mpo | 1511.08090 | Projector from strings: 4 things, 4 wires, 8 ends, c4579c77
 mpo | 1511.08090 | Tubes: a string through a ring: 6 things, 6 wires, 10 ends, ca33d5eb
-mpo | 1511.08090 | Two strings and an anyon where they end: 17 things, 26 wires, 17 ends, 866ddfb7
+mpo | 1511.08090 | Two strings and an anyon where they end: 17 things, 26 wires, 17 ends, 7c42c60e
 mpo | 2112.09091 | A duality acts on a local operator: 7 things, 8 wires, 6 ends, 14f5ea70
 mpo | 2112.09091 | An intertwiner: 10 things, 10 wires, 16 ends, c023d83e
 mpo | 2112.09091 | Controlled gates as tensors: 2 things, 1 wires, 4 ends, d3a4e669
@@ -568,7 +568,7 @@ rmp | 2011.12127 | A PEPS with a region taken out: 14 things, 14 wires, 28 ends,
 rmp | 2011.12127 | A correlation function: 16 things, 20 wires, 0 ends, 115fde68
 rmp | 2011.12127 | A symmetry acts on the bonds: 5 things, 3 wires, 6 ends, 1614a550
 rmp | 2011.12127 | A thermal state as a layered network: 12 things, 15 wires, 12 ends, dc58c658
-rmp | 2011.12127 | An operator string on a PEPS: 16 things, 24 wires, 16 ends, 8b9e92dc
+rmp | 2011.12127 | An operator string on a PEPS: 16 things, 24 wires, 16 ends, 1e41db82
 rmp | 2011.12127 | Blocking: 5 things, 3 wires, 8 ends, cf510f46
 rmp | 2011.12127 | Bulk and boundary: a region mapped to its bonds: 20 things, 31 wires, 18 ends, ac03db5b
 rmp | 2011.12127 | Channel with an environment: 2 things, 0 wires, 2 ends, 8558eb12
@@ -589,19 +589,19 @@ rmp | 2011.12127 | Sequential preparation: 16 things, 15 wires, 10 ends, b804c8e
 rmp | 2011.12127 | Shift: 2 things, 1 wires, 4 ends, 6bc46179
 rmp | 2011.12127 | String order: 14 things, 18 wires, 0 ends, 7bec5136
 rmp | 2011.12127 | Transfer matrix: 5 things, 4 wires, 6 ends, 7d82376c
-strings | 1409.2150 | An anyon crosses a closed string: 39 things, 68 wires, 21 ends, 957ac5e6
-strings | 2011.12127 | A braid: the string of one anyon goes around the other: 8 things, 12 wires, 10 ends, bbdccfdc
-strings | 2011.12127 | A central idempotent around an anyon: 6 things, 10 wires, 6 ends, 7c1710b7
-strings | 2011.12127 | A dyon: a charge on the bond at which the string of a flux ends: 3 things, 2 wires, 6 ends, 9498d3e4
-strings | 2011.12127 | A ground state on the torus: two strings that cross in one tensor: 42 things, 84 wires, 0 ends, 529dc5f7
-strings | 2011.12127 | A string of tensors is pulled through a tensor: 6 things, 6 wires, 12 ends, 3057a331
-strings | 2011.12127 | The same with the tensor R that exchanges the strings: 5 things, 6 wires, 10 ends, e92363a5
-strings | 2011.12127 | Two anyons and the string between them: 11 things, 17 wires, 14 ends, 0e2482ad
+strings | 1409.2150 | An anyon crosses a closed string: 39 things, 68 wires, 21 ends, b1daf352
+strings | 2011.12127 | A braid: the string of one anyon goes around the other: 8 things, 12 wires, 10 ends, 2da5697c
+strings | 2011.12127 | A central idempotent around an anyon: 6 things, 10 wires, 6 ends, 9654819f
+strings | 2011.12127 | A dyon: a charge on the bond at which the string of a flux ends: 3 things, 2 wires, 6 ends, db95778f
+strings | 2011.12127 | A ground state on the torus: two strings that cross in one tensor: 42 things, 84 wires, 0 ends, 3873c27a
+strings | 2011.12127 | A string of tensors is pulled through a tensor: 6 things, 6 wires, 12 ends, 5b115f2c
+strings | 2011.12127 | The same with the tensor R that exchanges the strings: 5 things, 6 wires, 10 ends, 234085f9
+strings | 2011.12127 | Two anyons and the string between them: 11 things, 17 wires, 14 ends, 934d45f0
 strings | 2011.12127 | Two fusions of strings: an F move: 4 things, 2 wires, 8 ends, feb7fbd5
 strings | braid | The pure braid, and a string that crosses itself: 3 things, 2 wires, 6 ends, c22e8712
 strings | braid | Yang-Baxter: a line passes under a crossing: 18 things, 18 wires, 12 ends, ae00c91d
 strings | strings | A line below the network, a line above it: 14 things, 17 wires, 18 ends, a2220620
-strings | strings | Three strings meet in a tensor of the network: 19 things, 29 wires, 17 ends, 76c53be0
+strings | strings | Three strings meet in a tensor of the network: 19 things, 29 wires, 17 ends, b6d4c093
 tangent | 1810.07006 (11) | The left orthonormal form: 16 things, 15 wires, 8 ends, e08f13d4
 tangent | 1810.07006 (33) | One operator between fixed points: 5 things, 6 wires, 0 ends, 16096ce0
 tangent | 1810.07006 (35) | A two-site operator: 14 things, 20 wires, 0 ends, 6b05706e
@@ -627,11 +627,11 @@ tangent | DMRG | Environments of a site: 5 things, 5 wires, 6 ends, c6ccc849
 tangent | TEBD | A step of time evolution: 10 things, 9 wires, 14 ends, f68f16b9
 theory | 1412.5604 | A crossing tensor inside a closed string: 17 things, 12 wires, 16 ends, 07177478
 theory | 1412.5604 | A fusion tensor of nested lines: 5 things, 0 wires, 10 ends, b9622c7c
-theory | 1412.5604 | A string ends in two defects: 26 things, 43 wires, 20 ends, 8b69025f
-theory | 1412.5604 | An operator on a region with a corner acts on its boundary: 44 things, 77 wires, 22 ends, 1a4f55cb
+theory | 1412.5604 | A string ends in two defects: 26 things, 43 wires, 20 ends, 38ee2ea6
+theory | 1412.5604 | An operator on a region with a corner acts on its boundary: 44 things, 77 wires, 22 ends, bf34d12f
 theory | 1412.5604 | Four operators are fused in two orders: 19 things, 23 wires, 14 ends, a1334697
 theory | 1412.5604 | Orientation is reversed on a bent line: 8 things, 8 wires, 6 ends, 0dc65e59
-theory | 1412.5604 | Two strings around a torus cross in one tensor: 25 things, 40 wires, 24 ends, e7371206
+theory | 1412.5604 | Two strings around a torus cross in one tensor: 25 things, 40 wires, 24 ends, fd2e87dc
 theory | 1606.00608 | A canonical form: copies of the labels of the blocks: 13 things, 17 wires, 6 ends, 16664e36
 theory | 1606.00608 | Coarse and fine: two channels between the double layers of one and of two sites: 2 things, 2 wires, 0 ends, 2296a066
 theory | 1703.09188 | A circuit is cut in two: 11 things, 12 wires, 8 ends, 3035773e
@@ -639,10 +639,10 @@ theory | 1703.09188 | A matrix product unitary is cut along a diagonal: 4 things
 theory | 1707.00470 | A string along a cylinder: 32 things, 40 wires, 14 ends, 8ab12da6
 theory | 1707.00470 | A string between two rows of a honeycomb, parities on a dual path: 22 things, 21 wires, 14 ends, 7c5e6646
 theory | 1707.00470 | A symmetry with a defect line that enters and leaves: 7 things, 6 wires, 10 ends, 74cc7b8c
-theory | 1707.00470 | An operator passes a tensor with three legs; a parity where the arrows disagree: 11 things, 9 wires, 20 ends, b440049e
+theory | 1707.00470 | An operator passes a tensor with three legs; a parity where the arrows disagree: 11 things, 9 wires, 20 ends, cbfe2c0a
 theory | 1707.00470 | The Frobenius--Schur indicator: 5 things, 4 wires, 4 ends, a437354d
 theory | 1707.00470 | The pentagon equation of fusion trees: 5 things, 5 wires, 0 ends, 0e23949b
-theory | 1711.07982 | A symmetry acts inside a region: a domain wall: 47 things, 82 wires, 24 ends, 11694545
+theory | 1711.07982 | A symmetry acts inside a region: a domain wall: 47 things, 82 wires, 24 ends, 23fadec3
 theory | 1711.07982 | A tube: the upper and the lower edge are one line: 4 things, 1 wires, 8 ends, 5e5e30c4
 theory | 1711.07982 | An F move of doubled lines: 0 things, 0 wires, 0 ends, d41d8cd9
 theory | 1711.07982 | Exchange: the string of one anyon goes around the other: 4 things, 2 wires, 3 ends, 886f67c7
@@ -661,7 +661,7 @@ theory | 2112.09091 | A local term of a Hamiltonian made of two trees: 5 things,
 theory | 2112.09091 | A tensor of an operator is a crossing of two doubled lines between four regions: 2 things, 0 wires, 4 ends, 56d5d3b6
 theory | 2112.09091 | The associator of a module category: 4 things, 2 wires, 8 ends, 5ded2e4a
 theory | 2112.09091 | Which labels may be neighbours: a graph with loops: 6 things, 9 wires, 0 ends, 434b65d3
-theory | 2204.05940 | A closed string around every tensor: 60 things, 113 wires, 14 ends, ecebbc7e
+theory | 2204.05940 | A closed string around every tensor: 60 things, 113 wires, 14 ends, 0747142f
 theory | 2204.05940 | An element of the algebra on the boundary: more sites are coproducts: 8 things, 8 wires, 12 ends, 716cd43c
 theory | 2204.05940 | Pulling an operator through a closed string: 16 things, 20 wires, 12 ends, 3e29d988
 theory | 2303.16405 | A Floquet code: one of three kinds of bonds is measured: 29 things, 14 wires, 0 ends, 9aeb782c

@@ -10,6 +10,7 @@
 -- stays as it is, and may be drawn again.
 local G = require_tenkz 'geometry'
 local Theme = require_tenkz 'theme'
+local Look = require_tenkz 'look'
 local Size = require_tenkz 'size'
 local Layout = require_tenkz 'layout'
 local Pen = require_tenkz 'pen'
@@ -39,6 +40,7 @@ end
 function Picture.new(net, more)
   local own, first = table.unpack(copy_of({ net, more or {} }, net.world))
   own.remarks = table.move(own.remarks, 1, #own.remarks, #first + 1, first)
+  Look.find(own)
   return setmetatable({ net = own, texts = Size.texts(own), sizes = {} }, Picture)
 end
 
@@ -83,10 +85,8 @@ end
 -- see above
 function Picture:code()
   local net, st = self.net, self.net.st
-  Strand.style_all(net)
   local frame = Layout.of(net, self.sizes)
   local pen = Pen.new(frame)
-  Tensor.paint(pen)
   Strand.draw(pen)
   Tensor.draw(pen)
   Notes.write(pen)

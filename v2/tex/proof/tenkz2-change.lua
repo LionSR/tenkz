@@ -6,7 +6,7 @@
 --   change   .tensors[id]   the tensor from the cell with this id                     (see cell)
 --            .wires[id][k]  the wire at its k-th leg, on which the step puts something
 local Space = require_tenkz 'space'
-local Net = require_tenkz 'net'
+local Remark = require_tenkz 'remark'
 local Graph = require_tenkz 'meaning'
 local is_open, split = Graph.is_open, Graph.split
 local Change = {}
@@ -168,7 +168,7 @@ function Change.remarks(net, change)
   if net.opt.change then return out end
   for _, m in ipairs(net.remarks) do if m.look.remark == 'region' then return out end end
   local function remark(kind, where)
-    local n = Net.remark(net, 'change', '', where)
+    local n = Remark.new(net, 'change', '', where)
     n.look.remark = kind
     table.insert(out, 1, n)
     return n

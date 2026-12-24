@@ -3,8 +3,8 @@
 --   theme    a list of options of a picture, and a palette.  It may begin with another theme, and it
 --            says how things look, never what they are: with any theme a picture has the same network.
 --   sheet    the file of a theme,  tenkz2-theme-NAME.tex ; it is read when its name is used first
---   looks    what theme and picture say together:  .size .gap ...  the numbers,  .sty[part]  a style,
---            .of[type]  .called[name]  the options of the tensors of a type, of those with a name
+--   looks    what a theme or the options of a picture say:  .size .gap ...  the numbers,  .sty[part]  a
+--            style,  .of[type]  .called[name]  the options of the tensors of a type, of those with a name
 local S = require_tenkz 'syntax'
 local Space = require_tenkz 'space'
 local W = require_tenkz 'world'
@@ -12,9 +12,9 @@ local Theme = {}
 
 local NUMBER = S.set 'size gap rowgap shear layer leg dot stroke rounding colour asked'
 local OPTION = S.set 'theme palette shape'
-local LOOK = S.set 'tint shape label size rotate bare clear lying pad mark'
--- the words whose values are numbers
-Theme.NUMBER = NUMBER
+local LOOK = S.set 'tint tone shape label size rotate bare clear lying pad mark'
+Theme.NUMBER = NUMBER                              -- the words whose values are numbers
+Theme.LOOK = LOOK                                  -- and those that a theme can say about a type or a name
 
 -- ---------------------------------------------------------------- looks
 local function append(list, more)
@@ -28,6 +28,9 @@ local function is_name(w, word)
   if not word:find '^%a%a+$' then return true end
   for _, names in pairs(w.names) do if names[S.key(S.label(word))] then return true end end
 end
+
+-- where nothing is said yet
+function Theme.blank() return { sty = {}, of = {}, called = {} } end
 
 -- One option of a theme or a picture.  A sheet may speak of a type whose module is not loaded.
 function Theme.set(w, looks, o)
@@ -66,11 +69,43 @@ end
 
 -- the looks of a theme
 function Theme.looks(w, name)
-  local looks = { sty = {}, of = {}, called = {} }
+  local looks = Theme.blank()
   for _, o in ipairs(Theme.options(w, name)) do
     if o.key ~= 'palette' then Theme.set(w, looks, o) end
   end
   return looks
+end
+
+-- The looks of a picture in its theme;  more  are those that it asks for itself.
+function Theme.of_picture(w, name, more)
+  local looks = Theme.looks(w, name or w.theme or 'soft')
+  for word, value in pairs(more) do if type(value) ~= 'table' then looks[word] = value end end
+  for part, style in pairs(more.sty) do looks.sty[part] = W.chain(looks.sty[part], style) end
+  for _, whose in ipairs { 'of', 'called' } do for name, list in pairs(more[whose]) do
+    looks[whose][name] = append(looks[whose][name], list)
+  end end
+  return looks
+end
+
+-- ---------------------------------------------------------------- one thing
+-- What is said about a thing, the later wins: its type, the looks of this type, its name, the looks of this
+-- name, and what stands at the thing itself.  Gives it  .look  and  .sty , see world.  A colour that a type
+-- has as a word,  red , means something and is shown in every theme like one that was asked for;
+-- tint=red  is only how it looks by default.
+--   said   .kind .own .mods    its type, the options of its name, and those at the thing itself
+function Theme.dress(w, thing, said, looks)
+  local type = w.types[said.kind] or S.unknown('type', said.kind, w.types)
+  W.apply(w, thing, type.look)
+  local tint, meant = thing.look.tint, false
+  for _, o in ipairs(type.look) do meant = meant or w.colours[o.key] and not o.value and not o.style end
+  thing.look.tint = nil
+  W.apply(w, thing, looks.of[said.kind] or {})
+  W.apply(w, thing, said.own)
+  W.apply(w, thing, S.named(looks.called, thing.text) or {})
+  W.apply(w, thing, said.mods, true)
+  thing.tinted = meant or thing.look.tint ~= nil   -- was a colour asked for?
+  thing.look.tint = thing.look.tint or tint
+  return type
 end
 
 -- its colours in order:  { name, six hexadecimal digits }

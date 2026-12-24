@@ -21,7 +21,7 @@
 --          .link                 the wire joins two gates of a circuit and carries no qubit
 --          .on                   its wire, if tensors stand on it;  .along  if it looks along it
 --          .beyond               the leg on the other side of a tensor on a wire
---          .label .arrow .sty    what is written on it;  .label_style .label_side  how and where
+--          .label .arrow .sty    what is written on it;  .written_by  the line that wrote it
 --          .inner                its name in the tensor
 local S = require_tenkz 'syntax'
 local Number = require_tenkz 'number'

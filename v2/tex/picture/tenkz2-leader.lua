@@ -9,12 +9,13 @@
 --   aim    .box(side)             the rectangle to point at, seen from a side
 --          .node .leg .range      the thing itself
 local S = require_tenkz 'syntax'
+local W = require_tenkz 'world'
 local G = require_tenkz 'geometry'
 local Path = require_tenkz 'path'
 local Pen = require_tenkz 'pen'
 local Leader = {}
 local max, min, abs, huge = math.max, math.min, math.abs, math.huge
-local chain, SIDE = Pen.chain, Pen.SIDE
+local chain, SIDE = W.chain, Pen.SIDE
 
 local NEAR, FAR = .12, .45      -- the distance of a line of notes without and with leaders
 local AIR = .6                  -- between two notes
@@ -30,7 +31,7 @@ local COST = { wire = .5, slant = .35, corner = .1, length = .4, inside = 1, sid
 
 -- the style of the text of a remark
 function Leader.text_style(n)
-  local tint = Pen.colour(n.look.tint)
+  local tint = n.look.tint
   return chain(tint and 'text=' .. tint, n.sty.label)
 end
 
@@ -57,7 +58,7 @@ function Leader.aim(pen, target)
 end
 
 local function read(pen, n)
-  local tint = Pen.colour(n.look.tint)
+  local tint = n.look.tint
   local note = { text = n.text, style = Leader.text_style(n), aims = {}, shift = 0 }
   note.line = chain(tint and 'color=' .. tint, n.sty.tensor)
   for k, t in ipairs(n.on) do note.aims[k] = Leader.aim(pen, t) end

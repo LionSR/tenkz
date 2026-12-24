@@ -9,7 +9,7 @@ local W = require_tenkz 'world'
 local M = require_tenkz 'measure'
 local Space = require_tenkz 'space'
 local max, min, abs, floor = math.max, math.min, math.abs, math.floor
-local num, pt = G.num, G.pt
+local num, pt, chain = G.num, G.pt, W.chain
 
 local Pen = { BACK = -1e6, WIRE = 0, STRING = 1, NODE = 2, OVER = 1e5, FRONT = 1e6 }
 Pen.__index = Pen
@@ -87,17 +87,6 @@ end
 
 -- ---------------------------------------------------------------- strokes
 
--- styles from the general to the particular
-function Pen.chain(...)
-  local out = {}
-  for i = 1, select('#', ...) do
-    local x = select(i, ...)
-    if x and x ~= '' then out[#out + 1] = x end
-  end
-  return out[1] and table.concat(out, ',')
-end
-local chain = Pen.chain
-
 -- some code of TikZ at a depth, in front of what is there already
 function Pen:put(depth, code)
   self.strokes[#self.strokes + 1] = { depth, #self.strokes, code }
@@ -120,8 +109,6 @@ function Pen:stroke(depth, command, style, ...)
   for i, x in ipairs(arguments) do arguments[i] = type(x) == 'number' and num(x) or x end
   self:put(depth, '\\' .. command .. '[' .. (style or '') .. ']{' .. table.concat(arguments, '}{') .. '}')
 end
-
-Pen.colour = W.colour                              -- see world
 
 -- The fill of a thing with some percent of a colour.  Its tone is  hollow , only the outline;  pale ,
 -- as it is without a word;  strong , twice as much;  full .  One that is  bare  has no outline, and one
