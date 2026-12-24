@@ -15,6 +15,12 @@ job() {
     else touch "$log/$name.bad"; echo "FAIL  $name"; tail -15 "$log/$name"; fi
   } &
 }
+# An engine without its format file makes it when it is started; several at once would break it.
+for engine in lualatex pdflatex xelatex; do
+  if command -v $engine >"$log/engine"; then
+    $engine -interaction=batchmode -output-directory="$log" '\stop' >"$log/engine" 2>&1
+  fi
+done
 # wrong.tex holds derivations that must be refused
 refused() { texlua tex/tn.lua check tests/wrong.tex | tail -1 | tee /dev/stderr | grep -q '^0 verified'; }
 job layers  python3 tests/layers.py
