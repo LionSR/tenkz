@@ -1,15 +1,15 @@
 -- A theme changes how a picture looks and never what it is: every picture of the samples has the same
 -- network in every style sheet, and every sheet may be used without the modules it speaks of.
 --   texlua tests/themes.lua 2 3     the second third of the pictures
-local samples, T = dofile 'tests/samples.lua'
-local N = require_tenkz 'net'
+local samples = dofile 'tests/samples.lua'
+local N, Declare = require_tenkz 'net', require_tenkz 'declare'
 
 local themes = { 'soft' }
-for name in pairs(T.fresh ''.sheets()) do themes[#themes + 1] = name end
+for name in pairs(require_tenkz 'files'.themes()) do themes[#themes + 1] = name end
 table.sort(themes)
 local bad = {}
 for _, name in ipairs(themes) do
-  local ok, e = pcall(T.fresh, '\\usepackage[tree]{tenkz2}\\tnset{theme=' .. name .. '}')
+  local ok, e = pcall(Declare.world, '\\usepackage[tree]{tenkz2}\\tnset{theme=' .. name .. '}')
   if not ok then bad[#bad + 1] = name .. ' alone: ' .. tostring(e) end
 end
 

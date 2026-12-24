@@ -1,6 +1,6 @@
 -- tenkz2, press: TeX sets some pictures, one on each page, and somebody takes what came out.  Only TeX knows
 -- how large a text is, so everything that needs a drawn picture outside of a document goes through here.
-local S = require_tenkz 'syntax'
+local Files = require_tenkz 'files'
 local Press = {}
 
 local PAGE = [[
@@ -9,9 +9,10 @@ local PAGE = [[
   \hoffset=\dimexpr-1in+1bp \voffset=\hoffset \shipout\box0 \endgroup
 ]]
 
--- what a document says before its pictures
-local function preamble(src)
-  return src and src:match '^(.-)\\begin%s*{document}' or '\\documentclass{article}\n\\usepackage{tenkz2}\n'
+-- what a source says before its pictures
+local function preamble(source)
+  return source and source.text:match '^(.-)\\begin%s*{document}'
+    or '\\documentclass{article}\n\\usepackage{tenkz2}\n'
 end
 
 -- a path as a word of the shell
@@ -36,19 +37,18 @@ end
 local function absolute(path) return path:match '^/' and path or lfs.currentdir() .. '/' .. path end
 
 -- What  take(folder, why)  makes of the folder with  p.pdf ;  why  is the first error of TeX, if any.
---   src    the document that the pictures are from, for its preamble
---   here   the folder of the compiler
---   first  code before the first page
-function Press.run(sources, src, here, take, first)
+--   source   that the pictures are from, for its preamble, if there is one
+--   first    code before the first page
+function Press.run(pictures, source, take, first)
   local folder = os.tmpname()
   os.remove(folder)
   lfs.mkdir(folder)
   local f = io.open(folder .. '/p.tex', 'w')
-  f:write(preamble(src), '\\begin{document}\n', first or '')
-  for _, s in ipairs(sources) do f:write((PAGE:gsub('%%s', function() return s end))) end
+  f:write(preamble(source), '\\begin{document}\n', first or '')
+  for _, s in ipairs(pictures) do f:write((PAGE:gsub('%%s', function() return s end))) end
   f:write '\\end{document}\n'
   f:close()
-  here = quote(absolute(here))
+  local here = quote(absolute(Files.here))
   Press.shell(('cd %s && TEXINPUTS=%s:%s: LUAINPUTS=%s: lualatex -interaction=nonstopmode p.tex')
     :format(quote(folder), here, quote(lfs.currentdir()), here))
   local log = Press.read(folder .. '/p.log')

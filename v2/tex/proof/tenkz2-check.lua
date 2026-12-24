@@ -208,14 +208,13 @@ function C.proof(w, equations, text)
 end
 
 -- ---------------------------------------------------------------- a document
--- The proofs of a document, each as  { line =, steps = results } , and its equations.  Without
+-- The proofs of a source, each as  { line =, steps = results } , and its equations.  Without
 -- those that are checked where they stand, if only_rest is true.
-function C.check(T, src, only_rest)
-  local w, report = T.fresh(src), {}
-  local equations = Source.equations(w, src)
-  for _, proof in ipairs(Source.proofs(w, src)) do if not (only_rest and proof.checked) then
+function C.check(source, only_rest)
+  local equations, report = source:equations(), {}
+  for _, proof in ipairs(source:proofs()) do if not (only_rest and proof.checked) then
     local results = {}
-    for k, step in ipairs(proof.steps) do results[k] = C.step(w, equations, step) end
+    for k, step in ipairs(proof.steps) do results[k] = C.step(source.world, equations, step) end
     report[#report + 1] = { line = proof.line, steps = results }
   end end
   return report, equations

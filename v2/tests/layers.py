@@ -22,7 +22,7 @@ WORDS = r"qubit|\bmeter|measurement|stabilizer|\bmps\b|\bmpo\b|peps|circuit|cont
 files = {path.stem.removeprefix("tenkz2-") if "-" in path.stem else path.name: path for path in sorted(TEX.rglob("*.lua"))}
 part_of = {name: str(path.parent.relative_to(TEX)).replace(".", "") for name, path in files.items()}
 code = {name: re.sub(r"--.*|\.\. ?controls", "", path.read_text()) for name, path in files.items()}   # controls: TikZ
-uses = {name: set(re.findall(r"require_tenkz\s*\(?\s*'(\w+)'", text)) for name, text in code.items()}
+uses = {name: set(re.findall(r"require_tenkz\s*\(?\s*'(\w+)'", text)) - {"files"} for name, text in code.items()}
 bad = [f"{name}: {part} is no part" for name, part in part_of.items() if part not in PARTS]
 for name in files if not bad else ():
     here = part_of[name]

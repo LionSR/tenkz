@@ -5,7 +5,10 @@
 -- hold a picture itself, so the pictures under way are a stack.
 --
 -- Drawn code is kept under its key and written to  \jobname.tn  for the other engines.
+--
+-- What tenkz2.sty calls are the functions of this module, as  tenkz.read ,  tenkz.size ...
 local S = require_tenkz 'syntax'
+local Declare = require_tenkz 'declare'
 local N = require_tenkz 'net'
 local Picture = require_tenkz 'picture'
 local Source = require_tenkz 'source'
@@ -34,7 +37,8 @@ local function save(key, code)
   saved[key] = code:gsub('%%?\n', ' ')
 end
 
-local function write_saved(job)
+-- writes them for the document of this name
+function Tex.save(job)
   local folder = status.output_directory and status.output_directory .. '/' or ''
   local f = io.open(folder .. job:gsub('"', '') .. '.tn', 'w')
   if not f then return end
@@ -56,6 +60,9 @@ local function is_tikz(key)
   return false
 end
 
+local world = Declare.empty()                      -- what the document has declared so far
+world.is_tikz = is_tikz
+
 -- ---------------------------------------------------------------- proofs
 -- Proofs are checked while they are typeset, against the labelled equations of the whole
 -- document, which are read from its main file.
@@ -66,6 +73,7 @@ end
 --                       begin to the left of their own origin
 --           .rows       what stands where in the rows above it                     (see rows)
 local MARK = luatexbase.registernumber 'tnmark'    -- of the box of a picture
+local main, equations, proof     -- the path of the main file, its equations, and the proof under way
 
 -- how far the picture stands behind the left end of a box; nothing if there is none
 local function find_picture(box)
@@ -80,125 +88,128 @@ local function find_picture(box)
   end
 end
 
-local function start_proofs(T)
-  local main, equations, proof
-  function T.main_file(path) main = path end
+-- the document has this main file
+function Tex.main_file(path) main = path end
 
-  local function check(text)
-    equations = equations or Source.equations(T.world, Source.load(main))
-    return Check.proof(T.world, equations, text)
-  end
+local function check(text)
+  equations = equations or Source.open(main, world):equations()
+  return Check.proof(world, equations, text)
+end
 
-  function T.proof(text)
-    local ok, results, changes, kept = pcall(check, text)
-    if not ok then warn('the proof is not checked: ' .. S.reason(results)) end
-    proof = { changes = ok and changes or {}, kept = ok and kept or {}, pictures = {}, rows = {} }
-    for k, r in ipairs(ok and results or {}) do if r.status == 'wrong' then
-      warn(('step %d of the proof, by  %s , does not follow: %s'):format(k, r.reason, r.why))
-    end end
-  end
+local function warn_of(place, step)
+  warn(('%s, by  %s , does not follow: %s'):format(place, step.reason, step.why))
+end
 
-  -- the steps in displays, which TeX does not pass to Lua, at the end of the document
-  function T.check_displays()
-    local ok, report = pcall(function() return (Check.check(T, Source.load(main), true)) end)
-    if not ok then return warn('the displays are not checked: ' .. S.reason(report)) end
-    for _, proof in ipairs(report) do for _, r in ipairs(proof.steps) do if r.status == 'wrong' then
-      warn(('the step in line %d, by  %s , does not follow: %s'):format(r.line, r.reason, r.why))
-    end end end
-  end
-
-  -- what the next step changes in the next picture, inside a proof
-  function T.next_change() return proof and table.remove(proof.changes, 1) end
-
-  -- a picture that is in no other is drawn, with this code; it begins at x = left
-  function T.drawn(picture, _) if proof then table.insert(proof.pictures, { picture = picture }) end end
-  function T.left(left)
-    local p = proof and proof.pictures[#proof.pictures]
-    if p then p.left = left / tex.dimen.tnem end
-  end
-
-  -- a row of the proof is typeset in a box
-  function T.row(box)
-    local row, p, start = {}, proof.pictures[1], find_picture(tex.box[box])
-    if start and #proof.pictures == 1 then
-      row.x = {}
-      for id, x in pairs(p.picture:places()) do row.x[id] = start / tex.dimen.tnem - p.left + x end
-    end
-    table.insert(proof.rows, row)
-    proof.pictures = {}
-  end
-
-  -- all rows are typeset
-  function T.shifts(key)
-    local out = Change.shifts(proof.rows, proof.kept)
-    for k, x in ipairs(out) do out[k] = ('%.3f'):format(x) end
-    local code = '\\tnshifts{' .. table.concat(out, ',') .. '}'
-    save(key, code)
-    put(code)
-    proof = nil
+-- a proof with this text begins
+function Tex.proof(text)
+  local ok, results, changes, kept = pcall(check, text)
+  if not ok then warn('the proof is not checked: ' .. S.reason(results)) end
+  proof = { changes = ok and changes or {}, kept = ok and kept or {}, pictures = {}, rows = {} }
+  for k, r in ipairs(ok and results or {}) do
+    if r.status == 'wrong' then warn_of(('step %d of the proof'):format(k), r) end
   end
 end
 
--- ---------------------------------------------------------------- what TeX calls
--- T is the compiler with the world of this document
-function Tex.start(T)
-  T.world.is_tikz = is_tikz
-  start_proofs(T)
-  function T.run(command, ...)
-    local ok, e = pcall(T.declare[command], T.world, ...)
-    if not ok then report(e) end
-  end
-  -- the colours of the theme; only `reason' is used outside of pictures
-  function T.palette(key)
-    local colours = Picture.palette(T.world, T.world.theme)
-    local reason = colours:match '\\definecolor{reason}%b{}%b{}' or ''
-    local code = '\\gdef\\tncolors{' .. colours .. '}' .. reason
-    save(key, code)
-    put(code)
-  end
+-- the steps in displays, which TeX does not pass to Lua, at the end of the document
+function Tex.check_displays()
+  local ok, report = pcall(function() return (Check.check(Source.open(main), true)) end)
+  if not ok then return warn('the displays are not checked: ' .. S.reason(report)) end
+  for _, checked in ipairs(report) do for _, r in ipairs(checked.steps) do
+    if r.status == 'wrong' then warn_of('the step in line ' .. r.line, r) end
+  end end
+end
 
-  -- .net .picture  of those under way; false for one with an error
-  local stack = {}
-  function T.read(command, options, body)
-    local change = #stack == 0 and T.next_change()
-    local ok, e = pcall(function()
-      local net = N.elaborate(T.world, { command = command, opt = options, body = body })
-      if net.unanswered then warn(net.unanswered) end
-      local picture = Picture.new(net, change and Change.remarks(net, change))
-      stack[#stack + 1] = { net = net, picture = picture }
-      for i, t in ipairs(picture.texts) do
-        local style = t.style == 'T' and '\\textstyle ' or '\\scriptstyle '
-        put('\\setbox\\tnbox\\hbox{\\tnlabels$' .. style .. S.tex(t.text) .. '$}')
-        put('\\directlua{tenkz.size(' .. i .. ')}')
-      end
-    end)
-    if ok then return end
-    stack[#stack + 1] = false
-    report(e)
-  end
+-- the picture that was drawn last begins at x = left
+function Tex.left(left)
+  local p = proof and proof.pictures[#proof.pictures]
+  if p then p.left = left / tex.dimen.tnem end
+end
 
-  function T.size(i)
-    local box, em = tex.box.tnbox, tex.dimen.tnem
-    stack[#stack].picture:measured(i, box.width / em, box.height / em, box.depth / em)
+-- a row of the proof is typeset in a box
+function Tex.row(box)
+  local row, p, start = {}, proof.pictures[1], find_picture(tex.box[box])
+  if start and #proof.pictures == 1 then
+    row.x = {}
+    for id, x in pairs(p.picture:places()) do row.x[id] = start / tex.dimen.tnem - p.left + x end
   end
+  table.insert(proof.rows, row)
+  proof.pictures = {}
+end
 
-  function T.finish(key)
-    local top = table.remove(stack)
-    if not top then return end
-    local ok, code = pcall(top.picture.code, top.picture)
-    if not ok then return report(code) end
-    save(key, code)
-    put(code)
-    if #stack == 0 then T.drawn(top.picture, code) end
-  end
+-- all rows are typeset
+function Tex.shifts(key)
+  local out = Change.shifts(proof.rows, proof.kept)
+  for k, x in ipairs(out) do out[k] = ('%.3f'):format(x) end
+  local code = '\\tnshifts{' .. table.concat(out, ',') .. '}'
+  save(key, code)
+  put(code)
+  proof = nil
+end
 
-  -- the open legs of the picture under way
-  function T.signature()
-    local top = stack[#stack]
-    return top and top.net.signature or ''
-  end
+-- ---------------------------------------------------------------- declarations
+-- a command of declaration with its arguments, see declare
+function Tex.run(command, ...)
+  local ok, e = pcall(Declare.run, world, command, ...)
+  if not ok then report(e) end
+end
 
-  T.save = write_saved
+-- the colours of the theme; only `reason' is used outside of pictures
+function Tex.palette(key)
+  local colours = Picture.palette(world, world.theme)
+  local reason = colours:match '\\definecolor{reason}%b{}%b{}' or ''
+  local code = '\\gdef\\tncolors{' .. colours .. '}' .. reason
+  save(key, code)
+  put(code)
+end
+
+-- ---------------------------------------------------------------- pictures
+local stack = {}                                   -- { net =, picture = } ; false for one with an error
+local listeners = {}
+-- f(code)  is called with every picture that is in no other
+function Tex.listen(f) listeners[#listeners + 1] = f end
+
+-- a picture begins
+function Tex.read(command, options, body)
+  local change = #stack == 0 and proof and table.remove(proof.changes, 1)
+  local ok, e = pcall(function()
+    local net = N.elaborate(world, { command = command, opt = options, body = body })
+    if net.unanswered then warn(net.unanswered) end
+    local picture = Picture.new(net, change and Change.remarks(net, change))
+    stack[#stack + 1] = { net = net, picture = picture }
+    for i, t in ipairs(picture.texts) do
+      local style = t.style == 'T' and '\\textstyle ' or '\\scriptstyle '
+      put('\\setbox\\tnbox\\hbox{\\tnlabels$' .. style .. S.tex(t.text) .. '$}')
+      put('\\directlua{tenkz.size(' .. i .. ')}')
+    end
+  end)
+  if ok then return end
+  stack[#stack + 1] = false
+  report(e)
+end
+
+-- the i-th text of the picture is in its box
+function Tex.size(i)
+  local box, em = tex.box.tnbox, tex.dimen.tnem
+  stack[#stack].picture:measured(i, box.width / em, box.height / em, box.depth / em)
+end
+
+-- all texts are measured: draw it
+function Tex.finish(key)
+  local top = table.remove(stack)
+  if not top then return end
+  local ok, code = pcall(top.picture.code, top.picture)
+  if not ok then return report(code) end
+  save(key, code)
+  put(code)
+  if #stack > 0 then return end
+  if proof then table.insert(proof.pictures, { picture = top.picture }) end
+  for _, f in ipairs(listeners) do f(code) end
+end
+
+-- the open legs of the picture under way
+function Tex.signature()
+  local top = stack[#stack]
+  return top and top.net.signature or ''
 end
 
 return Tex

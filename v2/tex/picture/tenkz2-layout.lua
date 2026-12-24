@@ -1,4 +1,5 @@
--- tenkz2, layout: the place of every tensor on paper, and the outlines of sets of sites.
+-- tenkz2, layout: the place of every tensor on paper, and the outlines of sets of sites.  A picture adds to
+-- the tensors of its own copy of the network:
 --
 --   node   .x .y .w .h       the middle and the room of a tensor
 --          .points .tx .ty   the corners of a polygon around (0,0) and the place of its label
@@ -17,7 +18,6 @@ local M = require_tenkz 'measure'
 local L = {}
 local EPS = Space.EPS
 local max, min, abs, floor, huge = math.max, math.min, math.abs, math.floor, math.huge
-
 
 -- ---------------------------------------------------------------- tensors
 -- does it need an outline of its own, because it is not a rectangle of the table?

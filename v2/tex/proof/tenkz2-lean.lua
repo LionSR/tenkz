@@ -245,12 +245,11 @@ set_option linter.all false
 -- sums over many indices are put in another order step by step, which takes long
 set_option maxHeartbeats 0]]
 
--- every proof of a document, with some number of extra copies in place of the dots
-function L.document(T, src, copies)
-  local w, out = T.fresh(src), { HEAD }
-  local equations = Source.equations(w, src)
-  for _, proof in ipairs(Source.proofs(w, src)) do
-    local ok, e = pcall(theorem, w, equations, proof, copies)
+-- every proof of a source, with some number of extra copies in place of the dots
+function L.document(source, copies)
+  local equations, out = source:equations(), { HEAD }
+  for _, proof in ipairs(source:proofs()) do
+    local ok, e = pcall(theorem, source.world, equations, proof, copies)
     if not ok then
       local why = S.reason(e)
       e = '-- the proof at line ' .. proof.line .. ' was not translated: ' .. why

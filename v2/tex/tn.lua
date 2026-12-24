@@ -6,7 +6,7 @@
 --             .alone                  it needs no arguments
 kpse.set_program_name('lualatex')
 local here = arg[0]:match('^(.*/)') or ''
-local T = dofile(here .. 'tenkz2.lua')
+dofile(here .. 'tenkz2.lua')
 local S = require_tenkz 'syntax'
 local N = require_tenkz 'net'
 local Source = require_tenkz 'source'
@@ -36,7 +36,7 @@ end
 local function check(files, flags)
   local good = true
   for _, file in ipairs(files) do
-    local proofs, equations = C.check(T, Source.load(file))
+    local proofs, equations = C.check(Source.open(file))
     local count = { ok = 0, wrong = 0, unchecked = 0 }
     if flags.equations then for _, e in ipairs(equations) do print('equation ' .. e.label) end end
     for _, proof in ipairs(proofs) do print_proof(file, proof, count) end
@@ -65,26 +65,16 @@ end
 local function code(files)
   local good = true
   for _, file in ipairs(files) do
-    local src = Source.load(file)
-    local w = T.fresh(src)
-    for _, picture in ipairs(Source.pictures(w, src)) do good = print_code(w, file, picture) and good end
+    local source = Source.open(file)
+    for _, picture in ipairs(source:pictures()) do good = print_code(source.world, file, picture) and good end
   end
   return good
 end
 
 -- ---------------------------------------------------------------- exchange
--- a file of any kind as networks; its name ends with the kind
+-- a file of any kind as networks, or one of them
 local function document_of(file, flags)
-  local X = require_tenkz 'exchange'
-  local kind = file:match '%.(%w+)$' or 'tex'
-  local text
-  if kind == 'tex' then text = Source.load(file)
-  else
-    local f = io.open(file) or S.fail('there is no file %s', file)
-    text = f:read 'a'
-    f:close()
-  end
-  local document = X.read(text, kind, T, tonumber(flags.copies))
+  local document = require_tenkz('exchange').open(file, tonumber(flags.copies))
   for _, p in ipairs(document.skipped or {}) do
     io.stderr:write(('%s:%d  left out: %s\n'):format(file, p.line, p.why))
   end
@@ -92,14 +82,13 @@ local function document_of(file, flags)
     local one = document.networks[tonumber(flags.picture)]
     document.networks, document.proofs = { one or S.fail('there is no picture %s', flags.picture) }, nil
   end
-  return document, kind == 'tex' and text or nil
+  return document
 end
 
 -- what is one text goes to the screen; of several images each gets a file of its own
 local function to(args, flags)
   local kind, file = args[1], args[2] or S.fail('tn to KIND FILE')
-  local document, src = document_of(file, flags)
-  local out = require_tenkz('exchange').write(document, kind, T, src)
+  local out = require_tenkz('exchange').write(document_of(file, flags), kind)
   if type(out) ~= 'string' and #out == 1 then out = out[1] end
   if type(out) == 'string' then io.write(out); return end
   for k, text in ipairs(out) do
@@ -120,10 +109,10 @@ end
 -- ---------------------------------------------------------------- show and text
 -- the pictures of a formula on the command line; without a command it is the text of a  \tn
 local function pictures(args)
-  local w = T.fresh('')
-  local list = Source.pictures(w, args[1])
+  local source = Source.of(args[1])
+  local list = source:pictures()
   if #list == 0 then list[1] = { command = '\\tn', opt = '', body = args[1] } end
-  return list, w
+  return list, source.world
 end
 
 -- what a picture means: its tensors and wires

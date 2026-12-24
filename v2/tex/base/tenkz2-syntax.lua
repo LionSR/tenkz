@@ -298,7 +298,7 @@ local ACCENT = S.set [[\bar \overline \tilde \widetilde \hat \widehat \check \br
 local FONT = S.set [[\mathcal \mathbb \mathbf \mathrm \mathsf \mathfrak \mathscr \boldsymbol \bm
   \operatorname \mathit \text]]
 -- the place behind an optional argument [ ... ] at i, or i
-function S.behind_optional(s, i)
+local function behind_optional(s, i)
   if s:sub(i, i) ~= '[' then return i end
   local depth, j = 0, i
   while j <= #s do
@@ -323,7 +323,7 @@ function S.nucleus(s)
     return t .. (x:sub(1, 1) == '{' and x or '{' .. x .. '}')
   end
   if #t > 1 and t:sub(1, 1) == '\\' then            -- \sqrt[3]{x}
-    local j = S.behind_optional(s, i)
+    local j = behind_optional(s, i)
     t, i = t .. s:sub(i, j - 1), j
   end
   local bare = BARE[t] or 0                        -- \frac{1}{2} , \frac12 , \sqrt2
@@ -409,6 +409,38 @@ function S.bracket(s, i)
     j = after
   end
   S.fail('a ( is not closed in  %s', s)
+end
+
+-- ---------------------------------------------------------------- arguments of a command
+-- The argument {...} at i without its brackets, and the place behind it.  If there is none:
+-- nothing, and the place of what is there instead.
+function S.mandatory(s, i)
+  i = s:match('^%s*()', i)
+  if s:sub(i, i) ~= '{' then return nil, i end
+  local t, after = S.token(s, i)
+  return t:sub(2, -2), after
+end
+
+-- the same for an argument [...]
+function S.optional(s, i)
+  i = s:match('^%s*()', i)
+  local after = behind_optional(s, i)
+  if after == i then return nil, i end
+  return s:sub(i + 1, after - 1):match '^(.*)%]', after
+end
+
+-- The arguments of a command, and the place behind them.  Its form has a letter for each:
+--   m  mandatory      o  optional      e  optional, empty if it is not there
+-- Nothing if a mandatory one is missing.
+function S.arguments(s, i, form)
+  local args, complete = {}, true
+  for k = 1, #form do
+    local kind, arg = form:sub(k, k), nil
+    if kind == 'm' then arg, i = S.mandatory(s, i) else arg, i = S.optional(s, i) end
+    if kind == 'm' and not arg then complete = false end
+    args[k] = arg or kind == 'e' and '' or nil
+  end
+  return complete and args or nil, i
 end
 
 return S

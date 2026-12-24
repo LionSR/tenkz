@@ -7,8 +7,8 @@
 --   world      what names.tex, the head of the file and the sample itself declare
 --   pictures   those of the sample, see source
 kpse.set_program_name 'lualatex'
-local T = dofile 'tex/tenkz2.lua'
-local Source = require_tenkz 'source'
+dofile 'tex/tenkz2.lua'
+local Declare, Source = require_tenkz 'declare', require_tenkz 'source'
 
 local function text(path)
   local f = assert(io.open(path))
@@ -30,9 +30,9 @@ local function samples(share, shares)
     repeat k = k + 1 until not list[k] or k % (shares or 1) == (share or 1) % (shares or 1)
     if not list[k] then return end
     local title, head, code = table.unpack(list[k])
-    local world = T.fresh(names .. head .. '\n' .. code)
+    local world = Declare.world(names .. head .. '\n' .. code)
     return title, world, Source.pictures_in(Source.formula(world, code))
   end
 end
 
-return samples, T
+return samples

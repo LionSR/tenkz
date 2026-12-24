@@ -72,13 +72,13 @@ def interface_remarks(sources):
 def missing(sources):
     """what a file takes from a module, itself or another one, though it is not there"""
     names = {file: re.sub(r"tenkz2-|\.lua", "", file) for file in sources if file.startswith("tenkz2-")}
-    del names["tenkz2-tex.lua"]                   # which runs only in LuaLaTeX, and offers nothing
+    del names["tenkz2-tex.lua"]                   # which runs only in LuaLaTeX
     ask = "kpse.set_program_name 'lualatex' dofile(arg[1]) for i = 2, #arg do local m = require_tenkz(arg[i]) if type(m) == 'table' then " \
           "for k in pairs(m) do print(arg[i] .. '.' .. tostring(k)) end end end"
     with tempfile.NamedTemporaryFile("w", suffix=".lua") as f:
         f.write(ask)
         f.flush()
-        run = subprocess.run(["texlua", f.name, TEX / "tenkz2.lua", *names.values()], capture_output=True, text=True,
+        run = subprocess.run(["texlua", f.name, TEX / "tenkz2.lua", "files", *names.values()], capture_output=True, text=True,
                              stdin=subprocess.DEVNULL)
     if run.returncode:
         yield f"the modules do not load: {(run.stderr + run.stdout[-200:]).strip()}"

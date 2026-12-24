@@ -620,13 +620,29 @@ A **diagram** has formulas and pictures in its cells. Arrows are wires, from lab
 
 ## 14. Who does what
 
-The core knows tensors, legs, contraction and drawing, and no physics. A module is a vocabulary, a file of
-declarations made with the public commands, and at most one step of the compiler. `tests/layers.py` keeps
-this true, and the order of the files too: each uses only those before it.
+The compiler has seven parts, and each is a folder of `tex/`. A part sees only those it needs, and of these only their
+doors; what lies behind a door may change without anybody noticing.
+
+| part | does | uses | doors |
+|---|---|---|---|
+| **base** | text, numbers, sites, curves, proportions | | all files |
+| **language** | a source becomes options, cells and lines | base | all files |
+| **network** | cells become tensors with legs, and which leg meets which | base, language | `net` `meaning` |
+| **picture** | a network becomes strokes on paper | base, language, network | `picture` |
+| **proof** | what follows from which equations | base, language, network | `check` `change` `lean` |
+| **exchange** | QASM, Stim, JSON, SVG, TikZ, Lean | base, language, network, proof | `exchange` `gateset` `json` |
+| **modules** | words for tensor networks, circuits, codes, braids, trees | base, language, network, exchange | `code` `logical` |
+
+A network says what a picture means, and nobody changes it once it is contracted. A picture works on a copy: `Picture.new(net)`
+names the texts that TeX has to measure, and `:code()` is the drawing. So one network can be drawn, checked and exported, in
+any order. The core, that is `base`, `language`, `network` and `picture`, knows tensors, legs, contraction and drawing, and
+no physics. A module is a vocabulary, a file of declarations made with the public commands, and at most one step of the
+compiler; nobody calls it. `tests/layers.py` holds the table of parts and doors and keeps all this true, and
+`tests/picture.lua` draws every sample twice and compares its network before and after.
 
 | | declares (`tenkz2-*.tex`) | computes (`tenkz2-*.lua`) |
 |---|---|---|
-| **core** | `matrix block node point end`, remarks, shapes, themes | the four steps below |
+| **core** | `matrix block node point end`, remarks, shapes, themes | the first four parts |
 | **tn** | `mps mpo gate isometry peps corner ...`, layouts `lattice peps circle` | `route` `onwire` `string` `tn`: strings and what they cross; which layer is the conjugate one; `cone`: light cones |
 | **circuit** | `op`, controls, `\meter`, `\times`, layout `circuit` | a control finds its gate |
 | **gates** | layout `gates` | operations find their columns |
@@ -636,33 +652,29 @@ this true, and the order of the files too: each uses only those before it.
 | **lattices** | `\grid \links \comb \comblinks \cube`, the layout `honeycomb`; not loaded by itself | |
 | **braid**, **tree** | layouts `braid`, `tree` | words and brackets become rows and lines |
 
-A picture goes through these files in this order:
+The files of every part, in the order in which a picture meets them:
 
-| step | files | result |
-|---|---|---|
-| **read** | `syntax` `spell` `number` `copy` `read` `language` | the source as cells and lines, all loops carried out |
-| **contract** | `world` `theme` `time` `cell` `ports` `empty` `refer` `way` `line` `rim` `cross` `net` | tensors with legs, which leg meets which, and which lines cross |
-| **lay out** | `size` `room` `frame` `ends` `outline` `layout` | places and sizes on paper |
-| **draw** | `pen` `course` `weave` `tube` `strand` `leader` `notes` `draw` | strokes, written as TikZ code |
-
-`space` `geometry` `path` are the arithmetic of sites, points and curves, and `measure` holds the proportions of a
-picture, every number of them with its meaning.
-
-`tex` connects this with LuaLaTeX. Programs that want the network and no picture stop after the second step:
-`meaning` `match` `isotopy` (one picture), `linear` `factor` `sum` `derive` (sums of them), `source` `change` `check`
-(proofs), `formula` `calc` `lean`, and `tn`, the command line. Between networks and the rest of the world stand `json` `format`
-`exchange` `press` `svg` `tikz`, for circuits `angle` `gateset` (the table of all gates) `program` `history` (the operations in a picture) `qasm`
-`stim`, and for networks without places `arrange` `draft`.
+| part | files |
+|---|---|
+| **base** | `syntax` `number` texts and arithmetic; `space` `way` sites, legs, contraction; `geometry` `path` points and curves; `measure` the proportions of a picture, every number with its meaning |
+| **language** | `source` documents, their pictures, equations and proofs; `declare` the commands `\tntype`, `\tnset` ...; `world` `theme` what they have declared; `language` `options` `time` `copy` `read` one picture as options, cells and lines, all loops carried out |
+| **network** | `net` the steps in order; `cell` `ports` `empty` tensors and their legs; `refer` `line` drawn wires; `rim` open ends; `cross` which line is above; `meaning` the network as a graph |
+| **picture** | `picture` the door; `size` `room` `frame` `outline` `layout` places on paper; `course` `ends` `strand` `tube` `weave` wires; `pen` `tensor` `leader` `notes` strokes, written as TikZ code |
+| **proof** | `match` `isotopy` one picture; `linear` `factor` `sum` `derive` sums of them; `check` `change` a step, and what it changes; `formula` `calc` `lean` theorems |
+| **exchange** | `exchange` the door; `format` `json` networks as data; `angle` `gateset` `program` `history` circuits; `qasm` `stim` `moments` `press` `svg` `tikz` the formats; `draft` `arrange` places for networks without any |
+| | `tenkz2.lua` finds the files, `tex` answers LuaLaTeX, `tn` is the command line |
 
 The code follows a few rules, and `tests/style.py` keeps them. A module offers only what another one uses, and a comment
 says what that is, so that nobody has to read how it is done. What goes through the whole compiler, the network, its
 nodes and their legs, is explained field by field in the heads of `net`, `cell`, `space` and `layout`. A decision is written in one
-place: numbers of a drawing in `measure`, gates in `gateset`, options of a picture with their values in `net`, words of a tensor
+place: numbers of a drawing in `measure`, gates in `gateset`, options of a picture with their values in `options`, words of a tensor
 in `world`. A function fits on a screen, and nothing is a global.
 
 Your own module is a file `tenkz2-NAME.tex` beside your paper (and `tenkz2-NAME.lua` if it computes),
-loaded with `\tnuse{NAME}`. The compiler calls it at four stages: `N.hook('read', f)` when the text is a list of
-cells, `'join'` before contraction, `'cross'` to put tensors on wires, `'done'` to read off a meaning.
+loaded with `\tnuse{NAME}`. The compiler calls it at four stages: `Net.hook('read', f)` when the text is a list of
+cells, `'join'` before contraction, `'cross'` to put tensors on wires, `'done'` to read off a meaning. For its work it has
+what the network is made of: `Cell.read` makes a tensor of a cell, `Refer.target` finds what `A.right` or `(1,2)` stands for,
+`Space.attach` and `Space.join` give legs and contract them, `Line.new` draws a wire.
 
 `\tnlanguage{\flow}{flow}` makes a command `\flow` for pictures with the layout `flow`. That is all if they are written in rows
 and lines. If not, `Language.reader('flow', 'option option', f)` gives a function from their lines to rows of `\tn`, as

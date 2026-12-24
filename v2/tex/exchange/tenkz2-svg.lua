@@ -45,11 +45,11 @@ local function escape(text)
   return (text:gsub('[&<>"]', { ['&'] = '&amp;', ['<'] = '&lt;', ['>'] = '&gt;', ['"'] = '&quot;' }))
 end
 
--- the images of some sources, which  told[k]  describes; for  src  and  here  see press
-function Svg.render(sources, told, src, here)
-  return Press.run(sources, src, here, function(folder, why)
+-- the images of some pictures, which  told[k]  describes; for  source  see press
+function Svg.render(pictures, told, source)
+  return Press.run(pictures, source, function(folder, why)
     local out = {}
-    for k in ipairs(sources) do
+    for k in ipairs(pictures) do
       Press.shell(('cd %s && pdftocairo -svg -f %d -l %d p.pdf %d.svg'):format(Press.quote(folder), k, k, k))
       local image = Press.read(folder .. '/' .. k .. '.svg') or S.fail('no image: %s', why)
       out[k] = image:gsub('<svg [^>]*>', function(tag)

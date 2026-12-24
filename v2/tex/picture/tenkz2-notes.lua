@@ -249,7 +249,7 @@ function write.band(pen, n)
   for _, path in ipairs(paths) do pen:stroke(Pen.WIRE - .8, 'tnwire', style, path:tikz()) end
   if n.text ~= '' then text_of_band(pen, n, paths) end
 end
-function write.paint() end                         -- done before anything is drawn, see draw
+function write.paint() end                         -- done before anything is drawn, see tensor
 
 -- ---------------------------------------------------------------- badges
 -- a small number on a wire or at the corner of a tensor

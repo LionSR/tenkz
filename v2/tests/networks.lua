@@ -3,8 +3,9 @@
 -- Nor do large networks become slow.
 --   texlua tests/networks.lua            compare
 --   texlua tests/networks.lua --write    accept what the samples mean now; the difference is for review
-local samples, T = dofile 'tests/samples.lua'
-local N, Space, md5 = require_tenkz 'net', require_tenkz 'space', require 'md5'
+local samples = dofile 'tests/samples.lua'
+local N, Space, Declare = require_tenkz 'net', require_tenkz 'space', require_tenkz 'declare'
+local md5 = require 'md5'
 local FILE = 'tests/networks.txt'
 
 -- the tensors in the order of their places, and of each the legs with what they are joined to
@@ -71,7 +72,7 @@ print(('networks: %d samples, %d mean something else than in %s'):format(#now, #
 local function seconds(size)
   collectgarbage()
   local start = os.clock()
-  N.elaborate(T.fresh '', { command = '\\tn', opt = 'peps', body = ('T \\for x=1..%d, y=1..%d'):format(size, size) })
+  N.elaborate(Declare.world '', { command = '\\tn', opt = 'peps', body = ('T \\for x=1..%d, y=1..%d'):format(size, size) })
   return os.clock() - start
 end
 local growth = seconds(16) / seconds(8)

@@ -2,7 +2,7 @@
 -- are about the same thing.  Those are listed here with what they are about.  Names of themes are no
 -- words, they stand only behind  theme= .
 kpse.set_program_name 'lualatex'
-local T = dofile 'tex/tenkz2.lua'
+dofile 'tex/tenkz2.lua'
 local W, Space = require_tenkz 'world', require_tenkz 'space'
 local Read, Line = require_tenkz 'read', require_tenkz 'line'
 local SAME = {
@@ -15,7 +15,7 @@ local SAME = {
   peps = 'a tensor of a plane with a physical leg, and such a plane',
   coarse = 'a block of sites', rowgap = 'the distance of two rows', legs = 'the legs of a tensor, of all tensors', trace = 'the last is joined to the first',
 }
-local w = T.fresh ''
+local w = require_tenkz 'declare'.world ''
 local kinds = {
   type = w.types, shape = w.shapes, layout = w.layouts, colour = w.colours,
   direction = { Space.DIR, Space.DIAGONAL }, part = W.PART, option = { W.LOOK, W.NUMBER, W.SHORT, W.TONE },

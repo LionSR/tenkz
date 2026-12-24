@@ -1,8 +1,10 @@
--- tenkz2, sources: the declarations, equations and proofs of a TeX document, read without TeX.
+-- tenkz2, sources: the pictures, equations and proofs of a TeX document, read without TeX.
 --
+--   source    .text .world     its text without comments, and what it declares
+--             :pictures() :equations() :proofs()
 --   picture   .command .opt .body    \tn[opt]{body} , \braid[opt]{body} , ...  (see language)
 --             .at          where it begins in the text it was read from
---             .line        its line in the document, only from Source.pictures
+--             .line        its line in the document, only from source:pictures()
 --   formula   { text, picture, text, ... , text }: texts at odd places, pictures at even ones
 --   chain     formulas with an equality sign between each and the next one
 --   equations the picture equations with a label, in order;  .named[label]  is one of them
@@ -15,7 +17,9 @@
 --             .rel .reason     as written, = and empty if they are left out
 --             .line            the line of the \by
 local S = require_tenkz 'syntax'
+local Declare = require_tenkz 'declare'
 local Source = {}
+Source.__index = Source
 
 -- the line of the i-th character
 local function line_at(src, i) return select(2, src:sub(1, i):gsub('\n', '')) + 1 end
@@ -40,7 +44,7 @@ end
 
 -- The text of a file with its \input and \include files, without comments; each of them is read once.  In
 -- the count of lines a whole \input is one line.  Files beside it get its folder.
-function Source.load(path)
+local function load_text(path)
   local seen, text = {}, nil
   local dir = path:match('^(.*/)') or ''
   local function included(name)
@@ -60,57 +64,13 @@ function Source.load(path)
   return text(path) or S.fail('there is no file %s', path)
 end
 
--- ---------------------------------------------------------------- arguments
--- The argument at i without its brackets, and the place behind it.  If there is none:
--- nothing, and the place of what is there instead.
-local function mandatory(s, i)                     -- {argument}
-  i = s:match('^%s*()', i)
-  if s:sub(i, i) ~= '{' then return nil, i end
-  local t, after = S.token(s, i)
-  return t:sub(2, -2), after
+-- The source with this text, in the world of its own declarations or in another one.
+function Source.of(text, world)
+  return setmetatable({ text = text, world = world or Declare.world(text) }, Source)
 end
 
-local function optional(s, i)                      -- [argument]
-  i = s:match('^%s*()', i)
-  local after = S.behind_optional(s, i)
-  if after == i then return nil, i end
-  return s:sub(i + 1, after - 1):match '^(.*)%]', after
-end
-
--- ---------------------------------------------------------------- declarations
--- The arguments of a command, and the place behind them.  Its form has a letter for each:
---   m  mandatory      o  optional      e  optional, empty if it is not there
--- Nothing if a mandatory one is missing.
-local function arguments(s, i, form)
-  local args, complete = {}, true
-  for k = 1, #form do
-    local kind, arg = form:sub(k, k), nil
-    if kind == 'm' then arg, i = mandatory(s, i) else arg, i = optional(s, i) end
-    if kind == 'm' and not arg then complete = false end
-    args[k] = arg or kind == 'e' and '' or nil
-  end
-  return complete and args or nil, i
-end
-
--- Run the declarations of a source text in the world w; T holds the commands.  One in the body of a
--- macro, with #1 , says nothing before the macro is used.
-function Source.declare(T, w, src)
-  local i = 1
-  while true do
-    local _, last, name = src:find('\\(tn%a+)', i)
-    if not last then return end
-    i = last + 1
-    local form = T.arguments[name]
-    if form then
-      local args, after = arguments(src, i, form)
-      if args then
-        local waits = name ~= 'tndefine' and table.concat(args, ' ', 2, #form):find '#%d'
-        if not waits then T.declare[name](w, table.unpack(args, 1, #form)) end
-        i = after
-      end
-    end
-  end
-end
+-- the source in a file
+function Source.open(path, world) return Source.of(load_text(path), world) end
 
 -- ---------------------------------------------------------------- pictures
 -- the next command of a language of the world w from i on, and the place behind it
@@ -127,8 +87,8 @@ function Source.formula(w, s)
     local a, command, b = next_command(w, s, from)
     if not a then break end
     local opt, body, i
-    opt, i = optional(s, b)
-    body, i = mandatory(s, i)
+    opt, i = S.optional(s, b)
+    body, i = S.mandatory(s, i)
     if not body then S.fail('%s without a body', command) end
     out[#out + 1] = s:sub(from, a - 1)
     out[#out + 1] = { command = command, opt = opt or '', body = body, at = a }
@@ -153,9 +113,9 @@ local function blank_verbatim(src)
 end
 
 -- every picture of a document that is typeset
-function Source.pictures(w, src)
-  src = blank_verbatim(src)
-  local out = Source.pictures_in(Source.formula(w, src))
+function Source:pictures()
+  local src = blank_verbatim(self.text)
+  local out = Source.pictures_in(Source.formula(self.world, src))
   for _, picture in ipairs(out) do picture.line = line_at(src, picture.at) end
   return out
 end
@@ -194,8 +154,8 @@ function Chains:text(s)
     local t, j = S.token(s, i)
     if t == '\\by' then
       local rel
-      rel, j = optional(s, j)
-      j = select(2, mandatory(s, j))
+      rel, j = S.optional(s, j)
+      j = select(2, S.mandatory(s, j))
       t = S.trim(rel or '=')
     end
     if t == '=' then
@@ -203,11 +163,11 @@ function Chains:text(s)
       self.apart = nil
     elseif BETWEEN[t] then
       self.apart = 'sign'
-      if t == '\\text' or t == '\\mbox' then j = select(2, mandatory(s, j)) end
+      if t == '\\text' or t == '\\mbox' then j = select(2, S.mandatory(s, j)) end
     elseif t == '&' or t == '\\\\' then
       self.apart = self.apart or 'column'
-      if t ~= '&' then j = select(2, optional(s, j)) end          -- \\[2pt]
-    elseif t == '\\label' or t == '\\tag' then j = select(2, mandatory(s, j))
+      if t ~= '&' then j = select(2, S.optional(s, j)) end          -- \\[2pt]
+    elseif t == '\\label' or t == '\\tag' then j = select(2, S.mandatory(s, j))
     else
       if (t == '+' or t == '-') and self.apart == 'column' then self.apart = nil end
       if not S.is_silent(t) then self:begin() end
@@ -297,8 +257,8 @@ local function lines_of(body)
 end
 
 -- the picture equations with a label
-function Source.equations(w, src)
-  local equations = { named = {} }
+function Source:equations()
+  local w, src, equations = self.world, self.text, { named = {} }
   for env, first in src:gmatch('\\begin%s*{(%a+)}()') do if DISPLAY[env] then
     local stop = src:find('\\end{' .. env .. '}', first, true) or S.fail('\\begin{%s} is not closed', env)
     local body = without_matrices(src:sub(first, stop - 1))
@@ -337,15 +297,15 @@ end
 -- The proof in a display from first to last; nothing if there is no \by .  The options of
 -- tnproof  are options of all its pictures.
 local function read_proof(w, src, first, last)
-  local options, from = optional(src, first)
+  local options, from = S.optional(src, first)
   local chain = links(src:sub(from, last))
   if #chain == 1 then return nil end
   local steps, before = {}, with_options(Source.formula(w, chain[1].text), options)
   for k = 2, #chain do
     local text, by = chain[k].text, chain[k].by
     local rel, reason, i
-    rel, i = optional(text, 1)
-    reason, i = mandatory(text, i)
+    rel, i = S.optional(text, 1)
+    reason, i = S.mandatory(text, i)
     local after = with_options(Source.formula(w, text:sub(i)), options)
     local chains, next_ones = chains_of(before), chains_of(after)
     steps[#steps + 1] = { before = chains[#chains][#chains[#chains]], after = next_ones[1][1],
@@ -377,11 +337,12 @@ local function next_display(src, i)
 end
 
 -- all proofs of a document
-function Source.proofs(w, src)
-  local out, signs = {}, hide_newlines(src)
+function Source:proofs()
+  local src, out = self.text, {}
+  local signs = hide_newlines(src)
   local display = next_display(signs, 1)
   while display do
-    local ok, proof = pcall(read_proof, w, src, display.first, display.last)
+    local ok, proof = pcall(read_proof, self.world, src, display.first, display.last)
     if not ok then S.fail('proof at line %d: %s', line_at(src, display.first - 1), S.reason(proof)) end
     if proof then
       proof.checked, proof.first, proof.last = display.env == 'tnproof', display.first, display.last
