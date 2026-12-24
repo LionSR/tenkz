@@ -69,13 +69,20 @@ function Path.line(points)
   return path(out)
 end
 
--- a smooth curve through some points, parallel at each to the line between its neighbours
+-- A smooth curve through some points, parallel at each to the line between its neighbours.  The curve
+-- through points of a circle is this circle.
 function Path.smooth(points, closed)
   local n, out = #points, {}
   local function at(i) return closed and points[(i - 1) % n + 1] or points[max(1, min(n, i))] end
-  -- the control point beside point i, toward its neighbour behind (1) or before it (-1)
+  -- the control point beside point i, toward its neighbour behind (1) or before it (-1): for an arc whose
+  -- tangent has the angle f with its chord, at the distance  chord / (3 cos^2(f/2))
   local function beside(i, side)
-    return sum_of({ at(i), at(i + 1), at(i - 1) }, { 1, side / 6, -side / 6 })
+    local p, q, along = at(i), at(i + side), sum_of({ at(i + 1), at(i - 1) }, { side, -side })
+    local chord, long = distance(p, q), distance(at(i + 1), at(i - 1))
+    if chord * long < 1e-9 then return p end
+    local cos = 0
+    for k = 1, #p do cos = cos + along[k] * (q[k] - p[k]) / (chord * long) end
+    return sum_of({ p, along }, { 1, 2 * chord / (3 * long * (1 + max(0, cos))) })
   end
   for i = 1, closed and n or n - 1 do out[i] = { at(i), beside(i, 1), beside(i + 1, -1), at(i + 1) } end
   return path(out)

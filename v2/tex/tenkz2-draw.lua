@@ -54,8 +54,8 @@ local function paint(pen)
 end
 
 local function fill_of(pen, n)
-  local dot, tint = n.class == 'dot', Pen.colour(n.look.tint) or n.bend and 'orange' or 'gray'
-  if dot then                                  -- black, or the full colour that was asked for
+  local tint = Pen.colour(n.look.tint) or n.bend and 'orange' or 'gray'
+  if n.def.solid then                            -- black, or the full colour that was asked for
     return n.tinted and tint ~= 'none' and 'fill=' .. tint .. ',draw=' .. tint or ''
   end
   local fill = Pen.fill(n.look, tint, n.tinted and pen.st.asked or pen.st.colour)

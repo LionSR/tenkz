@@ -35,7 +35,8 @@ Start by copying from `examples/`: `tn.tex`, `algorithms.tex` (DMRG, TEBD, TDVP,
 [4 Pictures](#4-options-of-a-picture) · [5 Wires](#5-wires) · [6 Programs](#6-programs) ·
 [7 Remarks](#7-remarks) · [8 Equations](#8-a-picture-is-a-symbol) · [9 Proofs](#9-proofs) ·
 [10 Circuits](#10-circuits) · [11 Codes](#11-stabilizer-codes) ·
-[12 Braids, trees, graphs, diagrams](#12-braids-trees-graphs-and-diagrams) · [13 Inside](#13-who-does-what)
+[12 Networks as data](#12-networks-as-data) ·
+[13 Braids, trees, graphs, diagrams](#13-braids-trees-graphs-and-diagrams) · [14 Inside](#14-who-does-what)
 
 ## 1. Cells
 
@@ -92,7 +93,8 @@ Modifiers on legs:
 |---|---|
 | `up`, `up=none` | add a leg, remove it |
 | `up=i`, `left={i,j}` | label a leg, several legs |
-| `up*3`, `down*{1,4}={i,j}` | three legs; legs under the columns 1 and 4 |
+| `up*3`, `down*{1,4}={i,j}` | three legs; legs under the columns 1 and 4, and no others |
+| `right*{2}[double]=i` | the look of the second leg; the others stay as they are |
 | `right=>j` | an arrow out of the tensor (`<` into it, `/` a stroke) |
 | `(1,1)=\mu` | a leg in any direction |
 | `left=@x ... right=@x` | ties two legs together |
@@ -137,7 +139,7 @@ pictures under all of them:
 | | |
 |---|---|
 | for every kind of paper | `soft` (default), `ink` (black and white), `compact`, `dots` (labels beside), `print` (greys that stay apart), `slides`, `dark` |
-| after a series of papers | `rmp` 2011.12127, `tangent` 1810.07006, `handwaving` 1603.03039, `brickwork` 2207.14280, `fusion` 2112.09091, `fowler` 1208.0928, `litinski` 1808.02892 |
+| after a series of papers | `rmp` 2011.12127, `tangent` 1810.07006, `handwaving` 1603.03039, `brickwork` 2207.14280, `fusion` 2112.09091, `stringnet` 2008.11187, `algebra` 2204.05940 2203.12563, `ghent` 2404.14611 2110.12726 1809.06747, `fowler` 1208.0928, `litinski` 1808.02892 |
 
 Your own sheet begins with another one and says what is different:
 
@@ -213,8 +215,9 @@ exchanged and no more; `over`, `under` and `alternate` make braids of them.
    \tn[wire[tube]]{ : joint, name=v \at (2,1.5) \\ \wire (.8,3), v \\ \wire (3.2,3), v \\ \wire v, (2,0) } \]
 ```
 
-`wire[tube]` draws a wire as a tube, `wire[ribbon]` as a gray ribbon with the wire in its middle; `tube=1.2` gives
-the width in em and `fill=blue!10` the colour inside. Tubes that meet in a joint are open to each other.
+`wire[double]` is two lines, for the double layer of a state, `wire[tube]` a tube, `wire[ribbon]` a gray ribbon with
+the wire in its middle; `tube=1.2` gives the width in em and `fill=blue!10` the colour inside. Tubes that meet in a
+joint are open to each other.
 
 A style with an arrow, `bond[->]`, follows the wire from end to end. Wires run as one reads, from left to
 right and from above, and a `\wire` as it is written.
@@ -238,8 +241,8 @@ right and from above, and a `\wire` as it is written.
 
 Two strings that cross without a tensor there are drawn with a gap: the later one is above, unless `over` or
 `under` says otherwise. The operators are small dots; `: tile` or `: square` are other small ones, and with
-`: box` each carries the name. `string[dashes]`, `string[->]`, `: >` (an arrow in the middle) and a colour are
-for the line. A string that would run into a tensor is an error. In a proof the operators count as tensors, so
+`: box` each carries the name. `dashes`, `heavy`, `->`, `: >` (an arrow in the middle) and a colour are for the line, in
+a style sheet as `string[heavy]`. A string that would run into a tensor is an error. In a proof the operators count as tensors, so
 a string can be pulled through a region step by step (`examples/strings.tex`).
 
 ## 6. Programs

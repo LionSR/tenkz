@@ -30,12 +30,12 @@ local function line_style(pen, n)
 end
 
 -- a surface, or the ground of a region: a pale colour with a border that is hardly darker, any other
--- tone with one of ink
-local function ground(pen, n, tint)
+-- tone with one of ink or of the colour  outline
+local function ground(pen, n, tint, outline)
   local look, percent = n.look, n.tinted and pen.st.asked or pen.st.colour
   local quiet = tint and (look.tone or 'pale') == 'pale'
   local fill = tint and Pen.fill(look, tint, min(percent, 25)) or look.tone == 'hollow' and 'fill=none'
-  return chain(fill, Pen.outline(look, quiet and tint .. '!60!paper'))
+  return chain(fill, Pen.outline(look, quiet and tint .. '!60!paper' or outline))
 end
 
 -- a text beside the point p, moved outward until it is free
@@ -72,7 +72,8 @@ function write.region(pen, n)
       .. ',y radius=' .. num(h * M.region.ellipse) .. ']'
   end
   local tint = Pen.colour(n.look.tint)
-  local style = chain(pen.st.sty.remark, ground(pen, n, tint), n.sty.tensor)
+  local outline = tint or n.look.tone == 'hollow' and 'note' or nil     -- a frame is a remark in ink
+  local style = chain(pen.st.sty.remark, ground(pen, n, tint, outline), n.sty.tensor)
   pen:stroke(Pen.BACK - w * h, 'tnregion', style, path)      -- the larger, the further back
   if n.text == '' then return end
   local side = Pen.side(n.look.label or 'below')
@@ -287,21 +288,31 @@ local function by_length(line)
   return out
 end
 
--- The name of a wire stands beside the middle of its longest piece.  Where it meets something it
--- goes to the other side, unless a side was asked for, then along the piece, then to the next one.
-local ALONG = { .5, .35, .65 }
+-- The places for the name of a line, { point, side } , the best first: beside the middle of its longest
+-- piece, on its other side unless a side was asked for, then along the piece, then at the next one.
+local ALONG = { .5, .35, .65, .2, .8 }
+local function places_beside(line)
+  local out = {}
+  for _, l in ipairs(by_length(line)) do for _, t in ipairs(ALONG) do
+    local p, side = l.curve:at(t), Pen.beside(l.curve:tangent(t), line.side)
+    out[#out + 1] = { p, side }
+    if not line.side then out[#out + 1] = { p, { -side[1], -side[2] } } end
+  end end
+  return out
+end
+
+-- The first place where the name meets nothing, and if possible nothing runs between it and its wire.
 local function wire_name(pen, line)
   if not (line.joint or line.how) or line.text == '' then return end
   local how, size = line.how or { off = 0, style = line.label_style }, pen:size(line.text)
-  local first
-  for _, l in ipairs(by_length(line)) do for _, t in ipairs(ALONG) do
-    local p, side = l.curve:at(t), Pen.beside(l.curve:tangent(t), line.side)
-    for _, s in ipairs { side, not line.side and { -side[1], -side[2] } or nil } do
-      first = first or { p, s }
-      if pen:is_free(Pen.spot(p, s, size, how.off), 0, line) then return pen:text(p, s, line.text, how) end
-    end
-  end end
-  if first then pen:text(first[1], first[2], line.text, how) end
+  local places, loose = places_beside(line), nil
+  for _, c in ipairs(places) do
+    local box = Pen.spot(c[1], c[2], size, how.off)
+    if pen:is_free(G.around(box, c[1]), 0, line) then return pen:text(c[1], c[2], line.text, how) end
+    loose = loose or pen:is_free(box, 0, line) and c
+  end
+  local c = loose or places[1]
+  if c then pen:text(c[1], c[2], line.text, how) end
 end
 
 -- the text at the end of a wire that is at a point: beyond it, where it meets nothing

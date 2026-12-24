@@ -113,8 +113,9 @@ local function styled(part)
   local open = part:gsub('%b{}', function(b) return ('.'):rep(#b) end)
   local word, behind = open:match '^([^=%[]*[^=%[%s])%s*%b[]()'
   if not word then return end
-  local style = part:sub(#word + 1, behind - 1):match '^%s*%[(.*)%]$'
-  return part:sub(1, #word), style, S.trim(part:sub(behind))
+  local style, rest = part:sub(#word + 1, behind - 1):match '^%s*%[(.*)%]$', S.trim(part:sub(behind))
+  if rest:find '^[^=]' then S.fail('nothing but  =value  follows the style in  %s', part) end
+  return part:sub(1, #word), style, rest
 end
 
 function S.options(s)
@@ -123,7 +124,8 @@ function S.options(s)
     if part ~= '' then
       local key, style, rest = styled(part)
       local kv = S.split(style and rest or part, '=', 2)
-      out[#out + 1] = { key = key or S.trim(kv[1]), value = kv[2] and S.unbrace(kv[2]), style = style }
+      out[#out + 1] = { key = key or S.trim(kv[1]), value = kv[2] and S.unbrace(kv[2]), style = style,
+                        text = part }
     end
   end
   return out

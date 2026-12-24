@@ -32,11 +32,10 @@ function Language.finder(name, words, find)
   languages[name].find = find
 end
 
-local function sort_out(options, words)
+local function sort_out(w, options, words)
   local given, others = {}, {}
-  for _, part in ipairs(S.list(options)) do
-    local o = S.options(part)[1]
-    if o and words[o.key] then given[o.key] = o.value or true else others[#others + 1] = part end
+  for _, o in ipairs(W.unfold(w, S.options(options))) do
+    if words[o.key] then given[o.key] = o.value or true else others[#others + 1] = o.text end
   end
   return given, others
 end
@@ -53,7 +52,7 @@ function Language.translate(w, picture)
   if not name or name == '' then return picture.opt, picture.body end
   local language = languages[name]
   if not language then return name .. ', ' .. picture.opt, picture.body end
-  local given, others = sort_out(picture.opt, language.words)
+  local given, others = sort_out(w, picture.opt, language.words)
   if language.find then
     local found = language.find(picture.body, given)
     found.opt = table.concat({ found.opt, table.unpack(others) }, ', ')

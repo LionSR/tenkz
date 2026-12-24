@@ -25,6 +25,6 @@
 \tntype{half}  {left|right|left|right, front|back|back|front, (1,1)|(-1,-1)|(1,-1)|(-1,1)}[tint=violet, shape=round]
 \tntype{edge}  {left|back|left|back, right|front|right|front, front|right|back|left}[tint=green, shape=box]
 
-\tnlayout{lattice}{plane=xy, type=site, shape=round}
-\tnlayout{peps}   {plane=xy, type=peps, shape=round, shear=1.15, rowgap=1.05}
-\tnlayout{circle} {trace, shape=round, map={(X/6+.15+y-1)*u*sin(360*(x-1)/X), (X/6+.15+y-1)*u*cos(360*(x-1)/X)}}
+\tnlayout{lattice}{plane=xy, type=site}
+\tnlayout{peps}   {plane=xy, type=peps, shear=1.15, rowgap=1.05}
+\tnlayout{circle} {trace, map={(X/6+.15+y-1)*u*sin(360*(x-1)/X), (X/6+.15+y-1)*u*cos(360*(x-1)/X)}}

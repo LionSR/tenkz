@@ -9,6 +9,7 @@ local Space = require_tenkz 'space'
 local G = require_tenkz 'geometry'
 local Path = require_tenkz 'path'
 local Course = require_tenkz 'course'
+local Way = require_tenkz 'way'
 local M = require_tenkz 'measure'
 local Ends = {}
 local EPS = Space.EPS
@@ -142,12 +143,25 @@ local function open_end(frame, l)
   else end_beside(frame, l, len) end
 end
 
+-- behind the last line that passes over the leg l, or under it
+local function go_past_lines(frame, l)
+  local function far(p) return (p[1] - l.p[1]) * l.d[1] + (p[2] - l.p[2]) * l.d[2] end
+  local len = far(l.e)
+  for _, m in ipairs(l.piece and l.piece.met or {}) do
+    len = max(len, far(frame:point(Way.to_site(frame.V, m.crossing.p))) + M.past_line)
+  end
+  l.e = moved(l.p, l.d, len)
+end
+
 -- Where an open leg ends; beyond the loops of a trace, if it crosses them.
 local function find_end(frame, l)
   if type(l.outer) == 'string' then
     local site = l.way and l.way.end_at
     l.e = site and frame:point(site) or moved(l.p, l.d, M.past)
-  else open_end(frame, l) end
+  else
+    open_end(frame, l)
+    if l.piece and l.piece.met and not l.fan then go_past_lines(frame, l) end
+  end
   if frame:crosses_loops(l) then l.e = moved(l.e, l.d, M.past_loop) end
 end
 

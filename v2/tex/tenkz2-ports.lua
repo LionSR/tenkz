@@ -23,11 +23,8 @@ local function add(n, list, word)
   return list
 end
 
--- takes the legs of a side away, and returns the name of their port
 local function remove(n, word)
-  local port
-  for i = #n.legs, 1, -1 do if n.legs[i].word == word then port = table.remove(n.legs, i).port end end
-  return port
+  for i = #n.legs, 1, -1 do if n.legs[i].word == word then table.remove(n.legs, i) end end
 end
 
 local function legs_with(n, word)
@@ -44,7 +41,7 @@ function Ports.write(l, text)
   l.label = text ~= '' and text or nil
 end
 
--- the legs of  up*3 , of  up*  with one for every column, or of  up*{1,4}  below the columns 1, 4
+-- the legs of  up*3 , of  up*  with one for every column, or of  up*{1,4}  above the columns 1, 4
 local function counted(n, word, count, port)
   local dir = Ports.vector(word, n.V)
   if count:sub(1, 1) ~= '{' then return Space.face(n, port, dir, tonumber(count) or '*') end
@@ -56,19 +53,33 @@ local function counted(n, word, count, port)
   return chosen
 end
 
+-- With a style  up*{2}[red]  says how some legs look and leaves the others:  the legs at these places,
+-- which are added if there are none.
+local function styled(n, word, list, style)
+  for i, l in ipairs(list) do
+    local there = false
+    for _, old in ipairs(legs_with(n, word)) do if old.at == l.at then list[i], there = old, true end end
+    if not there then add(n, { l }, word) end
+    list[i].sty = W.chain(list[i].sty, style)
+  end
+  return list
+end
+
 -- up=i names a leg, up adds one, up*3 makes it three, up=none removes it, and up=@x ties it
 -- to the other @x .  A name  inside  stands in the tensor and says nothing about the wire.
 function Ports.ask(n)
   for _, q in ipairs(n.asked) do
     local word, count = q.dir:match('^(.-)%s*%*%s*(.*)$')
+    local found
     if word then
-      local port = remove(n, word) or word
-      add(n, counted(n, word, count, port), word)
+      local first = legs_with(n, word)[1]
+      found = counted(n, word, count, first and first.port or word)
+      if q.style then styled(n, word, found, q.style) else remove(n, word); add(n, found, word) end
     end
     word = word or q.dir
     if q.value == 'none' then remove(n, word)
     else
-      local found = legs_with(n, word)
+      found = found or legs_with(n, word)
       if #found == 0 then found = add(n, Space.face(n, word, Ports.vector(word, n.V), '*'), word) end
       for i, text in ipairs(S.list(q.value or '')) do
         local l = found[i]
@@ -156,10 +167,16 @@ local function decide(compass, undecided)
   return decide(compass, left)
 end
 
+-- the poses with all legs, those of the type and what the cell says about them
 local function take_poses(n)
   n.poses = {}
   for pose = 1, n.type.poses do n.poses[pose] = legs_in_pose(n, pose) end
   n.allowed = allowed_poses(n)
+  for _, pose in ipairs(n.allowed) do
+    n.legs = n.poses[pose]
+    Ports.ask(n)
+  end
+  n.legs = {}                                      -- until a pose is chosen
 end
 
 -- can a tensor have a leg to this side at the site p?
@@ -170,11 +187,7 @@ function Ports.may_reach(n, side, p)
   end
   if not n.type then return has(n.legs) end
   take_poses(n)
-  for _, pose in ipairs(n.allowed) do
-    local m = setmetatable({ legs = n.poses[pose] }, { __index = n })
-    Ports.ask(m)
-    if has(m.legs) then return true end
-  end
+  for _, pose in ipairs(n.allowed) do if has(n.poses[pose]) then return true end end
   return false
 end
 
@@ -191,10 +204,7 @@ function Ports.choose(net)
     else show(n, n.legs) end
   end
   decide(compass, undecided)
-  for _, n in ipairs(net.nodes) do if n.type then
-    n.legs, n.poses = n.poses[n.pose], nil
-    Ports.ask(n)
-  end end
+  for _, n in ipairs(net.nodes) do if n.type then n.legs, n.poses = n.poses[n.pose], nil end end
 end
 
 -- ---------------------------------------------------------------- blocks

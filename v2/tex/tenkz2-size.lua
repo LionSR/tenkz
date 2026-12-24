@@ -10,7 +10,7 @@ local max, min, abs = math.max, math.min, math.abs
 -- ---------------------------------------------------------------- shapes
 local function default_shape(net, n)
   if n.bend or n.look.fan then return 'round' end
-  if type(net.opt.shape) == 'string' then return net.opt.shape end
+  if net.opt.plane or net.opt.map then return 'round' end      -- in a plane, on a circle
   for _, l in ipairs(n.legs) do                    -- a tensor on a line is round, others are boxes
     if l.word and (l.word:match '^up' or l.word:match '^down') then return 'box' end
   end
@@ -66,10 +66,13 @@ local function raise_label(n, sizes)
   return 2 * (max(m.h - n.rise, m.d + n.rise) + M.cell.lid)
 end
 
--- a polygon grows until its label fits; the corners of a text are mostly empty
+-- the corners of a text are mostly empty: from its middle to where there is ink
+local function to_corner(m) return .42 * m.w, .3 * (m.h + m.d) end
+
+-- a polygon grows until its label fits
 local function grow_polygon(n, m, size)
   if n.wide > 1 or n.tall > 1 then return size, size end
-  local a, b = .42 * m.w, .3 * (m.h + m.d)
+  local a, b = to_corner(m)
   for step = 0, 56 do
     local w, h = (1.2 + .05 * step) * size, min(1.2 + .05 * step, 1.35) * size
     local q = G.polygon(n.def, w, h)
@@ -90,6 +93,13 @@ local function air_beside(n, m, high)
   return max(M.cell.air, 2 * (r - math.sqrt(r * r - q * q)) + M.cell.corner)
 end
 
+-- does a text fit into a circle with this radius?
+local function in_circle(m, r)
+  local a, b = to_corner(m)
+  r = r - M.cell.round
+  return m.w / 2 <= r and a * a + b * b <= r * r
+end
+
 -- a block of g sites is larger than a site, but only by the root of g, so that its legs are seen
 local function room_of_block(n, w, h)
   return w * math.sqrt(n.grain[1]), h * math.sqrt(n.grain[2])
@@ -104,7 +114,8 @@ local function room_of_label(n, sizes, size)
   if n.def.text then return m.w + M.cell.text, high end
   local wide = m.w + air_beside(n, m, high)
   if n.single then return room_of_block(n, max(size, wide / math.sqrt(n.grain[1])), high) end
-  return wide < M.cell.usual * size and size or wide, high
+  local fits = wide < M.cell.usual * size or n.shape == 'round' and in_circle(m, high / 2)
+  return fits and size or wide, high
 end
 
 -- wires that change their columns, or rows: the further one goes, the longer the cell

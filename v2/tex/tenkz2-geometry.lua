@@ -122,6 +122,11 @@ function G.overlap(a, b, air)
   return a[1] < b[3] + air and b[1] < a[3] + air and a[2] < b[4] + air and b[2] < a[4] + air
 end
 
+-- the rectangle that holds a rectangle and a point
+function G.around(a, p)
+  return { min(a[1], p[1]), min(a[2], p[2]), max(a[3], p[1]), max(a[4], p[2]) }
+end
+
 -- ---------------------------------------------------------------- segments
 function G.segments_cross(a, b, c, d)
   local function turn(p, q, r)

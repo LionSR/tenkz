@@ -203,6 +203,7 @@ end
 
 -- A row in which a wire runs from side to side is as high as a tensor, whatever stands in it,
 -- so that the rows of the two sides of an equation match; one of bare wires as high as a crossing.
+-- In a plane that is seen from above the rows are like the columns.
 function Frame:rows()
   local V, room = self.V, {}
   if self.free[V] then
@@ -211,7 +212,7 @@ function Frame:rows()
     return
   end
   for _, n in ipairs(self.nodes) do for v = round(n.lo[V]), round(n.hi[V]) do
-    local whole = n.lo[V] ~= n.hi[V] or is_level(n)
+    local whole = n.lo[V] ~= n.hi[V] or is_level(n) and (V == 3 or self.solid)
     local least = whole and self.size or n.wire and not n.dots and Size.across(self.size, 1) or 0
     room[v] = max(room[v] or 0, height(self, n), least)
   end end

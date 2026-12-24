@@ -31,7 +31,7 @@ local Way = require_tenkz 'way'
 local M = require_tenkz 'measure'
 local Cross = {}
 local EPS = Space.EPS
-local abs, floor = math.abs, math.floor
+local abs, floor, min = math.abs, math.floor, math.min
 
 -- ---------------------------------------------------------------- pieces
 -- Where a leg of a wire cell meets the wire within: in the middle of the cell, or on its
@@ -83,6 +83,11 @@ end
 -- ---------------------------------------------------------------- which one is above
 local LEVEL = { over = 1, under = -1 }
 
+-- the stretch of a line at a place of a piece; the end of a line belongs to its last one
+local function stretch_at(piece, x)
+  return Way.stretch(piece.from, min(floor(x) + 1, #piece.path))
+end
+
 -- What decides at a place of a piece, in this order: over or under; the later line; the later
 -- stretch.  .free  if it leaves the decision to the other one.
 local function rank(piece, x)
@@ -92,7 +97,7 @@ local function rank(piece, x)
   end
   local line = piece.line
   if not line then return { 0, 0, 0, free = true } end
-  local stretch = Way.stretch(piece.from, floor(x) + 1)
+  local stretch = stretch_at(piece, x)
   return { LEVEL[stretch.pass] or 0, line.number, stretch.number, line = line,
            free = not (stretch.pass or line.acts) }
 end
@@ -147,14 +152,16 @@ local function meet(list, a, b)
 end
 
 -- Where a wire goes on through a cell, a line that runs through this point meets two pieces of
--- it at the same place; only one of them counts.
+-- it at the same place, and one through the beginning of a closed line meets this line twice; only one
+-- of them counts.
 local function without_doubles(net, list)
   local across, out = {}, {}
   for _, n in ipairs(net.nodes) do for _, p in ipairs(n.pairs or {}) do
     across[p[1]], across[p[2]] = p[2], p[1]
   end end
   local function same(a, x, b, y)
-    if a == b then return abs(x - y) < CLOSE end
+    local apart = abs(x - y)
+    if a == b then return apart < CLOSE or a.from.way and a.from.way.closed and apart > #a.path - CLOSE end
     local l, m = end_at(a, x), end_at(b, y)
     return l and across[l] == m
   end
@@ -177,7 +184,7 @@ local function tours(list)
     local line = piece.line
     if not (line and line.look.alternate) then return end
     if not of[line] then of[line], order[#order + 1] = {}, line end
-    local stretch = Way.stretch(piece.from, floor(x) + 1)
+    local stretch = stretch_at(piece, x)
     local part = Way.runs(piece.from) and x % 1 or 1 - x % 1
     table.insert(of[line], { c = c, side = side, at = stretch.number + part })
   end

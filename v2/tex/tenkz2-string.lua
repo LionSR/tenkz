@@ -27,6 +27,23 @@ Read.clause('along', 'around')
 -- ---------------------------------------------------------------- reading
 local COLOURS = { 'red', 'blue', 'green', 'violet', 'orange' }
 
+-- Of the styles of a string those of lines,  dashes , heavy , -> , are for it, the others for its operators.
+local LINE = {}
+for word in ('dashes dots heavy wavy double tube ribbon'):gmatch '%a+' do LINE[word] = true end
+local function sort_styles(list)
+  local line, others = {}, {}
+  for _, word in ipairs(S.list(list)) do
+    local to = (LINE[word:match '^%a+'] or word:find '^%p*%-%p*$') and line or others
+    to[#to + 1] = word
+  end
+  return table.concat(line, ','), table.concat(others, ',')
+end
+
+-- the colour that a style names
+local function colour_in(w, style)
+  for _, o in ipairs(S.options(style or '')) do if w.colours[o.key] and not o.value then return o.key end end
+end
+
 local function has_wires(net)
   for _, n in ipairs(net.nodes) do if #n.legs > 0 then return true end end
   return false
@@ -46,8 +63,11 @@ function String.read(net)
   for k, s in ipairs(strings) do
     s.label, s.look, s.sty, s.asked, s.words = S.label(s.text), {}, {}, {}, Line.WORDS
     Cell.dress(net, s, 'bead', S.named(w.names[net.scope], s.text) or {}, s.mods)
-    s.look.tint = s.look.tint or COLOURS[(k - 1) % #COLOURS + 1]
-    s.style = W.chain(W.chain(s.look.tint, net.st.sty.string), W.chain(s.sty.string, s.sty.bond))
+    local common, style = net.st.sty.string, nil
+    s.look.tint = s.look.tint or colour_in(w, common) or COLOURS[(k - 1) % #COLOURS + 1]
+    style, s.sty.tensor = sort_styles(s.sty.tensor)
+    style = W.chain(W.chain(s.sty.string, s.sty.bond), style)
+    s.style = W.chain(W.chain(common, s.look.tint), style)
     s.written = (w.shapes[s.look.shape] or {}).class == 'label'
     s.acts, s.round = true, M.bend
     Line.new(net, s)

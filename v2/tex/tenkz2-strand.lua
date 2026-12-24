@@ -11,6 +11,7 @@
 --   piece   .path .style .depth
 --           .starts .ends       does it start, or end, at a tensor?
 --           .of .loop .cuts     see  weave
+--           .matrix             the matrix in its middle, if one stands on a bent wire
 --   stroke  the same, for neighbours that look the same
 local S = require_tenkz 'syntax'
 local Space = require_tenkz 'space'
@@ -195,6 +196,7 @@ end
 local function inside(pen, n, a, b)
   local piece = { style = a.style, depth = depth_of(pen, a) }
   for _, p in ipairs(n.pairs or {}) do if p[1] == a or p[2] == a then piece.of = p.piece end end
+  if n.kind == 'tensor' then piece.matrix = n end
   if n.bend == 'left' or n.bend == 'right' then piece.path = half_turn(n, a, b)
   elseif n.arches then piece.path = arch(n, a, b)
   elseif n.perm or n.curved then piece.path = Path.connect(a.p, inward(a), b.p, inward(b)) end
@@ -203,22 +205,6 @@ local function inside(pen, n, a, b)
 end
 
 -- ---------------------------------------------------------------- strands
--- does a wire begin at this open end?
-local function comes_in(l)
-  local runs = Way.runs(l)
-  if runs ~= nil then return not runs end
-  l = l.on and l.on.from or l
-  return l.d[1] < -.01 or l.d[1] < .01 and l.d[2] > 0
-end
-
--- does the strand run toward the leg l on a wire with tensors, not away from it?
-local function runs_toward(l)
-  local runs = Way.runs(l)
-  if runs ~= nil then return not runs end
-  local first = l.on and l.on.from
-  return first and l.along ~= (l.on.to ~= nil or not comes_in(first))
-end
-
 -- 1 if one reads along this leg, away from its tensor, and -1 if against it
 local function reading(pen, l)
   local along, up = l.dir[1], l.dir[pen.frame.V]
@@ -226,16 +212,31 @@ local function reading(pen, l)
   return abs(up) < Space.EPS and 0 or up < 0 and 1 or -1
 end
 
+-- does a wire begin at this open end?
+local function comes_in(pen, l)
+  local runs = Way.runs(l)
+  if runs ~= nil then return not runs end
+  return reading(pen, l.on and l.on.from or l) < 0
+end
+
+-- does the strand run toward the leg l on a wire with tensors, not away from it?
+local function runs_toward(pen, l)
+  local runs = Way.runs(l)
+  if runs ~= nil then return not runs end
+  local first = l.on and l.on.from
+  return first and l.along ~= (l.on.to ~= nil or not comes_in(pen, first))
+end
+
 -- the pieces from the leg l on, in order; against: the strand runs the other way round
 local function follow(pen, l, done)
-  local pieces, against, first = {}, runs_toward(l), l
+  local pieces, against, first = {}, runs_toward(pen, l), l
   local told = Way.runs(l) ~= nil or l.on
   local function add(p) if p and p.path then pieces[#pieces + 1] = p end end
   repeat
     local m = l.to
     done[l] = true
     if not m then
-      against = against or not l.on and comes_in(l)
+      against = against or not l.on and comes_in(pen, l)
       add(open_end(pen, l))
       break
     end
@@ -276,22 +277,37 @@ local function continues(p, q)
     and abs(a[1] - b[1]) + abs(a[2] - b[2]) < 1e-3
 end
 
+-- The mark of a style in the middle of a stroke, or on both sides of every matrix that stands on it.
+local function put_mark(pen, s, mark)
+  local length, from, _, _, _, style = s.path:length(), 0, Tube.of(s.style)
+  local function between(a, b)
+    local t = (a + b) / 2 / length
+    pen:arrow(s.depth, s.path:at(t), s.path:tangent(t), mark, style)
+  end
+  for _, m in ipairs(s.matrices) do
+    between(from, m.at - m.half)
+    from = m.at + m.half
+  end
+  between(from, length)
+end
+
 -- draws the pieces of one strand
 local function draw(pen, pieces)
   local strokes = {}
   for _, p in ipairs(pieces) do
-    local last = strokes[#strokes]
+    local last, n = strokes[#strokes], p.matrix
+    p.matrices = {}
+    if n then p.matrices[1] = { at = p.path:length() / 2, half = min(n.w, n.h) / 2 } end
     if last and continues(last, p) then
       for _, c in ipairs(p.cuts) do last.cuts[#last.cuts + 1] = { #last.path + c[1], c[2] } end
+      for _, m in ipairs(p.matrices) do m.at = m.at + last.path:length(); table.insert(last.matrices, m) end
       last.path, last.ends = last.path:join(p.path), p.ends
     else strokes[#strokes + 1] = p end
   end
   for i, s in ipairs(strokes) do
     local parts, mark = s.path:without(s.cuts), nil
     mark, s.style = marked(s.style)
-    if mark and i == (#strokes + 1) // 2 then
-      pen:arrow(s.depth, s.path:at(.5), s.path:tangent(.5), mark, s.style)
-    end
+    if mark and i == (#strokes + 1) // 2 then put_mark(pen, s, mark) end
     for k, path in ipairs(parts) do
       local style = without_tips(s.style, i == 1 and k == 1, i == #strokes and k == #parts)
       Tube.draw(pen, s.depth, path, style, s.starts and k == 1, s.ends and k == #parts)
@@ -321,7 +337,7 @@ local function strands_of(pen)
       pieces[#pieces + 1] = inside(pen, n, l, next)
       local rest, against = follow(pen, next, done)
       table.move(rest, 1, #rest, #pieces + 1, pieces)
-      add(pieces, against and not comes_in(l))
+      add(pieces, against and not comes_in(pen, l))
     end
   end end
   begin_at(function() return true end)             -- and anywhere on closed ones

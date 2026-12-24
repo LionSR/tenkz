@@ -6,11 +6,13 @@ return {
   -- lines
   cross = .55, further = .4,   -- the length of a cell in which wires change their columns, and what
                                -- it is longer for each column; fractions of the size of a tensor
+  double = .16,                -- the width of a double line, inside
   arch = .85,                  -- how deep an arch may reach into its cell, a fraction of its height
   gap = .2,                    -- on either side of a wire that passes over another one
   touch = .3,                  -- two wires that cross this close to an end only touch
   past = .8,                   -- how far a string goes on behind the last wire it crosses
-  past_loop = .35,             -- and an open leg behind the loop of a trace
+  past_loop = .35,             -- and an open leg behind the loop of a trace,
+  past_line = .5,              -- behind a line that passes over it or under it
   bend = 1.3,                  -- the radius of the corners of a string,
   loop = .55,                  -- of the loop of a trace,
   detour = .32,                -- and of a wire that goes around its own tensors
@@ -25,6 +27,7 @@ return {
   cell = {
     air = .72,                 -- beside a label in its tensor, on both sides together
     corner = .3,               -- the same where a high label reaches into the corners of a round one
+    round = .13,               -- between a label and the circle in which it stands
     lid = .1,                  -- above and below it, each
     raise = .4,                -- a line of labels stands on their nuclei, moved this far to the middle
                                -- of the whole label

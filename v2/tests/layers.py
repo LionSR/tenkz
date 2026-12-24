@@ -15,7 +15,7 @@ MAY = {
     "net": "syntax spell number read language world theme space time way cell ports empty refer line cross",
     # core: network -> paper
     "size": "syntax spell measure space geometry", "frame": "syntax number measure space geometry size",
-    "course": "measure space geometry path way", "ends": "measure space geometry path course",
+    "course": "measure space geometry path way", "ends": "measure space geometry path course way",
     "layout": "syntax measure space geometry outline size frame ends refer",
     "pen": "syntax measure spell geometry world space", "tube": "syntax measure geometry pen", "leader": "syntax geometry path pen",
     "notes": "syntax number measure space geometry path layout pen leader",

@@ -22,19 +22,18 @@ function W.new()
     variables = {}, options = {}, words = {}, languages = {}, is_tikz = function() return true end }
 end
 
--- the options of a picture behind those of all pictures, with those of a layout in its place
-function W.options(w, given)
-  local out = {}
-  local function add(list)
-    for _, o in ipairs(list) do
-      local layout = not o.value and w.layouts[o.key]
-      if layout then add(layout) else out[#out + 1] = o end
-    end
+-- options with those of a layout in its place, behind the list  out  if there is one
+function W.unfold(w, list, out)
+  out = out or {}
+  for _, o in ipairs(list) do
+    local layout = not o.value and w.layouts[o.key]
+    if layout then W.unfold(w, layout, out) else out[#out + 1] = o end
   end
-  add(w.options)
-  add(given)
   return out
 end
+
+-- the options of a picture behind those of all pictures
+function W.options(w, given) return W.unfold(w, given, W.unfold(w, w.options)) end
 
 -- legs:  left|up, right|down, up*2, up!, out>  -- alternatives (poses) and multiplicity
 local function read_port(s)
@@ -66,8 +65,8 @@ end
 function W.declare_shape(w, name, opt, code)
   local s = { class = 'label' }
   for _, o in ipairs(S.options(opt or '')) do
-    if o.key == 'dot' then s.class = 'dot'; s.outline = 'round'
-    elseif o.key == 'lying' or o.key == 'axis' or o.key == 'text' then s[o.key] = true
+    if o.key == 'dot' then s.class, s.outline, s.solid = 'dot', 'round', true
+    elseif o.key == 'solid' or o.key == 'lying' or o.key == 'axis' or o.key == 'text' then s[o.key] = true
     elseif o.key:match('^[%d.*]+x[%d.*]+$') then s.class = o.key
     elseif o.key == 'round' or o.key == 'ellipse' then s.outline = o.key
     else S.fail('a shape has no option  %s', o.key) end
@@ -119,7 +118,8 @@ function W.apply(w, n, list, own)
     --  in[inside]=x  is a name in the tensor
     if way and style then inside, style = S.take(style, 'inside') end
     if style then n.sty[k] = chain(n.sty[k], style) end
-    if way and (own or not o.style) then n.asked[#n.asked + 1] = { dir = k, value = v, inside = inside }
+    if way and (own or not o.style) then
+      n.asked[#n.asked + 1] = { dir = k, value = v, inside = inside, style = style }
     elseif way then -- the style of a leg the tensor may have, kept in n.sty
     elseif mine then n.look[k] = v or true
     elseif NUMBER[k] then n[k] = tonumber(v or 1) or S.fail('%s=%s is not a number', k, v)
