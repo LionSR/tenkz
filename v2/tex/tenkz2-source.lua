@@ -9,6 +9,7 @@
 --             .label .number   its label and its place among them
 --             [i]              a pair { formula, formula } that it says are equal
 --   proof     .line .steps
+--             .checked         a tnproof, which LuaLaTeX checks where it stands
 --   step      .before .after   the formulas on both sides of  \by[rel]{reason}
 --             .line_of         the formula of the whole line that ends with .before
 --             .rel .reason     as written, = and empty if they are left out
@@ -168,7 +169,7 @@ end
 
 --   chains   .all                the chains so far
 --            .apart              what has there been since the last thing that counts?  'sign' for
---                                something of BETWEEN,  'column' for only the & of an alignment
+--                                something of BETWEEN,  'column' for only  &  or the end of a line
 local Chains = {}
 Chains.__index = Chains
 
@@ -201,7 +202,10 @@ function Chains:text(s)
     elseif BETWEEN[t] then
       self.apart = 'sign'
       if t == '\\text' or t == '\\mbox' then j = select(2, mandatory(s, j)) end
-    elseif t == '&' then self.apart = self.apart or 'column'
+    elseif t == '&' or t == '\\\\' then
+      self.apart = self.apart or 'column'
+      if t ~= '&' then j = select(2, optional(s, j)) end          -- \\[2pt]
+    elseif t == '\\label' or t == '\\tag' then j = select(2, mandatory(s, j))
     else
       if (t == '+' or t == '-') and self.apart == 'column' then self.apart = nil end
       if not S.is_silent(t) then self:begin() end
@@ -225,12 +229,68 @@ function Source.chains(formula)
   return chains.all
 end
 
--- the neighbours in a formula that are equal, if one of them has a picture
+-- the sides in a formula that are equal, if one of them has a picture: neighbours, and the two ends
+-- of a chain, which are what one means by citing it
 local function equal_pairs(formula)
   local out = {}
-  for _, chain in ipairs(Source.chains(formula)) do for k = 2, #chain do
-    if #chain[k - 1] + #chain[k] > 2 then out[#out + 1] = { chain[k - 1], chain[k] } end
-  end end
+  local function add(p, q) if #p + #q > 2 then out[#out + 1] = { p, q } end end
+  for _, chain in ipairs(Source.chains(formula)) do
+    for k = 2, #chain do add(chain[k - 1], chain[k]) end
+    if #chain > 2 then add(chain[1], chain[#chain]) end
+  end
+  return out
+end
+
+-- An equation between matrices is one for each entry:  ( a b ) = ( c d )  is read as  a = c \quad b = d .
+-- An empty entry is zero, and  *  says nothing.
+local MATRIX = '\\begin%s*{%a*matrix}(.-)\\end%s*{%a*matrix}'
+local function entries(matrix)
+  local out = {}
+  for _, row in ipairs(S.split(matrix, '\\\\')) do
+    for _, x in ipairs(S.split(row, '&')) do out[#out + 1] = x:find '%S' and S.trim(x) or '0' end
+  end
+  return out
+end
+
+local function entrywise(matrices)
+  local out = {}
+  for k = 1, #matrices[1] do
+    local sides, known = {}, true
+    for i, m in ipairs(matrices) do
+      sides[i] = m[k] or S.fail('two matrices of different size are equal')
+      known = known and sides[i] ~= '*'
+    end
+    if known then out[#out + 1] = table.concat(sides, ' = ') end
+  end
+  return table.concat(out, ' \\quad ')
+end
+
+local function without_matrices(s)
+  local out, i = {}, 1
+  while true do
+    local from, last, matrix = s:find(MATRIX, i)
+    if not from then return table.concat(out) .. s:sub(i) end
+    local equal = {}
+    repeat
+      equal[#equal + 1] = entries(matrix)
+      local stop = last
+      last, matrix = select(2, s:find('^[%s&]*=[%s&]*' .. MATRIX, stop + 1))
+      last = last or stop
+    until not matrix
+    out[#out + 1] = s:sub(i, from - 1) .. (#equal > 1 and entrywise(equal) or s:sub(from, last))
+    i = last + 1
+  end
+end
+
+-- the lines of an alignment; one that begins with a relation or a sign goes on with the line before
+local function lines_of(body)
+  local out = {}
+  for k, line in ipairs(S.split(body, '\\\\')) do
+    if k > 1 then line = line:gsub('^%b[]', '') end                  -- \\[2pt]
+    local first = S.token(line, line:match '^[%s&]*()')
+    local goes_on = first == '=' or first == '\\by' or first == '+' or first == '-'
+    out[k] = { own = line, all = k > 1 and goes_on and out[k - 1].all .. line or line }
+  end
   return out
 end
 
@@ -239,11 +299,10 @@ function Source.equations(w, src)
   local equations = { named = {} }
   for env, first in src:gmatch('\\begin%s*{(%a+)}()') do if DISPLAY[env] then
     local stop = src:find('\\end{' .. env .. '}', first, true) or S.fail('\\begin{%s} is not closed', env)
-    local body = src:sub(first, stop - 1)
-    for k, line in ipairs(ONE_EQUATION[env] and { body } or S.split(body, '\\\\')) do
-      if k > 1 then line = line:gsub('^%b[]', '') end             -- \\[2pt]
-      local label = line:match('\\label%s*{([^}]*)}')
-      local equation = label and equal_pairs(Source.formula(w, (line:gsub('\\label%s*{[^}]*}', ''))))
+    local body = without_matrices(src:sub(first, stop - 1))
+    for _, line in ipairs(ONE_EQUATION[env] and { { own = body, all = body } } or lines_of(body)) do
+      local label = line.own:match('\\label%s*{([^}]*)}')
+      local equation = label and equal_pairs(Source.formula(w, line.all))
       if equation and #equation > 0 then
         equation.label, equation.number = label, #equations + 1
         equations[equation.number], equations.named[label] = equation, equation
@@ -298,31 +357,31 @@ end
 -- the same for what stands inside a display
 function Source.proof(w, text) return read_proof(w, text, 1, #text) end
 
--- The first and the last character inside the next display from i on, and the place behind it;
--- src is a text with hidden newlines.
+-- The next display from i on in a text with hidden newlines: .first and .last character inside it,
+-- the place .behind it, and its environment
 local function next_display(src, i)
-  local function up_to(first, sign)
+  local function up_to(first, sign, env)
     local stop = src:find(sign, first, true) or #src
-    return first, stop - 1, stop + 1
+    return { first = first, last = stop - 1, behind = stop + 1, env = env }
   end
   while true do
     local a, b, env = src:find('\\begin%s*{(%a+%*?)}', i)
     local c, d = src:find('\\[', i, true)
     if not a and not c then return nil end
     if not a or c and c < a then return up_to(d + 1, '\\]') end
-    if env == 'tnproof' or DISPLAY[env:match('%a+')] then return up_to(b + 1, '\\end{' .. env .. '}') end
+    if env == 'tnproof' or DISPLAY[env:match('%a+')] then return up_to(b + 1, '\\end{' .. env .. '}', env) end
     i = b + 1
   end
 end
 
 function Source.proofs(w, src)
   local out, signs = {}, hide_newlines(src)
-  local first, last, after = next_display(signs, 1)
-  while first do
-    local ok, proof = pcall(read_proof, w, src, first, last)
-    if not ok then S.fail('proof at line %d: %s', line_at(src, first - 1), S.reason(proof)) end
-    out[#out + 1] = proof
-    first, last, after = next_display(signs, after)
+  local display = next_display(signs, 1)
+  while display do
+    local ok, proof = pcall(read_proof, w, src, display.first, display.last)
+    if not ok then S.fail('proof at line %d: %s', line_at(src, display.first - 1), S.reason(proof)) end
+    if proof then proof.checked, out[#out + 1] = display.env == 'tnproof', proof end
+    display = next_display(signs, display.behind)
   end
   return out
 end

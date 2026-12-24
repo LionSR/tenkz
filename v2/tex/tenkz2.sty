@@ -141,7 +141,7 @@
     \cs_new_protected:Npn \__tnz_mark:n #1 { \group_begin: \tnmark = 1 \scan_stop: \hbox:n {#1} \group_end: }
     \cs_new_protected:Npn \__tnz_row:N #1 { \directlua { tenkz.row(\int_value:w #1) } }
     \cs_new_protected:Npn \__tnz_shifts:n #1 { \directlua { tenkz.shifts("#1") } }
-    \AtEndDocument { \directlua { tenkz.save("\luaescapestring{\jobname}") } }
+    \AtEndDocument { \directlua { tenkz.check_displays() ~ tenkz.save("\luaescapestring{\jobname}") } }
   }
   {
     \cs_new_protected:Npn \__tnz_run:nnnnn #1#2#3#4#5 { }

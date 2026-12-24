@@ -13,7 +13,7 @@ count() {
   TEXINPUTS=../tex: LUAINPUTS=../tex: lualatex -interaction=nonstopmode -output-directory="$dir" "$1" >/dev/null
   tr -d '\n' <"$dir/$(basename "$1" .tex).log" | grep -o "tenkz2 Warning: $2" | wc -l
 }
-right=$(($(count ../tests/right.tex step) + $(count ../tests/braids.tex step))) wrong=$(count ../tests/wrong.tex step)
+right=$(($(count ../tests/right.tex '\(the \)\?step') + $(count ../tests/braids.tex '\(the \)\?step'))) wrong=$(count ../tests/wrong.tex '\(the \)\?step')
 legs=$(count "$dir/legs.tex" 'the leg')
 echo "warnings: $right in right.tex and braids.tex, $wrong in wrong.tex, $legs of 1 for legs"
-[ "$right" = 0 ] && [ "$wrong" = 22 ] && [ "$legs" = 1 ]
+[ "$right" = 0 ] && [ "$wrong" = 25 ] && [ "$legs" = 1 ]

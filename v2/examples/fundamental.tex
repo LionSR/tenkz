@@ -2,164 +2,85 @@
 % "The Fundamental Theorem for arbitrary tensors" of the TNLean blueprint; the proof here is a shorter one.
 %   lualatex fundamental ; texlua ../tex/tn.lua check --strict fundamental.tex
 \documentclass[11pt]{article}
-\usepackage[a4paper,margin=2.4cm]{geometry}
+\usepackage[a4paper,margin=2.2cm]{geometry}
 \usepackage{amsmath,amssymb,amsthm,tenkz2}
 \setlength\parindent{0pt}\setlength\parskip{5pt}\raggedbottom
-\newtheorem{theorem}{Theorem}\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem*{theorem}{Theorem}
 
-\tndeclare{B}{mps, gray}                                  % any tensor
-\tndeclare{C,R}{mps, blue, bond[blue,heavy]}              % on a subspace
+\tndeclare{B,B'}{mps, gray}                               % any tensors
+\tndeclare{C,C_1,C_s,C_t}{mps, blue, bond[blue,heavy]}    % irreducible blocks
+\tndeclare{C',C_2}{mps, orange, bond[orange,heavy]}
+\tndeclare{C_3}{mps, green, bond[green,heavy]}
+\tndeclare{N}{mps, violet, left[blue,heavy], right[orange,heavy]}
 \tndeclare{V}{matrix, taper-right, blue, right[blue,heavy]}
 \tndeclare{W}{matrix, taper-left, blue, left[blue,heavy]}
-\tndeclare{C'}{mps, orange, bond[orange,heavy]}           % on what is left
 \tndeclare{V'}{matrix, taper-right, orange, right[orange,heavy]}
 \tndeclare{W'}{matrix, taper-left, orange, left[orange,heavy]}
-\tndeclare{N}{mps, violet, left[blue,heavy], right[orange,heavy]}
-\tndeclare{\mathbf B}{mps, gray, physical[heavy]}         % all words at once
-\tndeclare{\mathbf C,\mathbf C^{-1}}{mps, blue, bond[blue,heavy], physical[heavy]}
+\tndeclare{\mathbf C_s,\mathbf C_t,\mathbf C_s^{-1},\mathbf C_t^{-1}}{mps, blue, bond[blue,heavy], physical[heavy]}
 \tnvar{s,t}
 
 \begin{document}
 \begin{center}\Large The fundamental theorem for arbitrary tensors\end{center}
 
-A tensor $B$ gives a state on every ring. When do two tensors $B$ and $B'$ give the same states,
-\begin{equation}\label{same}
-  \tn[trace]{ B & B & \cdots & B } = \tn[trace]{ B' & B' & \cdots & B' } \qquad\text{for every length } N\ge 1\,?
-\end{equation}
-They may have any bond dimensions and need not be in a canonical form.
-
-Cut the bond space of $B$ along a subspace that all matrices $B^i$ leave invariant, and go on with both parts until
-nothing can be cut any more. What remains are the \emph{pieces} of $B$. A piece whose matrices are all zero gives no
-state and does not count.
-
 \begin{theorem}
-  Two tensors give the same states on all rings if and only if they have the same pieces, each of them equally often,
-  up to a change of basis.
+  Two tensors generate the same states if and only if they have the same irreducible blocks, up to order and gauge
+  transformations. Blocks that are zero do not count.
 \end{theorem}
+\begin{gather*}
+  \tn[trace]{ B & \cdots & B } = \tn[trace]{ B' & \cdots & B' } \qquad\text{for all } N\ge 1 \\[4pt]
+  \Longleftrightarrow \\
+  \tn{ B } \cong \begin{pmatrix} \tn{ C_1 } & * & * \\ & \tn{ C_2 } & * \\ & & \tn{ C_3 } \end{pmatrix} \qquad
+  \tn{ B' } \cong \begin{pmatrix} \tn{ C_2 } & * & * \\ & \tn{ C_3 } & * \\ & & \tn{ C_1 } \end{pmatrix}
+\end{gather*}
 
-\section{One cut}
-Let $V$ be the inclusion of an invariant subspace and $C$ the tensor on it. Take a basis of the subspace, make it a
-basis of the whole space by further vectors, the columns of $V'$, and let the rows of $W$ and $W'$ be the dual basis:
+\section{An invariant subspace}
+\begin{gather}
+  \begin{pmatrix} \tn{ W & B & V } & \tn{ W & B & V' } \\ \tn{ W' & B & V } & \tn{ W' & B & V' } \end{pmatrix}
+  = \begin{pmatrix} \tn{ C } & \tn{ N } \\ 0 & \tn{ C' } \end{pmatrix} \label{block} \\
+  \begin{pmatrix} \tn{ W & V } & \tn{ W & V' } \\ \tn{ W' & V } & \tn{ W' & V' } \end{pmatrix}
+  = \begin{pmatrix} \tn{ - : blue, heavy } & 0 \\ 0 & \tn{ - : orange, heavy } \end{pmatrix} \label{dual} \\
+  \tn{ - } = \tn{ V & W } + \tn{ V' & W' } \label{one}
+\end{gather}
 \begin{align}
-  \tn{ B & V } &= \tn{ V & C } \label{sub} \\
-  \tn{ - } &= \tn{ V & W } + \tn{ V' & W' } \label{one} \\
-  \tn{ W & V } &= \tn{ - : blue, heavy } \qquad \tn{ W' & V' } = \tn{ - : orange, heavy } \label{dual} \\
-  \tn{ W' & V } &= 0 \qquad\qquad \tn{ W & V' } = 0 \label{zero} \\
-  \tn{ C' } &= \tn{ W' & B & V' } \label{rest}
+  \tn{ B & V } &\by{\eqref{one}} \tn{ V & W & B & V } + \tn{ V' & W' & B & V } \by{\eqref{block}} \tn{ V & C } \label{V} \\
+  \tn{ W' & B } &\by{\eqref{one}} \tn{ W' & B & V & W } + \tn{ W' & B & V' & W' } \by{\eqref{block}} \tn{ C' & W' } \label{W}
 \end{align}
-The last line says what $C'$ is, the tensor on the rest. As $V$ goes through $B$ from the right, $W'$ does from the left:
-\begin{tnproof}
-  \tn{ W' & B }
-  \by{\eqref{one}}  \tn{ W' & B & V & W } + \tn{ W' & B & V' & W' }
-  \by{\eqref{sub}, \eqref{rest}}  \tn{ W' & V & C & W } + \tn{ C' & W' }
-  \by{\eqref{zero}} \tn{ C' & W' }
-\end{tnproof}
-\begin{equation}\label{quotient}
-  \tn{ W' & B } = \tn{ C' & W' }
-\end{equation}
 
-\begin{lemma}\label{cut}
-  A cut makes one state the sum of two.
-\end{lemma}
-Cut the ring at one place. In the first picture $V$ goes once around to the left until it meets $W$, in the second one
-$W'$ goes once around to the right until it meets $V'$:
+\section{From the tensor to its irreducible blocks}
 \begin{tnproof}
   \tn[trace]{ B & \cdots & B }
   \by{\eqref{one}} \tn[trace]{ B & \cdots & B & V & W } + \tn[trace]{ V' & W' & B & \cdots & B }
-  \by{\eqref{sub}, \eqref{quotient}} \tn[trace]{ V & C & \cdots & C & W } + \tn[trace]{ V' & C' & \cdots & C' & W' }
+  \by{\eqref{V}, \eqref{W}} \tn[trace]{ V & C & \cdots & C & W } + \tn[trace]{ V' & C' & \cdots & C' & W' }
   \by{\eqref{dual}} \tn[trace]{ C & \cdots & C } + \tn[trace]{ C' & \cdots & C' }
 \end{tnproof}
+Again for $C$ and $C'$, until all blocks are irreducible; $C_s$ occurs $m_s$ times in $B$ and $m'_s$ times in $B'$:
+\begin{align*}
+  \tn[trace]{ B & \cdots & B } &= \sum_s m_s \tn[trace]{ C_s & \cdots & C_s } \\
+  \tn[trace]{ B' & \cdots & B' } &= \sum_s m'_s \tn[trace]{ C_s & \cdots & C_s }
+\end{align*}
 
-Cut both parts again. The bond dimensions get smaller, so this ends. Let $C_1,\dots,C_g$ be the pieces of $B$ and of
-$B'$ that are not zero, where pieces that differ by a change of basis, which give the same states, are listed once. If
-$C_s$ occurs $m_s$ times in $B$ and $m'_s$ times in $B'$, then
-\begin{align}
-  \tn[trace]{ B & \cdots & B } &= \sum_s m_s \tn[trace]{ C_s & \cdots & C_s } \label{pieces} \\
-  \tn[trace]{ B' & \cdots & B' } &= \sum_s m'_s \tn[trace]{ C_s & \cdots & C_s } \label{pieces'}
-\end{align}
-This is one half of the theorem: if $m_s=m'_s$ for all $s$, the states are the same.
-
-\section{The states know the pieces}
-Write $\mathbf C$ for the matrices of all words of $1,2,\dots,L$ letters together; its thick leg says which word:
+\section{From the states to the irreducible blocks}
 \[
   \tn{ \mathbf C_s } = \Bigl( \tn{ C_s } \,,\; \tn{ C_s & C_s } \,,\;\dots,\; \tn{ C_s & \cdots & C_s } \Bigr)
 \]
-A piece cannot be cut, and no two of the list are the same. By the theorem of Burnside and Jacobson the words then
-give, for some $L$, all matrices on every $C_s$, and independently of each other. So there are tensors
-$\mathbf C_s^{-1}$ with
-\begin{equation}\label{inverse}
-  \tn{ \mathbf C_t \\ \mathbf C_s^{-1} } = \delta_{st}\; \tn{ ) : blue, heavy & ( : blue, heavy \\ & }
-\end{equation}
-
-\begin{lemma}\label{count}
-  The states determine the numbers $m_s$.
-\end{lemma}
-If $B$ and $B'$ give the same states, then by \eqref{pieces} and \eqref{pieces'}, for all words of $1$ to $L$ letters,
-\begin{equation}\label{words}
-  \sum_s m_s \tn[trace]{ \mathbf C_s } = \sum_s m'_s \tn[trace]{ \mathbf C_s }
-\end{equation}
-Put $\mathbf C_t^{-1}$ below. It opens the ring of $C_t$ and is zero on all others:
+The irreducible blocks $C_s$ are not zero and no two are related by a gauge transformation. By Burnside and Jacobson:
+\begin{gather}
+  \tn{ \mathbf C_t \\ \mathbf C_s^{-1} } = \delta_{st}\; \tn{ ) : blue, heavy & ( : blue, heavy \\ & } \label{inverse} \\
+  \sum_s m_s \tn[trace]{ \mathbf C_s } = \sum_s m'_s \tn[trace]{ \mathbf C_s } \label{words}
+\end{gather}
 \begin{tnproof}
   m_t\; \tn{ - : blue, heavy }
   \by{\eqref{inverse}} \sum_s m_s \tn{ \mathbf C_s : left=@x, right=@x \\ \mathbf C_t^{-1} }
   \by{\eqref{words}}   \sum_s m'_s \tn{ \mathbf C_s : left=@x, right=@x \\ \mathbf C_t^{-1} }
   \by{\eqref{inverse}} m'_t\; \tn{ - : blue, heavy }
 \end{tnproof}
-So $m_t=m'_t$ for every $t$, which is the other half of the theorem. \qed
-
-\section{Where the pieces are}
-A piece is what is left of an invariant subspace of $B$ after a smaller one in it has been cut off. Let $V$ be the
-inclusion of the larger subspace, $R$ the tensor on it, and $P$ the projection from there onto the piece $C$. With
-$W$ and $P'$ as above,
-\tndeclare{V}{matrix, taper-right, green, right[green,heavy]}
-\tndeclare{W}{matrix, taper-left, green, left[green,heavy]}
-\tndeclare{R}{mps, green, bond[green,heavy]}
-\tndeclare{P}{matrix, taper-left, blue, right[green,heavy], left[blue,heavy]}
-\tndeclare{P'}{matrix, taper-right, blue, left[green,heavy], right[blue,heavy]}
-\begin{align}
-  \tn{ B & V } &= \tn{ V & R } & \tn{ W & V } &= \tn{ - : green, heavy } \label{outer} \\
-  \tn{ P & R } &= \tn{ C & P } & \tn{ P & P' } &= \tn{ - : blue, heavy } \label{inner}
-\end{align}
-On an open chain $PW$ and $VP'$ then cut every piece out of $B$, with the same two matrices for all lengths:
-\begin{tnproof}
-  \tn{ P & W & B & \cdots & B & V & P' }
-  \by{\eqref{outer}} \tn{ P & W & V & R & \cdots & R & P' }
-  \by{\eqref{outer}} \tn{ P & R & \cdots & R & P' }
-  \by{\eqref{inner}} \tn{ C & \cdots & C & P & P' }
-  \by{\eqref{inner}} \tn{ C & \cdots & C }
-\end{tnproof}
 
 \section{What the states do not see}
-\tndeclare{V}{matrix, taper-right, blue, right[blue,heavy]}
-\tndeclare{W}{matrix, taper-left, blue, left[blue,heavy]}
-Besides $C$ and $C'$ a cut leaves one more block of $B$, between the two:
-\begin{equation}\label{off}
-  \tn{ N } = \tn{ W & B & V' }
-\end{equation}
-\begin{tnproof}[gap=.45]
-  \tn{ B }
-  \by{\eqref{one}} \tn{ B & V & W } + \tn{ B & V' & W' }
-  \by{\eqref{sub}, \eqref{one}} \tn{ V & C & W } + \tn{ V & W & B & V' & W' } + \tn{ V' & W' & B & V' & W' }
-  \by{\eqref{off}, \eqref{rest}} \tn{ V & C & W } + \tn{ V & N & W' } + \tn{ V' & C' & W' }
-\end{tnproof}
-By Lemma~\ref{cut} no state depends on $N$. If $V'$ is multiplied by a number $t$ and $W'$ by $1/t$, then $C$ and $C'$
-stay as they are and $N$ becomes $tN$. So changes of basis bring $B$ as close as one likes to the tensor in which the
-pieces stand side by side with nothing in between. Two tensors give the same states if and only if they come close to
-the same tensor in this way, after the smaller one has been filled up with zeros.
-
-If neither $B$ nor $B'$ can be cut and they are not zero, each is its own only piece, and there is no $N$. The theorem is
-then the well-known one: there is an invertible $G$ with
-\tndeclare{G,G^{-1}}{matrix, green}
 \[
-  \tn{ B' } = \tn{ G & B & G^{-1} }
+  \begin{pmatrix} \tn{ C } & t\,\tn{ N } \\ 0 & \tn{ C' } \end{pmatrix}
+  = \begin{pmatrix} 1 & \\ & t^{-1} \end{pmatrix}
+  \begin{pmatrix} \tn{ C } & \tn{ N } \\ 0 & \tn{ C' } \end{pmatrix}
+  \begin{pmatrix} 1 & \\ & t \end{pmatrix}
+  \;\xrightarrow{\;t\to0\;}\; \begin{pmatrix} \tn{ C } & 0 \\ 0 & \tn{ C' } \end{pmatrix}
 \]
-
-\bigskip
-\emph{What is checked.} Every step in pictures is checked while this page is typeset, for dots that stand for up to two
-more tensors. The theorem for all lengths, with a longer proof, and the theorem of Burnside and Jacobson are proved in
-Lean, in the library TNLean:
-\begin{flushleft}\small\ttfamily
-  MPSTensor.sameMPV\textsubscript{2}Pos\_iff\_exists\_multiBlockCompression \\
-  MPSTensor.exists\_aug\_eq\_zero\_eval\_eq\_of\_pairwise\_not\_isGaugeRelated
-\end{flushleft}
 \end{document}

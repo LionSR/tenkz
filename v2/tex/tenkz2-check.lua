@@ -206,15 +206,16 @@ function C.proof(w, equations, text)
 end
 
 -- ---------------------------------------------------------------- a document
--- the proofs of a document, each as  { line =, steps = results } , and its equations
-function C.check(T, src)
+-- The proofs of a document, each as  { line =, steps = results } , and its equations.  Without
+-- those that are checked where they stand, if only_rest is true.
+function C.check(T, src, only_rest)
   local w, report = T.fresh(src), {}
   local equations = Source.equations(w, src)
-  for i, proof in ipairs(Source.proofs(w, src)) do
+  for _, proof in ipairs(Source.proofs(w, src)) do if not (only_rest and proof.checked) then
     local results = {}
     for k, step in ipairs(proof.steps) do results[k] = C.step(w, equations, step) end
-    report[i] = { line = proof.line, steps = results }
-  end
+    report[#report + 1] = { line = proof.line, steps = results }
+  end end
   return report, equations
 end
 

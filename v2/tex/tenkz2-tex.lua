@@ -101,6 +101,15 @@ local function start_proofs(T)
     end end
   end
 
+  -- the steps in displays, which TeX does not pass to Lua, at the end of the document
+  function T.check_displays()
+    local ok, report = pcall(function() return (Check.check(T, Source.load(main), true)) end)
+    if not ok then return warn('the displays are not checked: ' .. S.reason(report)) end
+    for _, proof in ipairs(report) do for _, r in ipairs(proof.steps) do if r.status == 'wrong' then
+      warn(('the step in line %d, by  %s , does not follow: %s'):format(r.line, r.reason, r.why))
+    end end end
+  end
+
   -- what the next step changes in the next picture, inside a proof
   function T.next_change() return proof and table.remove(proof.changes, 1) end
 

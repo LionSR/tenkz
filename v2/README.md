@@ -328,8 +328,19 @@ Equations and steps may be sums of pictures with factors, and `0`:
 A step holds if its two sides differ by a combination of the equations, each used in some place of a picture. A
 factor is a product of symbols and numbers; `\sum_s` and `\sum_{s=1}^g` bind a name, `\delta_{st}` sets two names
 equal. Nothing is divided by a symbol, since it may be zero. `\eqref{cut}--\eqref{dual}` cites all equations from one to
-the other. `\quad`, a word and the columns of an alignment separate equations. `examples/fundamental.tex` proves the
-fundamental theorem of matrix product states for arbitrary tensors in this way.
+the other. `\quad`, a word, the columns and the lines of an alignment separate equations; a line that begins with a
+relation goes on with the one before. Matrices of pictures are equal entry by entry, where an empty entry is zero and
+`*` says nothing, so one equation defines the blocks of a tensor:
+
+```tex
+\begin{equation}\label{blocks}
+  \begin{pmatrix} \tn{ W & B & V } & \tn{ W & B & V' } \\ \tn{ W' & B & V } & \tn{ W' & B & V' } \end{pmatrix}
+  = \begin{pmatrix} \tn{ C } & \tn{ N } \\ 0 & \tn{ C' } \end{pmatrix}
+\end{equation}
+```
+
+`examples/fundamental.tex` proves the fundamental theorem of matrix product states for arbitrary tensors on two pages,
+almost without words. Steps with `\by` in other displays are checked too, at the end of the document.
 
 Moving lines needs no equation: `\by{isotopy}`. Two lines may be pulled apart if one of them is above the other at
 both crossings, and a line may be pulled across a tensor or a crossing if it is above, or below, all its legs. A

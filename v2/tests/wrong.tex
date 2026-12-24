@@ -65,4 +65,10 @@
 \begin{tnproof} \sum_{s=1}^g \tn{C_s} \by{} \tn{C_s} \end{tnproof}
 \begin{tnproof} \sum_{s=1}^{h} a_s \tn[trace]{C_s} \by{\eqref{rings}} \sum_{s=1}^{h} b_s \tn[trace]{C_s} \end{tnproof}
 \begin{tnproof} a_s \tn[trace]{C_s} \by{\eqref{rings}} b_s \tn[trace]{C_s} \end{tnproof}
+% entries of matrices
+\begin{equation}
+  \begin{pmatrix} \tn{E} & \tn{F} \\ \tn{G} & \tn{H} \end{pmatrix} = \begin{pmatrix} \tn{K} & * \\ & \tn{L} \end{pmatrix} \label{entries}
+\end{equation}
+\begin{tnproof} \tn{F} \by{\eqref{entries}} 0 \end{tnproof}
+\begin{align} \tn{E} &\by{\eqref{entries}} \tn{L} \\ \tn{H} &\by{\eqref{entries}} \tn{K} \end{align}
 \end{document}

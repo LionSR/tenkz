@@ -47,4 +47,18 @@
 % the columns of an alignment are equations of their own
 \begin{align} \tn{E} &= \tn{F} & \tn{G} &= \tn{H} \label{pair} \end{align}
 \begin{tnproof} \tn{E & G} \by{\eqref{pair}} \tn{F & H} \end{tnproof}
+% so are the entries of a matrix; an empty one is zero, and * says nothing
+\begin{equation}
+  \begin{pmatrix} \tn{E & P} & \tn{F & P} \\ \tn{E & Q} & \tn{F & Q} \end{pmatrix}
+  = \begin{pmatrix} \tn{K} & * \\ & \tn{L} \end{pmatrix} \label{entries}
+\end{equation}
+\begin{tnproof} \tn{E} \by{\eqref{one}, \eqref{entries}} \tn{K & P^{-1}} + \tn{E & P} - \tn{K & P^{-1}} \end{tnproof}
+\begin{tnproof} \tn{E & P} + \tn{E & Q} + \tn{F & Q} \by{\eqref{entries}} \tn{K} + \tn{L} \end{tnproof}
+% every line of a display is checked, and one that begins with a relation goes on with the line before
+\begin{align}
+  \tn{E & X} &\by{\eqref{one}} \tn{E & P & X} + \tn{E & Q & X} \notag \\
+    &\by{\eqref{entries}} \tn{K & X} \label{chain} \\[3pt]
+  \tn{F & Q & X} &\by{\eqref{entries}} \tn{L & X}
+\end{align}
+\begin{tnproof} \tn{E & X & X} \by{\eqref{chain}} \tn{K & X & X} \end{tnproof}
 \end{document}
