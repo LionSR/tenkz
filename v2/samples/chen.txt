@@ -1,0 +1,57 @@
+\tnuse{lattices}
+\tntype{upper}{down, up, right}[blue]
+\tntype{lower}{left, down, up}[blue]
+\tntype{pauli}{up, down}[red]
+\tndeclare[circuit]{R(ZZ)}{sharp, orange, tall=2}
+\tndeclare[circuit]{R(X)}{sharp, blue}
+\tndeclare{M, M^\dagger}{mpo, blue}
+\tndeclare{\mathcal T}{gate, orange, wide=3}
+\tndefine{\phase}[3]{ \wire (#1,0), (#2,0) : #3, heavy }
+\tndefine{\bell}[3]{ #1 : left*2, right=none, tall=2 & #2 : pauli, tall=2 & #3 : left=none, right*2, tall=2 }
+\tndefine{\horizontal}{ : face, orange, clear \face (-1,-1,0), (1,-1,0), (1,1,0), (-1,1,0) }
+\tndefine{\side}{ : face, orange, clear \face (0,-1,-1), (0,1,-1), (0,1,1), (0,-1,1) }
+\tndefine{\front}{ : face, orange, clear \face (-1,0,-1), (1,0,-1), (1,0,1), (-1,0,1) }
+\tndefine{\three}[1]{ T_0 : node \at (0,0) \\ \wire (0,0), (k:1), #1 \for k=60..300..120 }
+\tndeclare{u}{node, square, orange, size=.45, label=none}
+\tndefine{\bulk}{ : face \face (0,0)..(4,2.4) }
+
+## 2307.01267 Fig. 2 | A gate for every pair in turn takes the symmetric state to the GHZ state
+\circuit{ |+\rangle & R(ZZ) & & & & & & \\ |+\rangle & & R(X) & R(ZZ) & & & & \\ |+\rangle & & & & R(X) & R(ZZ) & & \\ |+\rangle & & & & & & R(X) & }
+## 2307.01267 Fig. 6 | A string net is made row after row: a loop in every cell, fused into the edges
+\code[honeycomb]{ \comb{7}{3} : gray \\ : ring, size=2 \at (x+1,y+.5) \for x=0..6, y=2 \where mod(x+y,2)=0 } \to \code[honeycomb]{ \comb{7}{3} : gray \\ : ring, size=2 \at (x+1,y+.5) \for x=0..6, y=1..2 \where mod(x+y,2)=0 } \to \cdots = \code[honeycomb]{ \comb{7}{3} : heavy }
+## 2307.01267 Fig. 9 | The toric code in space: the lower face of a cube controls the five others
+\code{ : face, gray \face (0,0,0), (1,0,0), (1,1,0), (0,1,0) \\ \cube \\ : dot, red \at (.5,.5,1), (0,.5,.5), (1,.5,.5), (.5,0,.5), (.5,1,.5) \\ H : node, blue \at (.5,.5,0) \\ \wire H, (.5,.5,1) : blue, -> \\ \wire H, (a,.5,.5) : blue, -> \for a=0,1 \\ \wire H, (.5,a,.5) : blue, -> \for a=0,1 }
+## 2507.22394 Fig. 5 | A sequential circuit is a matrix product operator: cut every gate into two tensors
+\tn{ & & & a : upper & b : lower \\ & & a : upper & b : lower & \\ & a : upper & b : lower & & \\ a : upper & b : lower & & & } = \tn{ a : upper & M & M & M & b : lower } \qquad \tn{ M } = \tn{ a : upper \\ b : lower }
+## 2507.22394 Eq. (15) | The product with its adjoint is a sum of Pauli matrices between Bell pairs
+\tn{ M^\dagger \\ M } = \tn{ \bell{v_0}{I}{v_0} } + \tn{ \bell{v_1}{X}{v_1} } + \tn{ \bell{v_3}{Z}{v_0} } + \tn{ \bell{v_2}{iY}{v_1} }
+## 2507.22394 Eqs. (19)-(21) | The duality operator times its adjoint is one plus the symmetry
+\tn[periodic]{ M^\dagger & M^\dagger & \cdots & M^\dagger \\ M & M & \cdots & M } = \tn{ | & | & \cdots & | } + \tn{ X : pauli & X : pauli & \cdots & X : pauli }
+## 2507.22394 Fig. 2 | Defects in spacetime: a symmetry at one time, a twist at one place, and a loop that acts on an operator
+\graph{ : face \face (0,0)..(5,4) \\ \wire (0,3.2), (5,3.2) : violet, heavy, dashes, start=D_1 \\ \wire (3.7,0), (3.7,4) : violet, heavy, dashes, end=D_2 \\ \wire (.5,.4)..(2.7,2.4) : ellipse, violet, heavy, dashes \\ O : node, blue \at (1.6,1.4) }
+## 2403.19068 Fig. 8 | Domain walls on a chain fuse: two charges, two fluxes, a flux on a wall, a wall and its mirror image
+\begin{aligned} \graph{ \phase{0}{3}{blue} \\ e : node, green \at (1,0), (2,0) } &= \graph{ \phase{0}{2}{blue} \\ e' : node, green \at (1,0) } \\ \graph{ \phase{0}{3}{red} \\ m : node, orange \at (1,0), (2,0) } &= \graph{ \phase{0}{2}{red} \\ m' : node, orange \at (1,0) } \\ \graph{ \phase{0}{2}{red} \\ \phase{2}{3}{blue} \\ m : node, orange \at (1,0) \\ q : node, gray \at (2,0) } &= \graph{ \phase{0}{1}{red} \\ \phase{1}{2}{blue} \\ q : node, gray \at (1,0) } \\ \graph{ \phase{0}{1}{red} \\ \phase{1}{2}{blue} \\ \phase{2}{3}{red} \\ q : node, gray \at (1,0) \\ \bar q : node, gray \at (2,0) } &= \sum_m \graph{ \phase{0}{2}{red} \\ m : node, orange \at (1,0) } \end{aligned}
+## 2307.03180 Fig. 1 | A Cheshire string: the edges of a row leave the toric code one after another
+\code{ \wire (.5,y), (6.5,y) : gray \for y=1..4 \\ \wire (x,2), (x,4.5) : gray \for x=1..6 \\ \wire (x,.5), (x,1) : gray \for x=1..6 \\ \wire (x,1), (x,2) : dashes \for x=1..6 \\ \circ \at (x+.5,y) \for x=0..6, y=1..4 \\ \circ \at (x,y+.5) \for x=1..6, y=0..4 \\ A : face, red \face (2,3)..(3,4) \\ \wire (4,3.5), (4,2.5) : green, heavy, paint \\ \wire (3.5,3), (4.5,3) : green, heavy, paint \\ \wire (1,y), (6,y) : red, heavy, paint \for y=1,2 \\ \wire (x,1.5), (x+.5,1.5) : blue, ->, paint \for x=2..5 }
+## 2307.03180 Fig. 2 | The string grows by a row in one layer of gates, and leaves the old row in a second layer
+\code{ \links{5}{3} \\ \wire (1,1)..(5,2) : red, heavy, paint \\ \wire (x,2), (x,2.5) : blue, ->, paint \for x=1.5..4.5 } \to \code{ \links{5}{3} \\ \wire (1,1)..(5,3) : red, heavy, paint \\ \wire (x,2), (x,1.5) : violet, ->, paint \for x=1.5..4.5 } \to \code{ \links{5}{3} \\ \wire (1,2)..(5,3) : red, heavy, paint }
+## 2409.06647 Fig. 3 | From a rough to a smooth boundary: every leg controls the next leg and the edge between
+\code{ \links{6}{2} \\ \wire (x,2.5), (x+1,2.5) : blue, ->, paint \for x=1..5 \\ \wire (x,2.5), (x+.5,2) : blue, ->, paint \for x=1..5 } \to \code{ \wire (.5,y), (6.5,y) : gray \for y=1,2 \\ \wire (x,.5), (x,2) : gray \for x=1..6 \\ \circ \at (x+.5,y) \for x=0..6, y=1,2 \\ \circ \at (x,y+.5) \for x=1..6, y=0..2 \\ |+\rangle : note, above \on (1,2.5)..(6,2.5) }
+## 2409.06647 Fig. 6 | A new boundary grows from a hole and cuts the old one off
+\graph{ \bulk \\ \wire (0,2.4), (4,2.4) : blue, heavy \\ : face, white, ellipse \face (1.6,1.2)..(2.4,2) \\ \wire (1.6,1.2)..(2.4,2) : ellipse, violet, heavy } \to \graph{ \bulk \\ \wire (0,2.4), (4,2.4) : blue, heavy \\ : face, white \face (0,1.2)..(4,2) \\ \wire (0,1.2), (4,1.2) : violet, heavy \\ \wire (0,2), (4,2) : violet, heavy } \to \graph{ : face \face (0,0)..(4,1.2) \\ \wire (0,1.2), (4,1.2) : violet, heavy }
+## 2506.11288 Fig. 5 | Strings end on the boundary where their anyon condenses
+\graph{ \bulk \\ \wire (0,2.4), (4,2.4) : heavy \\ \wire (1.3,2.4), (2,1), (2.7,2.4) : smooth, blue, start=m, end=m } \qquad \graph{ : face, orange \face (0,0)..(4,2.4) \\ \wire (0,2.4), (4,2.4) : heavy \\ \wire (0,2.2), (4,2.2) : orange, heavy \\ \wire (1.3,2.4), (2,1), (2.7,2.4) : smooth, blue, start=e, end=e }
+## 1610.00608 Eqs. (5), (9) | The tensor of the toric code has a symmetry on its bonds, and a variation with one X breaks it
+\graph{ \three{(k:1.8)} \\ Z : node, red \at (180:1), (60:1), (-60:1) } = \graph{ \three{(k:1.8)} } \qquad \graph{ \three{(k:2), (k:2.8)} \\ Z : node, red \at (180:1), (60:1), (-60:2) \\ X : node, blue \at (-60:1) } = -\, \graph{ \three{(k:2), (k:2.8)} \\ X : node, blue \at (-60:1) }
+## 1401.3736 Fig. 2 | A symmetry on a segment of a chain changes the state at the two ends only
+\tn{ & & \mathcal T & & & & \\ A & A & A & A & A & A & A } = \tn{ A & A & M : matrix & A & A & A & M^{-1} : matrix & A & A }
+## 1401.3736 Fig. 6 | A symmetry on a patch of the plane becomes a ring of operators on the bonds around it
+\tn[lattice]{ : site \for x=1..4, y=1..4 \\ Z_2 : region, blue, inside \on (2,2)..(3,3) } = \tn[lattice]{ : site \for x=1..4, y=1..4 \\ u \at (x,1.5), (x,3.5), (1.5,x), (3.5,x) \for x=2,3 }
+## 1712.05892 Fig. 1 | The X-cube model: twelve X on a cube, and four Z in each plane through a vertex
+\code{ \cube \\ X : text \at (.5,a,b), (a,.5,b), (a,b,.5) \for a=0,1, b=0,1 } \qquad \code{ \wire (0,-.5,0), (0,.5,0) : gray \\ \wire (-.5,0,0), (.5,0,0) : red, heavy \\ \wire (0,0,-.5), (0,0,.5) : red, heavy } \quad \code{ \wire (0,0,-.5), (0,0,.5) : gray \\ \wire (-.5,0,0), (.5,0,0) : red, heavy \\ \wire (0,-.5,0), (0,.5,0) : red, heavy } \quad \code{ \wire (-.5,0,0), (.5,0,0) : gray \\ \wire (0,-.5,0), (0,.5,0) : red, heavy \\ \wire (0,0,-.5), (0,0,.5) : red, heavy }
+## 1712.05892 Fig. 6 | A layer of toric code joins the X-cube model: CNOTs from its edges to the edges beside them
+\code{ \cube \\ \wire (.5,0,0), (.5,1,0), (.5,1,1), (.5,0,1), (.5,0,0) : blue, heavy \\ \wire (.5,y,.5), (1,y,.5) : red, -> \for y=0,1 \\ \wire (.5,.5,z), (1,.5,z) : red, -> \for z=0,1 \\ \wire (.5,.5,z), (.75,y,z) : red, -> \for y=0,1, z=0,1 }
+## 1806.08679 Fig. 6 | A charge of three planes cannot move, of two planes it moves on a line, of one plane it moves in the plane
+\code{ \horizontal \\ \side \\ \front \\ : point, red \at (0,0,0) } \qquad \code{ \side \\ \front \\ \wire (0,0,-.7), (0,0,.7) : <-> \\ : point, red \at (0,0,0) } \qquad \code{ \front \\ \wire (0,0,0), (-.2,0,.5), (.5,0,.5), (.6,0,-.2), (0,0,-.7) : smooth, -> \\ : point, red \at (0,0,0) }
+## 2301.00103 Fig. 1 | A foliated model gives off a layer of two-dimensional topological order
+\code{ : face, blue \face (0,0,0), (1,0,0), (1,0,1), (0,0,1) \\ : face, blue \face (1,0,0), (1,1,0), (1,1,1), (1,0,1) \\ : face, blue \face (0,0,1), (1,0,1), (1,1,1), (0,1,1) } \leftrightarrow \code{ : face, blue \face (0,0,0), (1,0,0), (1,0,.4), (0,0,.4) \\ : face, blue \face (1,0,0), (1,1,0), (1,1,.4), (1,0,.4) \\ : face, blue \face (0,0,.4), (1,0,.4), (1,1,.4), (0,1,.4) \\ : face, orange \face (0,0,.7), (1,0,.7), (1,1,.7), (0,1,.7) \\ : face, blue \face (0,0,1), (1,0,1), (1,0,1.4), (0,0,1.4) \\ : face, blue \face (1,0,1), (1,1,1), (1,1,1.4), (1,0,1.4) \\ : face, blue \face (0,0,1.4), (1,0,1.4), (1,1,1.4), (0,1,1.4) }

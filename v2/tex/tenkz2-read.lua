@@ -8,7 +8,7 @@
 --          .area                       \on    ranges { a, b } of references
 --          .corners                    \face  ranges too: the corners of a rectangle
 --          .on                         \at    the reference of a wire
---          .rim                        \at    a side:  down  or  down*{3} , { side =, count = }
+--          .rim                        \at    a side:  down  or  down_3 , { side =, which = }
 --
 -- A reference is a point or the name of something:  { 1, 2 } , 'A' , 'A.right' , 'A--B' .
 local S = require_tenkz 'syntax'
@@ -20,7 +20,8 @@ local Read = {}
 
 -- ---------------------------------------------------------------- definitions
 -- \tndefine{\row}[2]{...}  gives a piece of a picture a name.  Where the name stands the piece is put in
--- before anything else is read; only  \row{i}{j} \at (0,3)  is a line of its own, see copy.
+-- before anything else is read; only  \row{i}{j} \at (0,3)  is a line of its own, see copy.  Options behind
+-- the name,  \row{i}{j} : red , go to everything in it, behind what is written there.
 local function definition_at(words, s, i)
   local t, j = S.token(s, i)
   local def = words[t]
@@ -50,10 +51,47 @@ local function is_copy(words, line)
   local text, i = definition_at(words, line, line:match '^%s*()')
   while text and i <= #line do
     local t, j = S.token(line, i)
-    if t == '\\at' then return true elseif t == '&' then return false end
+    if t == '\\at' or t == '\\for' then return true elseif t == '&' then return false end
     i = j
   end
   return false
+end
+
+-- where the options of a cell or a line can stand:  T \at p  |  \for x=1..3
+local function end_of_options(s)
+  local i = 1
+  while i <= #s do
+    local t, j = S.token(s, i)
+    if t == '\\for' or t == '\\where' then return i - 1 end
+    i = j
+  end
+  return #s
+end
+
+local function with_options(text, options)
+  if options == '' then return text end
+  local lines = S.split(text, '\\\\')
+  for i, line in ipairs(lines) do
+    local cells = S.split(line, '&')
+    for k, c in ipairs(cells) do if c:find '%S' then
+      local last = end_of_options(c)
+      cells[k] = c:sub(1, last) .. ' : ' .. options .. ' ' .. c:sub(last + 1)
+    end end
+    lines[i] = table.concat(cells, '&')
+  end
+  return table.concat(lines, '\\\\')
+end
+
+-- the options that stand behind a name at i, and where they end
+local function options_behind(s, i)
+  local from, last = s:match('^%s*:()', i), i
+  if not from then return '', i end
+  while last <= #s do
+    local t, j = S.token(s, last)
+    if t == '&' then break end
+    last = j
+  end
+  return S.trim(s:sub(from, last - 1)), last
 end
 
 local put_in
@@ -61,7 +99,10 @@ local function put_in_line(words, s, level)
   local out, i, found = {}, 1, false
   while i <= #s do
     local text, j = definition_at(words, s, i)
-    if text then found = true
+    if text then
+      local options
+      found, options, j = true, options_behind(s, j)
+      text = with_options(text, options)
     else
       text, j = S.token(s, i)
       if text:sub(1, 1) == '{' then text = '{' .. put_in(words, text:sub(2, -2), level) .. '}'
@@ -106,6 +147,7 @@ local function clauses(s)
       text = S.trim(table.remove(parts, 1))
       if #parts > 0 then out.options = out.options .. ':' .. table.concat(parts, ':') end
     end
+    if out[key] then S.fail('two  \\%s  in one line:  %s', key:gsub('_', ''), S.trim(s)) end
     out[key] = text
   end
   while i <= #s do
@@ -203,7 +245,9 @@ function Read.statements(body, words, between)
     if is_free(c) then free[#free + 1] = line
     elseif loop then
       local made = {}
-      Number.each(loop, where, nil, function(env) made[#made + 1] = Number.fill(c.head, env) end)
+      Number.each(loop, where, nil, function(env)
+        made[#made + 1] = put_in(words, Number.fill(c.head, env), 1)
+      end)
       own[#own + 1] = table.concat(made, between)
     else own[#own + 1] = c.head end
   end end
@@ -298,11 +342,28 @@ local function list_of(read, s, env)
 end
 local function ranges(s, env) return list_of(range, s, env) end
 
--- the open legs of a side:  down , or one of them,  down*{3}
+-- \wire A.right, B, (3,2)  is one wire;  \wire A--B--C, D--E  are two
+local function ways(list)
+  local out, several = {}, false
+  for i, r in ipairs(list) do
+    local stops = #r == 1 and type(r[1]) == 'string' and S.split(r[1], '--') or {}
+    if #stops > 1 then
+      several, out[i] = true, {}
+      for k, x in ipairs(stops) do out[i][k] = { reference(x) } end
+    end
+  end
+  if not several then return { list } end
+  for i, r in ipairs(list) do
+    if not out[i] then S.fail('%s  is no wire;  A--B, B--C  are two, and  A, B, C  is one', r[1]) end
+  end
+  return out
+end
+
+-- the open legs of a side:  down , or some of them,  down_3
 local function side(s, env)
-  local word, count = s:match '^(%a+)%s*%*%s*{?(.-)}?$'
-  if not (W.DIR[word or s] or W.DIAGONAL[word or s]) then return nil end
-  return { side = word or s, count = word and Number.value(count, env) }
+  local word, count, which = S.leg(s)
+  if count or not (W.DIR[word] or W.DIAGONAL[word]) then return nil end
+  return { side = word, which = which and Number.values(which, env) }
 end
 
 -- ---------------------------------------------------------------- free lines
@@ -329,9 +390,10 @@ local function add_cell(out, c, env, vars, how, at, repeated)
   end
   out.free = out.free + 1
   cell.free, cell.id, cell.grain, cell.repeated = true, 'free ' .. out.free, grain, repeated
-  if c.wire then                                   -- \wire A.right, B, (3,2) : options
-    cell.path = places(c.wire)
-    out.wires[#out.wires + 1] = cell
+  if c.wire then
+    for _, path in ipairs(ways(places(c.wire))) do
+      out.wires[#out.wires + 1] = setmetatable({ path = path }, { __index = cell })
+    end
     return
   end
   for name in pairs(extra) do if c[name] then
@@ -356,17 +418,23 @@ local function add_cell(out, c, env, vars, how, at, repeated)
 end
 
 -- \cell{x} : options \at places :  copies of what the word stands for.  Its arguments have the values of
--- the variables here; the variables themselves are unknown in it.
+-- the variables here; the variables themselves are unknown in it.  Without  \at  these are the place, as
+-- for a tensor.
 local function add_copies(out, c, env, vars, how, places)
   local word = Number.fill(c.head, env)
   local text, i = definition_at(how.words, word, 1)
   local given = S.trim(word:sub(i) .. ' ' .. c.options)
   if given:match '^[^:]' then S.fail('only options stand between a word and  \\at :  %s', given) end
+  local options, name = {}, nil
+  for _, o in ipairs(head(given).mods) do
+    if o.key == 'name' and not o.style then name = o.value else options[#options + 1] = o.text end
+  end
+  text = with_options(text, table.concat(options, ', '))
   local inner = setmetatable({ coarse = c.coarse or how.coarse }, { __index = how })
   for _, at in ipairs(places) do
     if type(at) == 'string' then S.fail('a copy stands at points, not at  %s', at) end
     Copy.add(out, Read.cells(text, inner), {
-      place = at, mods = head(given).mods, repeated = #vars > 0 or #places > 1,
+      place = at, name = name, repeated = #vars > 0 or #places > 1,
       grain = Read.grain(inner.coarse, how.plane, env), clauses = extra, V = how.plane and 2 or 3,
     })
   end
@@ -375,7 +443,9 @@ end
 -- one tensor for every place behind \at
 local function add_line(out, c, env, vars, how)
   local places = c.at and list_of(reference, c.at, env) or {}
-  if c.at and definition_at(how.words, c.head, 1) then return add_copies(out, c, env, vars, how, places) end
+  if (c.at or c.for_) and definition_at(how.words, c.head, 1) then
+    return add_copies(out, c, env, vars, how, c.at and places or { site_of(vars, env) })
+  end
   for _, at in ipairs(places) do add_cell(out, c, env, vars, how, at, #vars > 0 or #places > 1) end
   if not c.at then add_cell(out, c, env, vars, how, nil, #vars > 0) end
 end

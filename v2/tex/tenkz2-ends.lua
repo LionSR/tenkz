@@ -94,6 +94,13 @@ local function has_side(frame, l)
   return frame.flat and not frame.free[1] and l.dir[frame.O] == 0 and x ~= v and not l.link
 end
 
+-- several legs of one site stand side by side
+local function side_by_side(frame, l, p)
+  local n, axis = l.node, { 0, 0, 0 }
+  axis[l.across] = 1
+  return moved(p, frame:toward(n.middle, axis), (l.at - n.middle[l.across]) * (l.across == 1 and n.w or n.h))
+end
+
 local function foot(frame, l)
   local n, site, V = l.node, Space.place(l), frame.V
   l.p, l.d = { n.x, n.y }, { 0, 0 }
@@ -110,7 +117,8 @@ local function foot(frame, l)
   else
     l.inside = true
     local large = not n.single and (n.hi[1] > n.lo[1] or n.hi[V] > n.lo[V])
-    if large and n.kind ~= 'wire' and not l.link then l.p = frame:point(site) end
+    if n.kind == 'wire' or l.link then return end
+    if large then l.p = frame:point(site) elseif l.across then l.p = side_by_side(frame, l, l.p) end
   end
 end
 

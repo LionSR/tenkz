@@ -2,7 +2,7 @@
 --
 -- A tensor is called by its name, its label or a site it covers; a leg by the tensor and the
 -- word or the direction of the leg; the wire between two tensors by both:
---   A   (2,1)   A.right   (2,1).up   A.(1,-1)   A--B
+--   A   (2,1)   A.right   (2,1).up   A.up_2   A.(1,-1)   A--B
 -- and the way from tensor to tensor by all of them,  A--B--C .  A wire is also called by its name or
 -- its label, as a tensor.  A name comes before a label, and the label of a tensor before that of a wire.
 --
@@ -83,9 +83,8 @@ function Refer.target(net, item)
   if l then return wire(item, l.node.middle, l.to and l.to.node.middle or l.way.end_at, l) end
   local a, b = item:match '^(.-)%-%-(.*)$'
   if a then return between(net, S.trim(a), S.trim(b)) end
-  local who, word = item:match '^(.-)%.(%a+)$'
-  if not who then who, word = item:match '^(.-)%.(%b())$' end
-  who = S.trim(who or item)
+  local who, word = S.leg_of(item)
+  who = who or S.trim(item)
   local t
   if Number.is_point(who) then t = at_point(net, Number.point(who))
   else
@@ -99,11 +98,8 @@ end
 -- The legs that a word calls: by the word itself, or else by the direction it means.  Seen
 -- from above, up on paper is back.
 local ABOVE = { up = 'back', down = 'front' }
-function Refer.legs(target)
-  if target.leg then return { target.leg } end
-  local n, word = target.node, target.word
+local function legs_of(n, word, name)
   local found, words = {}, {}
-  if not n then S.fail('there is no tensor at  %s', target.name) end
   local function collect(fits)
     for _, l in ipairs(n.legs) do if fits(l) then found[#found + 1] = l end end
   end
@@ -116,7 +112,21 @@ function Refer.legs(target)
   end
   if #found > 0 then return found end
   for i, l in ipairs(n.legs) do words[i] = l.word end
-  S.fail('there is no leg  %s  at  %s , only  %s', target.word, target.name, table.concat(words, ', '))
+  S.fail('there is no leg  %s  at  %s , only  %s', word, name, table.concat(words, ', '))
+end
+
+-- the legs that a target calls, those of a side in the order of their numbers in  A.up_{1,4}
+function Refer.legs(target)
+  if target.leg then return { target.leg } end
+  if not target.node then S.fail('there is no tensor at  %s', target.name) end
+  local word, _, which = S.leg(target.word)
+  local legs, chosen = legs_of(target.node, word, target.name), {}
+  if not which then return legs end
+  for i, k in ipairs(Number.values(which)) do
+    for _, l in ipairs(legs) do if Space.line_of(l) == k then chosen[i] = l end end
+    if not chosen[i] then S.fail('there is no leg  %s_%g  at  %s', word, k, target.name) end
+  end
+  return chosen
 end
 
 -- the word for the direction that is nearest to d

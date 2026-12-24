@@ -2,7 +2,8 @@
 -- otherwise.  A number that is not here follows from these, from the theme or from the network.
 return {
   axis = .25,                  -- the height of the axis of a formula above its line
-  unit = 1.6,                  -- the least step of coordinates, if no gap is given
+  step = 1.5,                  -- of coordinates, at least,
+  point = 1,                   -- and between the closest two points, if no gap is given
   -- lines
   cross = .55, further = .4,   -- the length of a cell in which wires change their columns, and what
                                -- it is longer for each column; fractions of the size of a tensor
@@ -57,6 +58,7 @@ return {
     rows = .1,                 -- between the rows of one layer, a fraction of the size of a tensor
     plane = .9, side = 1.35,   -- between two layers seen from above and from the side: times the gap
     clear = .5,                -- and between whole layers one above the other
+    depth = { .38, .26 },      -- how the axis from front to back looks in a solid of points
     fan = .6,                  -- a leg from the middle leaves the tensor by this fraction of its size
   },
   trace = {
@@ -73,6 +75,8 @@ return {
   full = 70, band = 30, ribbon = 17,   -- percent of a colour in a thing that is full of it, a band, ...
   clear = .5,                  -- the opacity of a thing through which one sees others
   text = {                     -- from a point to a text
+    air = .3,                  -- between two texts, and around a name in its face
+    apart = .12,               -- between two tensors that stand at coordinates
     above = .15, below = .17, beside = .14, corner = { .16, .18 },
     high = .46,                -- letters below a point have at least this height, so that they align
     mark = { ['>'] = .06, ['<'] = .06, ['/'] = .16 },   -- farther from a wire with such a mark

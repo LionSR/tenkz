@@ -9,6 +9,7 @@
 --         .traced            the axes along which the picture is closed by loops
 --         .periodic          the axes along which its ends are neighbours, these and others
 --         .opt .st           options of the picture; numbers and styles of its theme
+--         .spaced            the picture itself says how large its gaps are
 --         .V                 the axis of the rows: 3 seen from the side, 2 from above
 --         .time              which way it is read, see time
 --         .names .wires      tensors, and legs of wires, with a name of their own
@@ -49,7 +50,7 @@ end
 -- ---------------------------------------------------------------- options of a picture
 local PICTURE = {}
 for word in ([[plane type shape scope empty trace periodic closed flat rowgap shear axis layer
-  view map turn time unit draw theme title caption let
+  view map turn time draw theme title caption let
   change coarse legs]]):gmatch('%a+') do PICTURE[word] = true end
 N.PICTURE = PICTURE
 
@@ -69,14 +70,16 @@ local function new(world, options)
   local net = { world = world, opt = {}, nodes = {}, remarks = {}, drawn = {}, divided = {} }
   net.names, net.wires, net.labelled = {}, {}, {}
   local given = S.options(options)
-  for _, o in ipairs(given) do if o.key == 'theme' then net.opt.theme = o.value end end
+  for _, o in ipairs(given) do
+    if o.key == 'theme' then net.opt.theme = o.value end
+    net.spaced = net.spaced or o.key == 'gap'
+  end
   net.st = Theme.looks(world, net.opt.theme or world.theme or 'soft')
   for _, o in ipairs(W.options(world, given)) do
     if not (o.style or PICTURE[o.key] or Theme.NUMBER[o.key] or W.DIR[o.key]) then
       Spell.fail('option of a picture', o.key, world.layouts, PICTURE, Theme.NUMBER, W.DIR)
     end
     if not o.style then net.opt[o.key] = o.value or true end
-    if o.key == 'gap' then net.opt.unit = nil end            -- of two words for one distance the last
     if o.style or net.st[o.key] or Theme.NUMBER[o.key] then Theme.set(world, net.st, o) end
   end
   net.V = net.opt.plane == 'xy' and 2 or 3

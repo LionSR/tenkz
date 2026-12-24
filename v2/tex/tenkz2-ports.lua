@@ -23,8 +23,11 @@ local function add(n, list, word)
   return list
 end
 
-local function remove(n, word)
-  for i = #n.legs, 1, -1 do if n.legs[i].word == word then table.remove(n.legs, i) end end
+-- one leg, or all with a word
+local function remove(n, what)
+  for i = #n.legs, 1, -1 do
+    if n.legs[i] == what or n.legs[i].word == what then table.remove(n.legs, i) end
+  end
 end
 
 local function legs_with(n, word)
@@ -41,54 +44,64 @@ function Ports.write(l, text)
   l.label = text ~= '' and text or nil
 end
 
--- the legs of  up*3 , of  up*  with one for every column, or of  up*{1,4}  above the columns 1, 4
-local function counted(n, word, count, port)
-  local dir = Ports.vector(word, n.V)
-  if count:sub(1, 1) ~= '{' then return Space.face(n, port, dir, tonumber(count) or '*') end
-  local all, chosen = Space.face(n, port, dir, '*'), {}
-  for i, k in ipairs(S.list(S.unbrace(count))) do
-    chosen[i] = all[tonumber(k)] or S.fail('%s*%s: there is no column  %s', word, count, k)
-    chosen[i].index = i
+-- The legs of  n  that  up  or  up_{1,4}  calls; the first and the fourth are added if they are not there.
+function Ports.called(n, text)
+  local word, _, which = S.leg(text)
+  local there = legs_with(n, word)
+  if not which then return there end
+  local port = there[1] and there[1].port or word
+  local by, lines, chosen = {}, Space.face(n, port, Ports.vector(word, n.V), '*'), {}
+  for _, l in ipairs(there) do by[Space.line_of(l)] = l end
+  for i, k in ipairs(Number.values(which)) do
+    chosen[i] = by[k] or lines[k] or S.fail('%s  of  %s:  there is no line %g', text, n.text, k)
+    if not by[k] then add(n, { chosen[i] }, word) end
   end
   return chosen
 end
 
--- With a style  up*{2}[red]  says how some legs look and leaves the others:  the legs at these places,
--- which are added if there are none.
-local function styled(n, word, list, style)
-  for i, l in ipairs(list) do
-    local there = false
-    for _, old in ipairs(legs_with(n, word)) do if old.at == l.at then list[i], there = old, true end end
-    if not there then add(n, { l }, word) end
-    list[i].sty = W.chain(list[i].sty, style)
-  end
-  return list
+-- the legs that an option is for: a side has at least one then, and  up*3  makes them three
+local function legs_asked(n, q)
+  local word, count = S.leg(q.dir)
+  local there = Ports.called(n, q.dir)
+  if #there > 0 and not count then return there end
+  local first = legs_with(n, word)[1]
+  remove(n, word)
+  return add(n, Space.face(n, first and first.port or word, Ports.vector(word, n.V), count or '*'), word)
 end
 
--- up=i names a leg, up adds one, up*3 makes it three, up=none removes it, and up=@x ties it
--- to the other @x .  A name  inside  stands in the tensor and says nothing about the wire.
+-- the legs of a side are numbered along it, without gaps
+local function number(n, word)
+  local legs, at = legs_with(n, word), {}
+  for _, l in ipairs(legs) do at[l] = { Space.line_of(l), l.index } end
+  table.sort(legs, function(l, m)
+    local p, q = at[l], at[m]
+    return p[1] < q[1] or p[1] == q[1] and p[2] < q[2]
+  end)
+  for i, l in ipairs(legs) do l.index = i end
+end
+
+-- up=i  names a leg,  up=none  removes it, and  up=@x  ties it to the other  @x .  A name  inside  stands in
+-- the tensor and says nothing about the wire.
 function Ports.ask(n)
+  local some = {}                                  -- the sides of which only some legs are called
   for _, q in ipairs(n.asked) do
-    local word, count = q.dir:match('^(.-)%s*%*%s*(.*)$')
-    local found
-    if word then
-      local first = legs_with(n, word)[1]
-      found = counted(n, word, count, first and first.port or word)
-      if q.style then styled(n, word, found, q.style) else remove(n, word); add(n, found, word) end
+    local legs, side = legs_asked(n, q), S.leg(q.dir)
+    if side ~= q.dir then
+      some[side] = true
+      for _, l in ipairs(q.style and legs or {}) do l.sty = W.chain(l.sty, q.style) end
     end
-    word = word or q.dir
-    if q.value == 'none' then remove(n, word)
+    if q.value == 'none' then
+      for _, l in ipairs(legs) do remove(n, l) end
     else
-      found = found or legs_with(n, word)
-      if #found == 0 then found = add(n, Space.face(n, word, Ports.vector(word, n.V), '*'), word) end
       for i, text in ipairs(S.list(q.value or '')) do
-        local l = found[i]
+        local l = legs[i]
         if l and q.inside then l.inner = text ~= '' and text or nil
         elseif l and text:sub(1, 1) == '@' then l.tie = text
         elseif l then Ports.write(l, text) end
       end
     end
   end
+  for side in pairs(some) do number(n, side) end
 end
 
 -- ---------------------------------------------------------------- poses
@@ -99,7 +112,7 @@ local function legs_in_pose(n, pose)
   for _, p in ipairs(n.type.ports) do
     local word = n.time:word(p.alt[math.min(pose, #p.alt)])
     for _, l in ipairs(Space.face(n, p.name, Ports.vector(word, n.V), p.count)) do
-      l.word, l.arrow, l.of_each = word, p.arrow, p.count == '*'
+      l.word, l.arrow, l.sty, l.of_each = word, p.arrow, p.style, p.count == '*'
       legs[#legs + 1] = l
     end
   end
@@ -116,7 +129,7 @@ local function allowed_poses(n)
     for i, l in ipairs(n.poses[pose]) do has[l.word], words[i] = true, l.word end
     local key = table.concat(words, ' ')
     for _, q in ipairs(n.asked) do
-      if q.value ~= 'none' and has[q.dir:match '^[^*]*'] then count = count + 1 end
+      if q.value ~= 'none' and has[S.leg(q.dir)] then count = count + 1 end
     end
     if count > most then best, most = {}, count end
     if count == most and not seen[key] then best[#best + 1], seen[key] = pose, true end

@@ -155,6 +155,15 @@ local function face_of_plane(node, port, dir)
   return legs
 end
 
+-- Which leg of its side is it?  On a tensor with several lines the number of its line.
+function Space.line_of(l)
+  local n, a = l.node, Space.axis(l.dir)
+  local across = a == 1 and n.V or 1
+  if not a or a == 3 and n.V == 2 or n.hi[across] - n.lo[across] < EPS then return l.index end
+  local grain, p = (n.grain or Space.SITE)[across == 1 and 1 or 2], place(l)[across]
+  return floor((across == 1 and p - n.lo[1] or n.hi[across] - p) / grain) + 1
+end
+
 -- The legs of one port.  `count' legs, or * for one on every line of its own lattice, share the
 -- lines of the face evenly.  Rows are counted from the top, columns from the left.
 function Space.face(node, port, dir, count)

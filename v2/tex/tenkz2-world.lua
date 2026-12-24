@@ -35,10 +35,9 @@ end
 -- the options of a picture behind those of all pictures
 function W.options(w, given) return W.unfold(w, given, W.unfold(w, w.options)) end
 
--- legs:  left|up, right|down, up*2, up!, out>  -- alternatives (poses) and multiplicity
-local function read_port(s)
-  local p = { alt = {}, count = '*' }
-  s = S.trim(s)
+-- legs:  left|up, right|down, up*2, up!, out>, up[red]  -- alternatives (poses), multiplicity and look
+local function read_port(o)
+  local p, s = { alt = {}, count = '*', style = o.style }, o.key
   local body, mark = s:match('^(.-)%s*([<>])$')
   if body then s, p.arrow = body, mark end
   local a, n = s:match('^(.-)%s*%*%s*(%d+)$')
@@ -50,8 +49,9 @@ local function read_port(s)
 end
 function W.declare_type(w, name, legs, look)
   local t = { name = name, ports = {}, poses = 1, look = S.options(look) }
-  for _, s in ipairs(S.list(legs)) do
-    local p = read_port(s); t.ports[#t.ports + 1] = p; t.poses = math.max(t.poses, #p.alt)
+  for i, o in ipairs(S.options(legs)) do
+    t.ports[i] = read_port(o)
+    t.poses = math.max(t.poses, #t.ports[i].alt)
   end
   w.types[name] = t
 end
@@ -102,7 +102,9 @@ local function chain(a, b) return a and a ~= '' and (b and b ~= '' and a .. ',' 
 W.chain = chain
 -- .words of what the options are for: those that only it knows;  .untyped : it is a wire
 local function unknown(w, n, o)
-  if o.style then Spell.fail('part', o.key, PART, LOOK, DIR, DIAGONAL) end
+  if o.value and (w.types[o.key] or w.shapes[o.key]) then
+    S.fail('%s  says what a thing is and has no value:  %s', o.key, o.text)
+  elseif o.style then Spell.fail('part', o.key, PART, LOOK, DIR, DIAGONAL) end
   Spell.fail('option', o.key, n.untyped and {} or w.types, w.shapes, w.colours, PART, LOOK, NUMBER,
     SHORT, TONE, DIR, DIAGONAL, n.words or {})
 end

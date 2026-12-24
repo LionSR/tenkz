@@ -1,0 +1,36 @@
+\tnuse{lattices}
+\tndeclare{M,\bar M}{mpo, orange}
+\tndeclare{\rho}{mpo, green}
+\tndeclare{X}{gate, blue}
+\tndeclare{g,g^\dagger}{gate, wide=2, blue}
+\tndeclare{K,K^\dagger}{gate, wide=5, green}
+\tndeclare[circuit]{u,v}{op, wide=2}
+\tndeclare[circuit]{X}{op, green}
+## cond-mat/0406426 Eq. (4) | A density operator from a pure state: each site has a partner that is traced out
+\tn{ M & M & M & M } = \tn{ A : mpo & A : mpo & A : mpo & A : mpo \\ \bar A : mpo & \bar A : mpo & \bar A : mpo & \bar A : mpo }
+## cond-mat/0406426 | One step of cooling or of the evolution in time; then the bonds are made small again
+\tn{ g & & g & \\ M & M & M & M \\ g^\dagger & & g^\dagger & } \approx \tn{ \tilde M & \tilde M & \tilde M & \tilde M }
+## 0803.1447 | Dissipation from gates: the system meets fresh qubits, one after the other
+\circuit{ \rho : qubit & U : tall=2 & & & U : tall=2 & & & U : tall=2 & & \\ |0\rangle & & \ground & |0\rangle & & \ground & |0\rangle & & \ground & : none }
+## 1810.05092 Def. 1 | Two states are in the same phase if local noise drives each of them quickly into the other
+\diagram{ \rho_0 & & \rho_1 \\ e^{t\mathcal L_1} \wire \rho_0, \rho_1 : bend=25 \\ e^{t\mathcal L_0} \wire \rho_1, \rho_0 : bend=25 }
+## 2106.00710 Sec. II | A map that is a network itself: the operator stands between two rows
+\mathcal M(X) = \tn{ M & M & M & M \\ X & X & X & X \\ \bar M & \bar M & \bar M & \bar M }
+## 2106.00710 Fig. 1 | The network is a good approximation on every region of k sites
+\tn{ e^{-\beta H}/Z : gate, wide=7, green & & & & & & \\ k : region, label=below \on (3,1)..(5,1) } \approx \tn{ \rho & \rho & \rho & \rho & \rho & \rho & \rho \\ k : region, label=below \on (3,1)..(5,1) }
+## 2106.00710 Fig. 2 | The evolution of a local operator
+\tn{ K & & & & \\ | & | & X & | & | \\ K^\dagger & & & & } \approx \tn{ M & M & M & M & M \\ | & | & X & | & | \\ \bar M & \bar M & \bar M & \bar M & \bar M }
+## 2106.00710 Fig. 3 | A correlation function in time at finite temperature
+\langle X(t) X \rangle_\beta \approx \tn[trace=y]{ M & M & M & M & M \\ X & X & X & X & X \\ \bar M & \bar M & \bar M & \bar M & \bar M \\ X & X & X & X & X \\ \rho & \rho & \rho & \rho & \rho }
+## 2106.00710 Fig. 4 | Two partitions of the lattice: every small region is well inside a square of one of them
+\code{ \for x=1..8, y=1..8 \\ : region, gray \on (2,3)..(5,6) \\ : region, orange \on (3,2)..(6,5) \\ R : region, green, strong, label=above \on (4,4) \\ \wire (x+.5,.5), (x+.5,8.5) \for x=1,5 \\ \wire (.5,y+.5), (8.5,y+.5) \for y=2,6 \\ \wire (x+.5,.5), (x+.5,8.5) : red \for x=2,6 \\ \wire (.5,y+.5), (8.5,y+.5) : red \for y=1,5 }
+## 2106.00710 Fig. 5 | Two layers of gates are enough inside the light cone
+\circuit[upward]{ u & & u & & u & & u & & u & \\ & v & & v & & v & & v & & \\ & & & & & X & & & & \\ : region, green, clear \future X }
+## 2106.00710 Fig. 9 | Beyond the light cone the network is the identity
+\mathcal M(X) = \tn{ | & | & M & M & M & M & M & | & | \\ | & | & | & | & X & | & | & | & | \\ | & | & \bar M & \bar M & \bar M & \bar M & \bar M & | & | \\ \ell_0 : span, below \on (3,1)..(7,1) }
+## 2007.11174 Fig. 4 | A step of small temperature is a product of terms on one block and on two
+e^{-\beta H} \approx \circuit[downward]{ e^{-\beta H_{12}} : wide=2 & & & & \\ & e^{\beta H_2} : blue & & & \\ & e^{-\beta H_{23}} : wide=2 & & & \\ & & e^{\beta H_3} : blue & & \\ & & e^{-\beta H_{34}} : wide=2 & & \\ & & & e^{\beta H_4} : blue & \\ & & & e^{-\beta H_{45}} : wide=2 & }
+## 2007.11174 Fig. 5 | A cut, a region S around it, and the two couplings that are taken away
+\tn{ : region, blue \on (1,1)..(5,1), (16,1)..(20,1) \\ : region, red \on (6,1)..(15,1) \\ : block, dot, ink \for x=1..20 \\ v_0 \wire (5,1.5), (6,1.5) : bend=60, <-> \\ v_\ell \wire (15,1.5), (16,1.5) : bend=60, <-> \\ : cut \on (12.5,1) \\ L_0 : brace, below \on (1,1)..(5,1) \\ S : brace, below \on (6,1)..(15,1) \\ R_0 : brace, below \on (16,1)..(20,1) }
+## 1406.2973 Fig. 1 | Two clusters that meet: what they say about the lattice contradicts somewhere along the dashed line
+\graph{ \wire (x,0), (x,4) : gray \for x=0..5 \\ \wire (0,y), (5,y) : gray \for y=0..4 \\ : band, blue \on (1,0)--(1,3)--(2,3) \\ : band, blue \on (1,1)--(2,1)--(2,2)--(1,2) \\ : band, orange \on (2,4)--(2,3)--(4,3)--(4,0) \\ : band, orange \on (3,3)--(3,2) \\ : band, orange \on (3,1)--(5,1) \\ \wire (1,1), (1,2) : heavy \\ \wire (3,1), (4,1) : heavy \\ \wire (1,2), (1,3), (4,3), (4,1) : dashes }

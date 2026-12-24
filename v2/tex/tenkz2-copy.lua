@@ -5,8 +5,8 @@
 --   \cell : name=p \at (0,2) \\ \wire p.A, C    a copy with a name, and a tensor in it
 --
 -- A copy is moved as a whole: the corner (1,1) of its rows, or the point (0,0) if it has no rows, comes
--- to the place.  The names in a copy are its own.  Its options go to everything in it, before what is
--- written there.  What two copies have in common, a tensor or a piece of a wire, is there once.
+-- to the place.  The names in a copy are its own.  What two copies have in common, a tensor or a piece of a
+-- wire, is there once.
 --
 -- Names are replaced by places here, so that nothing behind the reader knows of copies.
 --
@@ -43,11 +43,10 @@ local function with_places(item, names)
   end
   for i, part in ipairs(S.split(item, '--')) do
     part = S.trim(part)
-    local who, word = part:match '^(.-)(%.%a+)$'
-    if not who then who, word = part:match '^(.-)(%.%b())$' end
+    local who, word = S.leg_of(part)
     local place = place_of(part)
-    if place then word = '' else place = place_of(who or part) end
-    parts[i] = place and write(place) .. (word or '') or part
+    if place then word = nil else place = place_of(who or part) end
+    parts[i] = place and write(place) .. (word and '.' .. word or '') or part
   end
   return table.concat(parts, '--')
 end
@@ -109,15 +108,6 @@ local function moved(p, by, V)
   local out = flat and { q[1], q[V] } or q
   out.grain, out.whole = p.grain, p.whole
   return out
-end
-
--- the options of a copy, and its name
-local function options_of(mods)
-  local rest, name = {}, nil
-  for _, o in ipairs(mods) do
-    if o.key == 'name' and not o.style then name = o.value else rest[#rest + 1] = o end
-  end
-  return rest, name
 end
 
 -- ---------------------------------------------------------------- wires of several copies
@@ -190,12 +180,11 @@ local function new_parts(wire, V, drawn, mine)
 end
 
 -- Adds the cells of a copy to those of the picture.
---   how  .place .grain      where it goes, in which lattice;  .mods  its options
+--   how  .place .grain      where it goes, in which lattice;  .name  its name
 --        .repeated          is it one of several?
 --        .clauses           the clauses of modules, which have references too
 --        .V                 the axis of the rows
 function Copy.add(cells, copy, how)
-  local mods, name = options_of(how.mods)
   local V, g, corner = how.V, how.grain or Space.SITE, copy.rows > 0 and 1 or 0
   local by = in_space(how.place, V)
   by[1], by[V] = g[1] * (by[1] - corner), g[2] * (by[V] - corner)
@@ -209,7 +198,6 @@ function Copy.add(cells, copy, how)
   local function take(list, out)
     for _, c in ipairs(list) do
       change(c, how.clauses, f)
-      c.mods = table.move(c.mods, 1, #c.mods, #mods + 1, { table.unpack(mods) })
       for _, part in ipairs(c.path and new_parts(c, V, cells.drawn, mine) or { c }) do
         cells.free = cells.free + 1
         part.id, part.repeated = 'free ' .. cells.free, c.repeated or how.repeated
@@ -220,8 +208,8 @@ function Copy.add(cells, copy, how)
   take(copy, cells); take(copy.lines, cells.lines); take(copy.wires, cells.wires)
   for piece in pairs(mine) do cells.drawn[piece] = true end
   table.move(copy.caps, 1, #copy.caps, #cells.caps + 1, cells.caps)
-  if name then for _, n in pairs(names) do
-    local text = name .. '.' .. n.text
+  if how.name then for _, n in pairs(names) do
+    local text = how.name .. '.' .. n.text
     cells.names[key(text)] = { text = text, place = n.place }
   end end
 end

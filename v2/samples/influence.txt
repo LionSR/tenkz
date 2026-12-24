@@ -1,0 +1,42 @@
+\tndeclare{F}{brick, box, gray, strong, label=none}
+\tndeclare{G}{block, box, gray, strong, label=none}
+\tntype{kick}{up, down}[square, blue, strong]
+\tntype{pair}{left, right}[ring, red, strong]
+\tntype{spin}{left, right, up, down}[dot, green, strong]
+\tntype{moment}{up, down, right}[round]
+\tndeclare{A}{moment, orange, strong}
+\tndeclare{B}{moment, green, strong}
+\tndeclare{v}{state, down, tri-up}
+\tndeclare{w}{state, up, tri-down}
+\tntype{memory}{left, right, up, down}[blue, box, label=none]
+\tntype{fresh}{left, up}[blue, strong, box, label=none]
+\tndeclare{b_k,b_4,b_3,b_2,b_1}{memory, label=inside}
+\tndeclare{b_0}{fresh, label=inside}
+\tndeclare{\rho}{mps, red}
+\tndeclare{I}{block, violet}
+\tndeclare{M}{mpo, box, label=none}
+\tndeclare{\Psi}{mps, label=none}
+\tndeclare[circuit]{\rho_0}{op, tall=2, in=none}
+\tndeclare[circuit]{\mathcal A_0,\mathcal A_1,\mathcal A_{k-1}}{op, red}
+\tndeclare[circuit]{U_1,U_2,U_k}{op, green, tall=2}
+
+## 1512.00589 Fig. 1 | A process: an environment remembers what is done to the system at every step
+\circuit{ \rho_0 & & U_1 & & U_2 & \cdots & & U_k & \ground \\ & \mathcal A_0 & & \mathcal A_1 & & \cdots & \mathcal A_{k-1} & & \\ \mathcal T : region, clear, green \on (1,2)..(9,2), (1,1), (3,1), (5,1), (8,1) }
+## 1512.00589 Fig. 6 | The process as a state: at every step a half of a new pair is swapped in
+\circuit{ \rho_0 & & U_1 & & U_2 & & \ground \\ & \times : link=1 & & \times : link=3 & & & \\ ( & \times : link=-1 & & & & & \\ & & & & & & \\ ( & & & \times : link=-3 & & & \\ & & & & & & \\ \Upsilon : brace \on (7,1)..(7,5) }
+## 1711.09641 Fig. 1(c) | Every step of time adds a row; a moment that is long ago is summed over and forgotten
+\tn{ : memory \for x=1..7, y=1..8 \where x<y and x>y-5 \\ : fresh \for x=2..8, y=2..8 \where x=y \\ : memory, left=none, right=none \at (1,1) \\ \rho : left=none, right=none \at (1,0) \\ : memory, left=none \at (1,2), (1,3), (1,4), (1,5), (2,6), (3,7), (4,8) \\ : end, ring \at (1,6), (2,7), (3,8) \\ "the state at $t$" : region, red \on (1,0)..(4,4) }
+## 1711.09641 Fig. 1(e) | One step of time: a row acts on the state of the last moments
+\tn{ : end, ring & & & & \\ b_4 : left=none & b_3 & b_2 & b_1 & b_0 \\ \rho : left=none & \rho & \rho & \rho : right=none & } = \tn{ \rho : left=none & \rho & \rho & \rho : right=none }
+## 2009.10105 Fig. 3 | Floquet dynamics with both branches folded: one column is the transfer matrix in space
+\tn{ : spin \for x=1..9..2, y=2..8..2 \\ : pair \for x=2..8..2, y=2..8..2 \\ : kick \for x=1..9..2, y=3..7..2 \\ \bullet \at down \\ \circ \at up \\ \tilde T : region, blue \on (5,1)..(6,9) }
+## 2009.10105 Eq. (15) | Self-consistency: one more spin does not change the influence of a long chain
+\tn{ I : tall=7, right_{1,3,5,7} & : spin & : pair \\ & : kick & \\ & : spin & : pair \\ & : kick & \\ & : spin & : pair \\ & : kick & \\ & : spin & : pair \\ \circ \at up \\ \bullet \at down } = \tn{ I : tall=7, right_{1,3,5,7} & \\ & \\ & \\ & \\ & \\ & \\ & }
+## 2112.14264 Eq. (S12) | The folded circuit: a transfer matrix along the light cone
+\tn[diagonal]{ F \for x=1..8, y=1..8 \where x+y>5 and x+y<10 and abs(x-y)<6 \\ \circ \at up_{k+1}, right_k \for k=1..6 \\ \bullet \at left_{k+2}, down_k \for k=1..5 \\ T : band, blue, label=above \on (2,4)--(5,4) }
+## 2112.14264 Eqs. (S14), (S15) | An exact influence matrix: its two tensors pass through a gate and change places
+\tn{ B & G : tall=2, left*2, right*2 \\ A & } = \tn{ A \\ B } \qquad \tn{ v \\ A & : end, dot & : block, dot, right } = \tn{ v \\ B } \qquad \tn{ B & G : wide=2, left, right, down*2 & \\ w & : end, dot & : end, dot } = \tn{ A \\ w }
+## 2112.14264 Eqs. (S29), (S31) | So the light cone is a matrix product state in time
+\tn[diagonal]{ F \for x=1..5, y=1..5 \where x+y>5 \\ \circ \at up \\ \bullet \at down, left } = \tn{ v \\ A \\ A \\ A \\ A \\ A \\ w }
+## 2201.08402 Fig. 1 | A local operator after a time: the folded network, and what the light cone leaves of it
+\tn[closed]{ M \for x=1..9, y=2..6 \\ \Psi \for x=1..9 \\ O : state, down, red \at (5,7) \\ \circ \at up \\ E_O : region, red \on (5,1)..(5,7) } = \tn[closed]{ M \for x=1..11, y=2..6 \where abs(x-6)<7-y \\ \Psi \for x=1..11 \\ O : state, down, red \at (6,7) \\ \circ \at up }

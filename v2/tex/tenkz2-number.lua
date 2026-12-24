@@ -97,7 +97,7 @@ end
 
 -- ---------------------------------------------------------------- loops
 -- the values of  1..4 ,  0..x..2 ,  1,3,7  or  (0,0),(1,2)
-local function range(s, env)
+function Number.values(s, env)
   local a, b = s:match '^(.-)%.%.(.*)$'
   local out = {}
   if not a then
@@ -132,7 +132,7 @@ function Number.each(bindings, where, env, visit)
       return
     end
     local values = vars[k].value
-    for _, v in ipairs(range(values, inner)) do
+    for _, v in ipairs(Number.values(values, inner)) do
       inner[vars[k].key] = v
       go(k + 1)
     end
@@ -153,7 +153,7 @@ function Number.define(bindings)
         for i, x in ipairs { ... } do inner[names[i] or i] = x end
         return Number.value(v.value, inner)
       end
-    else out[v.key] = range(v.value, out)[1] end
+    else out[v.key] = Number.values(v.value, out)[1] end
   end
   return out
 end
@@ -179,7 +179,7 @@ local function operand(s, i, env)
   i = s:match('^%s*()', i)
   local j = s:match('^%d+%.%d+()', i) or s:match('^%d+()', i)
   if j then return j, false end
-  if s:sub(i, i) == '-' then return operand(s, i + 1, env) end
+  if s:match('^%-[^%-]', i) then return operand(s, i + 1, env) end
   if s:sub(i, i) == '(' then return arguments(s, i + 1, env) end
   local word, k = s:match('^(%a+)()', i)
   if not word then return nil end
@@ -193,7 +193,7 @@ end
 function expression(s, i, env)
   local j, bound = operand(s, i, env)
   while j do
-    local k = s:match('^%s*[%+%-%*/]()', j)
+    local k = not s:find('^%s*%-%-', j) and s:match('^%s*[%+%-%*/]()', j)          -- p--q  is a wire
     local e, b
     if k then e, b = operand(s, k, env) end
     if not e then return j, bound end
@@ -225,7 +225,7 @@ function Number.fill(s, env)
     elseif #t > 1 and t:sub(1, 1) == '"' then
       t = t:gsub('%$([^$]*)%$', function(x) return '$' .. Number.fill(x, env) .. '$' end)
     elseif t == '(' and before:match '[%w)}]%s?$' then     -- H(x) : x stands in the brackets of H
-    elseif t:match '^[%w(]' or t == '-' and before:match '[(,{=:[<>]' then
+    elseif t:match '^[%w(]' or t == '-' and before:match '[(,{=:[<>]$' then
       local word = s:match('^%a+', i)
       local k, bound
       if not script then k, bound = expression(s, i, env) end

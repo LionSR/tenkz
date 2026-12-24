@@ -52,7 +52,10 @@ end
 N.hook('join', function(net)
   local kept = {}
   for _, m in ipairs(net.remarks) do
-    if not (m.corners and m.look.checks) or cut_off(m) then kept[#kept + 1] = m end
+    if not (m.corners and m.look.checks) or cut_off(m) then kept[#kept + 1] = m
+    elseif not m.cell.repeated then
+      S.fail('there are no qubits at the corners of  %s', S.trim(m.cell.source))
+    end
   end
   net.remarks = kept
 end)

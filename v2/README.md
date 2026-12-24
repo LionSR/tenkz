@@ -72,7 +72,7 @@ leg toward the other; the other legs are open. Nothing is said about coordinates
 names; a declared name keeps its type under indices and `\bar`, `\tilde`, `^\dagger`. In a cell, `A : mpo`
 says it on the spot. Names are those of tensors, in `\tn`, `\braid` and `\tree`; gates, objects, vertices and
 qubits are declared by `\tndeclare[circuit]{...}{...}`, `[diagram]`, `[graph]` and `[code]`. Legs are directions; `a|b` lets the tensor
-turn to where its neighbour is, `up!` is one leg however wide the tensor, `up*2` two.
+turn to where its neighbour is, `up!` is one leg however wide the tensor, `up*2` two; `down[red]` is a leg with a look.
 
 | type | legs | | type | legs |
 |---|---|---|---|---|
@@ -106,8 +106,8 @@ Modifiers on legs:
 |---|---|
 | `up`, `up=none` | add a leg, remove it |
 | `up=i`, `left={i,j}` | label a leg, several legs |
-| `up*3`, `down*{1,4}={i,j}` | three legs; legs under the columns 1 and 4, and no others |
-| `right*{2}[double]=i` | the look of the second leg; the others stay as they are |
+| `up*3` | three legs |
+| `up_2=i`, `up_{1,4}[red]`, `up_{2..5}=none` | the second leg, the first and the fourth, a range: name them, give them a look, remove them; the others stay as they are. `up_4` counts columns, `right_2` rows |
 | `right=>j` | an arrow out of the tensor (`<` into it, `/` a stroke) |
 | `(1,1)=\mu` | a leg in any direction |
 | `left=@x ... right=@x` | ties two legs together |
@@ -180,7 +180,6 @@ picture has the same network, and a proof the same meaning, under every sheet.
 | `title="..."`, `caption="..."` | a text above, below |
 | `axis=A`, `axis=middle` | what stands on the axis of the formula |
 | `let={r=1.6, p(k)=(60*k:r)}` | constants and functions for the coordinates |
-| `unit=1` | the step of the coordinates, in em |
 | `draw={...}` | TikZ code on top; `1-2` is the tensor in column 1 of line 2, `q` one with `name=q` |
 
 and the layouts
@@ -209,7 +208,8 @@ After the rows a line may say what the cells cannot:
 | line | meaning |
 |---|---|
 | `\wire A, B` | a wire between two tensors; several of them part by themselves |
-| `\wire A.up, (1,2), (3,2), C.up` | from leg to leg through corners, rounded with `: smooth` |
+| `\wire A--B, B--C, C--D--E` | three wires with the same options |
+| `\wire A.up, (1,2), (3,2), C.up` | from leg to leg through corners, rounded with `: smooth`; `A.up_2` is the second leg |
 | `\wire (0,0), (2,1)`, `\wire (0,0)..(2,1)` | a line that meets no tensor, a rectangle; `, cycle` closes a line |
 | `X \at A--B`, `X \at A.right`, `X \at e` | a tensor on a wire: between two tensors, at a leg, on the one with `name=e` |
 | `k \wire A, B`, `: start=i`, `: end=j` | its name, once and where there is room, and texts at its ends, beyond a point; `: below` is a side of it |
@@ -277,7 +277,8 @@ right, y up (back in space) and z up. Loops, conditions and arithmetic are ordin
 |---|---|
 | `T : mods \at (x,y) \for x=1..4, y=1..3 \where x<y` | tensors; without `\at` the variables `x`, `y`, `z` are the site; `\at` may also have a list of places |
 | `T : mods \on (1,1)..(2,2), (3,1)` | one tensor over a union of boxes |
-| `\circ \at left, down`, `a : dot \at down*{3}` | a tensor with one leg at every open leg of a side, another one at the third of them |
+| `\circ \at left, down`, `a : dot \at down_3` | a tensor with one leg at every open leg of a side, another one at the third of them |
+| `\circ : end \at A.up` | the same at one leg of one tensor: what has a single leg ends the wire, anything else lets it go on |
 | `: red \face (0,0), (1,0), (1,1)`, `\face (0,0)..(2,1)` | a surface: a polygon, a rectangle, or with `: ellipse` the ellipse in it |
 | `(x+1/2,y)`, `(45*k:2)`, `A_{k+1}` | arithmetic in points, polar points, in names |
 | `p+(0,1)`, `(p+q)/2`, `(4,4)+(30:1.7)` | points are values: sums, multiples, the middle of two |
@@ -295,14 +296,18 @@ places, a loop. It may use other words, and other words may use it:
 \tndefine{\hexagon}{ \circ \at (60*k:1) \for k=0..5 \\ \wire {(60*k:1) \for k=0..6} }
 \tndefine{\flake}{ \hexagon : blue \at (0,0) \\ \hexagon \at (60*k+30:1.7320508) \for k=0..5 }
 \tndefine{\cell}{ A : mps & B : mps }
-\[ \graph[unit=1.6]{ \flake \at (0,0) } \qquad
+\[ \graph{ \flake \at (0,0) } \qquad
    \tn{ \cell : red, name=p \at (1,1) \\ \cell : name=q \at (1,3) \\ \wire p.B, q.B : bend=-60 } \]
 ```
 
 * The first cell of the first row stands at the place, or the point `(0,0)` if the word has no rows.
-* The options are those of everything in the copy, unless it says otherwise itself.
+* The options are those of everything in the word, with `\at` or without, and count more than what is written there.
 * Names are local. `p.B` is the `B` in the copy `p`, and `p.q.B` that of a copy in it.
 * What two copies share, a site or a wire, is there once: a lattice is copies of its cell.
+
+`\tnuse{lattices}` loads a few such words that many papers draw: `\grid{n}{m}` and `\links{n}{m}`, the lines of a square
+lattice, bare and with a qubit on every edge; `\comb{n}{m}` and `\comblinks{n}{m}`, the same for hexagons in the layout
+`honeycomb`; and `\cube`.
 
 **Coarse sites.** Renormalization makes one site of several. A line that begins with `\coarse{2}` is written on a
 lattice of blocks: each of its cells covers two columns, in a plane two by two sites, and has one leg where a
@@ -434,7 +439,7 @@ A wire runs from the first cell to the last, starts at a ket and ends at a bra o
 `link=none` none. `U : tall=2` covers two wires, `left=/n` draws a bundle, `t : cut \on (3.5,1)..(3.5,3)`
 a slice through three wires, `q_1 : qubit` names a wire, and at `: none` there is none.
 
-A gate on wires that are not side by side lets the others pass: `U : tall=3, in*{1,3}, out*{1,3}`. `in[inside]={x,y}` writes
+A gate on wires that are not side by side lets the others pass: `U : tall=3, in_2=none, out_2=none`. `in[inside]={x,y}` writes
 the names of its inputs in the box, `out[inside]={x, y\oplus f(x)}` of its outputs. `(` in front of two wires is a Bell pair,
 `\ground` a qubit that is lost.
 
@@ -628,6 +633,7 @@ this true, and the order of the files too: each uses only those before it.
 | **code** | `xcheck zcheck check surface edges hexagons hole`, layouts `code triangular` | `tiling`: an area becomes qubits and checks; checks end at boundaries and holes; `[[n,k]]`, commutation, logical operators |
 | **diagram**, **graph** | `object`, layouts `diagram`, `graph` | |
 | **zx** | `z x h`, the edge `hadamard` | |
+| **lattices** | `\grid \links \comb \comblinks \cube`, the layout `honeycomb`; not loaded by itself | |
 | **braid**, **tree** | layouts `braid`, `tree` | words and brackets become rows and lines |
 
 A picture goes through these files in this order:
@@ -636,7 +642,7 @@ A picture goes through these files in this order:
 |---|---|---|
 | **read** | `syntax` `number` `copy` `read` `language` | the source as cells and lines, all loops carried out |
 | **contract** | `world` `theme` `time` `cell` `ports` `empty` `refer` `way` `line` `rim` `cross` `net` | tensors with legs, which leg meets which, and which lines cross |
-| **lay out** | `size` `frame` `ends` `outline` `layout` | places and sizes on paper |
+| **lay out** | `size` `room` `frame` `ends` `outline` `layout` | places and sizes on paper |
 | **draw** | `pen` `course` `weave` `tube` `strand` `leader` `notes` `draw` | strokes, written as TikZ code |
 
 `space` `geometry` `path` are the arithmetic of sites, points and curves, and `measure` holds the proportions of a

@@ -66,13 +66,22 @@ local function wires(text)
   return wire
 end
 
-local function wire_of(net, cell)
-  local sideways, typed
+-- the options of a cell with those of its type in place of the name, and whether it names one
+local function options_of(net, cell)
+  local out, typed = {}, false
   for _, o in ipairs(cell.mods) do
-    sideways = sideways or o.key == 'tall'
-    typed = typed or not o.value and net.world.types[o.key]
+    local type = not o.value and net.world.types[o.key]
+    typed = typed or type
+    for _, given in ipairs(type and type.look or { o }) do out[#out + 1] = given end
   end
-  for _, o in ipairs(cell.mods) do
+  return out, typed
+end
+
+local function wire_of(net, cell)
+  local options, typed = options_of(net, cell)
+  local sideways
+  for _, o in ipairs(options) do sideways = sideways or o.key == 'tall' end
+  for _, o in ipairs(options) do
     if o.key == 'perm' then return permutation(o.value, sideways)
     elseif o.key == 'wires' then return wires(o.value) end
   end
@@ -133,7 +142,7 @@ end
 local CROSSED = { over = true, under = true }      -- which one of its wires is above
 local function read_wire(net, n, cell, wire, side)
   local mods = {}
-  for _, o in ipairs(cell.mods) do
+  for _, o in ipairs((options_of(net, cell))) do
     if o.key ~= 'perm' and o.key ~= 'wires' then mods[#mods + 1] = o end
   end
   n.kind, n.wire, n.cup, n.words, n.untyped = 'wire', wire, side, CROSSED, true

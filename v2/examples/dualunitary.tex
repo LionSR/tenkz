@@ -43,11 +43,11 @@ With the normalized trace, and for operators without a trace,
 Above $a$ the gates outside its light cone are gone by \eqref{time}. Read across space, the right line of gates goes as well:
 \begin{tnproof}[diagonal]
   \tn{ F \for x=1..4, y=1..4 \where x+y<6 \\ \circ \at left, right, up, down
-      \\ a : dot \at down*{1} \\ b : dot \at up*{1} }
+      \\ a : dot \at down_1 \\ b : dot \at up_1 }
   \by{\eqref{space}, \eqref{one}} \tn{ F \for x=1..3, y=1..4 \where x+y<6 \\ \circ \at left, right, up, down
-      \\ a : dot \at down*{1} \\ b : dot \at up*{1} }
+      \\ a : dot \at down_1 \\ b : dot \at up_1 }
   \by{\eqref{space}, \eqref{one}} \tn{ F \for x=1..2, y=1..4 \where x+y<6 \\ \circ \at left, right, up, down
-      \\ a : dot \at down*{1} \\ b : dot \at up*{1} }
+      \\ a : dot \at down_1 \\ b : dot \at up_1 }
   \by{\eqref{space}, \eqref{one}} \tn{ F \for y=1..4 \\ \circ \at left, right \\ a : dot \at down \\ b : dot \at up }
 \end{tnproof}
 
@@ -55,9 +55,9 @@ Above $a$ the gates outside its light cone are gone by \eqref{time}. Read across
 The operator $b$ stands at another place. Now the left line of gates goes too, and $a$ is alone:
 \begin{tnproof}[diagonal]
   \tn{ F \for x=1..4, y=1..4 \where x+y<6 \\ \circ \at left, right, up, down
-      \\ a : dot \at down*{1} \\ b : dot \at up*{2} }
+      \\ a : dot \at down_1 \\ b : dot \at up_2 }
   \by{\eqref{space}, \eqref{one}} \tn{ F \for x=1..2, y=1..4 \where x+y<6 \\ \circ \at left, right, up, down
-      \\ a : dot \at down*{1} \\ b : dot \at up*{2} }
+      \\ a : dot \at down_1 \\ b : dot \at up_2 }
   \by{\eqref{space}, \eqref{one}, \eqref{zero}} 0
 \end{tnproof}
 \end{document}

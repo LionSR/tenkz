@@ -26,7 +26,7 @@
 ## 1606.00608 | The structure of a fixed point: a sum of products, up to an isometry
 \tn{ \mathcal K } = \bigoplus_k \; \tn{ U^\dagger & \\ l_k & r_k \\ U & } \qquad \eta_{k,h} = \tn{ r_h & l_k } \ge 0
 ## 1606.00608 | The channels act in the middle: a pair of factors is traced out, others are prepared
-\diagram[rowgap=2.6]{ \bigoplus_{k,h} \tn{ l_k & r_k & l_h & r_h } \\ \bigoplus_{k,h} a_k b_h \; \tn{ l_k & r_h } \\ \bigoplus_{k,l,h} \tn{ l_k & r_k & l_l & r_l & l_h & r_h } \\ \mathcal T_0 \wire (1,3), (1,2) \\ \mathcal T_2 \mathcal T_1 \wire (1,2), (1,1) }
+\diagram{ \bigoplus_{k,h} \tn{ l_k & r_k & l_h & r_h } \\ \bigoplus_{k,h} a_k b_h \; \tn{ l_k & r_h } \\ \bigoplus_{k,l,h} \tn{ l_k & r_k & l_l & r_l & l_h & r_h } \\ \mathcal T_0 \wire (1,3), (1,2) \\ \mathcal T_2 \mathcal T_1 \wire (1,2), (1,1) }
 ## 1606.00608 | An inverse on the physical legs leaves two bent wires
 \tn{ A^{-1} : mps, down \\ A } = \tn{ ) & ( \\ & } \qquad
 \tn{ K^{-1} : mpo, down*2 \\ K : up*2 } = \tn{ ) & | & ( \\ & | & }
@@ -49,4 +49,4 @@ d_\alpha = \tn[trace]{ M_\alpha : trace & \tilde M : trace & \cdots & \tilde M :
 ## 1606.00608 | The tensor of the boundary: ket over bra, and their bonds on one side joined
 M = \tn[peps]{ T \at (1,1,1) \\ \bar T \at (1,1,0) \\ \wire T.left, \bar T.left \\ "ket" : right \on T.right \\ "bra" : right \on \bar T.right }
 ## 1606.00608 | The property of the plane becomes that of the boundary: a site is traced out, or put in
-\diagram[gap=5, rowgap=3]{ \tn[peps]{ T \at (1,y,1) \for y=1..2 \\ \bar T \at (1,y,0) \for y=1..2 \\ V \on (2,1,1)..(2,2,1) \\ V^\dagger \on (2,1,0)..(2,2,0) \\ \wire (1,y,1).left, (1,y,0).left \for y=1..2 } & \tn[peps]{ T \at (1,1,1) \\ \bar T \at (1,1,0) \\ \wire T.left, \bar T.left } \\ \mathcal S \wire (1,1), (2,1) \\ \mathcal T \wire (2,1), (1,1) }
+\diagram{ \tn[peps]{ T \at (1,y,1) \for y=1..2 \\ \bar T \at (1,y,0) \for y=1..2 \\ V \on (2,1,1)..(2,2,1) \\ V^\dagger \on (2,1,0)..(2,2,0) \\ \wire (1,y,1).left, (1,y,0).left \for y=1..2 } & \tn[peps]{ T \at (1,1,1) \\ \bar T \at (1,1,0) \\ \wire T.left, \bar T.left } \\ \mathcal S \wire (1,1), (2,1) \\ \mathcal T \wire (2,1), (1,1) }

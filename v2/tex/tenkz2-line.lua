@@ -91,10 +91,11 @@ end
 local function leg_at(net, c)
   local n, word = c.node, c.word
   if not word then return free_leg(n, c.p) end
-  for _, l in ipairs(n.legs) do if l.word == word and not (l.to or l.routed) then
+  for _, l in ipairs(Ports.called(n, word)) do if not (l.to or l.routed) then
     l.routed = true
     return l
   end end
+  if S.leg(word) ~= word then S.fail('the leg  %s.%s  has a wire', n.text, word) end
   local l = Space.face(n, word, Ports.vector(word, net.V), 1)[1]
   l.word, l.routed = word, true
   n.legs[#n.legs + 1] = l

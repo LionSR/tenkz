@@ -39,7 +39,7 @@ P = \sum_n\; \tn{ A_L & A_L & ) & | & ( & A_R \\ \bar A_L : down & \bar A_L : do
 ## 2410.19541 (7) | A cut of bounded rank
 \tn{ A_1 & A_2 & \cdots & A_N \\ \le D : cut \on (2.5,1) }
 ## 2410.19541 (8) | Sites that are permuted
-\tn[gap=.4]{ | & | & | & | & | & | \\ : wide=6, perm={1,4,2,5,3,6} & & & & & \\ A & A & A & A & A & A }
+\tn{ | & | & | & | & | & | \\ : wide=6, perm={1,4,2,5,3,6} & & & & & \\ A & A & A & A & A & A }
 ## 2203.12563 (3) | Decomposition of a product by thin bars
 \tn{ O_a \\ O_b } = \sum_{c,\mu}\; \tn{ V_{ab}^{c\mu} : fuse, bar & O_c : mid & W_{ab}^{c\mu} : split, bar \\ & & }
 ## 2203.12563 (7) | A symmetry of a state with a boundary

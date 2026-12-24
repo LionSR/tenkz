@@ -13,7 +13,7 @@
 ## 1603.03039 MPS from a state | A state becomes a matrix product state
 \tn{ \psi : state, wide=4 & & & } = \tn[closed]{ A^{[1]} & A^{[2]} & A^{[3]} & A^{[4]} }
 ## 1603.03039 AKLT | Projected entangled pairs
-\tn[gap=.5]{ P : isometry & & P : isometry & & P:isometry & }
+\tn{ P : isometry & & P : isometry & & P:isometry & }
 ## 1603.03039 canonical form | Left and right canonical tensors with weights
 \tn{ \Lambda & \Gamma & \Lambda & \Gamma & \Lambda }
 ## 1603.03039 expectation value | An operator between two layers

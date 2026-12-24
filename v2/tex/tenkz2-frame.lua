@@ -11,6 +11,7 @@
 --          .size .gap .rowgap  the size of a cell, and the gaps between columns and rows
 --          .flat               columns and rows are parallel to the edges of the paper
 --          .solid              wires have a depth, the near ones are drawn over the far ones
+--          .points             nothing here has a label in it, so nothing is as large as a cell
 --          .map                a function instead of rulers and axes
 --          .looped[a]          wires along a are closed by loops
 --          .loop_side          the side of a loop around the only row               (see free_side)
@@ -19,6 +20,7 @@ local Number = require_tenkz 'number'
 local Space = require_tenkz 'space'
 local G = require_tenkz 'geometry'
 local Size = require_tenkz 'size'
+local Room = require_tenkz 'room'
 local M = require_tenkz 'measure'
 local Frame = {}
 Frame.__index = Frame
@@ -38,6 +40,32 @@ local function stops(net)
   return #wires > 0 and wires or strings
 end
 
+-- everything drawn: tensors, lines and faces
+local function drawn_things(net, tensors)
+  local list = { tensors }
+  for _, line in ipairs(net.drawn) do for _, c in ipairs(line.stops) do
+    if not line.acts then list[#list + 1] = { lo = c.p, hi = c.p } end
+  end end
+  for _, m in ipairs(net.remarks) do if m.corners and m.lo then list[#list + 1] = m end end
+  return list
+end
+
+-- Is it a drawing in space, and no layers of tensors?  Then it has points only, or an edge or a face that
+-- is given by its corners goes up.
+local function is_drawing(net, nodes, up)
+  local points = true
+  for _, n in ipairs(nodes) do points = points and n.class ~= 'label' end
+  if points then return true end
+  for _, line in ipairs(net.drawn) do for i = 2, #line.stops do
+    local c, d = line.stops[i - 1], line.stops[i]
+    if not (line.acts or c.node or d.node) and abs(c.p[up] - d.p[up]) > EPS then return true end
+  end end
+  for _, m in ipairs(net.remarks) do
+    if m.corners and m.lo and m.hi[up] - m.lo[up] > EPS then return true end
+  end
+  return false
+end
+
 -- tensors and pieces of wire that stand on sites, not on wires
 local function placed(net)
   local list = {}
@@ -52,7 +80,10 @@ function Frame:survey()
   if bare and #lines == 0 then lines[1] = { lo = { 1, 1, 1 }, hi = { 1, 1, 1 } } end
   local all = Space.hull(bare and lines or self.nodes)
   self.lo, self.hi, self.free = all.lo, all.hi, { bare, [self.V] = bare }
-  self.layered = self.hi[O] - self.lo[O] > EPS
+  self.points = is_drawing(net, self.nodes, O)
+  local deep = self.points and Space.hull(drawn_things(net, all)) or all
+  self.layered = deep.hi[O] - deep.lo[O] > EPS
+  if self.layered then self.lo[O], self.hi[O] = deep.lo[O], deep.hi[O] end
   if not bare and #lines > 0 and self:is_metric() then
     local more = Space.hull { all, Space.hull(lines) }
     for _, a in ipairs { 1, self.V } do self.lo[a], self.hi[a] = more.lo[a], more.hi[a] end
@@ -69,11 +100,11 @@ function Frame:survey()
   end end
 end
 
--- One ruler with the same steps on both axes, unless the rows are rows of a matrix or, seen from
--- the side, lattices of several scales.
+-- One ruler with the same steps on all axes, unless the rows are rows of a matrix or, seen from
+-- the side, lattices of several scales, or tensors stand in layers.
 function Frame:is_metric()
   local opt = self.net.opt
-  if opt.map or self.layered or tonumber(opt.shear or '') then return false end
+  if opt.map or self.layered and not self.points or tonumber(opt.shear or '') then return false end
   for _, n in ipairs(self.nodes) do
     if n.matrix or self.V == 3 and n.grain and n.grain[1] > 1 then return false end
   end
@@ -114,8 +145,8 @@ function Frame:spacing()
   local _, along = self:room_on_wires(self.V)
   local table_like = self.V == 3 and not opt.map   -- a lattice has equal gaps
   self.size, self.gap = st.size, max(st.gap, table_like and 0 or across)
-  local rows = self.hi[2] - self.lo[2] + 1
-  local stagger = self.layered and self.V == 2 and not opt.flat and max(2, min(4, rows))
+  local staggered = self.layered and self.V == 2 and not opt.flat and not self:is_metric()
+  local stagger = staggered and max(2, min(4, self.hi[2] - self.lo[2] + 1))
   local rowgap = tonumber(opt.rowgap or '') or st.rowgap
   self.shear = tonumber(opt.shear or '') or 0
   if stagger then
@@ -125,8 +156,7 @@ function Frame:spacing()
   else
     self.rowgap = max(rowgap or M.grid.row * st.gap, table_like and 0 or along)
   end
-  self.unit = tonumber(opt.unit or '')
-  if (self.free[1] or self.free[self.V]) and not rowgap or self.unit or self:is_metric() then
+  if (self.free[1] or self.free[self.V]) and not rowgap or self:is_metric() then
     self.gap = max(self.gap, across, along)
     self.free[1], self.free[self.V], self.rowgap = true, true, self.gap
   end
@@ -162,10 +192,16 @@ local function scale(lo, hi, room, step)
   return r
 end
 
--- A step of coordinates: what was asked for, or room for the tensors and the gap between them,
--- but enough for lines between points.
-function Frame:step(needed)
-  return self.unit or self.net.opt.gap and needed or max(needed, M.unit)
+-- A step of coordinates is the size of a tensor and the gap behind it.  Unless the picture itself says
+-- how large that is, it is enough for lines between points and for all texts.
+function Frame:step(size, gap)
+  if self.net.spaced then return size + gap end
+  local x, y, z = table.unpack(self.E)
+  local function on_paper(p)
+    return { p[1] * x[1] + p[2] * y[1] + p[3] * z[1], p[1] * x[2] + p[2] * y[2] + p[3] * z[2] }
+  end
+  local solid = self.points and self.layered
+  return max(size + gap, M.step, Room.least_step(self.net, self.sizes, on_paper, solid))
 end
 
 -- The width a tensor wants of each of its columns, and the height of its rows.  One over
@@ -208,7 +244,7 @@ function Frame:rows()
   local V, room = self.V, {}
   if self.free[V] then
     local h = self.free[1] and self:largest() or widest(self.nodes, 'h')
-    self.R[V] = scale(self.lo[V], self.hi[V], h, self:step(h + self.rowgap))
+    self.R[V] = scale(self.lo[V], self.hi[V], h, self:step(h, self.rowgap))
     return
   end
   for _, n in ipairs(self.nodes) do for v = round(n.lo[V]), round(n.hi[V]) do
@@ -222,10 +258,10 @@ function Frame:rows()
 end
 
 -- a cup is a half circle beside its rows, with room for a matrix at the turn
-function Frame:cups(sizes)
+function Frame:cups()
   local rows = self.R[self.V]
   for _, n in ipairs(self.nodes) do if n.bend == 'left' or n.bend == 'right' then
-    local text = sizes['T' .. n.text]
+    local text = self.sizes['T' .. n.text]
     n.lw = n.kind == 'tensor' and max(self.size, (text and text.w or 0) + M.grid.matrix) or 0
     n.arc = min((rows.at(n.hi[self.V]) - rows.at(n.lo[self.V])) / 2, M.grid.turn)
     n.w = n.arc + n.lw / 2
@@ -233,11 +269,11 @@ function Frame:cups(sizes)
 end
 
 -- the gaps behind columns: a cup needs little, the label of a wire its width
-function Frame:column_gaps(sizes)
+function Frame:column_gaps()
   local gaps = self:room_on_wires(1)
   for x, gap in pairs(gaps) do gaps[x] = max(gap, self.gap) end
   local function text_behind(x, text)
-    local m = sizes['S' .. (text or '')]
+    local m = self.sizes['S' .. (text or '')]
     if m then gaps[x] = max(gaps[x] or self.gap, m.w + M.grid.label) end
   end
   for _, n in ipairs(self.nodes) do
@@ -263,14 +299,14 @@ function Frame:widen(n, room, gaps)
   for x = n.lo[1], n.hi[1] do room[x] = room[x] + max(0, n.w - have) / count end
 end
 
-function Frame:columns(sizes)
+function Frame:columns()
   if self.free[1] then
     local w = self.free[self.V] and self:largest() or widest(self.nodes, 'w')
-    self.R[1] = scale(self.lo[1], self.hi[1], w, self:step(w + self.gap))
+    self.R[1] = scale(self.lo[1], self.hi[1], w, self:step(w, self.gap))
     return
   end
   local first, last = round(self.lo[1]), round(self.hi[1])
-  local room, gaps = {}, self:column_gaps(sizes)
+  local room, gaps = {}, self:column_gaps()
   for x = first, last do room[x] = 0 end
   for _, n in ipairs(self.nodes) do
     for x = n.lo[1], n.hi[1] do room[x] = max(room[x], self:claim(n)) end
@@ -289,10 +325,13 @@ function Frame:columns(sizes)
   self.R[1] = ruler(first, last, room, gaps, self.gap)
 end
 
--- layers are lifted clear of each other
+-- layers are lifted clear of each other; a drawing in space has the same step on all axes
 function Frame:layers()
   local O, depth = self.O, tonumber(self.net.opt.layer or '') or 0
-  if depth == 0 then
+  if depth == 0 and self.points and self:is_metric() then
+    self.R[O] = scale(self.lo[O], self.hi[O], 0, self.R[1].at(1) - self.R[1].at(0))
+    return
+  elseif depth == 0 then
     if O ~= 3 then depth = M.layer.plane * self.gap
     elseif self.layered then
       depth = (self.hi[2] - self.lo[2]) * (self.size + self.rowgap)
@@ -307,7 +346,8 @@ end
 function Frame:axes()
   local opt = self.net.opt
   local E = { { 1, 0 }, { 0, 1 }, { 0, 1 } }
-  if self.V == 2 and self.shear > 0 then E[2] = { self.shear / (self.size + self.rowgap), 1 }
+  if self.layered and self:is_metric() then E[2] = M.layer.depth
+  elseif self.V == 2 and self.shear > 0 then E[2] = { self.shear / (self.size + self.rowgap), 1 }
   else E[self.O] = { .5, .5 } end
   for a, v in ipairs(S.list(opt.view or '')) do E[a] = Number.point(v) end
   if opt.map then
@@ -374,14 +414,15 @@ end
 function Frame:several_rows() return self.R[self.V].last > self.R[self.V].first end
 
 function Frame.new(net, sizes)
-  local frame = setmetatable({ net = net, V = net.V, O = 5 - net.V, R = {}, nodes = placed(net) }, Frame)
+  local frame = { net = net, sizes = sizes, V = net.V, O = 5 - net.V, R = {}, nodes = placed(net) }
+  setmetatable(frame, Frame)
   frame:survey()
   frame:spacing()
-  frame:rows()
-  frame:cups(sizes)
-  frame:columns(sizes)
-  frame:layers()
   frame:axes()
+  frame:rows()
+  frame:cups()
+  frame:columns()
+  frame:layers()
   frame:loops()
   return frame
 end

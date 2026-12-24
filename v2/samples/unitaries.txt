@@ -1,0 +1,45 @@
+\tnshape{wedgeup}{(-w/2,h/2), (w/2,h/2), (-w/2,-h/2)}\tnshape{wedgedown}{(-w/2,h/2), (w/2,h/2), (w/2,-h/2)}
+\tntype{leftwedge}{left, up, down}[wedgedown, red, label=none, down[red, heavy]]
+\tntype{rightwedge}{right, up, down}[wedgeup, blue, label=none, down[blue, heavy]]
+\tndeclare{l}{leftwedge}
+\tndeclare{r}{rightwedge}
+\tndeclare{u,v,U_k,V_k}{gate, wide=2}
+\tndeclare{x,y,x_g,y_g,\rho_g}{gate, round}
+\tndeclare{H,z}{matrix}
+\tndeclare{c}{copy, ring, up, down, label=none}
+\tndeclare{A_k}{mpo, blue}
+\tndeclare[circuit]{u,v,U_1,U_2,U_3,U_4,V_2,V_3,V_4}{op, wide=2}
+\tndefine{\shift}{ : wires={left-up, down-right} }
+\tndefine{\ball}[2]{ : region, #2 \on (4-#1,4-#1)..(6+#1,5+#1), (5-#1,3-#1)..(7+#1,4+#1) }
+## 1703.09188 Eq. (12) | A matrix product unitary: with its adjoint it is the identity, for every length
+\tn[trace]{ \bar U & \bar U & \cdots & \bar U \\ U & U & \cdots & U } = \tn{ | & | & \cdots & | }
+## 1703.09188 Eq. (14) | After blocking, one site gives the identity and two sites fall apart
+\tn{ (a & \bar U & b) \\ & U & } = \tn{ | } \qquad \tn{ \bar U & \bar U \\ U & U } = \tn{ \bar U & b) & (a & \bar U \\ U & & & U }
+## 1703.09188 Eq. (33) | The standard form: a unitary under the two halves of the tensor
+\tn{ U_2 } = \tn{ l & r \\ u & }
+## 1703.09188 Eq. (35) | The fundamental theorem: two standard forms differ by three unitaries
+\tn{ v } = \tn{ x & y \\ u & } \qquad \tn{ l' : leftwedge } = \tn{ z & l \\ & x^\dagger : gate, round } \qquad \tn{ r' : rightwedge } = \tn{ r & z^\dagger \\ y^\dagger : gate, round & }
+## 1703.09188 Eqs. (29), (33) | A matrix product unitary is a circuit of two layers
+\tn{ U_2 & U_2 & U_2 } = \tn{ l & v : down[heavy] & & v : down[heavy] & & r \\ u & & u & & u & }
+## 1704.01943 Eq. (16) | The translation: every site hands its state to the next one
+\tn{ T : mpo } = \tn{ \shift } \qquad \tn{ T : mpo & T : mpo & T : mpo & T : mpo } = \tn{ \shift & \shift & \shift & \shift }
+## 1703.09188 Def. IV.1, 1704.01943 Eq. (39) | The index compares the ranks of the two cuts
+\mathrm{ind} = \tfrac12 \log_2 \frac{ \mathrm{rk} \Bigl( \tn{ U \\ : cut, red \on (.75,.75)..(1.25,1.25) } \Bigr) }{ \mathrm{rk} \Bigl( \tn{ U \\ : cut, blue \on (.75,1.25)..(1.25,.75) } \Bigr) }
+## 1704.01943 Eqs. (34), (35) | Locality is preserved: an operator grows by one site to either side
+\tn{ \bar U & \bar U & \bar U & \bar U & \bar U & \bar U \\ | & | & O : gate, wide=2, red & & | & | \\ U & U & U & U & U & U } = \tn{ | & (\ell & \bar U & \bar U & \bar U & \bar U & r) & | \\ | & & | & O : gate, wide=2, red & & | & & | \\ | & & U & U & U & U & & | }
+## 1812.09183 Eq. (4) | A symmetric matrix product unitary: the symmetry passes through each gate
+\tn{ x_g & y_g \\ u & } = \tn{ u & \\ \rho_g & \rho_g } \qquad \tn{ \rho_g & \rho_g \\ v & } = \tn{ v & \\ y_g & x_g }
+## 1812.09183 Fig. 1(b) | A unitary in a nontrivial phase: copies on the sites, Fourier matrices between them
+\tn{ c : left & & c & H^\dagger & c & & c & H^\dagger \\ c & H & c & & c & H & c & }
+## 1812.09183 Fig. 2(a) | A string of the symmetry changes at its two ends only
+\tn{ \bar U & \bar U & \bar U & \bar U & \bar U & \bar U \\ | & \rho_g & \rho_g & \rho_g & \rho_g & | \\ U & U & U & U & U & U } = \tn{ L_g : gate, wide=2, green & & \rho_g & \rho_g & R_g : gate, wide=2, violet & }
+## 1812.09183 Fig. 3(c) | The index is measured by interference: two controlled exchanges and the unitary between them
+\circuit{ |0\rangle & H & \bullet & X & \bullet & \meter \\ A' : qubit & & S : tall=2, green & & S : tall=2, green & \\ A : qubit & & & U : tall=2, blue & & \\ B : qubit & & & & & }
+## 2406.10195 Eq. (31) | With open ends: a sequence of gates down the chain and back
+\circuit[upward]{ U_4 & & & & \\ & U_3 & & & \\ & & U_2 & & \\ & & & U_1 & \\ & & V_2 & & \\ & V_3 & & & \\ V_4 & & & & }
+## 2406.10195 Eq. (32) | Each tensor holds one gate on the way down and one on the way back
+\tn{ A_k } = \tn{ U_k : left, up_1=none, right, down_2=none & \\ V_k : left, down_1=none, right, up_2=none & }
+## 2406.10195 Eq. (55) | The state of a unitary, compressed on every site
+\tn{ V_1 : isometry & & V_2 : isometry & & \cdots & V_N : isometry & \\ \psi : block, box, blue, wide=7 }
+## 2007.15371 Fig. 1(a) | A region, and the neighbourhoods that an automaton can reach in one and in two steps
+\code{ \ball{2}{green, pale} \\ \ball{1}{blue, pale} \\ \ball{0}{blue, strong} \\ \for x=1..10, y=1..8 }

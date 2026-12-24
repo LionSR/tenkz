@@ -27,7 +27,7 @@ LINES = [                                            # behind any picture, and w
 CELLS = [                                            # alone in a picture: a colour fills or is that of the text
     r"X : violet", r"X : plain, violet", r'"word" : violet', r"|0\rangle : violet", r"X : text, violet \at (1,1)",
     r"X : point, violet \at (1,1)", r"X : round, violet"]
-OPTIONS = ["theme=ink", "wire[blue]", "gap=2", 'title="t"', "unit=2", "wire[>]"]        # each changes the picture
+OPTIONS = ["theme=ink", "wire[blue]", "gap=2", 'title="t"', "wire[>]"]        # each changes the picture
 
 cases = []
 for command, (body, coloured) in PICTURES.items():

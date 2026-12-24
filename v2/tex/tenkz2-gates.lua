@@ -170,14 +170,15 @@ function Gates:interrupt(wire, column)
   for t = wire.last + 1, column - 1 do if not wire.passed[t] then wire[t] = ': none' end end
 end
 
--- how many wires a gate covers, and on which of them it has legs; it lets the others pass
+-- how many wires a gate covers, and on which of them it has no legs, since it lets them pass
 function Gates:legs(cell, column)
-  local first, last, on = cell.on[1], cell.on[#cell.on], {}
-  for k, row in ipairs(cell.on) do on[k] = row - first + 1 end
-  if last - first + 1 == #on then return #on end
+  local first, last, on, off = cell.on[1], cell.on[#cell.on], {}, {}
+  for _, row in ipairs(cell.on) do on[row] = true end
+  for row = first, last do if not on[row] then off[#off + 1] = row - first + 1 end end
+  if #off == 0 then return #cell.on end
   for row = first + 1, last do self[row].passed[column] = true end
-  on = table.concat(on, ',')
-  return ('%d, in*{%s}, out*{%s}'):format(last - first + 1, on, on)
+  off = table.concat(off, ',')
+  return ('%d, in_{%s}=none, out_{%s}=none'):format(last - first + 1, off, off)
 end
 
 function Gates:put(cell, column)

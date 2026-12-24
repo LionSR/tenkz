@@ -7,7 +7,7 @@
 ## 2110.12726 (34) | The fixed point equation for the tensor in the centre
 \cdots \tn[layers]{ M^l & M^c & M^r \\ O & O & O \\ \bar M^l : right=none & | & \bar M^r : left=none } \cdots = \lambda\; \tn{ M^c : down }
 ## 2110.12726 (52) | The environment on the left is a fixed point of the channel
-\tn[layers]{ G^l : block, tall=3 & M^r \\ & O \\ & \bar M^r } = \tn{ G^l : block, tall=3, right*, right*{2}[double] \\ \\ }
+\tn[layers]{ G^l : block, tall=3 & M^r \\ & O \\ & \bar M^r } = \tn{ G^l : block, tall=3, right*, right_2[double] \\ \\ }
 ## 2110.12726 (54) | An expectation value; a dashed box says that an operator is between the layers
 s_0 = \tn[layers]{ G^l : block, tall=3 & M^c & G^r : block, tall=3 \\ & O & \\ & \bar M^c & \\ : region, hollow, dashes \on (2,2) }
 ## 2110.12726 (56) | A geometric series of the channel in the direction of a row

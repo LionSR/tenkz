@@ -30,7 +30,7 @@ local function reaches(net, n, side, p, box)
   return Ports.may_reach(n, net.time:word(side), foot)
 end
 
--- A gate on several wires that has no leg on this one, but on others, lets it pass:  tall=3, in*{1,3}
+-- A gate on several wires that has no leg on this one, but on others, lets it pass:  tall=3, in_{1,3}
 local function lets_pass(net, n, p, box)
   return n.type and #n.type.ports > 1 and n.hi[net.time.across] > n.lo[net.time.across] and #n.asked > 0
     and not reaches(net, n, 'in', p, box) and not reaches(net, n, 'out', p, box)

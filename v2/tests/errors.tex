@@ -1,5 +1,5 @@
 % What a mistake is told: tests/errors.py expects on every line the error behind its last  %
-\documentclass{article}\usepackage{tenkz2}\tnuse{circuit}
+\documentclass{article}\usepackage{tenkz2}\tnuse{circuit,code}
 \tndefine{\pair}{ A & A }\tndefine{\half}{ [ A & B ] }
 \begin{document}
 \tn{A : gatee}                       % there is no option gatee , but there is gate
@@ -49,8 +49,8 @@
 \gates[wires={a,b,c}]{ U(a,c) V(b) } % V stands on a wire of U ; write U[1](a) U[2](c) for U(a,c)
 \gates{ \bullet(a) X(a) }            % \bullet and X are one operation on the same wire
 \tn{ A \\ \circ \at up }              % there is no open leg on the side up
-\tn{ A & B \\ \circ \at right*{2} }  % right*{2}: the number of open legs there is 1
-\tn{ A & B \\ X \at left*{0} }       % left*{0}: the number of open legs there is 1
+\tn{ A & B \\ \circ \at right_2 }  % right_2: the number of open legs there is 1
+\tn{ A & B \\ X \at left_0 }       % left_0: the number of open legs there is 1
 \tn{ A : mpo, flow=down }            % flow=down is not a list of pairs like left-up
 \tn{ A : mark=corner }               % there is no direction corner
 \tninput{lost.stim}                  % there is no file lost.stim
@@ -63,4 +63,12 @@
 \tn{ \pair B \at (1,1) }             % only options stand between a word and \at: B
 \tn{ \pair \at right }               % a copy stands at points, not at right
 \tn{ \half \at (1,1) }               % a bracket in a copy is written : region \on
+\tn{ A \at (1,1) \at (2,1) }         % two \at in one line: A \at(1,1) \at(2,1)
+\tn{ A & B : up*x }                  % up*x: up*3 is three legs, and up_{3} the third one
+\tn{ A & B \\ \wire A.up_2, B }      % up_2 of A: there is no line 2
+\tn{ T & A & B \\ \wire T.up_1, A.up_1 \\ \wire T.up_1, B.up }  % the leg T.up_1 has a wire
+\tn{ A & B \\ \circ : end \at A--B }  % \circ: end has one leg, but the wire A--B goes on
+\tn{ A & B & C \\ \wire A--B, C }    % C is no wire; A--B, B--C are two, and A, B, C is one
+\tn{ A : copy=2 }                    % copy says what a thing is and has no value: copy=2
+\code{ : check \face (2,3)..(3,4) }  % there are no qubits at the corners of : check
 \end{document}

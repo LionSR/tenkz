@@ -1,0 +1,28 @@
+\tndeclare{Q,\bar Q}{matrix, violet}
+\tndeclare{R,\bar R}{mps, red, round}
+\tndeclare{T}{site, label=none}
+\tndeclare{T_2}{site, box, left*2, right*2, back*2, front*2, label=none}
+\tntype{small}{left, right, up}[blue, box, label=none]
+\tndefine{\sheet}[1]{ : face, blue \face (0,0)..(#1,.8) \\ \wire (0,0), (#1,0) : heavy }
+\tndefine{\norm}[1]{ : face, blue \face (0,0)..(#1,1.5) \\ \wire (0,0)..(#1,1.5) : heavy }
+
+## 1002.1824 p. 2 | A short site: nothing happens, or a particle is made
+\tn{ A : up=0 } = \tn{ - } + \varepsilon\, \tn{ Q } \qquad \tn{ A : up=1 } = \sqrt\varepsilon\; \tn{ R : up=1 }
+## 1002.1824 p. 2 | The limit of a chain: sites without end become a line with a sheet of physical space
+\lim_{\varepsilon\to0}\, \tn{ : small \for x=1..12 } = \graph{ \sheet{6} }
+## 1002.1824 p. 1 | The same state, sorted by the number of particles and by their places
+\graph{ \sheet{6} } = \sum_n \int_{x_1<\dots<x_n}\, \tn{ e^{Qx_1} : matrix, violet & R : up=x_1 & e^{Q(x_2-x_1)} : matrix, violet & R : up=x_2 & \cdots & R : up=x_n & e^{Q(L-x_n)} : matrix, violet }
+## 1002.1824 p. 2 | The transfer operator of a short length: Q above, Q below, or a particle that both have
+\tn{ A \\ \bar A } = \tn{ - \\ - } + \varepsilon \biggl( \tn{ Q \\ - } + \tn{ - \\ \bar Q } + \tn{ R : down \\ \bar R : up } \biggr)
+## 1002.1824 p. 2 | The gauge in which the unit is a fixed point from the left
+\tn{ ( & Q \\ & - } + \tn{ ( & - \\ & \bar Q } + \tn{ ( & R : down \\ & \bar R : up } = 0
+## 1002.1824 p. 2 | A particle is taken away at one place and brought back at another
+\langle \psi^\dagger(x)\, \psi(0) \rangle = \graph{ \norm{8} \\ R : node, red \at (2,1.5) \\ \bar R : node, red \at (6,0) \\ 0 : note \on (2,1.5) \\ x : note \on (6,0) }
+## 1211.3935 | Operators at two places act on the sheet between the state and its conjugate
+\langle O_1(x_1)\, O_2(x_2) \rangle = \graph{ \norm{8} \\ O_1 : node, orange \at (2.5,.75) \\ O_2 : node, orange \at (5.5,.75) }
+## 1808.00976 Fig. 3 | Blocking keeps the bonds of a chain and doubles those of a plane
+\begin{aligned} \tn{ : mps & : mps & : mps & : mps & : mps & : mps & : mps & : mps } &\to \tn{ : mps, up*2 & : mps, up*2 & : mps, up*2 & : mps, up*2 } \to \tn{ : mps, up*4 & : mps, up*4 } \\ \tn[lattice]{ T \for x=1..4, y=1..4 } &\to \tn[lattice]{ T_2 & T_2 \\ T_2 & T_2 } \end{aligned}
+## 1808.00976 Eqs. (32)-(34) | What can stand for nothing in a plane: one point, a pair of lines, or both pairs
+\tn[lattice]{ : site, dot } \qquad \tn[lattice]{ : wires={left-up, right-down} } \qquad \tn[lattice]{ : wires={left-up, right-down} } + \tn[lattice]{ : wires={left-down, right-up} }
+## 1808.00976 Fig. 1 | A plane of tensors becomes a field on a domain, with a sheet of physical space
+\tn[peps]{ : peps \for x=1..5, y=1..5 } \to \tn[peps]{ \phi : face, orange \face (1,1,0)..(5,5,0) \\ \psi^\dagger : face, blue, clear \face (1,1,1)..(5,5,1) }

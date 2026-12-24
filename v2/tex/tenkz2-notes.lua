@@ -16,6 +16,7 @@ local Space = require_tenkz 'space'
 local G = require_tenkz 'geometry'
 local Path = require_tenkz 'path'
 local L = require_tenkz 'layout'
+local Room = require_tenkz 'room'
 local Pen = require_tenkz 'pen'
 local Leader = require_tenkz 'leader'
 local M = require_tenkz 'measure'
@@ -117,9 +118,8 @@ function write.face(pen, n)
     end
   end
   for i, text in ipairs(n.corner_texts or {}) do   -- inside the corners
-    local u = unit { x - q[i][1], y - q[i][2] }
-    local r = n.at[i].w / 2 + M.text.letter
-    pen:text({ q[i][1] + r * u[1], q[i][2] + r * u[2] }, SIDE.inside, text, { style = n.sty.letters })
+    local off = Room.letter(q[i], { x, y }, n.at[i])
+    pen:text({ q[i][1] + off[1], q[i][2] + off[2] }, SIDE.inside, text, { style = n.sty.letters })
   end
   pen:text({ x, y }, Pen.side(n.look.label or 'inside'), n.text, { style = n.sty.label })
 end

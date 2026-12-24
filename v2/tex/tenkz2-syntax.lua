@@ -140,6 +140,26 @@ function S.take(list, word)
   return found, table.concat(rest, ',')
 end
 
+-- ---------------------------------------------------------------- legs
+-- up  is a side,  up*3  three legs there,  up*  one for every line and  up_{1,4}  the first and the fourth:
+-- the word, how many, and which.
+function S.leg(text)
+  local word, count = text:match '^(.-)%s*%*%s*(.*)$'
+  if word then return word, count == '' and '*' or tonumber(count) or S.fail(
+    '%s*%s:  %s*3  is three legs, and  %s_{3}  the third one', word, count, word, word) end
+  local side, which = text:match '^(%a+)%s*_%s*(.+)$'
+  if side then return side, nil, S.unbrace(which) end
+  return text
+end
+
+-- A.up ,  A.up_2 ,  A.(1,-1)  is a leg of  A :  the tensor and the leg, or nothing
+function S.leg_of(text)
+  for _, leg in ipairs { '%a+', '%a+_%w', '%a+_%b{}', '%b()' } do
+    local who, word = text:match('^(.-)%.(' .. leg .. ')$')
+    if who then return S.trim(who), word end
+  end
+end
+
 -- ---------------------------------------------------------------- texts
 -- A text is mathematics;  "words"  in it are words, and  \\  breaks their line.
 function S.is_words(s) return s:sub(1, 1) == '"' or s:match('^\\text%s*{') ~= nil end

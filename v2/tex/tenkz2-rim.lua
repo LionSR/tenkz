@@ -1,18 +1,20 @@
 -- tenkz2, rim: the open legs of a picture, which lie on its sides.
 --
 --   \circ \at down                a tensor at every open leg of a side,
---   a \at down*{3}                and another one at the third leg
+--   a \at down_3                  another one at the third leg there,
+--   b : end \at A.right           and one with a single leg at the open leg of a tensor
 --
 --   leg    .side                  the side on which it is open: its word, or an end of a string
 --          .number                its number there, from top to bottom or from left to right
 --          .hidden                there is no wire
 --   net    .open .signature       all of them in order, and how many there are on every side
 --   n      .cap                   the leg of a tensor that stands at an open leg
---   cap    a cell with .rim       { side =, count = } , where it stands              (see read)
+--   cap    a cell with .rim       { side =, which = } , or .on, a reference         (see read)
 local S = require_tenkz 'syntax'
 local Space = require_tenkz 'space'
 local Cell = require_tenkz 'cell'
 local Ports = require_tenkz 'ports'
+local Refer = require_tenkz 'refer'
 local Way = require_tenkz 'way'
 local M = require_tenkz 'measure'
 local Rim = {}
@@ -76,16 +78,38 @@ local function stand(net, cell, l)
   net.nodes[#net.nodes + 1] = n
 end
 
--- the leg that a cap names, or nil for the whole side
-local function leg_of(cap, legs)
-  local rim = cap.rim
-  if #legs == 0 then S.fail('there is no open leg on the side  %s', rim.side) end
-  if not rim.count then return nil end
-  return legs[rim.count] or S.fail('%s*{%d}: the number of open legs there is %d', rim.side, rim.count, #legs)
+-- What has one leg ends the leg of a tensor on which it stands; any other tensor lets the wire go on.
+local function ends_of_legs(net)
+  local caps, rest = {}, {}
+  for _, line in ipairs(net.lines) do
+    local list = line.on and Cell.kind(net, line) == 'end' and caps or rest
+    list[#list + 1] = line
+  end
+  net.lines = rest
+  return caps
+end
+
+-- the open legs that a cap is for, and whether it names them
+local function legs_of(net, cap, by)
+  if cap.on then
+    local legs = Refer.legs(Refer.target(net, cap.on))
+    for _, l in ipairs(legs) do
+      if l.to then S.fail('%s  has one leg, but the wire  %s  goes on', cap.source, cap.on) end
+    end
+    return legs, true
+  end
+  local side, which = cap.rim.side, cap.rim.which
+  local legs, chosen = by[side] or S.fail('there is no open leg on the side  %s', side), {}
+  if not which then return legs, false end
+  for i, k in ipairs(which) do
+    chosen[i] = legs[k] or S.fail('%s_%g: the number of open legs there is %d', side, k, #legs)
+  end
+  return chosen, true
 end
 
 -- One that names its leg takes it from one that is for the whole side, else the later one counts.
 function Rim.close(net, caps)
+  for _, cap in ipairs(ends_of_legs(net)) do caps[#caps + 1] = cap end
   if #caps == 0 then return end
   local open, by, cap_of, named = sorted(net), {}, {}, {}
   for _, l in ipairs(open) do
@@ -93,10 +117,8 @@ function Rim.close(net, caps)
     table.insert(by[l.side], l)
   end
   for _, cap in ipairs(caps) do
-    local legs = by[cap.rim.side] or {}
-    local one = leg_of(cap, legs)
-    if one then cap_of[one], named[one] = cap, true end
-    for _, l in ipairs(one and {} or legs) do if not named[l] then cap_of[l] = cap end end
+    local legs, own = legs_of(net, cap, by)
+    for _, l in ipairs(legs) do if own or not named[l] then cap_of[l], named[l] = cap, own end end
   end
   for _, l in ipairs(open) do if cap_of[l] then stand(net, cap_of[l], l) end end
 end
