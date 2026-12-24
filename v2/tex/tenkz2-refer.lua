@@ -170,10 +170,27 @@ function Refer.stops(net, list)
   return out
 end
 
+-- the ellipse in a rectangle whose corners are these stops: twelve points of it
+function Refer.ellipse(net, corners)
+  if #corners ~= 4 then S.fail('an ellipse is written  p..q , the rectangle around it') end
+  local p, out = {}, {}
+  for i, t in ipairs(corners) do p[i] = t.is_point and t.site or t.middle end
+  local middle = Space.add(p[1], Space.sub(p[3], p[1]), .5)
+  for k = 1, 12 do
+    local a = math.rad(30 * k)
+    local site = Space.add(middle, Space.sub(p[2], p[1]), math.cos(a) / 2)
+    out[k] = at_point(net, Space.add(site, Space.sub(p[4], p[1]), math.sin(a) / 2))
+  end
+  return out
+end
+
 -- the corners of a face, the tensors that stand there and the middle of them all
 local function corners(net, mark, period)
   mark.corners, mark.at, mark.aim = {}, {}, { 0, 0, 0 }
-  for i, t in ipairs(Refer.stops(net, mark.cell.corners)) do
+  local stops = Refer.stops(net, mark.cell.corners)
+  mark.round = mark.look.shape == 'ellipse'
+  if mark.round then stops = Refer.ellipse(net, stops) end
+  for i, t in ipairs(stops) do
     mark.corners[i] = t.is_point and t.site or t.middle
   end
   local boxes = {}

@@ -27,7 +27,7 @@
 ## circuit identity | A gate moves through a control
 \circuit{ X & \bullet & \\ & \oplus & } = \circuit{ \bullet & X & \\ \oplus & X & }
 ## surface code | A patch with two kinds of checks
-\tn[gap=.9, dot=.35]{ : region, red, sharp, pad=0, label=none \on (x,y)..(x+1,y+1) \for x=1..4, y=1..4 \where mod(x+y,2)=0 \\ : region, blue, sharp, pad=0 \on (x,y)..(x+1,y+1) \for x=1..4, y=1..4 \where mod(x+y,2)=1 \\ : point \for x=1..5, y=1..5 }
+\code{ : surface \face (1,1)..(5,5) }
 ## surface code | Logical operators
 \tn[gap=.9, dot=.35]{ : point \for x=1..5, y=1..5 \\  \wire (x,3), (x+1,3) : red, heavy \for x=1..4 \\ \wire (3,y), (3,y+1) : blue, heavy \for y=1..4 \\ \bar X : text, red \at (6,3) \\ \bar Z : text, blue \at (3,6) }
 ## ZX calculus | Fusion of spiders

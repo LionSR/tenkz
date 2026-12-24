@@ -77,7 +77,7 @@
 \code[gap=1.4]{ \wire (x,0), (x,6) : gray \for x=1..8 \\ \wire (0,y), (9,y) : gray \for y=0..6 \\ \wire (2,1), (4,1) : red, heavy \\ \wire (6,2), (7,2) : red, heavy \\ \wire (7,2), (7,4) : red, heavy \\ \wire (7,4), (8,4) : red, heavy \\ \wire (0,5), (3,5) : red, heavy \\ \wire (5,4), (5,5) : red, heavy \\
   : point \at (2,1) \\ : point \at (4,1) \\ : point \at (6,2) \\ : point \at (8,4) \\ : point \at (3,5) \\ : point \at (5,4) \\ : point \at (5,5) \\ t : arrow \on (-1,0)..(-1,6) }
 ## quant-ph/0110143 Fig. 10 | The random-bond Ising model: spins on faces, wrong bonds across E, a domain wall E'
-\code[gap=1.6]{ : region, orange, sharp, pad=0 \on (3,2)..(6,4) \\ \wire (x,0), (x,6) : gray \for x=0..8 \\ \wire (0,y), (8,y) : gray \for y=0..6 \\
+\code[gap=1.6]{ : orange \face (3,2)..(6,4) \\ \wire (x,0), (x,6) : gray \for x=0..8 \\ \wire (0,y), (8,y) : gray \for y=0..6 \\
   \uparrow : text \at (x+.5,y+.5) \for x=0..7, y=0..5 \where x<3 or x>5 or y<2 or y>3 \\ \downarrow : text, red \at (x+.5,y+.5) \for x=3..5, y=2..3 \\
   \wire (3,2), (6,2), (6,4) : red, heavy \\ \wire (3,2), (3,4), (6,4) : blue, heavy, dashes \\ : point, size=.6 \at (3,2) \\ : point, size=.6 \at (6,4) \\ E : text, red, scale=.8 \at (6.35,3) \\ E' : text, blue, scale=.8 \at (2.7,3) }
 ## 2108.10457 Fig. 1 | The honeycomb code as a brick wall: XX, YY, ZZ are measured on red, green, blue edges in turn

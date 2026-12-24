@@ -231,7 +231,7 @@ right, y up (back in space) and z up. Loops, conditions and arithmetic are ordin
 |---|---|
 | `T : mods \at (x,y) \for x=1..4, y=1..3 \where x<y` | tensors; `\at` may be left out when the variables are the site, or have a list of places |
 | `T : mods \on (1,1)..(2,2), (3,1)` | one tensor over a union of boxes |
-| `: red \face (0,0), (1,0), (1,1)`, `\face (0,0)..(2,1)` | a polygon, a rectangle |
+| `: red \face (0,0), (1,0), (1,1)`, `\face (0,0)..(2,1)` | a surface: a polygon, a rectangle, or with `: ellipse` the ellipse in it |
 | `(x+1/2,y)`, `(45*k:2)`, `A_{k+1}` | arithmetic in points, polar points, in names |
 | `1..9..2`, `(0,0),(1,2)`, `{(45*k:2) \for k=0..7}` | ranges with a step, lists, a list made by a loop |
 

@@ -6,7 +6,7 @@
 \newcommand\ribbon[3]{\tn[gap=1.4, wire[ribbon=1.3, red, fill=black!10]]{ \wire #1 \\ \wire #2 \\ \wire #3 }}
 \newcommand\bipyramid[1]{\tn[view={(1,0),(.35,.3),(0,1)}, gap=1.6]{ \wire (0,0,0), (3,0,0), (1.5,.5,2.2), (0,0,0), (1.5,.5,-2.2), (3,0,0) : orange \\ \wire (0,0,0), (1.9,1.6,0), (3,0,0) : orange, dashes \\ \wire (1.5,.5,2.2), (1.9,1.6,0), (1.5,.5,-2.2) : orange, dashes \\ #1 }}
 ## 1711.07982 | The tensor of a string net on a triangle: every line passes from one side to another
-\tn[unit=1.25]{ : face, gray, opacity=.6 \face (3*cos(90), 3*sin(90)), (3*cos(210), 3*sin(210)), (3*cos(330), 3*sin(330)) \\
+\tn[unit=1.25]{ : gray \face (3*cos(90), 3*sin(90)), (3*cos(210), 3*sin(210)), (3*cos(330), 3*sin(330)) \\
   \wire (3*cos(120*k+30)-.6*sin(120*k+30), 3*sin(120*k+30)+.6*cos(120*k+30)), (.69*cos(120*k+90), .69*sin(120*k+90)), (3*cos(120*k+150)+.6*sin(120*k+150), 3*sin(120*k+150)-.6*cos(120*k+150)) : rounded corners=9pt \for k=0..2 \\
   \wire (.6*cos(120*k+30), .6*sin(120*k+30)), (3*cos(120*k+30), 3*sin(120*k+30)) : red \for k=0..2 }
 ## 1711.07982 | An F move of doubled lines
@@ -17,21 +17,21 @@
 ## 1412.5604 | Four operators are fused in two orders
 \tn{ O_a & X & X : tall=3, left*2 & X : tall=4, left*2 \\ O_b & & & \\ O_c & - & & \\ O_d & - & - & } = \omega\; \tn{ O_a & X & - & X : tall=4, left*2 \\ O_b & & & \\ O_c & X & - & \\ O_d & & & }
 ## 1412.5604 | A fusion tensor of nested lines
-\tn[unit=1.25]{ : region, gray, sharp, pad=0 \on (.8,-.7)..(4.2,6.7) \\ g_2h \wire (0,6), (3.3,6), (3.3,4), (5,4) \\ g_1h \wire (0,0), (3.3,0), (3.3,2), (5,2) \\ \wire (0,5), (2.5,5), (2.5,1), (0,1) : red \\ \wire (2.5,3), (5,3) : red \\ \wire (0,4), (1.7,4), (1.7,2), (0,2) }
+\tn[unit=1.25]{ : gray \face (.8,-.7)..(4.2,6.7) \\ g_2h \wire (0,6), (3.3,6), (3.3,4), (5,4) \\ g_1h \wire (0,0), (3.3,0), (3.3,2), (5,2) \\ \wire (0,5), (2.5,5), (2.5,1), (0,1) : red \\ \wire (2.5,3), (5,3) : red \\ \wire (0,4), (1.7,4), (1.7,2), (0,2) }
 ## 1707.00470 | An operator passes a tensor with three legs; a parity where the arrows disagree
 \tn{ P : left=>, right=>, down=< \\ O_g \along (1,1).right, (1,1).left } = \tn{ P : left=>, right=>, down=< \\ O_g \along (1,1).down } \qquad \tn{ P : left=>, right=>, down=< \\ : point \at (.4,.3) \\ O_g \along (1,1).left, (.4,.3), (1,1).down } = \tn{ P : left=>, right=>, down=< \\ O_g \along (1,1).right }
 ## 1707.00470 | A string between two rows of a honeycomb, parities on a dual path
 \tn{ P & Q & P & Q & P & Q \\ O_g : mpo, label=none & - & O_g : mpo, label=none & - & O_g : mpo, label=none & - \\ Q & P & Q & P & Q & P \\ \wire (3.5,3.8), (3.5,.2) : dashes \\ : point \at (3.5,y) \for y=1..3 }
 ## 1711.07982 | A tube: the upper and the lower edge are one line
-\tn{ : region, gray, sharp, pad=0, draw=none \on (1,1)..(5,5) \\ \wire (1,y), (5,y) : dashes \for y=1..5..4 \\ : point, name=u \at (2.6,3.4) \\ : point, name=v \at (3.4,2.6) \\ p \wire u, (1,3.4) : <- \\ q \wire u, v : -> \\ r \wire v, (5,2.6) : -> \\ s \wire u, (3,5) : -> \\ s \wire v, (3,1) : <- }
+\tn{ : gray, draw=none \face (1,1)..(5,5) \\ \wire (1,y), (5,y) : dashes \for y=1..5..4 \\ : point, name=u \at (2.6,3.4) \\ : point, name=v \at (3.4,2.6) \\ p \wire u, (1,3.4) : <- \\ q \wire u, v : -> \\ r \wire v, (5,2.6) : -> \\ s \wire u, (3,5) : -> \\ s \wire v, (3,1) : <- }
 ## 1711.07982 | The product of two tubes
-\tn{ : region, gray, sharp, pad=0, draw=none \on (1,1)..(8,4) \\ \wire (1,y), (8,y) : dashes \for y=1..4..3 \\ : point \at (3*k+2.6,2.8) \for k=0..1 \\ : point \at (3*k+3.4,2.2) \for k=0..1 \\ \wire (1,2.8), (2.6,2.8), (3.4,2.2), (5.6,2.8), (6.4,2.2), (8,2.2) \\ \wire (3*k+2.6,2.8), (3*k+3,4) \for k=0..1 \\ \wire (3*k+3.4,2.2), (3*k+3,1) \for k=0..1 }
-  = \sum_{s''} \tn{ : region, gray, sharp, pad=0, draw=none \on (1,1)..(5,4) \\ \wire (1,y), (5,y) : dashes \for y=1..4..3 \\ : point \at (2.6,2.8) \\ : point \at (3.4,2.2) \\ \wire (1,2.8), (2.6,2.8), (3.4,2.2), (5,2.2) \\ \wire (2.6,2.8), (3,4) \\ \wire (3.4,2.2), (3,1) }
+\tn{ : gray, draw=none \face (1,1)..(8,4) \\ \wire (1,y), (8,y) : dashes \for y=1..4..3 \\ : point \at (3*k+2.6,2.8) \for k=0..1 \\ : point \at (3*k+3.4,2.2) \for k=0..1 \\ \wire (1,2.8), (2.6,2.8), (3.4,2.2), (5.6,2.8), (6.4,2.2), (8,2.2) \\ \wire (3*k+2.6,2.8), (3*k+3,4) \for k=0..1 \\ \wire (3*k+3.4,2.2), (3*k+3,1) \for k=0..1 }
+  = \sum_{s''} \tn{ : gray, draw=none \face (1,1)..(5,4) \\ \wire (1,y), (5,y) : dashes \for y=1..4..3 \\ : point \at (2.6,2.8) \\ : point \at (3.4,2.2) \\ \wire (1,2.8), (2.6,2.8), (3.4,2.2), (5,2.2) \\ \wire (2.6,2.8), (3,4) \\ \wire (3.4,2.2), (3,1) }
 ## 1711.07982 | Two anyons are fused: strings around two holes
-\tn[gap=.5]{ : region, ellipse, gray, pad=0 \on (1.5,1)..(8.5,5) \\ : region, ellipse, fill=paper, gray, pad=0 \on (4*x-1.2,3.3)..(4*x-.8,3.7) \for x=1..2 \\ : region, ellipse, fill=none, red, pad=0 \on (4*x-1.7,2.8)..(4*x-.3,4.2) \for x=1..2 \\
+\tn[gap=.5]{ : ellipse, gray \face (1.5,1)..(8.5,5) \\ : ellipse, fill=paper \face (4*x-1.3,3.2)..(4*x-.7,3.8) \for x=1..2 \\ \wire (4*x-1.8,2.7)..(4*x-.2,4.3) : ellipse, red \for x=1..2 \\
   a : node, name=a \at (3,2.1) \\ b : node, name=b \at (7,2.1) \\ \mu : node, tri-up, name=m \at (5,1.2) \\ c : node, name=c \at (5,-.2) \\ \wire a, m, b \\ \wire m, c, (5,-1.4) }
 ## 1711.07982 | Exchange: the string of one anyon goes around the other
-\tn[gap=.5]{ : region, ellipse, gray, pad=0 \on (1.5,.5)..(9.5,5.5) \\ : region, ellipse, fill=paper, gray, pad=0 \on (4*x-1.2,3.3)..(4*x-.8,3.7) \for x=1..2 \\ : region, ellipse, fill=none, red, pad=0 \on (4*x-1.7,2.8)..(4*x-.3,4.2) \for x=1..2 \\ b : node, name=b \at (7,2.1) \\ \wire b, (7,-1) : red \\
+\tn[gap=.5]{ : ellipse, gray \face (1.5,.5)..(9.5,5.5) \\ : ellipse, fill=paper \face (4*x-1.3,3.2)..(4*x-.7,3.8) \for x=1..2 \\ \wire (4*x-1.8,2.7)..(4*x-.2,4.3) : ellipse, red \for x=1..2 \\ b : node, name=b \at (7,2.1) \\ \wire b, (7,-1) : red \\
   \wire (3,2.1), (3,1.1), (5.2,1.1), (5.2,5.2), (8.8,5.2), (8.8,1.1), (6.2,1.1), (6.2,-1) : red, rounded corners=8pt }
 ## 1412.5604 | Two strings around a torus cross in one tensor
 \tn[lattice]{ T \for x=1..4, y=1..4 \\ Q : site, red, sharp \at (2.5,2.5) \\ O_x : red \along (1,2).up, (2,2).up, (2.5,2.5), (3,2).up, (4,2).up \\ O_y : red \along (2,1).right, (2,2).right, (2.5,2.5), (2,3).right, (2,4).right }
@@ -59,10 +59,10 @@
   \wire (x+1,y), (x+2,y) : heavy, red \for x=-3..9..3, y=0..5 \where mod(x-y,3)=1 and abs(2*x+y-7)<7 \\ \wire (x,y+1), (x,y+2) : heavy, red \for x=-3..9..3, y=-1..3 \where mod(x-y,3)=1 and abs(2*x+y-8.5)<7 \\ \wire (x-1,y+1), (x-2,y+2) : heavy, red \for x=-3..9..3, y=-1..3 \where mod(x-y,3)=1 and abs(2*x+y-11.5)<7 }
 ## 1905.03268 | Pentagons in the hyperbolic plane: an arc of the boundary knows the red ones
 \tn[gap=1.4, dot=.2]{ : point \at (2*cos(72*k+54), 2*sin(72*k+54)) \for k=0..4 \\ : point \at (3.6*cos(72*k+90+s), 3.6*sin(72*k+90+s)) \for k=0..4, s=-18..18..36 \\ : point \at (3.9*cos(72*k+90), 3.9*sin(72*k+90)) \for k=0..4 \\ : point \at (4.2*cos(72*k+54+s), 4.2*sin(72*k+54+s)) \for k=0..4, s=-6..6..12 \\
-  : face, gray, opacity=.5 \face (2*cos(54), 2*sin(54)), (2*cos(126), 2*sin(126)), (2*cos(198), 2*sin(198)), (2*cos(270), 2*sin(270)), (2*cos(342), 2*sin(342)) \\
+  : gray \face (2*cos(54), 2*sin(54)), (2*cos(126), 2*sin(126)), (2*cos(198), 2*sin(198)), (2*cos(270), 2*sin(270)), (2*cos(342), 2*sin(342)) \\
   : face, tint=floor(k/4) \face (2*cos(72*k+54), 2*sin(72*k+54)), (3.6*cos(72*k+72), 3.6*sin(72*k+72)), (3.9*cos(72*k+90), 3.9*sin(72*k+90)), (3.6*cos(72*k+108), 3.6*sin(72*k+108)), (2*cos(72*k+126), 2*sin(72*k+126)) \for k=2..6 \\
   : face, tint=floor(k/5) \face (2*cos(72*k+54), 2*sin(72*k+54)), (3.6*cos(72*k+36), 3.6*sin(72*k+36)), (4.2*cos(72*k+48), 4.2*sin(72*k+48)), (4.2*cos(72*k+60), 4.2*sin(72*k+60)), (3.6*cos(72*k+72), 3.6*sin(72*k+72)) \for k=2..6 \\
-  \wire (-3.6,0), (2*cos(198), 2*sin(198)), (2*cos(270), 2*sin(270)), (2*cos(342), 2*sin(342)), (3.6,0) : heavy \\ : region, ellipse, fill=none, gray, pad=0 \on (-3.4,-3.4)..(3.4,3.4) }
+  \wire (-3.6,0), (2*cos(198), 2*sin(198)), (2*cos(270), 2*sin(270)), (2*cos(342), 2*sin(342)), (3.6,0) : heavy \\ \wire (-3.4,-3.4)..(3.4,3.4) : ellipse, gray }
 ## 1905.03268 | The network of a pentagon code
 \tn[gap=.5, rounding=.1]{ : node, penta, red \at (0,0) \\ : node, penta, rotate=36 \at (2.6*cos(72*k+90), 2.6*sin(72*k+90)) \for k=0..4 \\ : node, penta, green \at (3.7*cos(72*k+54), 3.7*sin(72*k+54)) \for k=0..4 \\ \wire (0,0), (2.6*cos(72*k+90), 2.6*sin(72*k+90)), (3.7*cos(72*k+54), 3.7*sin(72*k+54)) \for k=0..4 \\
   \wire (2.6*cos(72*k+90), 2.6*sin(72*k+90)), (3.7*cos(72*k+126), 3.7*sin(72*k+126)) \for k=0..4 \\ \wire (2.6*cos(72*k+90), 2.6*sin(72*k+90)), (4.6*cos(72*k+90+a), 4.6*sin(72*k+90+a)) \for k=0..4, a=-6..6..12 \\ \wire (3.7*cos(72*k+54), 3.7*sin(72*k+54)), (4.6*cos(72*k+54+a), 4.6*sin(72*k+54+a)) \for k=0..4, a=-12..12..12 }
@@ -74,7 +74,7 @@
 ## 1801.05959 | Strange correlator: a string net on top of a product of small tensors
 \tn[peps]{ T : peps, up=none, down=none \at (x,y,1) \for x=1..3, y=1..2 \\ \omega : site, green \at (x,y,0) \for x=1..3, y=1..2 \\ \wire (x,y,1), (x,y,0) \for x=1..3, y=1..2, s=1..3 } = \tn[lattice]{ Z : site, orange \for x=1..3, y=1..2 }
 ## 1801.05959 | A string net on the square lattice, and a string around one tensor
-\tn[unit=.95]{ : region, green, sharp, pad=0 \on (4*x-1,4*y-1)..(4*x+1,4*y+1) \for x=1..4, y=1..3 \\ \wire (4*x+2*a,4*y+.6*b), (4*x+.6*a,4*y+.6*b), (4*x+.6*a,4*y+2*b) : rounded corners=3pt \for x=1..4, y=1..3, a=-1..1..2, b=-1..1..2 \\ \wire (4*x+.3*a,4*y), (4*x+2*a,4*y) : gray \for x=1..4, y=1..3, a=-1..1..2 \\ \wire (4*x,4*y+.3*a), (4*x,4*y+2*a) : gray \for x=1..4, y=1..3, a=-1..1..2 \\
+\tn[unit=.95]{ : green \face (4*x-1,4*y-1)..(4*x+1,4*y+1) \for x=1..4, y=1..3 \\ \wire (4*x+2*a,4*y+.6*b), (4*x+.6*a,4*y+.6*b), (4*x+.6*a,4*y+2*b) : rounded corners=3pt \for x=1..4, y=1..3, a=-1..1..2, b=-1..1..2 \\ \wire (4*x+.3*a,4*y), (4*x+2*a,4*y) : gray \for x=1..4, y=1..3, a=-1..1..2 \\ \wire (4*x,4*y+.3*a), (4*x,4*y+2*a) : gray \for x=1..4, y=1..3, a=-1..1..2 \\
   \wire (8,6.1), (9.9,6.1), (9.9,9.9), (6.1,9.9), (6.1,6.1), (8,6.1) : red, heavy, rounded corners=6pt }
 ## 1707.00470 | A string along a cylinder
 \tn[view={(1,0),(.35,0),(0,1)}, gap=1.1]{ : point \at (2*x,2*cos(45*k),2*sin(45*k)) \for x=1..5, k=2..6 \\ \wire (2*x,2*cos(45*k),2*sin(45*k)), (2*x+2,2*cos(45*k),2*sin(45*k)) \for x=0..5, k=2..6 \\ \wire (2*x,2*cos(45*k),2*sin(45*k)), (2*x,2*cos(45*k+45),2*sin(45*k+45)) \for x=1..5, k=2..5 \\ \wire (12,2*cos(15*k),2*sin(15*k)), (12,2*cos(15*k+15),2*sin(15*k+15)) \for k=0..23 \\ : node, red, size=.35 \at (2*x,1.848*cos(202.5),1.848*sin(202.5)) \for x=1..5 \\ \wire (2*x,1.848*cos(202.5),1.848*sin(202.5)), (2*x+2,1.848*cos(202.5),1.848*sin(202.5)) : red \for x=0..5 }
@@ -99,9 +99,9 @@
 ## 2112.09091 | Which labels may be neighbours: a graph with loops
 \tn{ 1 : point, name=a \at (0,0) \\ \rho : point, name=b \at (1.5,0) \\ \alpha\rho : point, name=c, label=left \at (3,1) \\ \alpha^2\rho : point, name=d, label=left \at (3,-1) \\ \alpha : point, name=e, label=right \at (4.5,1) \\ \alpha^2 : point, name=f, label=right \at (4.5,-1) \\ \wire a, b, c, d, b \\ \wire c, e \\ \wire d, f \\ \wire b.up, b.left \\ \wire c.up, c.right \\ \wire d.down, d.right }
 ## string nets | A closed string in one plaquette of a honeycomb
-\tn[gap=1]{ : point \at (x*.866, y*1.5+.25*(-1)^(x+y)) \for x=1..7, y=1..4 \\ \wire (x*.866,y*1.5+.25*(-1)^(x+y)), ((x+1)*.866,y*1.5-.25*(-1)^(x+y)) \for x=1..6, y=1..4 \\ \wire (x*.866,y*1.5+.25), (x*.866,y*1.5+1.25) \for x=1..7, y=1..3 \where mod(x+y,2)=0 \\ s : region, ellipse, fill=none, red, pad=0, label=inside \on (3*.866-.2,3.55)..(3*.866+.2,3.95) }
+\tn[gap=1]{ : point \at (x*.866, y*1.5+.25*(-1)^(x+y)) \for x=1..7, y=1..4 \\ \wire (x*.866,y*1.5+.25*(-1)^(x+y)), ((x+1)*.866,y*1.5-.25*(-1)^(x+y)) \for x=1..6, y=1..4 \\ \wire (x*.866,y*1.5+.25), (x*.866,y*1.5+1.25) \for x=1..7, y=1..3 \where mod(x+y,2)=0 \\ s \wire (3*.866-.25,3.5)..(3*.866+.25,4) : ellipse, red }
 ## modular data | Two linked strings
-S_{ab} = \tn[dot=.02]{ : point, name=a \at (0,0) \\ : point, name=b \at (3,0) \\ : point, name=c \at (2,0) \\ : point, name=d \at (5,0) \\ \wire a, b : bend=-90, red \\ \wire c, d : bend=-90, blue, over \\ \wire c, d : bend=90, blue \\ \wire a, b : bend=90, red, over }
+S_{ab} = \tn{ \wire (0,0)..(3,3) : ellipse, alternate, red \\ \wire (2,0)..(5,3) : ellipse, alternate, blue }
 ## modular data | A string passes over a vertex
 \tn[gap=1]{ \wire (0,4), (2,2), (4,4) \\ \wire (2,2), (2,0) \\ \wire (0,.8), (4,.8) : red, over } = \tn[gap=1]{ \wire (0,4), (2,2), (4,4) \\ \wire (2,2), (2,0) \\ \wire (0,3), (4,3) : red, over }
 ## three dimensions | A membrane of operators in a three-dimensional network

@@ -220,9 +220,17 @@ local function write_ends(line)
   write(stops[#stops], stops[#stops].enter, look['end'])
 end
 
+-- the closed line  p..q  as an ellipse in the rectangle
+local function around_ellipse(net, line)
+  line.stops, line.look.smooth = Refer.ellipse(net, line.stops), true
+  line.stops.cyclic = true
+  for _, t in ipairs(line.stops) do t.p, t.pass = t.site, Line.pass_of(line) end
+end
+
 local function draw(net, line, bundles)
   read(net, Line.new(net, line))
   line.stops = Line.stops(net, line.path, Line.pass_of(line))
+  if line.look.shape == 'ellipse' then around_ellipse(net, line) end
   if #line.stops < 2 then S.fail('a wire needs two ends') end
   for i, c in ipairs(line.stops) do if c.node then Line.anchor(net, line.stops, i) end end
   Line.thread(net, line)
