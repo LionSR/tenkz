@@ -79,12 +79,12 @@ local function read_word(world, s)
     local part, n
     if s:sub(i, i) == '(' then
       local x
-      part, i = Language.bracket(s, i)
+      part, i = S.bracket(s, i)
       part = read_word(world, part)
-      x, i = Language.scripts(s, i)
+      x, i = S.scripts(s, i)
       n = not x.sup and 1 or tonumber(x.sup) or S.fail('%s is not a number, so it is no power', x.sup)
     else
-      part, i = Language.symbol(s, i)
+      part, i = S.with_scripts(s, i)
       part, n = factor(world, part)
       part = { part }
     end

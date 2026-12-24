@@ -23,6 +23,8 @@
 --          .beyond               the leg on the other side of a tensor on a wire
 --          .label .arrow .sty    what is written on it;  .label_style .label_side  how and where
 --          .inner                its name in the tensor
+local S = require_tenkz 'syntax'
+local Number = require_tenkz 'number'
 local Space = {}
 local EPS = 1e-6
 local abs, min, max, floor, ceil = math.abs, math.min, math.max, math.floor, math.ceil
@@ -122,6 +124,26 @@ function Space.touches(n, b)
   return false
 end
 
+-- ---------------------------------------------------------------- directions
+-- those along the axes by their words
+Space.DIR = {
+  left = { -1, 0, 0 }, right = { 1, 0, 0 }, back = { 0, 1, 0 }, front = { 0, -1, 0 },
+  up = { 0, 0, 1 }, down = { 0, 0, -1 },
+}
+-- the same between two axes of the paper
+Space.DIAGONAL = { upleft = { -1, 1 }, upright = { 1, 1 }, downleft = { -1, -1 }, downright = { 1, -1 } }
+local DIR, DIAGONAL = Space.DIR, Space.DIAGONAL
+
+-- is it the word of one,  up  or  upleft , or a vector,  (1,-1) ?
+function Space.is_direction(word) return DIR[word] or DIAGONAL[word] or word:sub(1, 1) == '(' end
+
+-- a direction by its word or as a vector;  V  as for a point
+function Space.direction(word, V)
+  if DIR[word] then return DIR[word] end
+  if word:match '^%a' and not DIAGONAL[word] then S.unknown('direction', word, DIR, DIAGONAL) end
+  return Space.site(DIAGONAL[word] or Number.point(word), V)
+end
+
 -- the only axis along which v points, if there is one
 function Space.axis(v)
   local axis
@@ -144,6 +166,20 @@ end
 -- ---------------------------------------------------------------- legs
 function Space.leg(node, port, index, dir, lo, hi)
   return { node = node, port = port, index = index, dir = dir, lo = copy(lo), hi = copy(hi or lo), reach = 1 }
+end
+
+-- Gives the node these legs;  word  is their direction as it was written.
+function Space.attach(node, legs, word)
+  for _, l in ipairs(legs) do
+    l.word = word
+    node.legs[#node.legs + 1] = l
+  end
+  return legs
+end
+
+-- a node that has only one point, p, and no legs yet
+function Space.stand(node, p)
+  node.lo, node.hi, node.middle, node.legs = p, p, p, {}
 end
 
 -- the point of the face at which a leg is drawn
@@ -239,8 +275,11 @@ function Space.meets(L, M)
   return t > EPS and t or nil
 end
 
--- contract two legs
-function Space.join(L, M) L.to, M.to = M, L end
+-- contract two legs;  given : somebody asked for it
+function Space.join(L, M, given)
+  L.to, M.to = M, L
+  if given then L.routed, M.routed = true, true end
+end
 
 -- A direction and a unit cell across it, for all cells that a leg covers.  Two legs that meet share one.
 local function lanes(l, dir)

@@ -2,10 +2,18 @@
 local here = debug.getinfo(1, 'S').source:match '^@(.*)tenkz2%.lua$' or ''
 
 -- ---------------------------------------------------------------- files of a module
--- beside the compiler, beside the paper, or where TeX looks
+-- The parts of the compiler are folders.  What they do, and through which files they are used, says
+-- tests/layers.py .
+local PARTS = { '', 'base/', 'language/', 'network/', 'picture/', 'modules/', 'proof/', 'exchange/' }
+
+-- beside the compiler, in one of its parts, beside the paper, or where TeX looks
 local function find(name, kind)
   name = 'tenkz2-' .. name .. '.' .. kind
-  for _, path in ipairs { here .. name, name, kpse and kpse.find_file(name, kind) or nil } do
+  local places = {}
+  for i, part in ipairs(PARTS) do places[i] = here .. part .. name end
+  table.insert(places, name)
+  table.insert(places, kpse and kpse.find_file(name, kind) or nil)
+  for _, path in ipairs(places) do
     local f = io.open(path)
     if f then
       f:close()

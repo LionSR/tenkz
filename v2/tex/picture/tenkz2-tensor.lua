@@ -1,43 +1,14 @@
--- tenkz2, drawing: a network with its layout becomes strokes.  The places of tensors are decided
--- in layout, wires are drawn by strand and remarks by notes; here are the tensors.
---
--- In a solid picture every wire and tensor has a depth of its own, far things first.
+-- tenkz2, tensors: what stands at the places that layout has found.
 local S = require_tenkz 'syntax'
 local Space = require_tenkz 'space'
 local G = require_tenkz 'geometry'
-local L = require_tenkz 'layout'
 local Pen = require_tenkz 'pen'
 local Strand = require_tenkz 'strand'
-local Notes = require_tenkz 'notes'
 local M = require_tenkz 'measure'
-local Theme = require_tenkz 'theme'
-local Line = require_tenkz 'line'
-local D = {}
+local Tensor = {}
 local abs, min = math.abs, math.min
 local num, pt, unit, chain = G.num, G.pt, G.unit, Pen.chain
 local SIDE = Pen.SIDE
-
--- ---------------------------------------------------------------- depth
-local function farther(a, b)
-  for _, axis in ipairs { 2, 3, 1 } do
-    local d = a.lo[axis] - b.lo[axis]
-    if axis == 2 then d = -d end                   -- the back comes first, then the bottom
-    if abs(d) > 1e-6 then return d < 0 end
-  end
-  return false
-end
-
-local function rank_nodes(net)
-  local list = { table.unpack(net.nodes) }
-  table.sort(list, farther)
-  local rank = {}
-  for i, n in ipairs(list) do rank[n] = i end
-  return rank
-end
-
-local function tensor_depth(pen, n)
-  return pen.rank and pen.rank[n] or n.floating and Pen.NODE + .5 or Pen.NODE
-end
 
 -- ---------------------------------------------------------------- tensors
 -- a tensor gets the colour and the style of a remark or of a line
@@ -47,10 +18,10 @@ local function colour(n, look, style)
 end
 
 -- paint: what is there gets another style, and so does what a line with this word runs through
-local function paint(pen)
-  for _, line in ipairs(pen.net.drawn) do if line.look.paint then
-    for n in pairs(Line.runs_through(line, pen.net.nodes)) do colour(n, line.look) end
-  end end
+function Tensor.paint(pen)
+  for _, line in ipairs(pen.net.drawn) do
+    for n in pairs(line.painted or {}) do colour(n, line.look) end
+  end
   for _, mark in ipairs(pen.net.remarks) do if mark.look.remark == 'paint' then
     local seen, style = {}, chain(Pen.colour(mark.look.tint), mark.sty.wire, mark.sty.tensor)
     for _, n in ipairs(pen.net.nodes) do
@@ -161,7 +132,7 @@ end
 
 local function tensor(pen, n)
   local style = chain(fill_of(pen, n), pen.st.sty.tensor, n.sty.tensor)
-  local depth, label = tensor_depth(pen, n), chain(pen.st.sty.label, n.sty.label)
+  local depth, label = pen:depth_of(n), chain(pen.st.sty.label, n.sty.label)
   -- a label stands on its tensor, or on the paper like a note, or has itself the colour of the tensor
   if n.def.text and n.tinted then label = chain('text=' .. Pen.colour(n.look.tint), label)
   elseif n.def.text or n.beside or n.look.tone == 'hollow' then label = chain('text=note', label) end
@@ -175,7 +146,8 @@ local function tensor(pen, n)
   end
 end
 
-local function tensors(pen)
+-- all tensors with their labels
+function Tensor.draw(pen)
   for _, n in ipairs(pen.net.nodes) do
     if n.dots then
       local drop = n.text == '\\vdots' and M.cell.vdrop or M.cell.drop
@@ -184,46 +156,4 @@ local function tensors(pen)
   end
 end
 
--- ---------------------------------------------------------------- coordinates for TikZ
--- draw={...} is TikZ code on top; it may use the names of tensors, or  1-2  for a site
-local function own_code(pen)
-  local code = pen.net.opt.draw
-  if type(code) ~= 'string' then return end
-  local c = {}
-  local function mark(name, p) c[#c + 1] = '\\coordinate(' .. name .. ')at' .. pt(p) .. ';' end
-  for _, n in ipairs(pen.net.nodes) do
-    local name = n.look.name or not n.floating and num(n.lo[1]) .. '-' .. num(n.hi[pen.net.V])
-    if name then
-      mark(name, { n.x, n.y })
-      for _, l in ipairs(n.legs) do if l.word then mark(name .. ' ' .. l.word, l.e or l.p) end end
-    end
-  end
-  pen:put(Pen.FRONT, table.concat(c) .. code)
-end
-
--- the code of a picture
-function D.draw(net, sizes)
-  Strand.style_all(net)
-  L.layout(net, sizes)
-  local pen = Pen.new(net, sizes)
-  pen.rank = net.frame.solid and rank_nodes(net)
-  paint(pen)
-  Strand.draw(pen)
-  tensors(pen)
-  Notes.write(pen)
-  own_code(pen)
-  local st, colours = net.st, net.opt.theme and D.palette(net.world, net.opt.theme) or ''
-  return '\\begin{tnpicture}{' .. num(st.stroke) .. '}{' .. num(st.rounding) .. '}{' .. num(net.axis)
-    .. '}{' .. colours .. '}' .. pen:code() .. '\\end{tnpicture}'
-end
-
--- the colours of a theme, as TeX code
-function D.palette(world, name)
-  local out = {}
-  for i, c in ipairs(Theme.palette(world, name)) do
-    out[i] = ('\\definecolor{%s}{HTML}{%s}'):format(c[1], c[2])
-  end
-  return table.concat(out)
-end
-
-return D
+return Tensor

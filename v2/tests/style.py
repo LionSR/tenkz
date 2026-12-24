@@ -8,7 +8,7 @@ import pathlib, re, subprocess, sys, tempfile
 TEX = pathlib.Path(__file__).resolve().parent.parent / "tex"
 LINE, BODY = 110, 60
 GLOBALS = {"require_tenkz"}                       # set on purpose, by tenkz2.lua
-KNOWN = GLOBALS | set("""ipairs pairs next select type tostring tonumber setmetatable pcall error load dofile print
+KNOWN = GLOBALS | set("""getmetatable rawset ipairs pairs next select type tostring tonumber setmetatable pcall error load dofile print
   table string math utf8 io os debug arg kpse lfs tex token node status luatexbase""".split())
 OPEN = re.compile(r"\b(function|do|then|repeat)\b|\b(end|until)\b|\belseif\b")
 
@@ -113,7 +113,7 @@ def unexplained(sources):
 
 
 long_functions, long_lines, bad = [], [], []
-for path in sorted(TEX.glob("*.lua")):
+for path in sorted(TEX.rglob("*.lua")):
     text = path.read_text()
     long_functions += [(n, path.name, name, first) for name, first, n in functions(text)]
     long_lines += [(len(l), path.name, k) for k, l in enumerate(text.split("\n"), 1)]
@@ -125,7 +125,7 @@ if "--list" in sys.argv:
         print(f"{n:4} lines  {file}:{first}  {name}")
 bad += [f"{file}:{first}  {name} has {n} lines" for n, file, name, first in long_functions if n > BODY]
 bad += [f"{file}:{k}  is {n} wide" for n, file, k in long_lines if n > LINE]
-places = [*TEX.glob("*.lua"), *TEX.glob("*.sty"), *TEX.glob("*.tex"), *pathlib.Path(__file__).parent.glob("*.lua")]
+places = [*TEX.rglob("*.lua"), *TEX.glob("*.sty"), *TEX.glob("*.tex"), *pathlib.Path(__file__).parent.glob("*.lua")]
 sources = {p.name: p.read_text() for p in places}
 bad += [*interface_remarks(sources), *missing(sources), *unexplained(sources)]
 if "--list" not in sys.argv:

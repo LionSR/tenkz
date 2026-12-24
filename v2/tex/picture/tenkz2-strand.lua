@@ -79,8 +79,7 @@ local function depth_of(pen, l)
   if line and line.look.over or over(l.node) or l.to and over(l.to.node) then return Pen.OVER end
   if line and line.look.under then return Pen.WIRE - .5 end
   if line and line.acts then return Pen.STRING end
-  if pen.rank then return min(pen.rank[l.node], pen.rank[l.to and l.to.node or l.node]) - .5 end
-  return Pen.WIRE
+  return pen:depth_between(l.node, l.to and l.to.node or l.node)
 end
 
 -- ---------------------------------------------------------------- texts on a wire
@@ -332,7 +331,7 @@ function Strand.draw(pen)
     p.style = chain(pen.st.sty.wire, p.style)
     pieces[#pieces + 1] = p
   end end
-  Weave.cut(pen.net, pieces)
+  Weave.cut(pen.frame, pieces)
   for _, strand in ipairs(strands) do draw(pen, strand) end
 end
 

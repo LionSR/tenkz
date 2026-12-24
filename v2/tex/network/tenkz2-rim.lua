@@ -71,10 +71,9 @@ local function stand(net, cell, l)
   if not n.type then S.fail('%s  is no tensor, so it cannot stand at the end of a leg', cell.source) end
   local shape = net.world.shapes[n.look.shape] or {}
   local p = Space.add(Space.place(l), l.dir, shape.class == 'dot' and M.cap or 1)
-  n.lo, n.hi, n.middle = p, p, p
-  local back = Space.leg(n, 'out', 1, Space.neg(l.dir), p)
-  back.word, n.legs, n.cap = 'inner', { back }, back
-  Space.join(l, back)
+  Space.stand(n, p)
+  n.cap = Space.attach(n, { Space.leg(n, 'out', 1, Space.neg(l.dir), p) }, 'inner')[1]
+  Space.join(l, n.cap)
   net.nodes[#net.nodes + 1] = n
 end
 

@@ -26,9 +26,8 @@ local function read_alone(net)
     if n.look.name then net.names[Refer.key(n.look.name)] = n end
   end end
   OnWire.find(net, alone)
-  for _, c in ipairs(alone) do                     -- so that a string can end there
-    c.tensor.middle, c.tensor.lo, c.tensor.hi = c.p, c.p, c.p
-  end
+  -- so that a string can end there
+  for _, c in ipairs(alone) do Space.stand(c.tensor, c.p) end
   return alone
 end
 
@@ -102,9 +101,9 @@ end
 -- the direction v of a tensor that is read the other way round
 local function turned(v, turn)
   local out = { 0, 0, 0 }
-  for word, d in pairs(W.DIR) do
+  for word, d in pairs(Space.DIR) do
     local c = v[1] * d[1] + v[2] * d[2] + v[3] * d[3]
-    if c > 0 then out = Space.add(out, W.DIR[turn[word] or word], c) end
+    if c > 0 then out = Space.add(out, Space.DIR[turn[word] or word], c) end
   end
   return out
 end
@@ -141,7 +140,7 @@ N.hook('done', function(net)
     for _, p in ipairs(n.pairs or {}) do through[p[1]], through[p[2]] = p[2], p[1] end
     if n.kind == 'tensor' and not n.cap then
       local flow, mark = flow_of(n), n.look.mark
-      if mark and mark ~= 'none' then n.mark = Ports.vector(mark, net.V) end
+      if mark and mark ~= 'none' then n.mark = Space.direction(mark, net.V) end
       if flow.turn then free[#free + 1] = { n = n, flow = flow } else fixed[n] = flow end
     end
   end

@@ -3,17 +3,9 @@
 -- Nor do large networks become slow.
 --   texlua tests/networks.lua            compare
 --   texlua tests/networks.lua --write    accept what the samples mean now; the difference is for review
-kpse.set_program_name 'lualatex'
-local T = dofile 'tex/tenkz2.lua'
-local N, Source, md5 = require_tenkz 'net', require_tenkz 'source', require 'md5'
-local Space = require_tenkz 'space'
+local samples, T = dofile 'tests/samples.lua'
+local N, Space, md5 = require_tenkz 'net', require_tenkz 'space', require 'md5'
 local FILE = 'tests/networks.txt'
-local function text(path)
-  local f = assert(io.open(path))
-  local s = f:read 'a'
-  f:close()
-  return s
-end
 
 -- the tensors in the order of their places, and of each the legs with what they are joined to
 local function connections(net)
@@ -38,9 +30,9 @@ local function connections(net)
 end
 
 -- the pictures of a sample in one line
-local function meaning(w, code)
+local function meaning(w, pictures)
   local sum, all = { 0, 0, 0 }, {}
-  for i, picture in ipairs(Source.pictures_in(Source.formula(w, code))) do
+  for i, picture in ipairs(pictures) do
     local found = { connections(N.elaborate(w, picture)) }
     all[i] = found[1]
     for k = 1, 3 do sum[k] = sum[k] + found[k + 1] end
@@ -49,14 +41,11 @@ local function meaning(w, code)
     md5.sumhexa(table.concat(all, '\n')):sub(1, 8))
 end
 
-local names, now = text 'samples/names.tex', {}
-for file in lfs.dir 'samples' do if file:match '%.txt$' then
-  local head, entries = ('\n' .. text('samples/' .. file)):match '^(.-)(\n## .*)$'
-  for title, code in (entries:gsub('\n## ', '\n\0')):gmatch '%z([^\n]*)\n(%Z*)' do
-    local ok, line = pcall(meaning, T.fresh(names .. head .. '\n' .. code), code)
-    now[#now + 1] = ('%s | %s: %s'):format(file:match '^%w+', title, ok and line or 'no network, ' .. (line.tenkz or line):gsub('%s+', ' '))
-  end
-end end
+local now = {}
+for title, w, pictures in samples() do
+  local ok, line = pcall(meaning, w, pictures)
+  now[#now + 1] = title .. ': ' .. (ok and line or 'no network, ' .. (line.tenkz or line):gsub('%s+', ' '))
+end
 table.sort(now)
 if arg[1] == '--write' then
   local f = assert(io.open(FILE, 'w'))
@@ -65,7 +54,10 @@ if arg[1] == '--write' then
 end
 
 local expected, bad = {}, {}
-for title, line in text(FILE):gmatch '([^\n]*): ([^:\n]*)' do expected[title] = line end
+for l in io.lines(FILE) do
+  local title, line = l:match '^(.*): ([^:]*)$'
+  expected[title] = line
+end
 for _, l in ipairs(now) do
   local title, line = l:match '^(.*): ([^:]*)$'
   if expected[title] ~= line then

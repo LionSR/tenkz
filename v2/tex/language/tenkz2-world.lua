@@ -1,18 +1,11 @@
 -- tenkz2, the world: what a document has declared, and the one rule for options.
 -- Types, names, shapes, layouts and themes are data; nothing here knows what they mean.
 local S = require_tenkz 'syntax'
+local Space = require_tenkz 'space'
 local Number = require_tenkz 'number'
-local Spell = require_tenkz 'spell'
+local DIR, DIAGONAL = Space.DIR, Space.DIAGONAL
 local W = {}
 
--- the directions of the lattice by their words
-W.DIR = {
-  left = { -1, 0, 0 }, right = { 1, 0, 0 }, back = { 0, 1, 0 }, front = { 0, -1, 0 },
-  up = { 0, 0, 1 }, down = { 0, 0, -1 },
-}
--- the same between two axes of the paper
-W.DIAGONAL = { upleft = { -1, 1 }, upright = { 1, 1 }, downleft = { -1, -1 }, downright = { 1, -1 } }
-local DIR, DIAGONAL = W.DIR, W.DIAGONAL
 
 -- ---------------------------------------------------------------- declarations
 -- A world holds everything a document declares; layouts may have names of their own.
@@ -119,8 +112,8 @@ W.chain = chain                                    -- see above
 local function unknown(w, n, o)
   if o.value and (w.types[o.key] or w.shapes[o.key]) then
     S.fail('%s  says what a thing is and has no value:  %s', o.key, o.text)
-  elseif o.style then Spell.fail('part', o.key, PART, LOOK, DIR, DIAGONAL) end
-  Spell.fail('option', o.key, n.untyped and {} or w.types, w.shapes, w.colours, PART, LOOK, NUMBER,
+  elseif o.style then S.unknown('part', o.key, PART, LOOK, DIR, DIAGONAL) end
+  S.unknown('option', o.key, n.untyped and {} or w.types, w.shapes, w.colours, PART, LOOK, NUMBER,
     SHORT, TONE, DIR, DIAGONAL, n.words or {})
 end
 
@@ -132,7 +125,7 @@ function W.apply(w, n, list, own)
   for _, o in ipairs(list) do
     local k, v = n.time and n.time:word(o.key) or o.key, o.value
     local word = k:match('^(%a+)')
-    local way = DIR[word] or DIAGONAL[word] or k:sub(1, 1) == '('
+    local way = Space.is_direction(word or k)
     local mine = n.words and n.words[k]            -- a word only things of this kind know
     if o.style and not (way or PART[k] or LOOK[k]) then unknown(w, n, o) end
     local inside, style = false, o.style

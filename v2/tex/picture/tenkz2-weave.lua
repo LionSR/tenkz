@@ -49,12 +49,12 @@ local function place_of(frame, c, a, b)
   return best
 end
 
-local function braids(net, pieces)
+local function braids(frame, pieces)
   local drawn = {}
   for _, p in ipairs(pieces) do if p.of then drawn[p.of] = p end end
-  for _, c in ipairs(net.crossings) do
+  for _, c in ipairs(frame.net.crossings) do
     local a, b = drawn[c.over], drawn[c.under]
-    local x = a and b and place_of(net.frame, c, a, b)
+    local x = a and b and place_of(frame, c, a, b)
     if x then cut(a, x[1], b, x[2]) end
   end
 end
@@ -96,10 +96,10 @@ local function view(frame, pieces)
 end
 
 -- give every piece its gaps
-function Weave.cut(net, pieces)
+function Weave.cut(frame, pieces)
   for _, p in ipairs(pieces) do p.cuts = {} end
-  braids(net, pieces)
-  view(net.frame, pieces)
+  braids(frame, pieces)
+  view(frame, pieces)
 end
 
 return Weave

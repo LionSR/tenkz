@@ -4,7 +4,6 @@
 -- front, equal depths in the order of drawing.  The pen also knows the room that tensors,
 -- wires and texts take on paper, so a text can look for a free place.
 local S = require_tenkz 'syntax'
-local Spell = require_tenkz 'spell'
 local G = require_tenkz 'geometry'
 local W = require_tenkz 'world'
 local M = require_tenkz 'measure'
@@ -25,7 +24,7 @@ local TIKZ = { ['above right'] = 'upright', ['above left'] = 'upleft',
 -- the direction of a side,  above , or  above right  as TikZ says it
 function Pen.side(name)
   return Pen.SIDE[TIKZ[name] or name]
-    or Spell.fail('side', name, Pen.SIDE, TIKZ)
+    or S.unknown('side', name, Pen.SIDE, TIKZ)
 end
 
 -- The side of a text beside a line of direction d: above, or to the right of an upright one.  A
@@ -49,12 +48,44 @@ function Pen.edge(n, side)
   return { n.x + k * sign(side[1]) * n.w / 2, n.y + k * sign(side[2]) * n.h / 2 }
 end
 
--- net has its layout; sizes[style .. text] are the measured texts
-function Pen.new(net, sizes)
-  local pen = { net = net, frame = net.frame, st = net.st, sizes = sizes }
-  pen.strokes, pen.texts = {}, {}
+-- ---------------------------------------------------------------- depth
+-- In a solid picture every tensor has a depth of its own, far things first.
+local function farther(a, b)
+  for _, axis in ipairs { 2, 3, 1 } do
+    local d = a.lo[axis] - b.lo[axis]
+    if axis == 2 then d = -d end                   -- the back comes first, then the bottom
+    if abs(d) > 1e-6 then return d < 0 end
+  end
+  return false
+end
+
+local function rank_nodes(net)
+  local list = { table.unpack(net.nodes) }
+  table.sort(list, farther)
+  local rank = {}
+  for i, n in ipairs(list) do rank[n] = i end
+  return rank
+end
+
+-- a pen for the network of a frame, whose layout is done
+function Pen.new(frame)
+  local net = frame.net
+  local pen = { net = net, frame = frame, st = net.st, sizes = frame.sizes, strokes = {}, texts = {} }
+  pen.rank = frame.solid and rank_nodes(net)
   return setmetatable(pen, Pen)
 end
+
+-- the depth of a tensor
+function Pen:depth_of(n)
+  return self.rank and self.rank[n] or n.floating and Pen.NODE + .5 or Pen.NODE
+end
+
+-- the depth of a wire: in a solid picture just behind the farther one of its tensors
+function Pen:depth_between(n, m)
+  return self.rank and min(self.rank[n], self.rank[m]) - .5 or Pen.WIRE
+end
+
+-- ---------------------------------------------------------------- strokes
 
 -- styles from the general to the particular
 function Pen.chain(...)

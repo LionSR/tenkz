@@ -18,6 +18,7 @@
 --         .open .signature   the open legs in order, and what a proof compares
 --         .grid              .grid[row][column]  is the cell that covers this place
 --         .unanswered        a text about legs that found no partner, for a warning
+--         .leveled           the tensor that  axis=A  puts on the axis of the formula
 --
 -- Modules take part at four stages, through  N.hook(stage, f)  with  f(net) :
 --   read   the text is a list of cells, the second argument of f: put others in their place
@@ -25,13 +26,7 @@
 --   cross  everything is contracted: put tensors on wires
 --   done   everything is contracted: read off a meaning
 local S = require_tenkz 'syntax'
-local Number = require_tenkz 'number'
-local Read = require_tenkz 'read'
-local W = require_tenkz 'world'
-local Spell = require_tenkz 'spell'
 local Space = require_tenkz 'space'
-local Time = require_tenkz 'time'
-local Theme = require_tenkz 'theme'
 local Cell = require_tenkz 'cell'
 local Ports = require_tenkz 'ports'
 local Empty = require_tenkz 'empty'
@@ -51,27 +46,7 @@ local function run(stage, net, cells)
   for _, f in ipairs(hooks[stage]) do f(net, cells) end
 end
 
--- ---------------------------------------------------------------- options of a picture
--- and the pattern of their values.  The numbers of a theme, which  .st  has,
--- and the sides, with the labels of the open legs there, are options too.
-local AXES = '^[xyz]+$'
-local PICTURE = { plane = '^xy$', empty = '^wire$', closed = '^$', change = '^none$',
-                  trace = AXES, periodic = AXES }
-for word in ('type shape scope axis view map time draw theme title caption let coarse legs'):gmatch '%a+' do
-  PICTURE[word] = '.'
-end
--- for the test that no word has two meanings
-N.PICTURE = PICTURE
-local ALONE = { trace = 'x', periodic = 'x', closed = '' }       -- the values that go without saying
-
-local function value_of(o)
-  local value = o.value or ALONE[o.key]
-  if not value or not value:find(PICTURE[o.key]) then
-    S.fail('the option  %s  of a picture has no value  %s', o.key, o.value or '')
-  end
-  return value
-end
-
+-- ---------------------------------------------------------------- a new network
 -- the axes that an option names
 local function axes(net, word)
   local given, out = net.opt[word] or '', {}
@@ -79,28 +54,14 @@ local function axes(net, word)
   return out
 end
 
-local function new(world, options)
-  local net = { world = world, opt = {}, nodes = {}, remarks = {}, drawn = {}, divided = {} }
+-- one with the options of a picture and nothing in it
+local function new(world, given)
+  local net = { world = world, opt = given.opt, st = given.st, spaced = given.spaced, V = given.V,
+                time = given.time, env = given.env, nodes = {}, remarks = {}, drawn = {}, divided = {} }
   net.names, net.wires, net.labelled = {}, {}, {}
-  local given = S.options(options)
-  for _, o in ipairs(given) do
-    if o.key == 'theme' then net.opt.theme = o.value end
-    net.spaced = net.spaced or o.key == 'gap'
-  end
-  net.st = Theme.looks(world, net.opt.theme or world.theme or 'soft')
-  for _, o in ipairs(W.options(world, given)) do
-    if not (o.style or PICTURE[o.key] or Theme.NUMBER[o.key] or W.DIR[o.key]) then
-      Spell.fail('option of a picture', o.key, world.layouts, PICTURE, Theme.NUMBER, W.DIR)
-    end
-    if not o.style then net.opt[o.key] = PICTURE[o.key] and value_of(o) or o.value end
-    if o.style or net.st[o.key] or Theme.NUMBER[o.key] then Theme.set(world, net.st, o) end
-  end
-  net.V = net.opt.plane and 2 or 3
-  net.time = Time.new(net.opt.time or 'right', net.V)
   net.traced, net.periodic = axes(net, 'trace'), axes(net, 'periodic')
   for a in pairs(net.traced) do net.periodic[a] = true end
   net.type, net.scope = net.opt.type, net.opt.scope or ''
-  if net.opt.let then net.env = Number.define(net.opt.let) end
   return net
 end
 
@@ -158,6 +119,14 @@ local function grid_of(cells)
   return grid
 end
 
+-- a remark of some type about these boxes
+function N.remark(net, type, text, boxes)
+  local n = Cell.read(net, { text = text, mods = { { key = type } } })
+  local all = Space.hull(boxes)
+  n.boxes, n.lo, n.hi = boxes, all.lo, all.hi
+  return n
+end
+
 -- [ ... ]_{text}  in consecutive rows and equal columns is one remark
 local function brackets(net, cells, rows)
   local list, merged = {}, {}
@@ -180,8 +149,8 @@ local function brackets(net, cells, rows)
     else merged[#merged + 1] = b end
   end
   for _, b in ipairs(merged) do
-    local n = Cell.read(net, { text = S.unbrace(b.note:sub(2)), mods = { { key = b.type } } })
-    n.lo, n.hi = Space.site({ b.x1, b.low }, net.V), Space.site({ b.x2, b.top }, net.V)
+    local range = { lo = Space.site({ b.x1, b.low }, net.V), hi = Space.site({ b.x2, b.top }, net.V) }
+    local n = N.remark(net, b.type, S.unbrace(b.note:sub(2)), { range })
     n.look.label = b.note:sub(1, 1) == '^' and 'above' or 'below'
     net.remarks[#net.remarks + 1] = n
   end
@@ -218,7 +187,7 @@ local function loops(net)
     for _, l in ipairs(n.legs) do by[l.word] = by[l.word] or l end
     local l, m = by.up, by.down
     if not (l and m) then l, m = by.left, by.right end
-    if l and m then Space.join(l, m); l.routed, m.routed = true, true end
+    if l and m then Space.join(l, m, true) end
   end end
 end
 
@@ -229,8 +198,8 @@ local function ties(net)
     local m = seen[l.tie]
     if m == 'closed' then S.fail('the wire  %s  has more than two ends', l.tie)
     elseif m then
-      Space.join(l, m)
-      l.routed, m.routed, seen[l.tie] = true, true, 'closed'
+      Space.join(l, m, true)
+      seen[l.tie] = 'closed'
     else seen[l.tie] = l end
   end end end
   for name, l in pairs(seen) do if l ~= 'closed' then S.fail('the wire  %s  has only one end', name) end end
@@ -243,13 +212,18 @@ local function periodic(net)
   for a = 1, 3 do if net.periodic[a] then Space.wrap(net, a) end end
 end
 
+-- axis=A  names a tensor,  axis=2  and  axis=middle  do not
+local function level(net)
+  local who = net.opt.axis
+  if not who or who == 'middle' or tonumber(who) then return end
+  net.leveled = Refer.named(net, who) or S.fail('axis: there is no tensor  %s', who)
+end
+
 -- ---------------------------------------------------------------- the passes in order
 -- a picture is what stands in the source, see source
 function N.elaborate(world, picture, copies)
-  local options, body = Language.translate(world, picture)
-  local net = new(world, options)
-  local cells = Read.cells(body, { copies = copies, words = world.words, env = net.env,
-                                   coarse = net.opt.coarse, plane = net.V == 2 })
+  local given = Language.parse(world, picture, copies)
+  local net, cells = new(world, given), given.cells
   run('read', net, cells)
   read_cells(net, cells)
   Ports.choose(net)
@@ -267,6 +241,8 @@ function N.elaborate(world, picture, copies)
   Cross.find(net)
   Refer.targets(net)
   Line.name_ends(net)
+  Line.paint(net)
+  level(net)
   run('done', net)
   Rim.name(net)
   net.unanswered = Ports.unanswered(net)

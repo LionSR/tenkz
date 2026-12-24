@@ -87,7 +87,7 @@ local function cells_of(s)
   while i <= #s do
     local t, j = S.token(s, i)
     if t == '(' then
-      local names, behind = Language.bracket(s, i)
+      local names, behind = S.bracket(s, i)
       if s:sub(from, i - 1):find '%S' and s:match('^%s*(.?)', behind) ~= '(' then
         cells[#cells + 1], from = { s:sub(from, i - 1), names }, behind
       end

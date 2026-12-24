@@ -1,6 +1,5 @@
 -- tenkz2, sizes: which texts TeX must measure, and the room of every tensor in em.
 local S = require_tenkz 'syntax'
-local Spell = require_tenkz 'spell'
 local Space = require_tenkz 'space'
 local G = require_tenkz 'geometry'
 local M = require_tenkz 'measure'
@@ -20,7 +19,7 @@ end
 -- .shape .def .class  of a tensor;  .beside  is the side of a label that stands outside
 local function choose_shape(net, n)
   n.shape = n.look.shape or net.st.shape or default_shape(net, n)
-  n.def = net.world.shapes[n.shape] or Spell.fail('shape', n.shape, net.world.shapes)
+  n.def = net.world.shapes[n.shape] or S.unknown('shape', n.shape, net.world.shapes)
   n.class = n.def.class
   local where = n.look.label
   if n.class == 'label' then

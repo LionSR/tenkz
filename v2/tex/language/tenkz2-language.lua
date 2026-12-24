@@ -12,6 +12,7 @@
 local S = require_tenkz 'syntax'
 local Read = require_tenkz 'read'
 local W = require_tenkz 'world'
+local Options = require_tenkz 'options'
 local Language = {}
 local languages = {}
 
@@ -64,37 +65,14 @@ function Language.translate(w, picture)
   return table.concat(others, ', '), table.concat(lines, ' \\\\ ')
 end
 
--- ---------------------------------------------------------------- what readers share
--- A symbol with its scripts:  s_1^{-1}  is  { name = 's', sub = '1', sup = '-1' } .  Returns it
--- and the place behind it.
-function Language.symbol(s, i)
-  local name, after = S.token(s, i)
-  local out, behind = Language.scripts(s, after)
-  out.name = name
-  return out, behind
-end
-
--- the scripts _{...} and ^{...} at i, and the place behind them
-function Language.scripts(s, i)
-  local out = {}
-  while true do
-    local sign, from = s:match('^%s*([_^])%s*()', i)
-    if not sign then return out, i end
-    local arg, after = S.token(s, from)
-    out[sign == '_' and 'sub' or 'sup'], i = S.unbrace(arg), after
-  end
-end
-
--- the text inside the bracket ( that opens at i, and the place behind it
-function Language.bracket(s, i)
-  local depth, j = 0, i
-  while j <= #s do
-    local t, after = S.token(s, j)
-    if t == '(' then depth = depth + 1 elseif t == ')' then depth = depth - 1 end
-    if depth == 0 then return s:sub(i + 1, j - 1), after end
-    j = after
-  end
-  S.fail('a ( is not closed in  %s', s)
+-- What a picture says: its options, see there, and  .cells , the cells and lines of its text, see read.  For
+-- copies  see read too.
+function Language.parse(w, picture, copies)
+  local options, body = Language.translate(w, picture)
+  local out = Options.of(w, options)
+  out.cells = Read.cells(body, { copies = copies, words = w.words, env = out.env, coarse = out.opt.coarse,
+                                 plane = out.V == 2 })
+  return out
 end
 
 return Language

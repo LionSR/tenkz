@@ -6,7 +6,7 @@
 --   change   .tensors[id]   the tensor from the cell with this id                     (see cell)
 --            .wires[id][k]  the wire at its k-th leg, on which the step puts something
 local Space = require_tenkz 'space'
-local Cell = require_tenkz 'cell'
+local Net = require_tenkz 'net'
 local Graph = require_tenkz 'meaning'
 local is_open, split = Graph.is_open, Graph.split
 local Change = {}
@@ -162,19 +162,17 @@ local function goes_through(net, change, n)
   return neighbour(-1) and neighbour(1)
 end
 
-local function remark(net, mark, boxes)
-  local n = Cell.read(net, { text = '', mods = { { key = 'change' } } })
-  local all = Space.hull(boxes)
-  n.look.remark, n.boxes, n.lo, n.hi = mark, boxes, all.lo, all.hi
-  table.insert(net.remarks, 1, n)
-  return n
-end
-
--- Put a coloured ground behind what changes, unless the picture has one already.
-function Change.show(net, change)
-  if net.opt.change then return end
-  for _, m in ipairs(net.remarks) do if m.look.remark == 'region' then return end end
-  local boxes = {}
+-- The remarks that show it: a coloured ground behind what changes, unless the picture has one already.
+function Change.remarks(net, change)
+  local out, boxes = {}, {}
+  if net.opt.change then return out end
+  for _, m in ipairs(net.remarks) do if m.look.remark == 'region' then return out end end
+  local function remark(kind, where)
+    local n = Net.remark(net, 'change', '', where)
+    n.look.remark = kind
+    table.insert(out, 1, n)
+    return n
+  end
   for _, n in ipairs(net.nodes) do
     if change.tensors[n.id] or n.dots and goes_through(net, change, n) then
       boxes[#boxes + 1] = { lo = n.lo, hi = n.hi }
@@ -182,10 +180,11 @@ function Change.show(net, change)
     for k in pairs(change.wires[n.id] or {}) do
       local l = n.legs[k]
       local at = Space.place(l)
-      remark(net, 'band', { Space.box(at, at) }).on = { { leg = l } }
+      remark('band', { Space.box(at, at) }).on = { { leg = l } }
     end
   end
-  if #boxes > 0 then remark(net, 'region', boxes) end
+  if #boxes > 0 then remark('region', boxes) end
+  return out
 end
 
 -- ---------------------------------------------------------------- the rows of a proof

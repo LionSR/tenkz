@@ -23,18 +23,18 @@ local TRUNK, BETWEEN = .7, 1                       -- the line at the root, and 
 local function read_tree(s, i, count)
   if s:sub(i, i) ~= '(' then
     local from = i
-    i = select(2, Language.symbol(s, i))
+    i = select(2, S.with_scripts(s, i))
     return { label = S.unbrace(s:sub(from, i - 1)), first = count + 1, last = count + 1 }, i, count + 1
   end
   local out, inside, scripts = { first = count + 1 }, nil, nil
-  inside, i = Language.bracket(s, i)
+  inside, i = S.bracket(s, i)
   local j = inside:match '^%s*()'
   while j <= #inside do
     out[#out + 1], j, count = read_tree(inside, j, count)
     j = inside:match('^%s*()', j)
   end
   if #out == 0 then S.fail('a vertex  ()  has no lines') end
-  scripts, i = Language.scripts(s, i)
+  scripts, i = S.scripts(s, i)
   out.last, out.label, out.mark = count, scripts.sub, scripts.sup
   return out, i, count
 end

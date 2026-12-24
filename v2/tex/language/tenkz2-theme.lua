@@ -6,7 +6,7 @@
 --   looks    what theme and picture say together:  .size .gap ...  the numbers,  .sty[part]  a style,
 --            .of[type]  .called[name]  the options of the tensors of a type, of those with a name
 local S = require_tenkz 'syntax'
-local Spell = require_tenkz 'spell'
+local Space = require_tenkz 'space'
 local W = require_tenkz 'world'
 local Theme = {}
 
@@ -43,16 +43,16 @@ function Theme.set(w, looks, o)
   if name then
     local key = S.key(S.label(k))
     looks.called[key] = append(looks.called[key], S.options(o.style))
-  elseif W.PART[k] or W.DIR[k] then looks.sty[k] = W.chain(looks.sty[k], o.style)
+  elseif W.PART[k] or Space.DIR[k] then looks.sty[k] = W.chain(looks.sty[k], o.style)
   elseif not type and not (w.elsewhere and w.elsewhere(k)) then
-    Spell.fail('part', k, W.PART, W.DIR, w.types)
+    S.unknown('part', k, W.PART, Space.DIR, w.types)
   end
 end
 
 -- ---------------------------------------------------------------- themes
 function Theme.find(w, name)
   if not w.themes[name] and w.sheet then w.sheet(name) end
-  return w.themes[name] or Spell.fail('theme', name, w.themes, w.sheets and w.sheets() or {})
+  return w.themes[name] or S.unknown('theme', name, w.themes, w.sheets and w.sheets() or {})
 end
 
 -- its options, those of the theme it begins with first
@@ -99,7 +99,7 @@ end
 local function only_looks(w, of, style)
   for _, o in ipairs(S.options(style)) do
     local k = o.key
-    local meaning = not o.style and (w.types[k] or W.DIR[k] or W.DIAGONAL[k])
+    local meaning = not o.style and (w.types[k] or Space.DIR[k] or Space.DIAGONAL[k])
       or not LOOK[k] and (W.LOOK[k] or W.NUMBER[k] or W.SHORT[k])
     if meaning and not (LOOK[k] or W.PART[k]) then
       S.fail('%s[%s] changes more than the look; it belongs to a type or a picture, not to a theme', of, k)
@@ -116,7 +116,7 @@ function Theme.declare(w, name, how)
     elseif o.style then
       if not W.PART[o.key] then only_looks(w, o.key, o.style) end
     elseif not (NUMBER[o.key] or OPTION[o.key]) then
-      Spell.fail('option of a theme', o.key, NUMBER, OPTION)
+      S.unknown('option of a theme', o.key, NUMBER, OPTION)
     end
   end
   w.themes[name] = list

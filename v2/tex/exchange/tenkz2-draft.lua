@@ -1,7 +1,7 @@
 -- tenkz2, draft: the source of a picture for a network.  Tensors stand where the network says, or where
 -- arrange puts them; all wires are written, so the picture denotes the network whatever stands near.
 local S = require_tenkz 'syntax'
-local W = require_tenkz 'world'
+local Space = require_tenkz 'space'
 local Graph = require_tenkz 'meaning'
 local Arrange = require_tenkz 'arrange'
 local Draft, Sheet = {}, {}
@@ -9,7 +9,7 @@ Sheet.__index = Sheet
 
 local function direction(port)
   local word = port:match '^%a+'
-  return word and (W.DIR[word] or W.DIAGONAL[word]) and word or nil
+  return word and (Space.DIR[word] or Space.DIAGONAL[word]) and word or nil
 end
 
 -- ---------------------------------------------------------------- places

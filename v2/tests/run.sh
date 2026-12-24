@@ -27,7 +27,10 @@ job readme  python3 tests/readme.py
 job examples tests/examples.sh
 job samples python3 samples/build.py
 job series  python3 samples/build.py --series
-for k in 1 2 3; do job "themes-$k" texlua tests/themes.lua $k 3; done
+for k in 1 2 3; do
+  job "themes-$k" texlua tests/themes.lua $k 3
+  job "picture-$k" texlua tests/picture.lua $k 3
+done
 job module  tests/module.sh
 job tikz    tests/tikz.sh
 job warnings tests/warnings.sh

@@ -13,7 +13,6 @@
 --           .middle                 the middle of the tensor, or the point
 --           .range                  the box from here to the other end of  A..C
 local S = require_tenkz 'syntax'
-local Spell = require_tenkz 'spell'
 local Number = require_tenkz 'number'
 local Space = require_tenkz 'space'
 local Ports = require_tenkz 'ports'
@@ -94,7 +93,7 @@ function Refer.target(net, item)
   local t
   if Number.is_point(who) then t = at_point(net, Number.point(who))
   else
-    local n = Refer.named(net, who) or Spell.fail('tensor', who, called(net))
+    local n = Refer.named(net, who) or S.unknown('tensor', who, called(net))
     t = { node = n, name = who, site = n.middle, middle = n.middle }
   end
   t.word = word
@@ -112,8 +111,8 @@ local function legs_of(n, word, name)
   collect(function(l) return l.word == word or l.port == word end)
   if #found > 0 then return found end
   word = n.V == 2 and ABOVE[word] or word
-  if Ports.is_direction(word) then
-    local d = Ports.vector(word, n.V)
+  if Space.is_direction(word) then
+    local d = Space.direction(word, n.V)
     collect(function(l) return Space.same(l.dir, d) end)
   end
   if #found > 0 then return found end
@@ -139,7 +138,7 @@ end
 function Refer.toward(d, V)
   local best, most
   for _, word in ipairs { 'right', 'left', V == 2 and 'back' or 'up', V == 2 and 'front' or 'down' } do
-    local v = Ports.vector(word, V)
+    local v = Space.direction(word, V)
     local k = v[1] * d[1] + v[2] * d[2] + v[3] * d[3]
     if not most or k > most then best, most = word, k end
   end

@@ -3,26 +3,8 @@ local S = require_tenkz 'syntax'
 local Number = require_tenkz 'number'
 local W = require_tenkz 'world'
 local Space = require_tenkz 'space'
-local Spell = require_tenkz 'spell'
 local Ports = {}
 local EPS, place = Space.EPS, Space.place
-
--- is the word one of a leg,  up ,  upleft  or  (1,-1)
-function Ports.is_direction(word) return W.DIR[word] or W.DIAGONAL[word] or word:sub(1, 1) == '(' end
--- a direction by its word or as a vector
-function Ports.vector(name, V)
-  if W.DIR[name] then return W.DIR[name] end
-  if name:match '^%a' and not W.DIAGONAL[name] then Spell.fail('direction', name, W.DIR, W.DIAGONAL) end
-  return Space.site(W.DIAGONAL[name] or Number.point(name), V)
-end
-
-local function add(n, list, word)
-  for _, l in ipairs(list) do
-    l.word = word
-    n.legs[#n.legs + 1] = l
-  end
-  return list
-end
 
 -- one leg, or all with a word
 local function remove(n, what)
@@ -51,11 +33,11 @@ function Ports.called(n, text)
   local there = legs_with(n, word)
   if not which then return there end
   local port = there[1] and there[1].port or word
-  local by, lines, chosen = {}, Space.face(n, port, Ports.vector(word, n.V), '*'), {}
+  local by, lines, chosen = {}, Space.face(n, port, Space.direction(word, n.V), '*'), {}
   for _, l in ipairs(there) do by[Space.line_of(l)] = l end
   for i, k in ipairs(Number.values(which)) do
     chosen[i] = by[k] or lines[k] or S.fail('%s  of  %s:  there is no line %g', text, n.text, k)
-    if not by[k] then add(n, { chosen[i] }, word) end
+    if not by[k] then Space.attach(n, { chosen[i] }, word) end
   end
   return chosen
 end
@@ -67,7 +49,8 @@ local function legs_asked(n, q)
   if #there > 0 and not count then return there end
   local first = legs_with(n, word)[1]
   remove(n, word)
-  return add(n, Space.face(n, first and first.port or word, Ports.vector(word, n.V), count or '*'), word)
+  local legs = Space.face(n, first and first.port or word, Space.direction(word, n.V), count or '*')
+  return Space.attach(n, legs, word)
 end
 
 -- the legs of a side are numbered along it, without gaps
@@ -112,7 +95,7 @@ local function legs_in_pose(n, pose)
   local legs = {}
   for _, p in ipairs(n.type.ports) do
     local word = n.time:word(p.alt[math.min(pose, #p.alt)])
-    for _, l in ipairs(Space.face(n, p.name, Ports.vector(word, n.V), p.count)) do
+    for _, l in ipairs(Space.face(n, p.name, Space.direction(word, n.V), p.count)) do
       l.word, l.arrow, l.sty, l.of_each = word, p.arrow, p.style, p.count == '*'
       legs[#legs + 1] = l
     end

@@ -32,8 +32,8 @@ local function leg_for(n, d, site)
     if not l.to and Space.same(l.dir, d) then return l end
   end
   n.links = (n.links or 0) + 1
-  local l = Space.leg(n, 'link', n.links, d, site)
-  l.link, n.legs[#n.legs + 1] = true, l
+  local l = Space.attach(n, { Space.leg(n, 'link', n.links, d, site) })[1]
+  l.link = true
   return l
 end
 

@@ -20,7 +20,6 @@
 --          .asked            legs named in the cell:  up=i  is  { dir = 'up', value = 'i' }
 local S = require_tenkz 'syntax'
 local W = require_tenkz 'world'
-local Spell = require_tenkz 'spell'
 local Space = require_tenkz 'space'
 local Read = require_tenkz 'read'
 local Cell = {}
@@ -173,7 +172,7 @@ end
 -- shown in every theme like one that was asked for;  tint=red  is only how it looks by default.
 function Cell.dress(net, n, kind, own, mods)
   local w = net.world
-  local type = w.types[kind] or Spell.fail('type', kind, w.types)
+  local type = w.types[kind] or S.unknown('type', kind, w.types)
   W.apply(w, n, type.look)
   local tint, meant = n.look.tint, false
   for _, o in ipairs(type.look) do meant = meant or w.colours[o.key] and not o.value and not o.style end
@@ -272,10 +271,9 @@ function Cell.wire_legs(net, n)
   local word = { above = up, up = up, below = down, down = down }
   local function legs(name)
     local side = word[name] or name
-    local way = W.DIR[side] or Space.site(W.DIAGONAL[side] or S.fail('a wire has no side  %s', name), net.V)
+    local way = Space.direction(side, net.V)
     local list = (n.cup and Space.ends or Space.face)(n, name, way, '*')
-    for _, l in ipairs(list) do l.word = side; n.legs[#n.legs + 1] = l end
-    return list
+    return Space.attach(n, list, side)
   end
   n.pairs = {}
   if n.cup then

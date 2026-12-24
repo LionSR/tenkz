@@ -3,7 +3,7 @@
 -- words, they stand only behind  theme= .
 kpse.set_program_name 'lualatex'
 local T = dofile 'tex/tenkz2.lua'
-local W, N = require_tenkz 'world', require_tenkz 'net'
+local W, Space = require_tenkz 'world', require_tenkz 'space'
 local Read, Line = require_tenkz 'read', require_tenkz 'line'
 local SAME = {
   dot = 'a dot, and how large one is', badge = 'a small number', note = 'a text at a thing',
@@ -18,8 +18,8 @@ local SAME = {
 local w = T.fresh ''
 local kinds = {
   type = w.types, shape = w.shapes, layout = w.layouts, colour = w.colours,
-  direction = { W.DIR, W.DIAGONAL }, part = W.PART, option = { W.LOOK, W.NUMBER, W.SHORT, W.TONE },
-  ['option of a wire'] = Line.WORDS, ['option of a picture'] = N.PICTURE, clause = Read.CLAUSE,
+  direction = { Space.DIR, Space.DIAGONAL }, part = W.PART, option = { W.LOOK, W.NUMBER, W.SHORT, W.TONE },
+  ['option of a wire'] = Line.WORDS, ['option of a picture'] = require_tenkz 'options'.PICTURE, clause = Read.CLAUSE,
   ['number of a theme'] = require_tenkz 'theme'.NUMBER,
 }
 local of = {}

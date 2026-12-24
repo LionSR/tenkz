@@ -368,7 +368,7 @@ end
 -- the open legs of a side:  down , or some of them,  down_3
 local function side(s, env)
   local word, count, which = S.leg(s)
-  if count or not (W.DIR[word] or W.DIAGONAL[word]) then return nil end
+  if count or not (Space.DIR[word] or Space.DIAGONAL[word]) then return nil end
   return { side = word, which = which and Number.values(which, env) }
 end
 

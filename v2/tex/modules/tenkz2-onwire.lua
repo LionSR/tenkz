@@ -75,12 +75,11 @@ end
 -- Put the tensor n at the stop c; ahead and back are its ports along the wire.  Returns a
 -- function that gives it another leg.
 function OnWire.stand(net, n, c, ahead, back)
-  n.lo, n.hi, n.middle, n.legs = c.p, c.p, c.p, {}
+  Space.stand(n, c.p)
   n.floating, c.tensor = true, n
   local function leg(port, dir, word)
-    local l = Space.leg(n, port, 1, dir, c.p)
-    l.word, l.routed = word, true
-    n.legs[#n.legs + 1] = l
+    local l = Space.attach(n, { Space.leg(n, port, 1, dir, c.p) }, word)[1]
+    l.routed = true
     return l
   end
   c.ahead = leg(ahead, c.v, c.leg.word)

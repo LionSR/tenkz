@@ -13,7 +13,6 @@ local Outline = require_tenkz 'outline'
 local Size = require_tenkz 'size'
 local Frame = require_tenkz 'frame'
 local Ends = require_tenkz 'ends'
-local Refer = require_tenkz 'refer'
 local M = require_tenkz 'measure'
 local L = {}
 local EPS = Space.EPS
@@ -80,18 +79,18 @@ local function axis(net, frame)
     p[net.V] = tonumber(want)
     return frame:point(p)[2]
   end
-  if want then return (Refer.named(net, want) or S.fail('axis: there is no tensor  %s', want)).y end
+  if net.leveled then return net.leveled.y end
   for _, l in ipairs(net.open) do if (l.side == 'left' or l.side == 'right') and not l.outer then
     lo, hi = min(lo, l.e[2]), max(hi, l.e[2])
   end end
   return lo <= hi and (lo + hi) / 2 or middle(frame)
 end
 
--- the place and the size of everything: the frame of the picture, its tensors, and the ends of the legs
-function L.layout(net, sizes)
+-- The place and the size of everything: returns the frame, and tensors and legs get their places.
+-- frame.axis  is the height that comes to the axis of the formula.
+function L.of(net, sizes)
   Size.tensors(net, sizes)
   local frame = Frame.new(net, sizes)
-  net.frame = frame
   for _, n in ipairs(frame.nodes) do
     place(frame, n)
     if n.def and not n.outline then shape(frame, n) end
@@ -102,11 +101,12 @@ function L.layout(net, sizes)
       n.x, n.w = n.legs[1].p[1] + (n.bend == 'left' and -n.arc or n.arc), n.lw
     end
   end
-  net.axis = axis(net, frame)
+  frame.axis = axis(net, frame)
   for _, n in ipairs(net.nodes) do if n.outline then
     local path, _, loops = L.contour(frame, n, 0)
     n.contour, n.loops = path, loops
   end end
+  return frame
 end
 
 -- ---------------------------------------------------------------- outlines on paper

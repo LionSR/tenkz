@@ -1,58 +1,48 @@
 #!/usr/bin/env python3
-"""Every module of the compiler may use only the modules below it, and the core knows no
-physics.  The table is the architecture; change it on purpose or not at all."""
+"""The architecture.  The compiler has seven parts, folders of tex/ , and the program around them.  A part may use
+only those named here, and through their doors; behind its doors it may change without anybody noticing.  No two files
+need each other, and the parts below the modules know no physics.  Change the table on purpose or not at all."""
 import pathlib, re, sys
 TEX = pathlib.Path(__file__).resolve().parent.parent / "tex"
-MAY = {
-    # core: points and curves, the only numbers are those of measure
-    "syntax": "", "spell": "syntax", "time": "syntax", "number": "syntax", "space": "", "measure": "", "outline": "",
-    "geometry": "number", "path": "geometry", "way": "space geometry path",
-    # core: text -> cells -> network
-    "copy": "syntax space", "read": "syntax number space world copy", "language": "syntax read world", "world": "syntax spell number",
-    "theme": "syntax spell world", "cell": "syntax spell read world space", "ports": "syntax spell number world space",
-    "empty": "syntax space ports", "refer": "syntax spell number space ports", "rim": "syntax measure space way cell ports refer", "line": "syntax world space ports refer way",
-    "cross": "measure space geometry path way",
-    "net": "syntax spell number read language world theme space time cell ports empty refer line rim cross",
-    # core: network -> paper
-    "size": "syntax spell measure space geometry", "room": "measure space geometry",
-    "frame": "syntax number measure space geometry size room",
-    "course": "measure space geometry path way", "ends": "syntax measure space geometry path course way",
-    "layout": "syntax measure space geometry outline size frame ends refer",
-    "pen": "syntax measure spell geometry world space", "tube": "syntax measure geometry pen", "leader": "syntax geometry path pen",
-    "notes": "syntax number measure space geometry path room layout pen leader",
-    "weave": "measure way tube", "strand": "syntax measure space geometry path way ends course tube weave pen",
-    "draw": "syntax measure theme line space geometry layout pen strand notes",
-    "tex": "syntax net size draw source check change",
-    # modules: a step of the compiler each, by the hooks of net
-    "onwire": "measure space way", "route": "syntax measure space path way refer line",
-    "string": "syntax measure read world space cell refer line route onwire",
-    "cone": "read space cell refer net", "tn": "world space cell ports refer onwire string cone net", "circuit": "syntax world space net", "tiling": "syntax world space geometry net",
-    "code": "syntax world net tiling", "logical": "syntax line code", "braid": "syntax language", "tree": "syntax language",
-    # what is read off a network
-    "meaning": "syntax", "match": "syntax meaning", "isotopy": "meaning", "source": "syntax",
-    "linear": "", "factor": "syntax linear", "sum": "syntax meaning linear factor", "derive": "meaning match linear factor sum",
-    "change": "space cell meaning", "check": "syntax net meaning sum derive isotopy source change", 
-    # networks as data
-    "json": "syntax", "angle": "syntax number", "gateset": "syntax angle", "program": "syntax angle gateset",
-    "gates": "syntax read cell language gateset", "history": "syntax angle gateset program meaning space",
-    "qasm": "syntax angle gateset program", "stim": "syntax angle gateset program", "format": "syntax meaning program gateset json",
-    "arrange": "", "press": "syntax", "tikz": "syntax press", "draft": "syntax world meaning arrange", "svg": "syntax program format press",
-    "moments": "syntax gateset program", "exchange": "syntax net source check meaning history format qasm stim moments draft svg tikz lean", "file": "syntax language exchange",
-    "formula": "syntax meaning", "calc": "syntax meaning match formula",
-    "lean": "syntax source match check formula calc",
+ALL = "every file"
+PARTS = {                                            # the parts it may use; its doors
+    "base": ("", ALL),                               # text, numbers, sites, curves, and the proportions of a picture
+    "language": ("base", ALL),                       # what is written: documents, declarations, cells and lines
+    "network": ("base language", "net meaning"),     # what a picture says: tensors and which leg meets which
+    "picture": ("base language network", "picture"),            # how it looks
+    "proof": ("base language network", "check change lean"),      # what follows from what
+    "exchange": ("base language network proof", "exchange gateset json"),   # other programs, and their gates
+    "modules": ("base language network exchange", "code logical"),          # words for tensor networks, circuits, codes
+    "": ("base language network picture proof exchange modules", ""),       # TeX and the command line
 }
-MODULES = "cone onwire route string tn circuit tiling code logical braid tree meaning match linear factor sum derive isotopy source change check formula calc lean json angle gateset program gates history qasm stim format moments arrange draft press svg tikz exchange file".split()
+# a module is a step of the compiler and may work with what the network is made of
+WORKBENCH = {"modules": "cell ports refer line"}
 WORDS = r"qubit|\bmeter|measurement|stabilizer|\bmps\b|\bmpo\b|peps|circuit|controls|checks\b"
-bad = []
-for path in sorted(TEX.glob("tenkz2-*.lua")):
-    name = path.stem.removeprefix("tenkz2-")
-    code = re.sub(r"--.*|\.\. ?controls", "", path.read_text())     # comments; TikZ's own word for a curve
-    if name not in MAY:
-        bad.append(f"{name}: not in the table"); continue
-    for used in set(re.findall(r"require_tenkz\s*\(?\s*'(\w+)'", code)) - set(MAY[name].split()):
-        bad.append(f"{name} uses {used}")
-    if name not in MODULES:
-        for w in sorted(set(re.findall(WORDS, code))):
-            bad.append(f"{name}: the core speaks of {w}")
-print("\n".join(bad) or f"layers: {len(MAY)} modules in order")
+
+files = {path.stem.removeprefix("tenkz2-") if "-" in path.stem else path.name: path for path in sorted(TEX.rglob("*.lua"))}
+part_of = {name: str(path.parent.relative_to(TEX)).replace(".", "") for name, path in files.items()}
+code = {name: re.sub(r"--.*|\.\. ?controls", "", path.read_text()) for name, path in files.items()}   # controls: TikZ
+uses = {name: set(re.findall(r"require_tenkz\s*\(?\s*'(\w+)'", text)) for name, text in code.items()}
+bad = [f"{name}: {part} is no part" for name, part in part_of.items() if part not in PARTS]
+for name in files if not bad else ():
+    here = part_of[name]
+    for used in sorted(uses[name]):
+        there = part_of[used]
+        doors = PARTS[there][1]
+        if there == here: continue
+        if there not in PARTS[here][0].split(): bad.append(f"{here}/{name} uses {there}/{used}, a part above it")
+        elif doors is not ALL and used not in (doors + " " + WORKBENCH.get(here, "")).split():
+            bad.append(f"{here}/{name} uses {there}/{used}, which is no door")
+    if here in ("base", "language", "network", "picture"):
+        bad += [f"{here}/{name}: the core speaks of {w}" for w in sorted(set(re.findall(WORDS, code[name])))]
+
+done, open_ = set(), []
+def visit(name):
+    if name in open_: bad.append("a circle: " + " ".join(open_[open_.index(name):] + [name]))
+    if name in open_ or name in done: return
+    open_.append(name)
+    for used in sorted(uses[name]): visit(used)
+    done.add(open_.pop())
+for name in files: visit(name)
+print("\n".join(bad) or f"layers: {len(files)} files in {len(PARTS) - 1} parts, in order")
 sys.exit(bool(bad))

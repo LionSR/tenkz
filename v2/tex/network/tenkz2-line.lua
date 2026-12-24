@@ -12,6 +12,7 @@
 --          .pieces                 the first leg of every piece between two anchors
 --          .first .last            its legs at open ends
 --          .joint                  it meets no tensor
+--          .painted[n]             the tensors that take its colour, if it paints
 --   leg    .heading                the direction in which a drawn wire leaves the tensor
 --   stop   .p                      its site
 --          .node .word             the tensor there and the leg that was named
@@ -66,6 +67,13 @@ function Line.runs_through(line, nodes)
   return out
 end
 
+-- paint: what is there gets the style of a line, and so does everything through which it runs
+function Line.paint(net)
+  for _, line in ipairs(net.drawn) do
+    if line.look.paint then line.painted = Line.runs_through(line, net.nodes) end
+  end
+end
+
 -- take a line into the network
 function Line.new(net, line)
   net.drawn[#net.drawn + 1] = line
@@ -83,9 +91,8 @@ end
 -- ---------------------------------------------------------------- legs
 -- a leg that begins at a site within a tensor and leaves it in any direction
 local function free_leg(n, site)
-  local l = Space.leg(n, 'wire', 1, { 0, 0, 0 }, site)
-  l.free, l.word, l.routed = true, 'wire', true
-  n.legs[#n.legs + 1] = l
+  local l = Space.attach(n, { Space.leg(n, 'wire', 1, { 0, 0, 0 }, site) }, 'wire')[1]
+  l.free, l.routed = true, true
   return l
 end
 
@@ -98,9 +105,8 @@ local function leg_at(net, c)
     return l
   end end
   if S.leg(word) ~= word then S.fail('the leg  %s.%s  has a wire', n.text, word) end
-  local l = Space.face(n, word, Ports.vector(word, net.V), 1)[1]
-  l.word, l.routed = word, true
-  n.legs[#n.legs + 1] = l
+  local l = Space.attach(n, Space.face(n, word, Space.direction(word, net.V), 1), word)[1]
+  l.routed = true
   return l
 end
 
@@ -114,8 +120,8 @@ end
 
 -- A line that meets no tensor begins in a joint: a piece of wire without a length.
 local function joint(net, line, c)
-  local n = { kind = 'wire', text = '', floating = true, V = net.V, lo = c.p, hi = c.p, middle = c.p,
-              legs = {}, look = {}, sty = {}, asked = {} }
+  local n = { kind = 'wire', text = '', floating = true, V = net.V, look = {}, sty = {}, asked = {} }
+  Space.stand(n, c.p)
   c.enter, c.leave = free_leg(n, c.p), free_leg(n, c.p)
   n.pairs, n.tip, line.joint = { { c.enter, c.leave } }, not line.stops.cyclic, n
   net.nodes[#net.nodes + 1] = n

@@ -1,15 +1,13 @@
 -- tenkz2, inside LuaLaTeX.
 --
--- A picture is compiled in two halves, because only TeX can measure its texts: read() finds
--- the texts and asks TeX to set each in a box, size() takes the size of a box, and finish()
--- lays the picture out and hands it to TeX.  A text may hold a picture itself, so the pictures
--- under way are a stack.
+-- A picture is compiled in two halves, because only TeX can measure its texts: read() asks TeX to set
+-- each of them in a box, size() takes the size of a box, and finish() hands the code to TeX.  A text may
+-- hold a picture itself, so the pictures under way are a stack.
 --
 -- Drawn code is kept under its key and written to  \jobname.tn  for the other engines.
 local S = require_tenkz 'syntax'
 local N = require_tenkz 'net'
-local Size = require_tenkz 'size'
-local D = require_tenkz 'draw'
+local Picture = require_tenkz 'picture'
 local Source = require_tenkz 'source'
 local Check = require_tenkz 'check'
 local Change = require_tenkz 'change'
@@ -64,7 +62,7 @@ end
 --
 --   proof   .changes    what the next step changes in the pictures to come
 --           .kept       what every step leaves as it is                          (see change)
---           .pictures   { net =, left = }  the pictures in the row under way, and how far they
+--           .pictures   { picture =, left = }  the pictures in the row under way, and how far they
 --                       begin to the left of their own origin
 --           .rows       what stands where in the rows above it                     (see rows)
 local MARK = luatexbase.registernumber 'tnmark'    -- of the box of a picture
@@ -113,7 +111,7 @@ local function start_proofs(T)
   function T.next_change() return proof and table.remove(proof.changes, 1) end
 
   -- a picture that is in no other is drawn, with this code; it begins at x = left
-  function T.drawn(net, _) if proof then table.insert(proof.pictures, { net = net }) end end
+  function T.drawn(picture, _) if proof then table.insert(proof.pictures, { picture = picture }) end end
   function T.left(left)
     local p = proof and proof.pictures[#proof.pictures]
     if p then p.left = left / tex.dimen.tnem end
@@ -124,9 +122,7 @@ local function start_proofs(T)
     local row, p, start = {}, proof.pictures[1], find_picture(tex.box[box])
     if start and #proof.pictures == 1 then
       row.x = {}
-      for _, n in ipairs(p.net.nodes) do
-        if n.id then row.x[n.id] = start / tex.dimen.tnem - p.left + n.x end
-      end
+      for id, x in pairs(p.picture:places()) do row.x[id] = start / tex.dimen.tnem - p.left + x end
     end
     table.insert(proof.rows, row)
     proof.pictures = {}
@@ -154,23 +150,23 @@ function Tex.start(T)
   end
   -- the colours of the theme; only `reason' is used outside of pictures
   function T.palette(key)
-    local colours = D.palette(T.world, T.world.theme)
+    local colours = Picture.palette(T.world, T.world.theme)
     local reason = colours:match '\\definecolor{reason}%b{}%b{}' or ''
     local code = '\\gdef\\tncolors{' .. colours .. '}' .. reason
     save(key, code)
     put(code)
   end
 
-  -- .net .texts .sizes  of the pictures under way; false for one with an error
+  -- .net .picture  of those under way; false for one with an error
   local stack = {}
   function T.read(command, options, body)
     local change = #stack == 0 and T.next_change()
     local ok, e = pcall(function()
       local net = N.elaborate(T.world, { command = command, opt = options, body = body })
-      if change then Change.show(net, change) end
       if net.unanswered then warn(net.unanswered) end
-      stack[#stack + 1] = { net = net, texts = Size.texts(net), sizes = {} }
-      for i, t in ipairs(stack[#stack].texts) do
+      local picture = Picture.new(net, change and Change.remarks(net, change))
+      stack[#stack + 1] = { net = net, picture = picture }
+      for i, t in ipairs(picture.texts) do
         local style = t.style == 'T' and '\\textstyle ' or '\\scriptstyle '
         put('\\setbox\\tnbox\\hbox{\\tnlabels$' .. style .. S.tex(t.text) .. '$}')
         put('\\directlua{tenkz.size(' .. i .. ')}')
@@ -182,19 +178,18 @@ function Tex.start(T)
   end
 
   function T.size(i)
-    local top, box, em = stack[#stack], tex.box.tnbox, tex.dimen.tnem
-    local t = top.texts[i]
-    top.sizes[t.style .. t.text] = { w = box.width / em, h = box.height / em, d = box.depth / em }
+    local box, em = tex.box.tnbox, tex.dimen.tnem
+    stack[#stack].picture:measured(i, box.width / em, box.height / em, box.depth / em)
   end
 
   function T.finish(key)
     local top = table.remove(stack)
     if not top then return end
-    local ok, code = pcall(D.draw, top.net, top.sizes)
+    local ok, code = pcall(top.picture.code, top.picture)
     if not ok then return report(code) end
     save(key, code)
     put(code)
-    if #stack == 0 then T.drawn(top.net, code) end
+    if #stack == 0 then T.drawn(top.picture, code) end
   end
 
   -- the open legs of the picture under way
