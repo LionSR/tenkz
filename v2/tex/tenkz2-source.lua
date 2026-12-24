@@ -52,7 +52,7 @@ function Source.load(path)
   function text(file)
     local f = open(file)
     if not f then return nil end
-    local s = strip_comments(f:read('a'))
+    local s = strip_comments(f:read('a')):gsub('(\\begin) +{', '%1{'):gsub('(\\end) +{', '%1{')
     f:close()
     return (s:gsub('\\input%s*{([^}]*)}', included):gsub('\\include%s*{([^}]*)}', included))
   end
