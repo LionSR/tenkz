@@ -13,7 +13,7 @@ local SAME = {
   remark = 'what is said about a thing', shape = 'the shape of a tensor, of all tensors',
   size = 'the size of a tensor, of all tensors', wire = 'a wire',
   peps = 'a tensor of a plane with a physical leg, and such a plane',
-  coarse = 'a block of sites', trace = 'the last is joined to the first',
+  coarse = 'a block of sites', legs = 'the legs of a tensor, of all tensors', trace = 'the last is joined to the first',
 }
 local w = T.fresh ''
 local kinds = {

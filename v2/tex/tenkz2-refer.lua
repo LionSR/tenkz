@@ -3,11 +3,12 @@
 -- A tensor is called by its name, its label or a site it covers; a leg by the tensor and the
 -- word or the direction of the leg; the wire between two tensors by both:
 --   A   (2,1)   A.right   (2,1).up   A.(1,-1)   A--B
--- or by its name or its label, as a tensor.  A name comes before a label, and the label of a
--- tensor before that of a wire.
+-- and the way from tensor to tensor by all of them,  A--B--C .  A wire is also called by its name or
+-- its label, as a tensor.  A name comes before a label, and the label of a tensor before that of a wire.
 --
 --   target  .name .node .word       what was called, the tensor and the word for the leg
 --           .leg                    the leg, if a wire was called
+--           .ends .goes_on          the two targets that  A--B  joins; is it a further stretch of a way?
 --           .site                   the point or the middle of the tensor or of the wire
 --           .middle                 the middle of the tensor, or the point
 local S = require_tenkz 'syntax'
@@ -20,14 +21,18 @@ local Refer = {}
 -- names are compared as mathematics:  p_1  is  p_{1}
 function Refer.key(name) return S.key(S.label(name)) end
 
--- the tensor called  name=q , or the first one with this label
+-- the tensor called  name=q , or the only one with this label
 function Refer.named(net, who)
   if who:sub(1, 1) == '(' then return nil end
-  local key = Refer.key(who)
+  local key, found = Refer.key(who), {}
   if net.names[key] then return net.names[key] end
   for _, n in ipairs(net.nodes) do
-    if n.kind == 'tensor' and S.key(n.label) == key then return n end
+    if n.kind == 'tensor' and S.key(n.label) == key then found[#found + 1] = n end
   end
+  if #found > 1 then
+    S.fail('which  %s ?  There are %d of them: call one by its site, or give it a name=', who, #found)
+  end
+  return found[1]
 end
 
 local function called(net)
@@ -63,6 +68,7 @@ end
 local function between(net, who, other)
   local a, b = Refer.target(net, who), Refer.target(net, other)
   local t = wire(who .. '--' .. other, a.middle, b.middle)
+  t.ends = { a, b }
   for _, l in ipairs(a.node and b.node and a.node.legs or {}) do
     if l.to and l.to.node == b.node then t.leg = t.leg or l end
   end
@@ -209,14 +215,28 @@ local function box_of(t)
     t.leg = Refer.legs(t)[1]
     t.site = Space.add(Space.place(t.leg), t.leg.dir, .5)
     return Space.box(t.site, t.site)
-  elseif t.whole then return { lo = t.node.lo, hi = t.node.hi } end
+  elseif t.whole then return { lo = t.node.lo, hi = t.node.hi }
+  elseif t.ends then return Space.box(t.ends[1].middle, t.ends[2].middle) end
   return t.block or Space.box(t.site, t.site)
 end
 
--- \on A..C, (1,2)..(3,2), B.right :  the boxes of a remark and the things it is about
+-- a way  A--B--C  is  A--B, B--C
+local function stretches(area)
+  local out = {}
+  for _, part in ipairs(area) do
+    local stops = #part == 1 and type(part[1]) == 'string' and S.split(part[1], '--') or {}
+    for i = 2, #stops do
+      out[#out + 1] = { S.trim(stops[i - 1]) .. '--' .. S.trim(stops[i]), goes_on = i > 2 }
+    end
+    if #stops < 2 then out[#out + 1] = part end
+  end
+  return out
+end
+
+-- \on A..C, (1,2)..(3,2), B.right, A--B--C :  the boxes of a remark and the things it is about
 local function targets(net, mark)
   mark.on, mark.boxes = {}, {}
-  for i, part in ipairs(mark.cell.area) do
+  for i, part in ipairs(stretches(mark.cell.area)) do
     local ends = {}
     for k, item in ipairs(part) do
       ends[k] = Refer.target(net, item)
@@ -224,7 +244,7 @@ local function targets(net, mark)
       ends[k].box = box_of(ends[k])
     end
     mark.boxes[i] = Space.hull { ends[1].box, ends[#ends].box }
-    mark.on[i] = ends[1]
+    mark.on[i], ends[1].goes_on = ends[1], part.goes_on
     if i == 1 then mark.from, mark.to = ends[1].site, ends[#ends].site end
   end
   local all = Space.hull(mark.boxes)

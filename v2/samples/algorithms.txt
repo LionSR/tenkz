@@ -47,4 +47,4 @@ E = \tn[closed]{ \bar A & \bar A & \bar A & \bar A & \bar A \\ W & W & W & W & W
 ## power method | A boundary state is multiplied by a row and compressed
 \tn{ A & A & A & A \\ T : mpo & T : mpo & T : mpo & T : mpo } \approx \tn{ A' : mps & A' : mps & A' : mps & A' : mps }
 ## belief propagation | Messages on the edges of a graph
-\tn[gap=1.3]{ T : node \at (1,1) \\ m : node, orange, size=1.1 \at (0,1) \\ m : node, orange, size=1.1 \at (1,2) \\ m : node, orange, size=1.1 \at (1,0) \\ \wire (0,1), (1,1), (1,2) \\ \wire (1,0), (1,1), (2,1) } = \tn[gap=1.3]{ m : node, orange, size=1.1 \at (0,1) \\ \wire (0,1), (1,1) }
+\graph[type=node]{ & m : orange & \\ m : orange & T : right & \\ & m : orange & \\ \wire (1,2), T, (2,3) \\ \wire (2,1), T } = \graph{ m : node, orange, right }

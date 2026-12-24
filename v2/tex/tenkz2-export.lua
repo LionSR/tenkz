@@ -2,7 +2,7 @@
 -- pictures.
 --
 --   network   .tensors   { label =, conjugate =, ports = }
---             .wires     { a, b }: two ends, written as in graph
+--             .wires     { a, b }: two ends, written as in meaning
 --             .loops     the number of circles of bare wire
 --   chain     .line .pictures    the networks of a proof, from its first to its last picture
 local S = require_tenkz 'syntax'

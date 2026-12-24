@@ -238,7 +238,8 @@ local function draw(net, line, bundles)
   local all = { line.first, line.last, table.unpack(line.pieces) }
   for _, l in pairs(all) do dress(line, l) end
   for _, l in ipairs(line.pieces) do
-    if l.free and l.to.free and #l.way.via == 0 then table.insert(bundle(bundles, l.node, l.to.node), l) end
+    local straight = l.free and l.to.free and #l.way.via == 0 and l.node ~= l.to.node
+    if straight then table.insert(bundle(bundles, l.node, l.to.node), l) end
   end
   local l = line.pieces[1] or line.last or line.first
   if line.look.name then net.wires[Refer.key(line.look.name)] = l end
@@ -246,11 +247,43 @@ local function draw(net, line, bundles)
   net.labelled[label] = net.labelled[label] or l
 end
 
+-- A wire from a tensor to itself,  \wire A, A , is a loop on the side where most room is left: in the
+-- middle of the widest angle between two other legs.
+local LOOP = { width = 42, length = 1 }           -- half the angle at the tensor; to a control point
+local function widest_angle(net, n)
+  local angles = {}
+  for _, l in ipairs(n.legs) do
+    local d = l.free and Space.sub(Way.next(l), Space.place(l)) or l.dir
+    if abs(d[1]) + abs(d[net.V]) > EPS then angles[#angles + 1] = math.deg(math.atan(d[net.V], d[1])) end
+  end
+  if #angles == 0 then return 90 end
+  table.sort(angles)
+  local best, widest = 90, 0
+  for i, a in ipairs(angles) do
+    local width = (angles[i + 1] or angles[1] + 360) - a
+    if width > widest + EPS then best, widest = a + width / 2, width end
+  end
+  return best
+end
+
+local function loop(net, l)
+  local way, p, angle = l.way, Space.place(l), widest_angle(net, l.node)
+  way.loop = true
+  for i, turn in ipairs { LOOP.width, -LOOP.width } do
+    local a, q = math.rad(angle + turn), { p[1], p[2], p[3] }
+    q[1], q[net.V] = q[1] + LOOP.length * math.cos(a), q[net.V] + LOOP.length * math.sin(a)
+    way.via[i] = q
+  end
+end
+
 -- all lines  \wire ...
 function Line.wires(net, lines)
   local bundles = {}
   for _, line in ipairs(lines) do draw(net, line, bundles) end
   part(bundles)
+  for _, line in ipairs(net.drawn) do for _, l in ipairs(line.pieces) do
+    if l.node == l.to.node and l.free and l.to.free and #l.way.via == 0 then loop(net, l) end
+  end end
 end
 
 -- ---------------------------------------------------------------- names

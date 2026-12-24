@@ -178,10 +178,11 @@ end
 
 function Pen.box(n) return { n.x - n.w / 2, n.y - n.h / 2, n.x + n.w / 2, n.y + n.h / 2 } end
 
-function Pen:is_free(box, air)
+-- does a rectangle meet nothing?  The tensor  own , to which it belongs, does not count.
+function Pen:is_free(box, air, own)
   for _, t in ipairs(self.texts) do if overlap(box, t, air) then return false end end
   for _, n in ipairs(self.net.nodes) do
-    if n.w > 0 and overlap(box, self.box(n), air) then return false end
+    if n.w > 0 and n ~= own and overlap(box, self.box(n), air) then return false end
   end
   local x1, y1, x2, y2 = box[1] - air, box[2] - air, box[3] + air, box[4] + air
   for _, c in ipairs(self:lines()) do
@@ -191,20 +192,21 @@ function Pen:is_free(box, air)
 end
 
 -- the least t, from `start', at which all rectangles of  boxes(t)  are free
-function Pen:slide(boxes, start, air)
+function Pen:slide(boxes, start, air, own)
   for step = 0, 400 do
     local t, free = start + step * .1, true
-    for _, box in ipairs((boxes(t))) do free = free and self:is_free(box, air) end
+    for _, box in ipairs((boxes(t))) do free = free and self:is_free(box, air, own) end
     if free then return t end
   end
   return start
 end
 
--- how much further a text at p must move to the side d until it meets nothing
-function Pen:clearance(p, d, body, size)
+-- how much further a text at p, which belongs to the tensor  own  if there is one, must move to the
+-- side d until it meets nothing
+function Pen:clearance(p, d, body, size, own)
   if d[1] == 0 and d[2] == 0 then return 0 end
   local m = self:size(body, size)
-  return self:slide(function(t) return { Pen.spot(p, d, m, t) } end, 0, .08)
+  return self:slide(function(t) return { Pen.spot(p, d, m, t) } end, 0, .08, own)
 end
 
 -- the rectangle around tensors, wires and texts

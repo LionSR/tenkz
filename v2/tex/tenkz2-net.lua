@@ -49,7 +49,7 @@ end
 local PICTURE = {}
 for word in ([[plane type shape scope empty trace periodic closed flat rowgap shear axis layer
   view map turn time unit draw theme title caption let
-  change coarse]]):gmatch('%a+') do PICTURE[word] = true end
+  change coarse legs]]):gmatch('%a+') do PICTURE[word] = true end
 N.PICTURE = PICTURE
 
 local function new(world, options)

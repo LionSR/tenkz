@@ -17,7 +17,7 @@
 --               .meet          the last graph of either side; they are equal
 --               .plain         are there only pictures without factors on the way?
 --               A picture that a law makes zero has no .dst; the last step of .there does it.
-local Graph = require_tenkz 'graph'
+local Graph = require_tenkz 'meaning'
 local Match = require_tenkz 'match'
 local Linear = require_tenkz 'linear'
 local Factor = require_tenkz 'factor'

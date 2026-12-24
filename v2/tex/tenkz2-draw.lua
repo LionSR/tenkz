@@ -91,32 +91,31 @@ local function shape(pen, n, depth, style)
   return n.x, n.y
 end
 
--- the first side of a small tensor that none of its legs takes
+-- where the label of a small tensor starts on one of its sides
+local function edge(n, side)
+  local function sign(x) return x > 0 and 1 or x < 0 and -1 or 0 end
+  local k = side[1] ~= 0 and side[2] ~= 0 and .7 or 1
+  return { n.x + k * sign(side[1]) * n.w / 2, n.y + k * sign(side[2]) * n.h / 2 }
+end
+
+-- the side on which the label has the shortest way to a free place, the first of them, and that way
 local AROUND = { 'below', 'above', 'upright', 'upleft', 'downright', 'downleft', 'right', 'left' }
-local function empty_side(n)
-  local taken = {}
-  for _, l in ipairs(n.legs) do if not l.hidden then
-    local e = l.d
-    if e[1] == 0 and e[2] == 0 then
-      local q = l.to and { l.to.node.x or 0, l.to.node.y or 0 } or l.e or { n.x, n.y }
-      e = unit { q[1] - n.x, q[2] - n.y }
-    end
-    taken[#taken + 1] = e
-  end end
-  for _, side in ipairs(AROUND) do
-    local free, v = true, unit(SIDE[side])
-    for _, e in ipairs(taken) do free = free and e[1] * v[1] + e[2] * v[2] <= .8 end
-    if free then return side end
+local function empty_side(pen, n)
+  local best, least
+  for _, name in ipairs(AROUND) do
+    local side = SIDE[name]
+    local way = pen:clearance(edge(n, side), side, n.text, 'T', n)
+    if way == 0 then return side, 0 end
+    if not least or way < least then best, least = side, way end
   end
-  return 'upright'
+  return best, least
 end
 
 local function label_beside(pen, n, style)
-  local side = Pen.side(n.beside == 'auto' and empty_side(n) or n.beside)
-  local function sign(x) return x > 0 and 1 or x < 0 and -1 or 0 end
-  local k = side[1] ~= 0 and side[2] ~= 0 and .7 or 1
-  local p = { n.x + k * sign(side[1]) * n.w / 2, n.y + k * sign(side[2]) * n.h / 2 }
-  pen:text(p, side, n.text, { size = 'T', style = chain('text=label', style), off = M.text.label })
+  local side, way = nil, 0
+  if n.beside == 'auto' then side, way = empty_side(pen, n) else side = Pen.side(n.beside) end
+  local how = { size = 'T', style = chain('text=label', style), off = M.text.label + way }
+  pen:text(edge(n, side), side, n.text, how)
 end
 
 local function tensor(pen, n)

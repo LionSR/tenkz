@@ -3,10 +3,11 @@
 -- A wire that was drawn on purpose has a way, which its two legs share:
 --   way    .line          the line of which it is a piece                          (see line)
 --          .from .back    the leg from which it is counted; the line runs toward this leg
---          .via           the sites in between
+--          .via           the sites in between; of a loop the control points of its curve
 --          .stretch[i]    the i-th stretch from one of these sites to the next: .pass is over,
 --                         under or nil, .number its place in the line
 --          .smooth .closed .bend   a curve; one that comes back to its beginning; an angle
+--          .loop          it leaves a tensor and comes back to it
 --          .round         its corners are arcs of this radius
 --          .end_at .text  the site of an open end, and what is written there
 -- Every other wire goes straight from leg to leg.  A piece of a wire on which tensors stand
@@ -30,7 +31,9 @@ end
 -- The curve of a way from p, leaving along d, to q, leaving along e;  map  takes its sites to
 -- where p and q are.
 function Way.curve(way, p, d, q, e, map, plain)
-  if way and #way.via > 0 then
+  if way and way.loop then
+    return Path.new { { p, map(way.via[1]), map(way.via[2]), q } }
+  elseif way and #way.via > 0 then
     local points = { p }
     for i, v in ipairs(way.via) do points[i + 1] = map(v) end
     if way.smooth and way.closed then return Path.smooth(points, true) end

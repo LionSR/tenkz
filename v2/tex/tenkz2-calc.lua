@@ -16,7 +16,7 @@
 --            .cut[e]            the new name at an end of G whose wire has been cut
 --            .replaced[name]    true for an open leg that belongs to a wire of the copy
 local S = require_tenkz 'syntax'
-local Graph = require_tenkz 'graph'
+local Graph = require_tenkz 'meaning'
 local Match = require_tenkz 'match'
 local Formula = require_tenkz 'formula'
 local is_open, split = Graph.is_open, Graph.split

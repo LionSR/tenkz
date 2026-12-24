@@ -200,15 +200,25 @@ local function through(l)
   return Path.new(pieces)
 end
 
--- a wide pale line behind wires and rows of tensors
+-- where the band behind one thing runs: along its wire, or from corner to corner of its box
+local function along(pen, t, box)
+  if t.leg then return through(t.leg) end
+  local p, q = box.lo, box.hi
+  if t.ends then p, q = t.ends[1].middle, t.ends[2].middle end
+  return Path.line { pen.frame:point(p), pen.frame:point(q) }
+end
+
+-- a wide pale line behind wires, ways and rows of tensors
 function write.band(pen, n)
   local tint = Pen.colour(n.look.tint)
   local style = chain('band', 'color=' .. (tint and tint .. '!30!paper' or 'ground'), n.sty.tensor)
+  local paths = {}
   for i, t in ipairs(n.on) do
-    local b = n.boxes[i]
-    local path = t.leg and through(t.leg) or Path.line { pen.frame:point(b.lo), pen.frame:point(b.hi) }
-    pen:stroke(Pen.WIRE - .8, 'tnwire', style, path:tikz())
+    local path = along(pen, t, n.boxes[i])
+    if t.goes_on then table.move(path, 1, #path, #paths[#paths] + 1, paths[#paths])
+    else paths[#paths + 1] = path end
   end
+  for _, path in ipairs(paths) do pen:stroke(Pen.WIRE - .8, 'tnwire', style, path:tikz()) end
 end
 function write.paint() end                         -- done before anything is drawn, see draw
 

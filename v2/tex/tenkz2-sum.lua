@@ -10,7 +10,7 @@
 --   plan   what is written on one side of an equation: a list of
 --          .number .factor .bound .place .picture
 local S = require_tenkz 'syntax'
-local Graph = require_tenkz 'graph'
+local Graph = require_tenkz 'meaning'
 local Linear = require_tenkz 'linear'
 local Factor = require_tenkz 'factor'
 local Sum = {}

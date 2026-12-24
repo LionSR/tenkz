@@ -13,7 +13,7 @@
 --     .old .new     tensors of start, and tensors of Q -> tensors of net
 --     .laid         the wires of net that are wires of Q without a tensor
 local S = require_tenkz 'syntax'
-local Graph = require_tenkz 'graph'
+local Graph = require_tenkz 'meaning'
 local is_open, split, half = Graph.is_open, Graph.split, Graph.half
 local Match = {}
 

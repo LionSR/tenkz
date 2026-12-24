@@ -19,7 +19,7 @@
 --              .parent[c]   a class of ends that has the same type as the class c
 --              .physical[c] .type[c]  is it physical?  and its type, once somebody has asked
 local S = require_tenkz 'syntax'
-local Graph = require_tenkz 'graph'
+local Graph = require_tenkz 'meaning'
 local is_open, split = Graph.is_open, Graph.split
 local Formula = {}
 

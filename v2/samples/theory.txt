@@ -53,7 +53,7 @@
 ## 2303.16405 | World lines of two kinds of anyons, along edges and through faces
 \tn[view={(1,0),(.35,.25),(0,1)}, gap=2.4]{ \wire (0,y,z), (2,y,z) : orange \for y=0..1, z=0..2 \\ \wire (x,y,0), (x,y,2) : orange \for x=0..2, y=0..1 \\ \wire (x,0,z), (x,1,z) : orange \for x=0..2, z=0..2 \\ \wire (0,0,-.5), (0,0,1), (1,0,1), (1,1,1), (1,1,2.6) : red, line width=3pt, opacity=.6 \\ \wire (1.5,.5,-.6), (1.5,.5,1.5), (2.8,.5,1.5) : blue, line width=3pt, opacity=.6 }
 ## 2303.16405 | Copy and parity tensors: the bialgebra rule
-\tn{ : point, name=a \at (0,1) \\ : point, name=b \at (2,1) \\ : point, ring, name=c \at (0,0) \\ : point, ring, name=d \at (2,0) \\ \wire a, c, b, d, a \\ \wire a, (0,2) \\ \wire b, (2,2) \\ \wire c, (0,-1) \\ \wire d, (2,-1) } = \tn{ : point, name=a \at (1,0) \\ : point, ring, name=c \at (1,1) \\ \wire a, c \\ \wire c, (0,2) \\ \wire c, (2,2) \\ \wire a, (0,-1) \\ \wire a, (2,-1) }
+\graph{ : up & : up \\ : ring, down & : ring, down \\ \wire (1,1), (1,2), (2,1), (2,2), (1,1) } = \graph{ : ring, (-1,1), (1,1) \\ : (-1,-1), (1,-1) \\ \wire (1,1), (1,2) }
 ## 2303.16405 | A Floquet code: one of three kinds of bonds is measured
 \code[view={(1,0),(.5,.866)}]{ \for x=0..8, y=0..5 \where mod(x-y,3)!=1 and abs(2*x+y-10)<8 \\ : check, tint=mod(x,3), opacity=.4 \face (x+1,y), (x,y+1), (x-1,y+1), (x-1,y), (x,y-1), (x+1,y-1) \for x=1..7, y=1..4 \where mod(x-y,3)=1 and abs(2*x+y-10)<7 \\
   \wire (x+1,y), (x+2,y) : heavy, red \for x=-3..9..3, y=0..5 \where mod(x-y,3)=1 and abs(2*x+y-7)<7 \\ \wire (x,y+1), (x,y+2) : heavy, red \for x=-3..9..3, y=-1..3 \where mod(x-y,3)=1 and abs(2*x+y-8.5)<7 \\ \wire (x-1,y+1), (x-2,y+2) : heavy, red \for x=-3..9..3, y=-1..3 \where mod(x-y,3)=1 and abs(2*x+y-11.5)<7 }
@@ -95,9 +95,9 @@
 ## 2112.09091 | A local term of a Hamiltonian made of two trees
 \tn[gap=1.6, wire[ribbon=1.3, fill=black!10]]{ \wire (2,1.2), (2,3.8) : -> \\ \wire (0,0), (2,1.2) : -> \\ \wire (4,0), (2,1.2) : -> \\ \wire (2,3.8), (0,5) : -> \\ \wire (2,3.8), (4,5) : -> \\ A : text \at (.7,2.5) \\ B : text \at (3.3,2.5) \\ C : text \at (2,5.1) \\ E : text \at (2,-.1) }
 ## 2112.09091 | The associator of a module category
-\tn{ i : point, name=i, label=left \at (1,2.6) \\ l : point, name=l, label=left \at (1,1) \\ B \wire l, (1,0) : blue \\ \wire i, l : blue \\ A \wire i, (1,3.8) : blue \\ \alpha \wire i, (2.2,3.8) \\ \beta \wire l, (3.8,3.8) } = \sum F\; \tn{ m : point, name=i, label=right \at (2.4,2.4) \\ n : point, name=l, label=left \at (1,1) \\ B \wire l, (1,0) : blue \\ A \wire l, (1,3.8) : blue \\ \wire i, l \\ \alpha \wire i, (2.2,3.8) \\ \beta \wire i, (3.8,3.8) }
+\graph[wire[blue]]{ i : up=A, up[blue], (1,1)=\alpha \\ l : down=B, down[blue], (1,1)=\beta \\ \wire i, l : blue } = \sum F\; \graph{ & m : (-1,1)=\alpha, (1,1)=\beta \\ n : up=A, up[blue], down=B, down[blue] & \\ \wire n, m }
 ## 2112.09091 | Which labels may be neighbours: a graph with loops
-\tn{ 1 : point, name=a \at (0,0) \\ \rho : point, name=b \at (1.5,0) \\ \alpha\rho : point, name=c, label=left \at (3,1) \\ \alpha^2\rho : point, name=d, label=left \at (3,-1) \\ \alpha : point, name=e, label=right \at (4.5,1) \\ \alpha^2 : point, name=f, label=right \at (4.5,-1) \\ \wire a, b, c, d, b \\ \wire c, e \\ \wire d, f \\ \wire b.up, b.left \\ \wire c.up, c.right \\ \wire d.down, d.right }
+\graph{ & & \alpha\rho & \alpha \\ 1 & \rho & & \\ & & \alpha^2\rho & \alpha^2 \\ \wire 1, \rho, \alpha\rho, \alpha^2\rho, \rho \\ \wire \alpha\rho, \alpha \\ \wire \alpha^2\rho, \alpha^2 \\ \wire \rho, \rho \\ \wire \alpha\rho, \alpha\rho \\ \wire \alpha^2\rho, \alpha^2\rho }
 ## string nets | A closed string in one plaquette of a honeycomb
 \tn[gap=1]{ : point \at (x*.866, y*1.5+.25*(-1)^(x+y)) \for x=1..7, y=1..4 \\ \wire (x*.866,y*1.5+.25*(-1)^(x+y)), ((x+1)*.866,y*1.5-.25*(-1)^(x+y)) \for x=1..6, y=1..4 \\ \wire (x*.866,y*1.5+.25), (x*.866,y*1.5+1.25) \for x=1..7, y=1..3 \where mod(x+y,2)=0 \\ s \wire (3*.866-.25,3.5)..(3*.866+.25,4) : ellipse, red }
 ## modular data | Two linked strings

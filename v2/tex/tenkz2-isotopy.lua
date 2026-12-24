@@ -9,7 +9,7 @@
 --
 -- Both are rules { P, Q } as in  match , with  .isotopy .  They never make new crossings, so
 -- that the search ends; the search from the other side of an equation makes up for that.
-local Graph = require_tenkz 'graph'
+local Graph = require_tenkz 'meaning'
 local Isotopy = {}
 
 local function pull_apart()

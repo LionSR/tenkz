@@ -35,11 +35,11 @@
 ## cond-mat/0506438 | The R move
 \tn{ : point, name=v \at (1,1) \\ \wire v, (1,0) : end=c \\ \wire (0,3), (1.7,1.9), v : smooth, start=a, over \\ \wire (2,3), (.3,1.9), v : smooth, start=b } = R^{ab}_c\; \tn{ : point, name=v \at (1,1) \\ \wire v, (1,0) : end=c \\ \wire (0,3), v : start=a \\ \wire (2,3), v : start=b }
 ## cond-mat/0506438 | The spin of an anyon, and the S matrix
-\theta_a = \frac1{d_a}\; \tn{ a \wire (0,0), (1,1), (2,.5), (1,0), (0,1), (-1,.5), cycle : smooth, alternate } \qquad S_{ab} = \frac1{\mathcal D}\; \tn[gap=.6]{ a \wire (0,0), (1,1), (2,0), (1,-1), cycle : smooth, alternate \\ b \wire (1.2,0), (2.2,1), (3.2,0), (2.2,-1), cycle : smooth, alternate }
+\theta_a = \frac1{d_a}\; \tn{ a \wire (0,0), (1,1), (2,.5), (1,0), (0,1), (-1,.5), cycle : smooth, alternate } \qquad S_{ab} = \frac1{\mathcal D}\; \tn{ a \wire (0,0)..(2,2) : ellipse, alternate \\ b \wire (1.3,0)..(3.3,2) : ellipse, alternate }
 ## cond-mat/0506438 | A line around another one is a number
-\tn{ \wire (0,-1.5), (0,1.5) : end=b \\ a \wire {(1.1*cos(t), .5*sin(t)) \for t=0..330..30}, cycle : smooth, alternate, red } = \frac{S_{ab}}{S_{0b}}\; \tn{ \wire (0,-1.5), (0,1.5) : end=b }
+\tn{ \wire (0,-1.5), (0,1.5) : end=b \\ a \wire (-1.1,-.5)..(1.1,.5) : ellipse, alternate, red } = \frac{S_{ab}}{S_{0b}}\; \tn{ \wire (0,-1.5), (0,1.5) : end=b }
 ## cond-mat/0506438 | The theta graph
-\tn{ : point, name=u \at (0,0) \\ : point, name=v \at (3,0) \\ a \wire u, v : bend=60 \\ b \wire u, v \\ c \wire u, v : bend=-60 } = \sqrt{d_a d_b d_c}
+\graph{ u & & v \\ a \wire u, v : bend=60 \\ b \wire u, v \\ c \wire u, v : bend=-60 } = \sqrt{d_a d_b d_c}
 ## cond-mat/0506438 | A string passes over a vertex
 \tn{ \wire (0,4), v, (4,4) \\ : point, name=v \at (2,2) \\ \wire v, (2,0) \\ \wire (0,.8), (4,.8) : over, red } = \tn{ \wire (0,4), v, (4,4) \\ : point, name=v \at (2,2) \\ \wire v, (2,0) \\ \wire (0,3.2), (4,3.2) : over, red }
 ## quant-ph/9707021 | The hexagon: two ways to move a line past two others

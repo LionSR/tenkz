@@ -39,6 +39,6 @@ P = \sum_a w_a\; \tn[trace]{ O_a & O_a & O_a & O_a }
 ## 2112.09091 | Matrices on the legs of a tensor
 \tn{ & Z & \\ - & A : mpo, violet, label=none & - \\ & & } = \tn{ Z : up & Z : up \\ A & A }
 ## 2112.09091 | Controlled gates as tensors
-\tn{ \bullet : point, up, down, right & \oplus : point, ring, left, up, down }
+\circuit[upward]{ \bullet & \oplus }
 ## 2410.19541 | Non-invertible symmetry of a matrix product state
 \tn{ D & D & D \\ A & A & A } = \tn{ L & A & A & A & L^{-1} } 

@@ -163,9 +163,19 @@ function Cell.dress(net, n, kind, own, mods)
   return type
 end
 
+-- legs=none  takes the legs of its type from a tensor; it keeps those that are written, and wires
+-- give it more.
+local NO_LEGS = { ports = {}, poses = 1 }
+local function take_legs(n, legs)
+  if not legs then return end
+  if legs ~= 'none' then S.fail('legs=%s  is not  legs=none ; a leg is a word:  A : left', legs) end
+  n.type, n.look.auto = NO_LEGS, nil
+end
+
 local function read_tensor(net, n, cell)
   local kind, own = kind_of(net, cell)
   n.type = Cell.dress(net, n, kind, own, cell.mods)
+  take_legs(n, n.look.legs or net.opt.legs)
   Cell.coarsen(net, n)
   if S.is_vector(n.text) then n.look.shape = n.look.shape or 'plain' end
   -- Words in a cell of the matrix, or with a name, take room like a tensor; with legs or a

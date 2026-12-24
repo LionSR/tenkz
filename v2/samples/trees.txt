@@ -3,7 +3,7 @@
 ## 2112.09091 | Trees with labels and arrows
 \tree[wire[>]]{ (\alpha \beta)_\gamma }
 ## 2112.09091 | A tree with free sites
-\tn[gap=.5]{ i : point, round, gray, size=1, label=inside \at (2,2) \\ l : point, round, gray, size=1, label=inside \at (3,1) \\ \wire (1,3), i, l, (5,3) \\ \wire (3,3), i \\ \wire l, (3,0) \\ \alpha : text \at (.8,3.4) \\ \beta : text \at (3,3.4) \\ \gamma : text \at (5.1,3.4) \\ \delta : text \at (3,-.5) }
+\graph[type=node]{ i : gray, (-1,1)=\alpha, (1,1)=\beta & \\ & l : gray, (1,1)=\gamma, down=\delta \\ \wire i, l }
 ## MERA | Three layers of a scale invariant network
 \tndefine{\layer}[1]{ \coarse{#1} | & u & & u & & u & & | \\ \coarse{#1} w & & w & & w & & w & } \tndeclare{u}{gate, wide=2} \tndeclare{w}{isometry} \tn[gap=.4]{ \layer{1} \\ \coarse{2} | & u & & | \\ \coarse{2} w & & w & \\ \coarse{4} \rho : state, wide=2 & }
 ## tree tensor network | A binary tree without labels

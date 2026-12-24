@@ -1,0 +1,7 @@
+% tenkz2, the ZX calculus: spiders for circuits, where rows are wires, and for graphs.
+%   \circuit{ & \alpha : z & \\ & : x & \\ \wire (2,1), (2,2) }   \graph{ \alpha : z & \beta : z \\ \wire \alpha, \beta }
+\tntype{z}{in, out}[shape=round, tint=green, size=1.1]
+\tntype{x}{in, out}[shape=round, tint=red, size=1.1]
+%   a Hadamard gate as a box on a wire, and as an edge
+\tntype{h}{in, out}[shape=sharp, tint=orange, size=.6]
+\tikzset{hadamard/.style = {color=blue, dashes}}

@@ -22,7 +22,7 @@
 \tn[closed]{ A & A & A \\ \bar A & \bar A & \bar A \\ : region, fill=none, dashes \on (1,1)..(1,2) }\quad
 \tn[closed]{ A & A & A \\ \bar A & \bar A & \bar A \\ : region, fill=none, dashes \on (1,1)..(2,2), (3,2) }
 ## 1603.03039 hexagon | A graph of small tensors
-\tn{ : point \at (1,1) \\ : point \at (2,2.2) \\ : point \at (3.5,2) \\ : point \at (3.2,.6) \\ \wire (1,1), (2,2.2), (3.5,2), (3.2,.6), (1,1) \\ \wire (2,2.2), (3.2,.6)}
+\graph{ & b & \\ a & & c \\ & d & \\ \wire a, b, c, d, a \\ \wire b, d }
 ## 1603.03039 tree | Tree tensor network and MERA
 \tn{ w : isometry & & w : isometry & \\ \coarse{2} v : isometry & } \quad
 \tn[downward]{ & u : gate, wide=2 & & \\ w : isometry & & w : isometry & \\ \coarse{2} v : isometry & }

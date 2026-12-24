@@ -7,7 +7,7 @@
 --            .wires[id][k]  the wire at its k-th leg, on which the step puts something
 local Space = require_tenkz 'space'
 local Cell = require_tenkz 'cell'
-local Graph = require_tenkz 'graph'
+local Graph = require_tenkz 'meaning'
 local is_open, split = Graph.is_open, Graph.split
 local Change = {}
 

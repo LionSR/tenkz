@@ -9,6 +9,7 @@ PICTURES = {
     r"\tn": ("A & B", "A & {B : violet}"),
     r"\circuit": (r"H & \bullet \\ & X", r"H & \bullet \\ & {X : violet}"),
     r"\diagram": (r"A & B \\ \wire A, B", r"A & {B : violet} \\ \wire A, B"),
+    r"\graph": (r"A & B \\ \wire A, B", r"A & {B : violet} \\ \wire A, B"),
     r"\code": (r": surface \face (1,1)..(3,3)", r": surface \face (1,1)..(3,3) \\ {q : point, violet} \at (2,2)"),
     r"\braid": (r"s_1 P_1", r"s_1 {P : violet}_1"),
     r"\tree": (r"((a b)_e c)_d", r"((a b)_{e : violet} c)_d"),
@@ -31,7 +32,7 @@ cases = []
 for command, (body, coloured) in PICTURES.items():
     cases.append((f"{command}{{ {coloured} }}", "violet"))
     cases += [(rf"{command}{{ {body} \\ {line} }}", drawn) for line, drawn in LINES]
-    if command in (r"\tn", r"\circuit", r"\diagram", r"\code"):
+    if command in (r"\tn", r"\circuit", r"\diagram", r"\graph", r"\code"):
         cases += [(f"{command}{{ {cell} }}", "violet") for cell in CELLS]
     changed = r"\wire (0,-1), (2,-1)"                 # a picture with a line
     cases += [(rf"{command}{{ {body} \\ {changed} }}", "")]

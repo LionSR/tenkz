@@ -10,7 +10,7 @@
 \ExplSyntaxOn
 % \usepackage[circuit]{tenkz2}  loads the core, tensor networks and circuits; without options
 % everything is there
-\cs_new:Npn \tnmodules { braid, tree, diagram, circuit, code }
+\cs_new:Npn \tnmodules { braid, tree, diagram, graph, circuit, zx, code }
 \clist_new:N \l__tnz_modules_clist
 \DeclareOption * { \clist_put_right:No \l__tnz_modules_clist \CurrentOption }
 \ProcessOptions \relax

@@ -22,7 +22,7 @@
 --                            left                                           (see derive)
 local S = require_tenkz 'syntax'
 local N = require_tenkz 'net'
-local Graph = require_tenkz 'graph'
+local Graph = require_tenkz 'meaning'
 local Sum = require_tenkz 'sum'
 local Derive = require_tenkz 'derive'
 local Isotopy = require_tenkz 'isotopy'

@@ -1,4 +1,4 @@
--- tenkz2, graphs: what a picture denotes.  Tensors with named ports, wires, and numbered ends
+-- tenkz2, meaning: what a picture denotes.  Tensors with named ports, wires, and numbered ends
 -- on the outside; lengths and places play no part.
 --
 --   end    a string:   3.left   the port left of tensor 3

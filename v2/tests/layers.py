@@ -28,13 +28,13 @@ MAY = {
     "cone": "read space cell refer net", "tn": "world space cell refer onwire string cone net", "circuit": "syntax world space net", "tiling": "syntax world space geometry net",
     "code": "syntax world net tiling", "braid": "syntax language", "tree": "syntax language",
     # what is read off a network
-    "graph": "syntax", "match": "syntax graph", "isotopy": "graph", "source": "syntax",
-    "linear": "", "factor": "syntax linear", "sum": "syntax graph linear factor", "derive": "graph match linear factor sum",
-    "change": "space cell graph", "check": "syntax net graph sum derive isotopy source change", "export": "syntax source check",
-    "formula": "syntax graph", "calc": "syntax graph match formula",
+    "meaning": "syntax", "match": "syntax meaning", "isotopy": "meaning", "source": "syntax",
+    "linear": "", "factor": "syntax linear", "sum": "syntax meaning linear factor", "derive": "meaning match linear factor sum",
+    "change": "space cell meaning", "check": "syntax net meaning sum derive isotopy source change", "export": "syntax source check",
+    "formula": "syntax meaning", "calc": "syntax meaning match formula",
     "lean": "syntax source match check formula calc",
 }
-MODULES = "cone onwire route string tn circuit tiling code braid tree graph match linear factor sum derive isotopy source change check export formula calc lean".split()
+MODULES = "cone onwire route string tn circuit tiling code braid tree meaning match linear factor sum derive isotopy source change check export formula calc lean".split()
 WORDS = r"qubit|\bmeter|measurement|stabilizer|\bmps\b|\bmpo\b|peps|circuit|controls|checks\b"
 bad = []
 for path in sorted(TEX.glob("tenkz2-*.lua")):

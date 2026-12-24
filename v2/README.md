@@ -18,6 +18,7 @@ Six commands for six kinds of pictures, with one grammar:
 | `\tn{ A & B \\ C & D }` | a tensor network: tensors in rows, the wires follow from their types |
 | `\circuit{ H & \bullet \\ & \oplus }` | a quantum circuit: a row is a wire |
 | `\diagram{ A & B \\ f \wire A, B }` | a diagram: formulas or whole pictures, and arrows between them |
+| `\graph{ a & b \\ \wire a, b }` | a graph: vertices, and the edges that are written |
 | `\code{ : surface \face (1,1)..(5,5) }` | a stabilizer code: areas of qubits and checks, and holes |
 | `\braid{ s_1 s_2^{-1} }` | a word: what stands first is above |
 | `\tree{ ((a b)_e c)_d }` | a fusion tree: a bracket is a vertex |
@@ -34,7 +35,7 @@ Start by copying from `examples/`: `tn.tex`, `algorithms.tex` (DMRG, TEBD, TDVP,
 [4 Pictures](#4-options-of-a-picture) · [5 Wires](#5-wires) · [6 Programs](#6-programs) ·
 [7 Remarks](#7-remarks) · [8 Equations](#8-a-picture-is-a-symbol) · [9 Proofs](#9-proofs) ·
 [10 Circuits](#10-circuits) · [11 Codes](#11-stabilizer-codes) ·
-[12 Braids, trees, diagrams](#12-braids-trees-and-diagrams) · [13 Inside](#13-who-does-what)
+[12 Braids, trees, graphs, diagrams](#12-braids-trees-graphs-and-diagrams) · [13 Inside](#13-who-does-what)
 
 ## 1. Cells
 
@@ -67,8 +68,8 @@ leg toward the other; the other legs are open. Nothing is said about coordinates
 
 `\tntype{name}{legs}[look]` declares a type and `\tndeclare{A, B_1, \rho}{type, options}` gives it to
 names; a declared name keeps its type under indices and `\bar`, `\tilde`, `^\dagger`. In a cell, `A : mpo`
-says it on the spot. Names are those of tensors, in `\tn`, `\braid` and `\tree`; gates, objects and qubits are
-declared by `\tndeclare[circuit]{...}{...}`, `[diagram]` and `[code]`. Legs are directions; `a|b` lets the tensor
+says it on the spot. Names are those of tensors, in `\tn`, `\braid` and `\tree`; gates, objects, vertices and
+qubits are declared by `\tndeclare[circuit]{...}{...}`, `[diagram]`, `[graph]` and `[code]`. Legs are directions; `a|b` lets the tensor
 turn to where its neighbour is, `up!` is one leg however wide the tensor, `up*2` two.
 
 | type | legs | | type | legs |
@@ -260,20 +261,21 @@ step of TRG, HOTRG and CTMRG.
 A remark is a text, the thing it is about, and perhaps a side. The compiler finds a free place for it.
 
 ```tex
-\[ \tn[title="one step"]{ A & \Lambda & B & B \\ "orthogonality\\ center" \on \Lambda \\ "bond $D$" : red \on B.right \\
+\[ \tn[title="one step"]{ A & \Lambda & B & C \\ "orthogonality\\ center" \on \Lambda \\ "bond $D$" : red \on B.right \\
   "right block" : brace, below \on (3,1)..(4,1) \\ : region \on A..\Lambda } \]
 ```
 
 | remark | meaning |
 |---|---|
 | `"text" \on A` | a note outside, with a thin line to the tensor if that is needed |
-| `"text" \on A, B.right, A--B` | one note about several things |
+| `"text" \on A, B.right, A--B` | one note about several things: a tensor, a leg, a wire |
 | `"text" : region \on A..C` | a coloured background; also `\face A, B, C` for a polygon |
 | `: region \past A`, `\future A` | the light cone of `A`: what it depends on, what depends on it |
 | `"text" : brace \on A..C`, `: span` | a brace, a double arrow |
 | `D : cut \on A.right`, `: arrow \on (1,2)..(4,2)` | a line across the wires, an arrow |
 | `1 : badge \on A` | a small number |
 | `: paint, red \on A..C`, `: band, blue \on A..C` | other colours for what is there, a wide line behind it |
+| `: band \on A--B--C` | the same along a way, from tensor to tensor or from point to point |
 | `"text" \at (2,3)` | a text at a place |
 
 The side is a word: `"text" : below`. In rows, `[ A & B ]_{\Lambda}` marks a region and `\{ A & B \}^{n}` a
@@ -378,6 +380,16 @@ are the other ways. `\tn[upward]` does the same for a network: wires run on thro
    \circuit[upward]{ u & & o & & u & \\ & u & & u & & \\ u & & u & & u & \\ : region \past o } \]
 ```
 
+**ZX calculus.** `z` and `x` are the green and the red spider, `h` is a Hadamard gate on a wire and `: hadamard` one as an
+edge. In a `\circuit` they stand on wires, in a `\graph` they have the edges that are written; `legs=none` takes a
+spider in a circuit off the wires:
+
+```tex
+\[ \circuit{ & \bullet & \\ & \oplus & } = \circuit{ & : z & \\ & : x & \\ \wire (2,2), (2,1) } \qquad
+   \graph{ \alpha : z, (-1,1), (-1,-1) & \beta : z, (1,1), (1,-1) \\ \wire \alpha, \beta }
+   = \graph{ \alpha+\beta : z, (-1,1), (-1,-1), (1,1), (1,-1) } \]
+```
+
 `\past o` is the light cone of `o`: all gates that it depends on, and the wires between them, found by following
 the wires; `\future o` is what depends on it. Both take a list of places like `\on`, in every picture.
 
@@ -427,12 +439,14 @@ so boundaries and holes need nothing but the condition that removes the qubits:
 Layouts: `code`, `triangular`. `texlua tex/tn.lua code FILE.tex` prints `[[n,k]]` of every patch and fails if two
 checks do not commute.
 
-## 12. Braids, trees and diagrams
+## 12. Braids, trees, graphs and diagrams
 
 ```tex
 \[ \braid{ s_1 s_2 s_1 } = \braid{ s_2 s_1 s_2 } \qquad \braid[trace]{ s_1^3 } \qquad
    \braid{ s_1 } = A\, \braid[strands=2]{} + A^{-1}\, \braid{ e_1 } \]
 \[ \tree{ ((a b)_e c)_d } = \sum_f F_{ef}\, \tree{ (a (b c)_f)_d } \qquad \tree{ (a b)^\mu_c \to (a b) } \]
+\[ \graph{ a & b \\ c & d \\ \wire a, b, d, c, a \\ \wire b, b } \quad
+   \graph[circle]{ : z \for k=1..5 \\ \wire (j,1), (k,1) : hadamard \for j=1..5, k=1..5 \where j<k } \]
 \[ \diagram{ A & B \\ C & \tn{ V & W } \\ f \wire A, B \\ g : dashes \wire A, C \\ h : below \wire C, (2,1) } \]
 ```
 
@@ -445,6 +459,10 @@ they look, `trace` closes them.
 A **tree** is a formula with brackets: `(a b)^\mu_c` joins a and b to c in the vertex mu, and there may be more than
 two in a bracket. After `\to` it is split again into a tree with the same root, then fused from the same leaves, and so
 on; `\tree{ c \to (a b)^\mu }` only splits. `time=right`, `left` or `up` is the direction in which one reads it.
+
+A **graph** has vertices in rows, or `\at` their places. A vertex is a point with its name beside it, or a tensor of any
+type, `type=node` for all of them; it has no legs but those that edges give it and those that it names, `a : left`. An edge
+from a vertex to itself, `\wire b, b`, is a loop; several edges between the same two part, and `bend=40` bends one.
 
 A **diagram** has formulas and pictures in its cells. Arrows are wires, from label to label or from place to place.
 
@@ -462,7 +480,8 @@ this true, and the order of the files too: each uses only those before it.
 | **tn** | `mps mpo gate isometry peps corner ...`, layouts `lattice peps circle` | `route` `onwire` `string` `tn`: strings and what they cross; which layer is the conjugate one; `cone`: light cones |
 | **circuit** | `op`, controls, `\meter`, `\times`, layout `circuit` | a control finds its gate |
 | **code** | `xcheck zcheck check surface edges hexagons hole`, layouts `code triangular` | `tiling`: an area becomes qubits and checks; checks end at boundaries and holes; `[[n,k]]`, commutation |
-| **diagram** | `object`, layout `diagram` | |
+| **diagram**, **graph** | `object`, layouts `diagram`, `graph` | |
+| **zx** | `z x h`, the edge `hadamard` | |
 | **braid**, **tree** | layouts `braid`, `tree` | words and brackets become rows and lines |
 
 A picture goes through these files in this order:
@@ -478,15 +497,15 @@ A picture goes through these files in this order:
 picture, every number of them with its meaning.
 
 `tex` connects this with LuaLaTeX. Programs that want the network and no picture stop after the second step:
-`graph` `match` `isotopy` (one picture), `linear` `factor` `sum` `derive` (sums of them), `source` `change` `check` `rows`
+`meaning` `match` `isotopy` (one picture), `linear` `factor` `sum` `derive` (sums of them), `source` `change` `check` `rows`
 (proofs), `formula` `calc` `lean`, `export` (JSON), and `tn`, the command line.
 
 Your own module is a file `tenkz2-NAME.tex` beside your paper (and `tenkz2-NAME.lua` if it computes),
 loaded with `\tnuse{NAME}`. The compiler calls it at four stages: `N.hook('read', f)` when the text is a list of
 cells, `'join'` before contraction, `'cross'` to put tensors on wires, `'done'` to read off a meaning.
 
-`\tnlanguage{\zx}{zx}` makes a command `\zx` for pictures with the layout `zx`. That is all if they are written in rows
-and lines. If not, `Language.reader('zx', 'option option', f)` gives a function from their lines to rows of `\tn`, as
+`\tnlanguage{\flow}{flow}` makes a command `\flow` for pictures with the layout `flow`. That is all if they are written in rows
+and lines. If not, `Language.reader('flow', 'option option', f)` gives a function from their lines to rows of `\tn`, as
 `tenkz2-tree.lua` does.
 
 `examples/` is for users. `samples/` is for us: redrawn pictures of the literature, which decide what is a
