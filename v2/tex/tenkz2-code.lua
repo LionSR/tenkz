@@ -4,6 +4,9 @@
 --   mark    .paulis      for every check that the face stands for, a letter for each corner
 --   check   .mark        the face
 --           .x .z        the sets of qubits at which it has a factor X, a factor Z; Y is both
+--   code    .n .k        the numbers of qubits and of logical qubits
+--           .index       the number of every tensor that is a qubit
+--           .checks      all of them, and  .clashes , what does not commute
 local S = require_tenkz 'syntax'
 local W = require_tenkz 'world'
 local N = require_tenkz 'net'
@@ -67,10 +70,10 @@ local function checks_of(net)
     end
     checks[#checks + 1] = c
   end end
-  return n, checks
+  return n, checks, index
 end
 
-local function commute(a, b)
+function Q.commute(a, b)
   local even = true
   for q in pairs(a.x) do if b.z[q] then even = not even end end
   for q in pairs(a.z) do if b.x[q] then even = not even end end
@@ -78,7 +81,7 @@ local function commute(a, b)
 end
 
 -- the rank of the checks as rows of zeros and ones, first the x and then the z
-local function rank_of(checks, n)
+function Q.rank(checks, n)
   local rank, rows = 0, {}                         -- rows[k] has its first entry at k
   for _, c in ipairs(checks) do
     local r = {}
@@ -91,16 +94,22 @@ local function rank_of(checks, n)
   return rank
 end
 
--- the numbers of qubits and of logical qubits, and the pairs of checks that do not commute;
--- nothing for a picture without checks
-function Q.parameters(net)
-  local n, checks = checks_of(net)
+-- the middle of the qubits of a check, for messages
+function Q.place(check)
+  local x, y, at = 0, 0, check.mark.at
+  for _, q in ipairs(at) do x, y = x + q.middle[1] / #at, y + (q.middle[2] + q.middle[3]) / #at end
+  return ('(%.3g,%.3g)'):format(x, y)
+end
+
+-- the code of a picture; nothing if it has no checks
+function Q.read(net)
+  local n, checks, index = checks_of(net)
   if #checks == 0 then return nil end
-  local bad = {}
-  for i, a in ipairs(checks) do for j = 1, i - 1 do
-    if not commute(a, checks[j]) then bad[#bad + 1] = { a.mark, checks[j].mark } end
-  end end
-  return n, n - rank_of(checks, n), bad
+  local clashes = {}
+  for i, a in ipairs(checks) do for j = 1, i - 1 do if not Q.commute(a, checks[j]) then
+    clashes[#clashes + 1] = ('the checks at %s and %s do not commute'):format(Q.place(checks[j]), Q.place(a))
+  end end end
+  return { n = n, k = n - Q.rank(checks, n), index = index, checks = checks, clashes = clashes }
 end
 
 return Q

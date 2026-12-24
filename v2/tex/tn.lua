@@ -46,14 +46,18 @@ local function check(files, flags)
 end
 
 -- ---------------------------------------------------------------- code
--- the parameters of a stabilizer code, if a picture shows one; false if two checks do not commute
+-- the parameters of a stabilizer code, if a picture shows one, and its logical operators; false if two
+-- checks do not commute or if an operator is not what its name says
 local function print_code(w, file, picture)
   local ok, net = pcall(N.elaborate, w, picture)
   if not ok then return true end                   -- not every \tn in a source is a picture
-  local n, k, bad = require_tenkz('code').parameters(net)
-  if not n then return true end
-  local verdict = #bad == 0 and 'all checks commute' or #bad .. ' pairs of checks do not commute'
-  print(('%s:%d  [[%d,%d]]  %s'):format(file, picture.line, n, k, verdict))
+  local c = require_tenkz('code').read(net)
+  if not c then return true end
+  local names, wrong = require_tenkz('logical').operators(net, c)
+  local bad = table.move(wrong, 1, #wrong, #c.clashes + 1, c.clashes)
+  local good = 'all checks commute' .. (#names > 0 and ', logical: ' .. table.concat(names, ', ') or '')
+  print(('%s:%d  [[%d,%d]]  %s'):format(file, picture.line, c.n, c.k, bad[1] or good))
+  for i = 2, #bad do print('    ' .. bad[i]) end
   return #bad == 0
 end
 
@@ -111,7 +115,8 @@ local COMMANDS = {
     '--strict     fail also if a step is not checked',
     '--equations  list the equations that can be cited' } },
   { name = 'code', run = code, usage = 'FILE.tex ...', help = {
-    'print [[n,k]] of every stabilizer code; fail if two of its checks do not commute' } },
+    'print [[n,k]] of every stabilizer code; fail if two of its checks do not commute',
+    'or if a line named \\bar X or \\bar Z is no logical operator' } },
   { name = 'lean', run = lean, usage = 'FILE.tex [COPIES]', help = {
     'write the proofs as theorems of Lean, with COPIES more copies in place of dots' } },
   { name = 'json', run = json, usage = 'FILE.tex [COPIES]', help = {

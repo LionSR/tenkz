@@ -442,7 +442,9 @@ so boundaries and holes need nothing but the condition that removes the qubits:
 | `periodic=xy` | a torus; qubits that are met again are drawn as rings |
 
 Layouts: `code`, `triangular`. `texlua tex/tn.lua code FILE.tex` prints `[[n,k]]` of every patch and fails if two
-checks do not commute.
+checks do not commute. A line with the name `\bar X_1`, `\bar Y_1` or `\bar Z_1`, in its middle or at an end, is that
+logical operator on the qubits it runs through: it must commute with all checks and be no product of them, and
+`\bar X_1` commutes with every `\bar Z_k` except `\bar Z_1`.
 
 ## 12. Braids, trees, graphs and diagrams
 
@@ -484,7 +486,7 @@ this true, and the order of the files too: each uses only those before it.
 | **core** | `matrix block node point end`, remarks, shapes, themes | the four steps below |
 | **tn** | `mps mpo gate isometry peps corner ...`, layouts `lattice peps circle` | `route` `onwire` `string` `tn`: strings and what they cross; which layer is the conjugate one; `cone`: light cones |
 | **circuit** | `op`, controls, `\meter`, `\times`, layout `circuit` | a control finds its gate |
-| **code** | `xcheck zcheck check surface edges hexagons hole`, layouts `code triangular` | `tiling`: an area becomes qubits and checks; checks end at boundaries and holes; `[[n,k]]`, commutation |
+| **code** | `xcheck zcheck check surface edges hexagons hole`, layouts `code triangular` | `tiling`: an area becomes qubits and checks; checks end at boundaries and holes; `[[n,k]]`, commutation, logical operators |
 | **diagram**, **graph** | `object`, layouts `diagram`, `graph` | |
 | **zx** | `z x h`, the edge `hadamard` | |
 | **braid**, **tree** | layouts `braid`, `tree` | words and brackets become rows and lines |
