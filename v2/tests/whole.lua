@@ -5,7 +5,6 @@
 --   Lean       a proof that has no translation is left out with a reason, and the others are there
 --
 --   texlua tests/whole.lua 2 3     the second third of the documents
-kpse.set_program_name 'lualatex'
 loadfile 'tex/tenkz2.lua' 'tex/tenkz2.lua'
 local Source, Exchange, C = require_tenkz 'source', require_tenkz 'exchange', require_tenkz 'check'
 

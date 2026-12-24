@@ -12,6 +12,9 @@
 --   .themes()            the names of the themes that have a file
 local Files = { here = (...):match '^(.*)tenkz2%.lua$' }
 
+-- texlua does not say itself for which program it looks for files
+if not pcall(kpse.find_file, 'tenkz2.lua') then kpse.set_program_name(arg[-1], 'lualatex') end
+
 -- The parts of the compiler are folders.  What they do, and through which files they are used, says
 -- tests/layers.py .
 local PARTS = { '', 'base/', 'language/', 'network/', 'picture/', 'modules/', 'proof/', 'exchange/' }
@@ -21,7 +24,7 @@ function Files.find(name, kind)
   local places = {}
   for i, part in ipairs(PARTS) do places[i] = Files.here .. part .. name end
   table.insert(places, name)
-  table.insert(places, kpse and kpse.find_file(name, kind) or nil)
+  table.insert(places, kpse.find_file(name, kind))
   for _, path in ipairs(places) do
     local f = io.open(path)
     if f then

@@ -73,7 +73,7 @@ def missing(sources):
     """what a file takes from a module, itself or another one, though it is not there"""
     names = {file: re.sub(r"tenkz2-|\.lua", "", file) for file in sources if file.startswith("tenkz2-")}
     del names["tenkz2-tex.lua"]                   # which runs only in LuaLaTeX
-    ask = "kpse.set_program_name 'lualatex' loadfile(arg[1])(arg[1]) for i = 2, #arg do local m = require_tenkz(arg[i]) if type(m) == 'table' then " \
+    ask = "loadfile(arg[1])(arg[1]) for i = 2, #arg do local m = require_tenkz(arg[i]) if type(m) == 'table' then " \
           "for k in pairs(m) do print(arg[i] .. '.' .. tostring(k)) end end end"
     with tempfile.NamedTemporaryFile("w", suffix=".lua") as f:
         f.write(ask)

@@ -6,7 +6,6 @@
 --   title      FILE | heading
 --   world      what names.tex, the head of the file and the sample itself declare
 --   pictures   those of the sample, see source
-kpse.set_program_name 'lualatex'
 loadfile 'tex/tenkz2.lua' 'tex/tenkz2.lua'
 local Declare, Source = require_tenkz 'declare', require_tenkz 'source'
 

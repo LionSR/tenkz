@@ -4,7 +4,6 @@
 --   command   .name .usage .help      what the list of commands says, with a line for every flag
 --             .run(args, flags)       returns false if the program is to fail
 --             .alone                  it needs no arguments
-kpse.set_program_name('lualatex')
 local compiler = (arg[0]:match '^(.*/)' or '') .. 'tenkz2.lua'
 loadfile(compiler)(compiler)
 local S = require_tenkz 'syntax'
