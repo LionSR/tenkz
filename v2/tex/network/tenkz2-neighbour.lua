@@ -107,17 +107,9 @@ local function settle(net, n, word, come)
     if not runs_into(l, come) then kept[#kept + 1] = l elseif not partner[l] then lost = true end
   end
   if not lost then return end
-  local names = {}
-  for i, l in ipairs(old) do names[i] = { l.label, l.inner, l.tie } end
   local new = table.move(kept, 1, #kept, #come + 1, come)
   table.sort(new, in_order(n))
-  Ports.remove(n, word)
-  for i, l in ipairs(new) do
-    local like, name = old[i] or old[1], names[i] or {}
-    l.port, l.index, l.arrow, l.sty, l.of_each = like.port, i, like.arrow, like.sty, true
-    l.label, l.inner, l.tie = name[1], name[2], name[3]
-    n.legs[#n.legs + 1] = l
-  end
+  Ports.replace(n, word, new)
 end
 
 local function take_what_comes(net, n)

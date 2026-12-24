@@ -53,6 +53,20 @@ local function legs_asked(n, q)
   return Space.attach(n, legs, word)
 end
 
+-- Puts other legs in the place of those of a side, in this order.  What was said about the old ones, their
+-- names and their looks, is now said about the new ones.
+function Ports.replace(n, word, legs)
+  local old, said = Ports.with(n, word), {}
+  for i, l in ipairs(old) do said[i] = { l.label, l.inner, l.tie } end
+  Ports.remove(n, word)
+  for i, l in ipairs(legs) do
+    local like = old[i] or old[1]
+    l.port, l.index, l.arrow, l.sty, l.of_each = like.port, i, like.arrow, like.sty, true
+    l.label, l.inner, l.tie = table.unpack(said[i] or {}, 1, 3)
+    n.legs[#n.legs + 1] = l
+  end
+end
+
 -- the legs of a side are numbered along it, without gaps
 local function number(n, word)
   local legs, at = Ports.with(n, word), {}
