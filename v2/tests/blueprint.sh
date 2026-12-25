@@ -65,6 +65,8 @@ EOT
 web() { (cd blueprint/src && $python ../../web.py) >said 2>&1; }
 web || { tail -20 said; fail 'the web version is not set'; }
 [ "$(cat blueprint/web/*.html | grep -c '<img src="tnmath/[0-9a-f]*-[12].svg"')" = 3 ] || fail 'a picture is missing in the web version'
+widths=$(cat blueprint/web/*.html | sed -n 's/.*style="--points: \([0-9]*\)[.0-9]*".*/\1/p' | sort -n)
+[ "$(echo $widths | cut -d' ' -f1)" -lt 100 ] || fail "pictures are $widths points wide, but A--B is narrow"
 printf '%s\n' '\input{chapter/wrong}' >blueprint/src/content.tex
 web && fail 'the web version hides a wrong step'
 grep -q 'a step of a proof does not follow' said || { tail -20 said; fail 'the web version fails for another reason'; }

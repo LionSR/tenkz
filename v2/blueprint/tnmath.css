@@ -1,10 +1,15 @@
-/* A formula with tensor networks is as wide as the text. */
+/* A formula with tensor networks is as large as those that MathJax sets, 10 points of it are 1.04em.  One that is
+ * wider than the text becomes smaller, but not by more than a fifth: then its box scrolls, as on a phone. */
 .tnmath {
 	margin: .8rem 0;
+	overflow-x: auto;
 }
 
 .tnmath img {
+	--width: calc(var(--points) * .104em);
 	display: block;
-	width: 100%;
+	width: var(--width);
+	max-width: max(100%, calc(.8 * var(--width)));
 	height: auto;
+	margin: 0 auto;
 }

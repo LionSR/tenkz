@@ -1,12 +1,13 @@
 r"""plasTeX side of ``tnmath.sty``: formulas with tensor networks in the web version of a blueprint.
 
 The formulas that follow a ``tntensors`` are one document with a page for each ``tnmath``, as in print.
-LuaLaTeX sets it, draws the networks and checks the steps of the proofs; every page becomes an SVG.  The
-names of the files are a hash of the document and of everything that sets it, so an unchanged document is
-not set again.
+LuaLaTeX sets it, draws the networks and checks the steps of the proofs; every page becomes an SVG, which
+is as wide as its formula and shown as large as the text around it.  The names of the files are a hash of
+the document and of everything that sets it, so an unchanged document is not set again.
 """
 import hashlib
 import os
+import re
 import subprocess
 from functools import lru_cache
 from html import escape
@@ -34,8 +35,9 @@ def blueprint(document) -> Path:
 @lru_cache
 def setting(source: Path) -> bytes:
     """A hash of the files that decide how a document looks."""
-    digest = hashlib.sha256((HERE / "tnmath-document.tex").read_bytes())
-    for file in [source / "macros/common.tex", *sorted(f for f in TEX.rglob("*") if f.is_file())]:
+    digest = hashlib.sha256()
+    here = [HERE / "tnmath-document.tex", HERE / "tnmath.py"]
+    for file in [*here, source / "macros/common.tex", *sorted(f for f in TEX.rglob("*") if f.is_file())]:
         digest.update(file.read_bytes())
     return digest.digest()
 
@@ -59,7 +61,9 @@ class Formulas:
             folder.mkdir(parents=True, exist_ok=True)
             pdf = self.typeset(name)
             for page, file in enumerate(files, 1):
-                self.run("pdftocairo", "-svg", "-f", str(page), "-l", str(page), str(pdf), str(file))
+                pages = ("-f", str(page), "-l", str(page), str(pdf))
+                self.run("pdftocairo", "-svg", *pages, str(file))
+                narrow(file, margin(self.run("pdftoppm", "-gray", "-r", "72", *pages)))
         return files
 
     def typeset(self, name: str) -> Path:
@@ -76,12 +80,31 @@ class Formulas:
                 raise RuntimeError(f"{what}, see {document.with_suffix('.log')}")
         return document.with_suffix(".pdf")
 
-    def run(self, *command: str) -> None:
+    def run(self, *command: str) -> bytes:
         inputs = os.pathsep.join([str(self.source), str(HERE), f"{TEX}//", os.environ.get("TEXINPUTS", "")])
-        done = subprocess.run(command, cwd=self.source, env=os.environ | {"TEXINPUTS": inputs}, text=True,
-                              errors="replace", timeout=600, stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
+        done = subprocess.run(command, cwd=self.source, env=os.environ | {"TEXINPUTS": inputs}, timeout=600,
+                              capture_output=True)
         if done.returncode:
-            raise RuntimeError(f"{' '.join(command)} failed:\n{done.stdout[-3000:]}")
+            said = (done.stdout + done.stderr).decode(errors="replace")
+            raise RuntimeError(f"{' '.join(command)} failed:\n{said[-3000:]}")
+        return done.stdout
+
+
+def margin(page: bytes) -> int:
+    """How many points are empty on both sides of a page, a PGM picture with one pixel for a point."""
+    _, size, _, dots = page.split(b"\n", 3)
+    width = int(size.split()[0])
+    rows = [dots[i:i + width] for i in range(0, len(dots), width)]
+    return min(width - max(len(row.lstrip(b"\xff")), len(row.rstrip(b"\xff"))) for row in rows)
+
+
+def narrow(file: Path, empty: int) -> None:
+    """Cut that much off on both sides of a picture, but for a little air."""
+    cut, text = max(empty - 2, 0), file.read_text(encoding="utf-8")
+    sizes = re.search(r'width="([\d.]+)(?:pt)?" height="([\d.]+)(?:pt)?" viewBox="0 0 [\d.]+ [\d.]+"', text)
+    width, height = float(sizes[1]) - 2 * cut, sizes[2]
+    size = f'width="{width:g}" height="{height}" viewBox="{cut} 0 {width:g} {height}"'
+    file.write_text(text.replace(sizes[0], size, 1), encoding="utf-8")
 
 
 class Verbatim(VerbatimEnvironment):
@@ -119,4 +142,5 @@ class tnmath(Verbatim):
             node = node.parentNode
         page = site / (node.filename if node is not None else "")
         address = Path(os.path.relpath(file, page.parent if node is not None else site)).as_posix()
-        return f'<img src="{escape(address)}" alt="{escape(self.formula)}">'
+        width = re.search(r'width="([\d.]+)"', file.read_text(encoding="utf-8"))[1]
+        return f'<img src="{escape(address)}" style="--points: {width}" alt="{escape(self.formula)}">'

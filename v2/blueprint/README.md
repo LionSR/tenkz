@@ -25,7 +25,8 @@ With tenkz in `.deps/tenkz` a blueprint needs four lines:
 | `plastex.cfg` | `packages-dirs=Packages ../../.deps/tenkz/v2/blueprint` |
 | `latexmkrc` | `do '../../.deps/tenkz/v2/blueprint/latexmkrc';` |
 
-The macros in `macros/common.tex` are known in the formulas. The web version needs `pdftocairo` beside LuaLaTeX.
+The macros in `macros/common.tex` are known in the formulas. The web version needs `pdftocairo` and
+`pdftoppm` beside LuaLaTeX. There a formula is as large as those of MathJax; one that is much wider than the text scrolls in its box.
 
 - `typeset_chapter.sh OUT CHAPTER...` sets some chapters as in print, in a minute instead of an hour.
 - `check_pictures.py [PATH...]`, by default for all of `blueprint/src`, finds labels that cannot be cited and a `tnmath` within another.
