@@ -45,6 +45,12 @@ def setting(source: Path) -> bytes:
     return digest.digest()
 
 
+def balanced(text: str) -> bool:
+    """Is every brace closed, but for those in comments and behind a backslash?"""
+    bare = re.sub(r"\\.", "", COMMENT.sub(r"\1", text))
+    return bare.count("{") == bare.count("}")
+
+
 def number(node) -> str:
     """The number of an equation as a text; a class of documents may set it with commands."""
     return getattr(node.ref, "textContent", node.ref)
@@ -204,12 +210,10 @@ class tninline(Formula, Command):
     def invoke(self, tex):
         self.ownerDocument.context.push()
         self.ownerDocument.context.setVerbatimCatcodes()
-        depth, text, escaped = 0, "", False
+        text = ""
         for token in tex.itertokens():
             text += token
-            depth += {"{": 1, "}": -1}.get(token, 0) if not escaped else 0
-            escaped = token == "\\" and not escaped
-            if not depth and text.strip():
+            if token == "}" and balanced(text):
                 break
         self.ownerDocument.context.pop()
         self.add(r"\tninline", text, "", tex)

@@ -32,10 +32,9 @@ cat >chapter/two.tex <<'EOT'
 \begin{tnmath}
   \begin{equation} \tn{ ( & A \\ & \bar A } = \tn{ ( } \label{isometry} \end{equation}
 \end{tnmath}
-and \tninline { \left\{ \tn{ A } \right. } twice
-\begin{tnmath}
-  \begin{tnproof} \tn{ ( & A & A \\ & \bar A & \bar A } \by{\eqref{isometry}} \tn{ ( & A \\ & \bar A } \by{\eqref{isometry}} \tn{ ( } \end{tnproof}
-\end{tnmath}
+and \tninline { \left\{ \tn{ A } % }
+  \right. } twice
+\input{chapter/proof}
 \section{Numbers}
 \begin{equation} a=b \label{eq:first} \end{equation}
 \begin{tnmath}
@@ -50,6 +49,11 @@ Text cites (\ref{eq:third}).
 \end{tnmath}
 \begin{equation} c=d \label{eq:fourth} \end{equation}
 EOT
+cat >chapter/proof.tex <<'EOT'
+\begin{tnmath}
+  \begin{tnproof} \tn{ ( & A & A \\ & \bar A & \bar A } \by{\eqref{isometry}} \tn{ ( & A \\ & \bar A } \by{\eqref{isometry}} \tn{ ( } \end{tnproof}
+\end{tnmath}
+EOT
 cat >chapter/wrong.tex <<'EOT'
 \begin{tnmath}
   \begin{tnproof} \tn{ X & Y } \by{} \tn{ Y & X } \end{tnproof}
@@ -58,6 +62,12 @@ EOT
 fail() { echo "blueprint: $1"; exit 1; }
 cd "$dir" || exit 2
 python3 "$here/blueprint/check_pictures.py" || fail 'check_pictures.py finds something in a right blueprint'
+sed 's/tnproof/align*/; 1i\\\\begin{tntensors}\\\\end{tntensors}' blueprint/src/chapter/proof.tex >apart.tex
+python3 "$here/blueprint/check_pictures.py" blueprint/src/chapter/two.tex apart.tex >said && fail 'a letter without use is not found'
+grep -q '^two.tex:6: nobody cites isometry' said || { cat said; fail 'check_pictures.py names a wrong place'; }
+sed 's/chapter.proof/..\/..\/apart/' blueprint/src/chapter/two.tex >other.tex
+python3 "$here/blueprint/check_pictures.py" other.tex apart.tex >said && fail 'a letter of other tensors is not found'
+grep -q '^apart.tex:3: a tnmath cites isometry' said || { cat said; fail 'a letter is known behind the next tntensors'; }
 "$here/blueprint/typeset_chapter.sh" out one two >said 2>&1 || { cat said; fail 'the print version is not set'; }
 grep -q 'chapter.pdf (2 pages)' said && ! grep -q 'Warning\|^!' said || { cat said; fail 'the print version is wrong'; }
 has() { grep -qF "$2" "out/$1" || fail "$3"; }
