@@ -94,6 +94,9 @@
 % it begins with zero, which is no picture
 \begin{equation} \tn{P & X & Q} = 0 \label{nothing} \end{equation}
 \begin{tnproof} 0 \by{\eqref{nothing}} \tn{P & X & Q} \end{tnproof}
+% an argument does not run into the word before it, nor into the letter behind it
+\tndefine{\named}[2]{ \phi#1 & #2x }
+\begin{tnproof} \tn{ \named{y}{\psi} } \by{} \tn{ \phi y & \psi x } \end{tnproof}
 % which way an operator is read: as it is drawn, also on a cup, and between a ket and a bra towards the bra
 \tndeclare{a}{mps}\tndeclare{s}{state}\tndeclare{t}{mpo}\tndeclare{e,f,g}{gate}
 \begin{tnproof} \tn[trace=y]{ \bar e \\ f } \by{} \tn[trace=y]{ f^T \\ e^\dagger } \end{tnproof}

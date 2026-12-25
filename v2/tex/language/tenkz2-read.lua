@@ -36,7 +36,7 @@ local function definition_at(words, s, i)
     local arg, next_one = S.token(s, j)
     args[k], j = S.unbrace(arg), next_one
   end
-  return def.body:gsub('#(%d)', function(k) return args[tonumber(k)] end), j
+  return S.fill(def.body, args), j
 end
 
 -- \coarse{2}  before a line:  its places are blocks of 2 sites, in a plane of 2 by 2;

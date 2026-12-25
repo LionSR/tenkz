@@ -210,6 +210,15 @@ end
 -- A text is mathematics;  "words"  in it are words, and  \\  breaks their line.
 function S.is_words(s) return s:sub(1, 1) == '"' or s:match('^\\text%s*{') ~= nil end
 function S.is_vector(s) return s:sub(1, 1) == '|' or s:match('^\\langle%A') ~= nil end
+-- the text with args[1] for  #1  and so on.  A space keeps a control word from a letter:  \langle#1|
+function S.fill(text, args)
+  return (text:gsub('()#(%d)()', function(i, k, j)
+    local arg, before, after = args[tonumber(k)], text:sub(1, i - 1), text:sub(j, j)
+    if not arg then return nil end
+    local first = before:match '\\%a+$' and arg:match '^%a' and ' ' or ''
+    return first .. arg .. (arg:match '\\%a+$' and after:match '[%a#]' and ' ' or '')
+  end))
+end
 -- the text as TeX reads it, with  "words"  as words
 function S.tex(s)
   if not s:find('"', 1, true) then return s end

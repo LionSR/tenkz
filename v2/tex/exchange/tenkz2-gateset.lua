@@ -258,9 +258,7 @@ function Set.read_steps(text, args)
   for step in text:gmatch '[^;]+' do
     local head, qubits = step:match '^%s*(%S+)%s+(.-)%s*$'
     local base, inner = split_label(head)
-    for k, a in ipairs(inner) do
-      inner[k] = a:gsub('#(%d)', function(n) return args[tonumber(n)] end)
-    end
+    for k, a in ipairs(inner) do inner[k] = S.fill(a, args) end
     local on = {}
     for q in qubits:gmatch '%d' do on[#on + 1] = tonumber(q) end
     out[#out + 1] = { base, inner, on }
@@ -294,7 +292,7 @@ end
 function Set.label(name, args, part)
   local gate = Set.named[name]
   if gate and #args == gate.args then
-    local label = gate.label:gsub('#(%d)', function(n) return args[tonumber(n)] end)
+    local label = S.fill(gate.label, args)
     return part and gate.ordered and label .. '[' .. part .. ']' or label
   end
   local label = is_word(name) and '\\mathrm{' .. name:gsub('_', '\\_') .. '}' or name
