@@ -15,13 +15,20 @@ local BACKWARDS = { XCZ = 'CX', YCZ = 'CY', YCX = 'XCY', SWAPCX = 'CXSWAP' }    
 
 --   reader   .program
 --            .qubit[index]    the number of a qubit of Stim
---            .records         the operations that measured, in order
+--            .records         the operations that wrote a bit, in order
 --            .shift           what SHIFT_COORDS has added
 local Reader = {}
 Reader.__index = Reader
 
+-- the qubit of a target, and if there is a  !  in front of it
+function Reader:signed(target)
+  local sign, index = target:match '^(!?)(%d+)$'
+  return self.qubit[tonumber(index)] or S.fail('Stim: %s  is no qubit', target), sign == '!'
+end
+
 function Reader:on(target)
-  return self.qubit[tonumber(target)] or S.fail('Stim: %s  is no qubit', target)
+  local q, minus = self:signed(target)
+  return minus and S.fail('Stim: %s  is no qubit', target) or q
 end
 
 function Reader:record(target)
@@ -29,10 +36,14 @@ function Reader:record(target)
   return self.records[#self.records + 1 - tonumber(back)] or S.fail('Stim: there is no  %s', target)
 end
 
+-- one more operation that writes a bit
+function Reader:write(op)
+  op.bit = Angle.indexed('m', #self.records + 1)
+  self.records[#self.records + 1] = self.program:add(op)
+end
+
 function Reader:measure(pauli, on, args, minus)
-  local op = self.program:add { gate = 'measure', pauli = pauli, on = on, args = args, minus = minus or nil,
-                                bit = Angle.indexed('m', #self.records + 1) }
-  self.records[#self.records + 1] = op
+  self:write { gate = 'measure', pauli = pauli, on = on, args = args, minus = minus or nil }
 end
 
 local function each_pair(targets, visit)
@@ -50,7 +61,9 @@ end
 -- X1*!Z2  ->  XZ , { 1, 2 } , true
 function Reader:product(target)
   local pauli, on, minus = '', {}, false
-  for sign, letter, index in target:gmatch '(!?)([XYZ])(%d+)' do
+  for _, factor in ipairs(S.split(target, '*')) do
+    local sign, letter, index = factor:match '^(!?)([XYZ])(%d+)$'
+    if not sign then S.fail('Stim: %s  is no product of Pauli operators', target) end
     pauli, on[#on + 1] = pauli .. letter, self:on(index)
     if sign == '!' then minus = not minus end
   end
@@ -58,8 +71,15 @@ function Reader:product(target)
 end
 
 local DO = {}
-function DO.TICK(self) self.program:add { gate = 'barrier' } end
-function DO.SHIFT_COORDS(self, args)
+local function no_target(name, targets)
+  if #targets > 0 then S.fail('Stim: %s  does nothing to  %s', name, targets[1]) end
+end
+function DO.TICK(self, _, targets)
+  no_target('TICK', targets)
+  self.program:add { gate = 'barrier' }
+end
+function DO.SHIFT_COORDS(self, args, targets)
+  no_target('SHIFT_COORDS', targets)
   for k, x in ipairs(args) do self.shift[k] = (self.shift[k] or 0) + tonumber(x) end
 end
 function DO.MPP(self, args, targets)
@@ -69,7 +89,8 @@ function DO.MPP(self, args, targets)
   end
 end
 function DO.E(self, args, targets)
-  local pauli, on = self:product(table.concat(targets, '*'))
+  local pauli, on, minus = self:product(table.concat(targets, '*'))
+  if minus then S.fail 'Stim: an error has no sign' end
   self.program:add { gate = 'noise', kind = 'E ' .. pauli, args = args, on = on }
 end
 
@@ -87,8 +108,8 @@ end
 function DO.QUBIT_COORDS(self, args, targets)
   for _, t in ipairs(targets) do
     local at = {}
-    for k, x in ipairs(args) do at[k] = tostring((tonumber(x) or 0) + (self.shift[k] or 0)) end
-    self.program.places[t] = at
+    for k, x in ipairs(args) do at[k] = tostring(tonumber(x) + (self.shift[k] or 0)) end
+    self.program.places[self.program.qubits[self:on(t)]] = at
   end
 end
 function DO.OBSERVABLE_INCLUDE(self, args, targets) parity(self, 'L' .. args[1], {}, targets) end
@@ -99,21 +120,34 @@ function Reader:basis(name, args, targets)
   if not measures or measures .. prepares == '' then return false end
   if #letters == 2 then
     each_pair(targets, function(a, b)
-      local minus = (a .. b):gsub('[^!]', '') == '!'
-      self:measure(letters, { self:on((a:gsub('!', ''))), self:on((b:gsub('!', ''))) }, args, minus)
+      local p, minus = self:signed(a)
+      local q, other = self:signed(b)
+      self:measure(letters, { p, q }, args, minus ~= other)
     end)
     return true
   end
   for _, t in ipairs(targets) do
-    local pauli, q = letters == '' and 'Z' or letters, self:on((t:gsub('!', '')))
-    if measures ~= '' then self:measure(pauli, { q }, args, t:find '!' ~= nil) end
+    local pauli, q, minus = letters == '' and 'Z' or letters, self:signed(t)
+    if measures ~= '' then self:measure(pauli, { q }, args, minus)
+    elseif minus then S.fail('Stim: %s  is no qubit', t) end
     if prepares ~= '' then self.program:add { gate = 'reset', pauli = pauli, on = { q } } end
   end
   return true
 end
 
+-- how many arguments an instruction has, at least and at most
+local ANY = math.huge
+local ARGS = { E = { 1, 1 }, OBSERVABLE_INCLUDE = { 1, 1 }, DETECTOR = { 0, ANY }, QUBIT_COORDS = { 0, ANY },
+               SHIFT_COORDS = { 0, ANY } }
+local function check_args(name, args)
+  local range, noise = ARGS[name] or { 0, name:find '^M' and 1 or 0 }, Notation.noise[name]
+  if noise then range = { noise.args or 0, noise.args or ANY } end
+  if #args < range[1] or #args > range[2] then S.fail('Stim: %s  has %d arguments', name, #args) end
+end
+
 function Reader:instruction(name, args, targets)
   name = OTHER[name] or name
+  check_args(name, args)
   if BACKWARDS[name] then
     local pairs_of = {}
     each_pair(targets, function(a, b) table.move({ b, a }, 1, 2, #pairs_of + 1, pairs_of) end)
@@ -124,13 +158,13 @@ function Reader:instruction(name, args, targets)
   elseif controlled then each_pair(targets, function(a, b) self:controlled(controlled, a, b) end)
   elseif self:basis(name, args, targets) then return
   elseif known or noise then
-    local op = known and { gate = known.name } or { gate = 'noise', kind = name, args = args }
     local function add(...)
-      local on = {}
-      for k, t in ipairs { ... } do on[k] = self:on(t) end
-      self.program:add { gate = op.gate, kind = op.kind, args = op.args, on = on }
+      local op = known and { gate = known.name } or { gate = 'noise', kind = name, args = args }
+      op.on = {}
+      for k, t in ipairs { ... } do op.on[k] = self:on(t) end
+      if Notation.is_heralded(name) then self:write(op) else self.program:add(op) end
     end
-    if noise == 2 or known and known.qubits == 2 then each_pair(targets, add)
+    if noise and noise.qubits == 2 or known and known.qubits == 2 then each_pair(targets, add)
     else for _, t in ipairs(targets) do add(t) end end
   else S.fail('Stim: the instruction  %s  cannot be drawn', name) end
 end
@@ -157,10 +191,13 @@ local function instructions(lines, first, last, visit)
       local name, rest = lines[k]:match '^([%a_][%w_]*)(.*)$'
       if not name then S.fail('Stim: cannot read  %s', lines[k]) end
       rest = rest:gsub('^%b[]', '')                -- a tag
-      local args, targets = rest:match '^%(([^)]*)%)(.*)$'
-      local list = {}
+      local text, targets = rest:match '^%(([^)]*)%)(.*)$'
+      local args, list = S.list(text or ''), {}
+      for _, x in ipairs(args) do
+        if not x:find '^[%d.eE+-]+$' or not tonumber(x) then S.fail('Stim: %s  is no number', x) end
+      end
       for t in (targets or rest):gsub('%s*%*%s*', '*'):gmatch '%S+' do list[#list + 1] = t end
-      visit(name:upper(), S.list(args or ''), list)
+      visit(name:upper(), args, list)
     end
     k = k + 1
   end
@@ -200,8 +237,8 @@ local function clifford(op)
 end
 
 --   writer   .names         the numbers of the qubits
---            .place[bit]    which measurement wrote it
---            .count         how many there were
+--            .place[bit]    the number of the measurement that wrote it, or of the noise
+--            .count         how many bits were written
 local Writer = {}
 Writer.__index = Writer
 
@@ -222,14 +259,25 @@ function Writer:record(bit)
   return 'rec[' .. place - self.count - 1 .. ']'
 end
 
+-- the name of an instruction with its arguments
 local function head(name, args)
+  for _, a in ipairs(args) do
+    if not tonumber(a) then S.fail('Stim: the argument of  %s  is a number, not  %s', name, a) end
+  end
   return #args > 0 and name .. '(' .. table.concat(args, ', ') .. ')' or name
+end
+
+-- one more measurement, or noise that is heralded
+function Writer:write(bit)
+  self.count = self.count + 1
+  if bit then self.place[bit] = self.count end
 end
 
 local WRITE = {}
 function WRITE.barrier(self) self:line('TICK', '') end
 function WRITE.reset(self, op) self:line(op.pauli == 'Z' and 'R' or 'R' .. op.pauli, self:targets(op.on)) end
 function WRITE.noise(self, op)
+  if Notation.is_heralded(op.kind) then self:write(op.bit) end
   if op.kind:find '^E ' then
     local out = {}
     for k, q in ipairs(op.on) do out[k] = op.kind:sub(k + 2, k + 2) .. self.names[q] end
@@ -237,8 +285,7 @@ function WRITE.noise(self, op)
   else self:line(head(op.kind, op.args), self:targets(op.on)) end
 end
 function WRITE.measure(self, op)
-  self.count = self.count + 1
-  if op.bit then self.place[op.bit] = self.count end
+  self:write(op.bit)
   local sign = op.minus and '!' or ''
   if #op.on == 1 then
     return self:line(head(op.pauli == 'Z' and 'M' or 'M' .. op.pauli, op.args), sign .. self.names[op.on[1]])

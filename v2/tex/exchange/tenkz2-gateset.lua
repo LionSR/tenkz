@@ -12,7 +12,7 @@
 -- A gate with controls is the gate and the controls, so  cx cz ccx cp cswap  are not here; see  Set.join .
 local S = require_tenkz 'syntax'
 local Read = require_tenkz 'read'
-local Angle = require_tenkz 'angle'
+local Arithmetic = require_tenkz 'arithmetic'
 local Set = { named = {}, stim = {}, list = {} }
 
 local ONE = [==[
@@ -227,7 +227,7 @@ local TURNS = { rx = { [0] = 'id', 'sx', 'x', 'sxdg' }, ry = { [0] = 'id', 'sy',
 -- counts the factors  e^{-i pi/4}  in front of the gate, for with a control they matter.  Any other gate is
 -- itself.
 function Set.turn(name, args)
-  local angle = TURNS[name] and Angle.value(args[1])
+  local angle = TURNS[name] and Arithmetic.value(Arithmetic.tree(args[1]))
   local quarters = angle and angle / (math.pi / 2)
   local whole = quarters and math.floor(quarters + .5)
   if whole and math.abs(quarters - whole) < 1e-9 then

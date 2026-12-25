@@ -20,7 +20,7 @@ ANGLES = "pi pi/2 -pi/2 2*pi 3*pi 5*pi/2 pi/4 0.3 1/2*pi 1e-1 2**(-1) sin(0.3) -
 def words(text): return [w.replace("~", " ") for w in text.split()]
 
 # ---------------------------------------------------------------- what a circuit does
-def number(a): return eval(a, {"pi": math.pi, "sin": math.sin})
+def number(a): return eval(a, vars(math).copy())
 
 def on_qubits(u, on):
     """a matrix on some qubits as one on all"""
@@ -53,6 +53,7 @@ def kraus(op, on):
         return [(on_qubits(k, on), None) for k in ((np.eye(2) + p) / 2, flip @ (np.eye(2) - p) / 2)]
     if gate == "noise":
         kind, p = op["kind"], args[0]
+        if kind == "HERALDED_ERASE": return [(math.sqrt(1 - p) * np.eye(2 ** N), 0)] + [(math.sqrt(p / 4) * product(w, on), 1) for w in "IXYZ"]
         if kind == "DEPOLARIZE1": terms = [("X", p / 3), ("Y", p / 3), ("Z", p / 3)]
         else: terms = [(kind[2:] if kind[:2] == "E " else kind[0], p)]
         return [(math.sqrt(1 - p) * np.eye(2 ** N), None)] + [(math.sqrt(q) * product(w, on), None) for w, q in terms]
@@ -148,8 +149,9 @@ def random_circuit(rng, stim_only):
             add(op, size)
         elif pick < .9: add({"gate": "reset", "pauli": rng.choice("XYZ")}, 1)
         elif pick < .95:
-            kind = rng.choice(["X_ERROR", "DEPOLARIZE1", "E XZ"])
-            add({"gate": "noise", "kind": kind, "args": ["0.2"]}, 2 if kind == "E XZ" else 1)
+            kind = rng.choice(["X_ERROR", "DEPOLARIZE1", "E XZ", "HERALDED_ERASE"])
+            heralds = {"bit": bit()} if kind == "HERALDED_ERASE" else {}
+            add({"gate": "noise", "kind": kind, "args": ["0.2"]} | heralds, 2 if kind == "E XZ" else 1)
         else: ops.append({"gate": "barrier", "on": []})
     for k, b in enumerate(sorted(set(bits))): ops.append({"gate": "x", "on": [k], "when": [b]})       # its value matters
     return network(ops, names=rng.sample(QUBITS, N))
@@ -223,7 +225,7 @@ REFUSED = [
     ("qasm", HEAD + "if (a) { if (b) { x q[2]; } }", "inside of another"),
     ("qasm", 'qubit q; bit c = "1"; if (c) x q;', "from the beginning"),
     ("qasm", "qubit[2] q; bit c; c = measure q;", "2 qubits are measured into 1 bits"),
-    ("qasm", "qubit q; rz(1/2*pi) q;", "division of integers"),
+    ("qasm", "qubit q; rz(1/2*pi) q;", "with whole numbers"),
     ("qasm", "qubit[2] q; cx q[0], q[0];", "two times the same"),
     ("tex", r"\circuit{ & H : in=none & X & }", "no circuit"),
     ("tex", r"\gates{ \bullet(a) \meter(b) }", "no circuit"),
@@ -284,11 +286,16 @@ def test_angle(rng, count):
         c = c.assign_parameters({p: value[p.name.rstrip("_")] for p in c.parameters})
         assert abs(np.angle(Operator(c).data[1, 1] * np.exp(-1j * want))) < 1e-9, f"{text} is another number in OpenQASM"
         assert not set(net._write("qasm").split()) & {"**"}
-    for text, want in ((r"\theta^2", .09), (r"\sin\theta", math.sin(.3)), (r"\sqrt{2}\pi", math.sqrt(2) * math.pi), (r"e^{-\theta}", math.exp(-.3))):
+    for text, want in ((r"\theta^2", .09), (r"\sin\theta", math.sin(.3)), (r"\sqrt{2}\pi", math.sqrt(2) * math.pi), (r"e^{-\theta}", math.exp(-.3)),
+                       (r"4^\frac12", 2), (r"1/\frac12", 2), (r"\sin\theta\cos\theta", math.sin(.3) * math.cos(.3)), (r"2(-3)", -6), (r"\sin(2\theta)/2", math.sin(.6) / 2)):
         net = tenkz.read(rf"\gates{{ P({text})(a) }}")
         for n in (net, tenkz.read(net.tex)):
             got = n.quimb(theta=.3).contract(output_inds=["out0", "in0"]).data[1, 1]
             assert abs(np.angle(got * np.exp(-1j * want))) < 1e-9, f"{text} is another number"
+    for text in (r"\sin 2\theta", r"\sin\theta/2", r"\sin\theta^2", "1e-3", r"\theta+", r"\oint\theta"):
+        try: tenkz.read(rf"\gates{{ P({text})(a) }}").qiskit()
+        except tenkz.TenkzError as e: assert text in str(e), e
+        else: assert False, f"{text} was not refused"
 
 # ---------------------------------------------------------------- networks
 SIDES = "up down left right upleft downright".split()
@@ -347,8 +354,6 @@ def test_names(rng, count):
         except tenkz.TenkzError as e: assert why in str(e), e
         else: assert False, f"{picture} was not refused"
 
-ONCE, MANY = [test_controlled, test_library, test_same, test_angle, test_names], {test_circuit: 1, test_network: .5}
-
 def run(job):
     test, seed = job
     count = collections.Counter()
@@ -356,15 +361,20 @@ def run(job):
     except Exception as e: return count, test.__name__, f"{test.__name__} {seed}: {type(e).__name__} {e}"
     return count, None, None
 
-if __name__ == "__main__":
+def main(title, once, tests, kinds):
+    """run some tests once and each of the others some times; not too much of the  kinds  may be refused"""
     many, wrong, count = int(sys.argv[1]) if len(sys.argv) > 1 else 60, {}, collections.Counter()
-    jobs = [(test, 0) for test in ONCE] + [(test, seed) for test, share in MANY.items() for seed in range(int(share * many))]
+    jobs = [(test, 0) for test in once] + [(test, seed) for test, share in tests.items() for seed in range(int(share * many))]
     with multiprocessing.Pool() as pool:
         for counted, name, message in pool.imap(run, jobs):
             count += counted
             if name: wrong.setdefault(name, []).append(message)
-    few = [kind for kind in KINDS if 5 * count[kind] < count[kind] + count[kind + " refused"]]
+    few = [kind for kind in kinds if 5 * count[kind] < count[kind] + count[kind + " refused"]]
     if few: wrong["refused"] = [f"too many are refused in {' '.join(few)}"]
     for messages in wrong.values(): print(*sorted(messages, key=len)[:3], sep="\n")     # the shortest of each kind
-    print("kept:", ", ".join(f"{n} {what}" for what, n in sorted(count.items())) + f", {sum(map(len, wrong.values()))} wrong")
-    sys.exit(bool(wrong))
+    print(f"{title}:", ", ".join(f"{n} {what}" for what, n in sorted(count.items())) + f", {sum(map(len, wrong.values()))} wrong")
+    return bool(wrong)
+
+if __name__ == "__main__":
+    once = [test_controlled, test_library, test_same, test_angle, test_names]
+    sys.exit(main("kept", once, {test_circuit: 1, test_network: .5}, KINDS))

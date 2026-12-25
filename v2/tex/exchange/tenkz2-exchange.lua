@@ -15,7 +15,7 @@ local Exchange = {}
 -- What is no data, and not written into a file, stands apart:
 --
 --   document .from   of a TeX file:  .source  see there, and  .copies , how many stand for its dots
---   network .from    .picture  as it is written;  .why  a circuit is not read as one
+--   network .from    .picture  as it is written
 
 -- The network of a picture; a circuit is read as one if it is one.
 local function network(w, picture, copies)
@@ -26,7 +26,7 @@ local function network(w, picture, copies)
     why = S.reason(program)
   end
   local out = Format.of_graph(Graph.of(net), net.V)
-  out.from = { why = why }
+  out.why = why
   return out
 end
 
@@ -37,8 +37,7 @@ local function open_tex(path, copies)
   local function add(picture, line)
     local ok, result = pcall(network, source.world, picture, copies)
     if ok then
-      result.from = result.from or {}
-      result.line, result.from.picture, networks[#networks + 1] = line, picture, result
+      result.line, result.from, networks[#networks + 1] = line, { picture = picture }, result
       return #networks
     end
     skipped[#skipped + 1] = { line = line, why = S.reason(result) }
@@ -94,8 +93,7 @@ end
 
 -- ---------------------------------------------------------------- writing
 local function program_of(network)
-  local why = network.from and network.from.why
-  why = why and ': ' .. why or ''
+  local why = network.why and ': ' .. network.why or ''
   return Format.program(network) or S.fail('this network is no circuit%s', why)
 end
 

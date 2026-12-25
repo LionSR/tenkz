@@ -27,10 +27,21 @@ function Json.write(v, indent)
 end
 
 -- ---------------------------------------------------------------- reading
-local ESCAPE = { n = '\n', t = '\t', r = '\r', b = '\b', f = '\f' }
+local ESCAPE = { n = '\n', t = '\t', r = '\r', b = '\b', f = '\f', ['"'] = '"', ['\\'] = '\\', ['/'] = '/' }
 local value
 
 local function fail(i, what) S.fail('JSON: %s at character %d', what, i) end
+
+-- The character of a  \u  whose four digits begin at  i , and where it ends.  One that needs more than four
+-- digits is written as two:  \ud835\udefc .
+local function character(s, i)
+  local function digits(k) return tonumber(s:match('^%x%x%x%x', k) or fail(k, 'a wrong \\u'), 16) end
+  local high = digits(i)
+  if high < 0xD800 or high > 0xDFFF then return utf8.char(high), i + 4 end
+  local low = high < 0xDC00 and s:sub(i + 4, i + 5) == '\\u' and digits(i + 6) or 0
+  if low < 0xDC00 or low > 0xDFFF then fail(i, 'one half of a character') end
+  return utf8.char(0x10000 + (high - 0xD800) * 0x400 + low - 0xDC00), i + 10
+end
 
 local function text(s, i)
   local out = {}
@@ -40,10 +51,8 @@ local function text(s, i)
     out[#out + 1] = from
     if c == '"' then return table.concat(out), j end
     local e = s:sub(j, j)
-    if e == 'u' then
-      local hex = s:match('^%x%x%x%x', j + 1) or fail(j, 'a wrong \\u')
-      out[#out + 1], i = utf8.char(tonumber(hex, 16)), j + 5
-    else out[#out + 1], i = ESCAPE[e] or e, j + 1 end
+    if e == 'u' then out[#out + 1], i = character(s, j + 1)
+    else out[#out + 1], i = ESCAPE[e] or fail(j, 'a wrong \\'), j + 1 end
   end
 end
 
@@ -63,7 +72,11 @@ local READ = {}
 READ['"'] = function(s, i) return text(s, i + 1) end
 READ['['] = function(s, i)
   local out = {}
-  return out, entries(s, i + 1, ']', function(k) out[#out + 1], k = value(s, k); return k end)
+  return out, entries(s, i + 1, ']', function(k)
+    local x, j = value(s, k)
+    out[#out + 1] = x == nil and fail(k, 'a null in a list') or x
+    return j
+  end)
 end
 READ['{'] = function(s, i)
   local out = {}
@@ -72,6 +85,7 @@ READ['{'] = function(s, i)
     local key
     key, k = text(s, k)
     k = s:match('^%s*:()', k) or fail(k, 'a colon is missing')
+    if out[key] ~= nil then fail(k, key .. ' has two values') end
     out[key], k = value(s, k)
     return k
   end)
@@ -81,10 +95,10 @@ function value(s, i)
   i = s:match('^%s*()', i)
   local read = READ[s:sub(i, i)]
   if read then return read(s, i) end
-  local word, j = s:match('^([%w.+-]+)()', i)
+  local word, j = s:match('^([%w.+-]*)()', i)
   if word == 'true' or word == 'false' then return word == 'true', j end
   if word == 'null' then return nil, j end
-  return tonumber(word or '') or fail(i, 'a value is missing'), j
+  return word:find '^%-?%d[%d.eE+-]*$' and tonumber(word) or fail(i, 'a value is missing'), j
 end
 
 -- the value of a text; fails where it is no JSON

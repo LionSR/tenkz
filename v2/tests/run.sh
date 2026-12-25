@@ -49,6 +49,7 @@ job time    python3 tests/time.py
 job values  ${PYTHON:-python3} tests/values.py
 job exchange ${PYTHON:-python3} tests/exchange.py
 job kept    ${PYTHON:-python3} tests/kept.py
+job strict  ${PYTHON:-python3} tests/strict.py
 job refused refused
 for f in examples/blueprint examples/symmetry examples/strings examples/braiding examples/renormalization examples/fundamental examples/dualunitary tests/right tests/braids; do
   job "check-${f#*/}" texlua tex/tn.lua check --strict "$f.tex"

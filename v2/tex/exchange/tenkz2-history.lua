@@ -12,7 +12,7 @@
 --             .bit_called[key] the bits by their names
 --             .given[key]      the names of bits, also of those that come later
 --             .used[bit]       when it was written or read last;  .time  is now
---             .measured        how many measurements there were
+--             .measured        how many bits were written
 local S = require_tenkz 'syntax'
 local Angle = require_tenkz 'angle'
 local Set = require_tenkz 'gateset'
@@ -198,10 +198,13 @@ function READ.pauli(self, cells)
   return { op }
 end
 
-function READ.fault(_, cells)
+function READ.fault(self, cells)
   local kind = Notation.noise_in(cells) or S.fail('%s  is no noise that has a name', cells[1].text)
   local args = Notation.args(said(cells, 'noise'))
-  return { { gate = 'noise', kind = kind, args = args, on = all_qubits(cells) } }
+  local op = { gate = 'noise', kind = kind, args = args, on = all_qubits(cells) }
+  if Notation.is_heralded(kind) then op.bit = self:new_bit(cells)
+  elseif said(cells, 'bit') then S.fail('%s  writes no bit', cells[1].text) end
+  return { op }
 end
 
 -- a gate on all wires of some cells
@@ -252,7 +255,7 @@ end
 
 -- What all these cells are: states, measurements, factors of a product, noise, or gates.  Only some of them
 -- have a bit or a probability.
-local MAY_HAVE = { measurement = S.set 'bit noise', pauli = S.set 'bit noise', fault = S.set 'noise',
+local MAY_HAVE = { measurement = S.set 'bit noise', pauli = S.set 'bit noise', fault = S.set 'bit noise',
                    state = {}, gate = {} }
 local function kind_of(cells)
   local kind
@@ -314,9 +317,9 @@ end
 -- A bit is on its wire until a gate acts there.  It is lost if another measurement is written into it.
 function Reader:keep_bits(ops)
   for _, op in ipairs(ops) do
-    local bit = op.gate == 'measure' and op.bit
-    for q, other in pairs(self.bit) do if other == bit then self.bit[q] = LOST end end
-    for _, q in ipairs(Program.touched(op)) do self.bit[q] = #op.on == 1 and bit or nil end
+    local here = op.gate == 'measure' and #op.on == 1 and op.bit or nil
+    for q, other in pairs(self.bit) do if other == op.bit then self.bit[q] = LOST end end
+    for _, q in ipairs(Program.touched(op)) do self.bit[q] = here end
   end
 end
 

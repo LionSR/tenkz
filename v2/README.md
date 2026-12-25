@@ -582,26 +582,31 @@ the networks, by number, that are equal. A network has
 | `wires` | pairs of ends: `"3.left"` is the port `left` of tensor 3, `"!up.2"` the second open end on the side `up` |
 | `names` | what is written at the open ends |
 | `loops` | the number of circles without a tensor |
+| `line`, `why` | where the picture is, and why the picture of a circuit is not read as one |
 
 A circuit has `qubits` too, and its tensors are operations in the order of time, with the ports `in1 out1 in2 out2 ...` for
 their qubits, the controls first:
 
 | | |
 |---|---|
-| `gate`, `args` | a name of `texlua tex/tn.lua gates`, or `measure reset noise barrier`, or one of `gates`; angles as arithmetic, `pi/4` |
+| `gate`, `args` | a name of `texlua tex/tn.lua gates`, or `measure reset noise barrier`, or one of `gates`; angles as arithmetic of real numbers, `pi/4` |
 | `controls`, `open` | how many qubits control it if they are 1, and then if they are 0 |
 | `when` | bits: it happens if their sum is odd |
 | `pauli`, `minus`, `bit` | what is measured, with which sign, and the bit that is written; the basis of a reset |
-| `kind` | the noise, by its name in Stim |
+| `kind` | the noise, by its name in Stim; `HERALDED_ERASE` writes a `bit` too |
 
 `gates` are the circuits that define gates of their own, `parities` the detectors and observables of Stim, `places` the
 coordinates of qubits. An operation that has a bit writes into it, and one that waits for a bit reads what was written last.
 
-What a language cannot say is an error and never left out: OpenQASM has no noise, Stim only Clifford gates, and a dot
+Nothing in a file is passed over: a word, a condition or a field that is not known is an error. A barrier on some qubits is
+one on all. What a language cannot say is an error too: OpenQASM has no noise, Stim only Clifford gates, and a dot
 behind a measurement is its bit, so a picture cannot have a dot for the qubit there. The factor of a rotation, which a control
-sees, is kept too: `U` with a control is written as `p`, `ry`, `p`, since OpenQASM 3 and Qiskit give it different ones. A name in an angle becomes an `input` of OpenQASM. Only what a circuit does not do is a remark: detectors
-in OpenQASM and Lean, and no word in a picture. `tests/kept.py` writes random circuits that use all of this in every language,
-reads them again, and works out by itself that they do the same.
+sees, is kept too: `U` with a control is written as `p`, `ry`, `p`, since OpenQASM 3 and Qiskit give it different ones. A name in
+an angle becomes an `input` of OpenQASM. In OpenQASM 3 `1/2` is a division of whole numbers and 0: it is refused there, and
+written as `1.0/2`. Only what a circuit does not do is a remark: detectors in OpenQASM and Lean, and no
+word in a picture. `tests/kept.py` writes random circuits that use all of this in every language, reads them again, and works
+out by itself that they do the same. `tests/strict.py` changes words in programs and in networks, and asks Stim, Qiskit and
+Python what they mean now.
 
 ## 13. Braids, trees, graphs and diagrams
 
@@ -677,7 +682,7 @@ The files of every part, in the order in which a picture meets them:
 | **network** | `net` the steps in order; `cell` `ports` `pose` `neighbour` `empty` tensors, and which legs they have by their type, by what the cell says, and by what stands beside them; `refer` `line` drawn wires; `remark` remarks and what they are about; `rim` open ends; `cross` which line is above; `meaning` the network as a graph |
 | **picture** | `picture` the door; `look` what theme, type, name and cell say together; `size` `room` `frame` `outline` `layout` places on paper; `course` `ends` `strand` `tube` `weave` wires; `pen` `tensor` `leader` `notes` strokes, written as TikZ code |
 | **proof** | `match` `isotopy` one picture; `linear` `factor` `sum` `derive` sums of them; `check` `change` a step, and what it changes; `formula` `calc` `lean` theorems |
-| **exchange** | `exchange` the door; `format` `json` networks as data; `angle` `gateset` `notation` circuits in words and in pictures; `program` `history` from one to the other; `qasm` `stim` `moments` `press` `svg` `tikz` the formats; `draft` `arrange` places for networks without any |
+| **exchange** | `exchange` the door; `format` `fields` `json` networks as data; `angle` `arithmetic` `gateset` `notation` circuits in words and in pictures; `program` `history` from one to the other; `qasm` `stim` `moments` `press` `svg` `tikz` the formats; `draft` `arrange` places for networks without any |
 | | `tenkz2.lua` finds the files, `tex` answers LuaLaTeX, `tn` is the command line |
 
 The code follows a few rules, and `tests/style.py` keeps them. A module offers only what another one uses, and a comment

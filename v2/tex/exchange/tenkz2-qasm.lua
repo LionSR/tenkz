@@ -3,15 +3,29 @@
 -- Read: qubits and bits, gates with  ctrl  negctrl  inv , measure, reset, barrier, and  if  on bits or
 -- their sum.
 -- A gate that the file defines is drawn as one gate with its name; one that has a name of gateset is that
--- gate, so  rzz  and  ccz  look like it.  Loops and functions are refused.
+-- gate, so  rzz  and  ccz  look like it.  Loops, functions and all else that is not read here are refused.
 local S = require_tenkz 'syntax'
 local Angle = require_tenkz 'angle'
+local Arithmetic = require_tenkz 'arithmetic'
 local Set = require_tenkz 'gateset'
 local Program = require_tenkz 'program'
 local Qasm = {}
 
 -- ---------------------------------------------------------------- statements
 local function trim(s) return S.trim((s:gsub('%s+', ' '))) end
+
+local function unread(text) S.fail('OpenQASM: cannot read  %s', text) end
+
+-- The comments go in the order in which they begin, for one may stand in another.
+local function without_comments(src)
+  local out, i = {}, 1
+  while true do
+    local from = src:find('/[/*]', i)
+    if not from then return table.concat(out) .. src:sub(i) end
+    local _, last = src:find(src:sub(from + 1, from + 1) == '/' and '[^\n]*' or '%*/', from + 2)
+    out[#out + 1], i = src:sub(i, from - 1) .. ' ', (last or unread(src:sub(from))) + 1
+  end
+end
 
 -- the parts of a list between commas; a bracket stays together
 local function list(s)
@@ -36,7 +50,7 @@ local function statements(src, visit)
       if not block then S.fail('OpenQASM: a { is not closed behind  %s', trim(head)) end
       last = last - 1
     end
-    if head:find '%S' then visit(trim(head), block and block:sub(2, -2)) end
+    if head:find '%S' or block then visit(trim(head), block and block:sub(2, -2)) end
     i = last + 1
   end
 end
@@ -47,7 +61,7 @@ local STANDARD = S.set [[
 
 -- ---------------------------------------------------------------- reading
 --   reader   .program
---            .register[name]   { first, size }, its qubits
+--            .register[name]   { first, size }, its qubits; the size is false if it is one qubit
 --            .bits[name]       the number of bits in it, or false if it is one bit
 --            .when             the bits of the  if  around a statement
 --            .written          is one of them measured in it?
@@ -65,39 +79,57 @@ local function name_of(register, k)
   return k and Angle.indexed(text, k) or text
 end
 
+local WORD = {}                                    -- statements by their first word
+-- what a circuit cannot have
+local NEVER = S.set 'else for while def defcal cal opaque extern switch return box delay let gphase'
+local KEYWORD = S.set 'if gate measure reset barrier include pi'
+
+-- Is it a name?  Version 3 has more words of its own.
+function Reader:is_name(text)
+  return text:find '^[%a_][%w_]*$' and not (KEYWORD[text] or self.version > 2 and (WORD[text] or NEVER[text]))
+end
+
+-- The size, the name and the rest of  [3] q  and  q ; the size is false if there is none.
+function Reader:declared(text)
+  local size, name, rest = text:match '^%[%s*(%d+)%s*%]%s*([%a_][%w_]*)%s*(.*)$'
+  if not size then name, rest = text:match '^([%a_][%w_]*)%s*(.*)$' end
+  if not name or not self:is_name(name) or self.register[name] or self.bits[name] ~= nil then unread(text) end
+  return tonumber(size) or false, name, rest
+end
+
 function Reader:declare(name, size)
   local qubits = self.program.qubits
-  self.register[name] = { #qubits + 1, size or 1 }
+  self.register[name] = { #qubits + 1, size }
   if not size then qubits[#qubits + 1] = name_of(name) end
   for k = 0, (size or 0) - 1 do qubits[#qubits + 1] = name_of(name, k) end
 end
 
---  q  ->  all its qubits,  q[2]  ->  one,  q[0:3]  ->  some; the second value says if it is one
-local function indexed(text, size, out)
-  local index = text:match '^[%w_]+%s*%[(.*)%]$'
-  if not index then
-    for k = 0, size - 1 do out(k) end
-    return false
-  end
-  local a, b = index:match '^%s*(%d+)%s*:%s*(%d+)%s*$'
-  a = a or index:match '^%s*(%-?%d+)%s*$' or S.fail('OpenQASM: the index  %s  is no number', index)
-  for k = tonumber(a), tonumber(b or a) do out(k % size) end
-  return b == nil
+-- The places that a text names in a register of some size:  q  all,  q[2]  one,  q[0:3]  some, and  -1  is
+-- the last.  A single qubit or bit, whose size is false, has only the place 0.
+local function places(text, size)
+  local index, out = text:match '^[%a_][%w_]*%s*(.*)$', {}
+  local a, b = index:match '^%[%s*(%-?%d+)%s*:%s*(%-?%d+)%s*%]$'
+  a = a or index:match '^%[%s*(%-?%d+)%s*%]$'
+  if index == '' then a, b = 0, (size or 1) - 1 elseif not a or not size then unread(text) end
+  local function from_start(k) return k < 0 and k + size or k end
+  a, b = from_start(tonumber(a)), from_start(tonumber(b or a))
+  if a < 0 or b < a or b >= (size or 1) then S.fail('OpenQASM: there is no  %s', text) end
+  for k = a, b do out[#out + 1] = k end
+  return out
 end
 
 function Reader:qubits(text)
-  local register, out = self.register[text:match '^[%w_]+'], {}
+  local register, out = self.register[text:match '^[%a_][%w_]*'], {}
   if not register then S.fail('OpenQASM: there is no qubit  %s', text) end
-  local one = indexed(text, register[2], function(k) out[#out + 1] = register[1] + k end)
-  return out, one or register[2] == 1
+  for i, k in ipairs(places(text, register[2])) do out[i] = register[1] + k end
+  return out
 end
 
 function Reader:bits_of(text)
-  local name = text:match '^[%w_]+'
-  local size, out = self.bits[name], {}
+  local name, out = text:match '^[%a_][%w_]*', {}
+  local size = self.bits[name]
   if size == nil then S.fail('OpenQASM: there is no bit  %s', text) end
-  if not size then return { name_of(name) } end
-  indexed(text, size, function(k) out[#out + 1] = name_of(name, k) end)
+  for i, k in ipairs(places(text, size)) do out[i] = name_of(name, size and k) end
   return out
 end
 
@@ -129,21 +161,31 @@ local function modifiers(text, op)
     local word, count, rest = text:match '^(%a+)%s*(%b())%s*@%s*(.*)$'
     if not word then word, rest = text:match '^(%a+)%s*@%s*(.*)$' end
     if not word then return text, signs end
-    if word == 'inv' then op.inverse = not op.inverse
+    if word == 'inv' and not count then op.inverse = not op.inverse
     elseif word == 'ctrl' or word == 'negctrl' then
-      for _ = 1, tonumber((count or '(1)'):sub(2, -2)) or 1 do signs[#signs + 1] = word end
+      local many = (count or '(1)'):match '^%(%s*(%d+)%s*%)$' or unread(text)
+      for _ = 1, tonumber(many) do signs[#signs + 1] = word end
     else S.fail('OpenQASM: the modifier  %s  cannot be drawn', word) end
     text = rest
   end
 end
 
--- 1/2  is  0.5  in version 2, and in version 3 the integer below it
-function Reader:check_division(a)
-  for before, x, y in ('(' .. a):gmatch '([(+,-])%s*(%d+)%s*/%s*(%d+)%f[^%w_.]' do
-    if self.version > 2 and tonumber(x) % tonumber(y) ~= 0 then
-      S.fail('OpenQASM: %s/%s  is a division of integers in  %s ; write  %s.0/%s', x, y, a, x, y, before)
-    end
+-- An argument in the words of  angle .  Version 2 has  ^  and  ln  for  **  and  log , and version 3 has more
+-- numbers with a name.
+local CONSTANT = { tau = Arithmetic.tree '2*pi', euler = Arithmetic.tree 'exp(1)' }
+function Reader:angle(text)
+  local s = text
+  if self.version == 2 then s = s:gsub('%^', '**'):gsub('%f[%w_]ln%f[^%w_]', 'log')
+  else s = s:gsub('π', 'pi'):gsub('τ', 'tau'):gsub('ℇ', 'euler') end
+  local tree = Arithmetic.tree(s) or S.fail('OpenQASM: nobody can work out  %s', text)
+  if self.version == 2 then return Arithmetic.words(tree) end
+  local uneven = Arithmetic.uneven(tree)
+  if uneven then
+    S.fail('OpenQASM 3 works out  %s  with whole numbers; write 1.0 for 1', Arithmetic.words(uneven))
   end
+  local own = S.set(table.concat(self.program.args or {}, ' '))
+  tree = Arithmetic.renamed(tree, function(name) return not own[name] and CONSTANT[name] end)
+  return Arithmetic.words(tree)
 end
 
 -- One gate of the table or of its own on some qubits.  The first of these control it, as the signs say; those
@@ -166,13 +208,13 @@ function Reader:gate(text)
   local op = { args = {} }
   local rest, signs = modifiers(text, op)
   local name, behind = rest:match '^([%a_][%w_]*)%s*(.*)$'
-  if not name then S.fail('OpenQASM: cannot read  %s', text) end
+  if not name then unread(text) end
   local args = behind:match '^%b()'
   if args then op.args, behind = list(args:sub(2, -2)), behind:sub(#args + 1) end
-  for _, a in ipairs(op.args) do self:check_division(a) end
+  for i, a in ipairs(op.args) do op.args[i] = self:angle(a) end
   local operands = {}
   for i, q in ipairs(list(behind)) do operands[i] = self:qubits(q) end
-  if #operands == 0 then S.fail('OpenQASM: cannot read  %s', text) end
+  if #operands == 0 then unread(text) end
   local own, needs, size = self.program:own(name), Set.size(name)
   if own then needs, size = #own.args, #own.qubits end
   if not needs then S.fail('OpenQASM: there is no gate  %s', name) end
@@ -198,7 +240,10 @@ function Reader:measure(qubits, bits)
 end
 
 --  if (c[1] == 1) { ... }  and  if (a ^ b) { ... }
-function Reader:condition(text, block)
+function Reader:condition(rest, block)
+  local text, step = rest:match '^(%b())%s*(.*)$'
+  if not text or (block ~= nil) == (step ~= '') then unread('if ' .. rest) end
+  text = trim(text:sub(2, -2))
   if self.when then S.fail('OpenQASM: a condition inside of another one cannot be drawn:  if (%s)', text) end
   local when = {}
   for _, part in ipairs(S.split(text, '^')) do
@@ -210,40 +255,46 @@ function Reader:condition(text, block)
     when[#when + 1] = bits[1]
   end
   self.when = when
-  self:block(block)
+  self:block(block or step .. ';')
   self.when, self.written = nil, nil
 end
 
-local WORD = {}
 local function nothing() end
-function WORD.OPENQASM(self, rest) self.version = tonumber(rest:match '^%d+') end
+function WORD.OPENQASM(self, rest)
+  local version = rest:match '^([23])%.?%d*$'
+  self.version = tonumber(version) or S.fail('OpenQASM: versions 2 and 3 are read, not  %s', rest)
+end
 WORD.include = nothing
 WORD.input = nothing                               -- whatever has a name is an input, see write
 
-function WORD.qreg(self, rest)
-  local name, size = rest:match '^([%w_]+)%s*%[(%d+)%]$'
-  self:declare(name, tonumber(size))
-end
-function WORD.creg(self, rest)
-  local name, size = rest:match '^([%w_]+)%s*%[(%d+)%]$'
-  self.bits[name] = tonumber(size)
-end
+-- in version 2 the size stands behind the name
+local function size_first(rest) return (rest:gsub('^([%w_]+)%s*(%[.*%])$', '%2 %1')) end
+
 function WORD.qubit(self, rest)
-  local size, name = rest:match '^%[%s*(%d+)%s*%]%s*([%w_]+)$'
-  self:declare(name or rest, tonumber(size))
+  local size, name, more = self:declared(rest)
+  if more ~= '' then unread('qubit ' .. rest) end
+  self:declare(name, size)
 end
 function WORD.bit(self, rest)
-  local size, name, value = rest:match '^%[?%s*(%d*)%s*%]?%s*([%w_]+)%s*=?%s*(.*)$'
-  self.bits[name] = tonumber(size) or false
-  local measured = value:match '^measure%s+(.*)$'
+  local size, name, more = self:declared(rest)
+  self.bits[name] = size
+  local value = more:match '^=%s*(.+)$'
+  local measured = value and value:match '^measure%s+(.*)$'
+  if more ~= '' and not value then unread('bit ' .. rest) end
   if measured then self:measure(measured, name)
-  elseif value:find '[^0"]' and value ~= 'false' then
+  elseif value and value ~= 'false' and value ~= '0' and not value:find '^"0+"$' then
     S.fail('OpenQASM: a bit that is  %s  from the beginning cannot be drawn', value)
   end
 end
-function WORD.barrier(self) self.program:add { gate = 'barrier' } end
+function WORD.qreg(self, rest) WORD.qubit(self, size_first(rest)) end
+function WORD.creg(self, rest) WORD.bit(self, size_first(rest)) end
+-- a picture has only barriers on all qubits
+function WORD.barrier(self, rest)
+  for _, q in ipairs(list(rest)) do self:qubits(q) end
+  self.program:add { gate = 'barrier' }
+end
 function WORD.reset(self, rest)
-  for _, q in ipairs((self:qubits(rest))) do
+  for _, q in ipairs(self:qubits(rest)) do
     self:add { gate = 'reset', pauli = 'Z', on = { q } }
   end
 end
@@ -251,22 +302,21 @@ function WORD.measure(self, rest)
   local qubits, bits = rest:match '^(.-)%s*%->%s*(.*)$'
   self:measure(qubits or rest, bits)
 end
-for word in ('else for while def defcal cal opaque extern switch return box delay let gphase'):gmatch '%a+' do
-  WORD[word] = function() S.fail('OpenQASM: a circuit with  %s  cannot be drawn', word) end
-end
 
 --  gate foo(t) a, b { ... }  : a program of its own
 function Reader:define(text, block)
-  local name, args, qubits = text:match '^([%w_]+)%s*(%b())%s*(.*)$'
-  if not name then name, qubits = text:match '^([%w_]+)%s*(.*)$' end
+  local name, args, qubits = text:match '^([%a_][%w_]*)%s*(%b())%s*(.*)$'
+  if not name then name, qubits = text:match '^([%a_][%w_]*)%s*(.*)$' end
+  if not name or not block or not self:is_name(name) then unread('gate ' .. text) end
   args, qubits = args and list(args:sub(2, -2)) or {}, list(qubits)
   local known, size = Set.size(name)
   if known == #args and size == #qubits then return end
-  if known then S.fail('OpenQASM: %s is the name of another gate', name) end
+  if known or self.program:own(name) then S.fail('OpenQASM: %s is the name of another gate', name) end
   local gate = Reader.new()
   gate.program.gates, gate.program.name, gate.program.args = self.program.gates, name, args
   gate.version = self.version
-  for _, q in ipairs(qubits) do gate:declare(q) end
+  for _, q in ipairs(qubits) do WORD.qubit(gate, q) end
+  for _, a in ipairs(args) do if not self:is_name(a) then unread('gate ' .. text) end end
   gate:block(block)
   gate.program.gates = {}
   table.insert(self.program.gates, gate.program)
@@ -276,11 +326,11 @@ function Reader:block(src)
   statements(src, function(head, block)
     local word, rest = head:match '^([%a_][%w_]*)%s*(.*)$'
     local bit, measured = head:match '^(.-)%s*=%s*measure%s+(.*)$'
-    if word == 'if' then
-      local condition = rest:match '^%b()'
-      self:condition(trim(condition:sub(2, -2)), block or rest:sub(#condition + 1) .. ';')
-    elseif bit and word ~= 'bit' then self:measure(measured, bit)
+    if NEVER[word] then S.fail('OpenQASM: a circuit with  %s  cannot be drawn', word)
+    elseif word == 'if' then self:condition(rest, block)
     elseif word == 'gate' then self:define(rest, block)
+    elseif block then unread(head .. ' {' .. trim(block) .. '}')
+    elseif bit and word ~= 'bit' then self:measure(measured, bit)
     elseif WORD[word] then WORD[word](self, rest)
     else self:gate(head) end
   end)
@@ -289,7 +339,7 @@ end
 -- the program of a text of OpenQASM 2 or 3
 function Qasm.read(src)
   local self = Reader.new()
-  self:block((src:gsub('//[^\n]*', ''):gsub('/%*.-%*/', '')))
+  self:block(without_comments(src))
   return self.program
 end
 
@@ -303,17 +353,16 @@ local function name_with_controls(op)
   return ('ctrl @ '):rep(#op.controls) .. ('negctrl @ '):rep(#op.open) .. (op.gate == 'u' and 'U' or op.gate)
 end
 
--- An angle in OpenQASM, where 1/2 is a division of integers and is 0.  A number that needs more than + - * /
--- is worked out, for few programs read anything else.
-local function real(a)
-  local x = (a:find('**', 1, true) or a:find '%a%s*%(') and Angle.value(a)
-  if x then return ('%.17g'):format(x) end
-  a = a:gsub('(%b())(%s*/)', function(b, sign) return b:gsub('%f[%w_.](%d+)%f[^%w_.]', '%1.0') .. sign end)
-  return (a:gsub('%f[%w_.](%d+)(%s*/)', '%1.0%2'))
+-- An angle in OpenQASM.  A number that needs more than + - * / is worked out, for few programs read anything
+-- else.
+local function real(a, names)
+  local tree = Arithmetic.renamed(Arithmetic.tree(a), names)
+  local x = (a:find('**', 1, true) or a:find '%a%(') and Arithmetic.value(tree)
+  return x and ('%.17g'):format(x) or Arithmetic.real(tree)
 end
 
---   words   what the names in a text are:  .q(k)  a qubit,  .angle(name)  a number that has a name,
---           .gate(name)  is there such a gate?  .bit(op)  the bit that a measurement writes
+--   words   what the names in a text are:  .q(k)  a qubit,  .angle(name)  a number that has a name, and it is
+--           a tree,  .gate(name)  is there such a gate?  .bit(op)  the bit that a measurement writes
 
 local write_gate
 
@@ -333,7 +382,7 @@ function write_gate(op, words, line)
   end
   if op.gate == 'u' and #op.controls + #op.open > 0 then return write_turns(op, words, line) end
   for i, k in ipairs(Program.touched(op)) do on[i] = words.q(k) end
-  for i, a in ipairs(op.args) do args[i] = real(Angle.renamed(a, words.angle)) end
+  for i, a in ipairs(op.args) do args[i] = real(a, words.angle) end
   local steps = Set.steps(op.gate, args)
   local function write(name, args, qubits)
     if #args > 0 then name = name .. '(' .. table.concat(args, ', ') .. ')' end
@@ -417,7 +466,7 @@ local function words_of(program, is_gate)
       called[name], used[free] = free, true
       table.insert(words.inputs, ('input float[64] %s;\n'):format(free))
     end
-    return called[name]
+    return { 'name', called[name] }
   end
   function words.bit(op)
     local place = words.place[op.bit] or words.bits

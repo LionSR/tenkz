@@ -15,11 +15,12 @@
 --              .when          bits, whose sum controls it.  A bit is 0 until something is measured into it.
 --              .pauli         what a measurement measures and in which basis a reset is, one letter for each
 --                             qubit; .minus : with a sign
---              .bit           the name of the bit that a measurement writes
+--              .bit           the name of the bit that a measurement writes, or a noise that is heralded
 --              .kind          the name of the noise in Stim
 local S = require_tenkz 'syntax'
 local Read = require_tenkz 'read'
 local Angle = require_tenkz 'angle'
+local Arithmetic = require_tenkz 'arithmetic'
 local Set = require_tenkz 'gateset'
 local Notation = require_tenkz 'notation'
 local Program = {}
@@ -47,6 +48,10 @@ function Program:add(op)
   if NO_GATE[op.gate] and #op.controls + #op.open > 0 then
     S.fail('a qubit controls gates, but not  %s', NO_GATE[op.gate])
   end
+  for k, a in ipairs(op.args) do
+    op.args[k] = Arithmetic.plain(a)
+      or S.fail('%s : nobody can work out the argument  %s', Program.name(op), a)
+  end
   all_differ(Program.touched(op), op)
   all_differ(op.when or {}, op)
   self[#self + 1] = op
@@ -71,13 +76,15 @@ local function carry_out(program, gates, visit)
     local gate = gates:own(op.gate)
     if not gate then visit(op) else
       local value = {}
-      for k, name in ipairs(gate.args) do value[name] = '(' .. op.args[k] .. ')' end
+      for k, name in ipairs(gate.args) do value[name] = Arithmetic.tree(op.args[k]) end
       local function put(name) return value[name] end
       carry_out(gate, gates, function(inner)
         local one = {}
         for k, x in pairs(inner) do one[k] = x end
         one.when, one.args, one.on = op.when, {}, {}
-        for k, a in ipairs(inner.args) do one.args[k] = Angle.renamed(a, put) end
+        for k, a in ipairs(inner.args) do 
+          one.args[k] = Arithmetic.words(Arithmetic.renamed(Arithmetic.tree(a), put))
+        end
         for k, q in ipairs(inner.on) do one.on[k] = op.on[q] end
         for _, kind in ipairs { 'controls', 'open' } do      -- a gate with a control is its steps with it
           one[kind] = table.move(op[kind], 1, #op[kind], 1, {})
@@ -204,7 +211,7 @@ end
 
 -- what is on the wires behind an operation
 function Bits:pass(op)
-  local bit = op.gate == 'measure' and (op.bit or '')
+  local bit = op.bit or op.gate == 'measure' and ''
   if op.when and self.written[bit] then
     S.fail('in a picture nothing says that the bit  %s  keeps its value if it is not measured', bit)
   end
@@ -214,7 +221,7 @@ function Bits:pass(op)
   for _, q in ipairs(Program.touched(op)) do
     if not controls[tostring(q)] then self.on[q] = nil end
   end
-  if bit and #op.on == 1 then
+  if op.gate == 'measure' and #op.on == 1 then
     local sharp = op.pauli == 'Z' and not op.minus and not op.when and #op.args == 0
     self.on[op.on[1]] = { name = bit, sharp = sharp }
   end

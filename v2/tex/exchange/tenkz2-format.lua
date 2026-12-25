@@ -20,6 +20,7 @@ local Graph = require_tenkz 'meaning'
 local Program = require_tenkz 'program'
 local Set = require_tenkz 'gateset'
 local Json = require_tenkz 'json'
+local Fields = require_tenkz 'fields'
 local Format = { NAME = 'tenkz-network', VERSION = 1 }
 
 -- ---------------------------------------------------------------- networks of pictures
@@ -107,6 +108,9 @@ function Format.program(network)
     end
     program:add(op)
   end
+  for q in ipairs(network.qubits) do
+    if qubit[mate['!out.' .. q] or ''] ~= q then S.fail('the wire of qubit %d does not end there', q) end
+  end
   return program
 end
 
@@ -129,28 +133,55 @@ function Format.write(document)
   return Json.write(out) .. '\n'
 end
 
+-- what the operations of a circuit have beside their gate
+local NEEDS = { measure = 'pauli', reset = 'pauli', noise = 'kind' }
+
+-- an operation has the ports  in1 out1 in2 out2 ... , and among them those of its controls
+local function check_operation(t, v, fail)
+  if not t.gate then fail('tensor %d is no operation of a circuit', v) end
+  local need = NEEDS[t.gate]
+  if need and not t[need] then fail('tensor %d has no  %s', v, need) end
+  for k, port in ipairs(t.ports) do
+    local want = (k % 2 == 1 and 'in' or 'out') .. (k + 1) // 2
+    if port ~= want then fail('tensor %d has a port  %s  in place of  %s', v, port, want) end
+  end
+  if #t.ports % 2 > 0 or (t.controls or 0) + (t.open or 0) > #t.ports // 2 then
+    fail('tensor %d has only %d ports', v, #t.ports)
+  end
+end
+
 -- every end of a wire is a port or open, and every port has one wire
 local function check(network, number)
   local function fail(...) S.fail('network %d: %s', number, (...):format(select(2, ...))) end
   for _, field in ipairs { 'tensors', 'wires' } do
-    if type(network[field]) ~= 'table' then fail('the %s are missing', field) end
+    if not network[field] then fail('the %s are missing', field) end
   end
   local free, used = {}, {}
   for v, t in ipairs(network.tensors) do
-    if type(t.ports) ~= 'table' then fail('tensor %d has no list of ports', v) end
+    if not t.ports then fail('tensor %d has no list of ports', v) end
     if not t.label and not t.gate then fail('tensor %d has no label', v) end
+    if network.qubits then check_operation(t, v, fail) end
     for _, port in ipairs(t.ports) do
       if free[v .. '.' .. port] then fail('tensor %d has two ports  %s', v, port) end
       free[v .. '.' .. port] = true
     end
   end
-  for _, wire in ipairs(network.wires) do for k = 1, 2 do
-    local e = tostring(wire[k])
+  for _, wire in ipairs(network.wires) do for _, e in ipairs(wire) do
     if used[e] then fail('%s has two wires', e) end
     if not Graph.is_open(e) and not free[e] then fail('there is no port %s', e) end
     used[e] = true
   end end
   for e in pairs(free) do if not used[e] then fail('the port %s has no wire', e) end end
+  for e in pairs(network.names or {}) do if not used[e] then fail('there is no end  %s', e) end end
+  local is_qubit = {}
+  for _, name in ipairs(network.qubits or {}) do is_qubit[name] = true end
+  for name in pairs(network.places or {}) do
+    if not is_qubit[name] then fail('there is no qubit  %s', name) end
+  end
+  for _, gate in ipairs(network.gates or {}) do
+    if not gate.name or not gate.qubits then fail 'a gate has no name or no qubits' end
+    check(gate, number)
+  end
 end
 
 -- the document of a text; fails if one of its networks is not complete
@@ -162,10 +193,9 @@ function Format.read(text)
   if document.version ~= Format.VERSION then
     S.fail('networks of version %s cannot be read, only %d', document.version, Format.VERSION)
   end
-  for k, network in ipairs(document.networks or {}) do
-    check(network, k)
-    for _, gate in ipairs(network.gates or {}) do check(gate, k) end
-  end
+  Fields.check(document)
+  if not document.networks then S.fail 'the networks are missing' end
+  for k, network in ipairs(document.networks) do check(network, k) end
   return document
 end
 

@@ -22,7 +22,7 @@ class TenkzError(ValueError):
 
 
 def _tn(*args):
-    out = subprocess.run(["texlua", str(TN), *map(str, args)], capture_output=True, text=True)
+    out = subprocess.run(["texlua", str(TN), *map(str, args)], capture_output=True, encoding="utf-8")
     if out.returncode:
         raise TenkzError(out.stderr.strip() or out.stdout.strip())
     for line in out.stderr.splitlines(): warnings.warn(line, stacklevel=2)            # what is left out
@@ -33,7 +33,7 @@ def _convert(kind, text, suffix, *flags):
     """`tn to KIND` for a text"""
     with tempfile.TemporaryDirectory() as folder:
         path = pathlib.Path(folder, "a" + suffix)
-        path.write_text(text)
+        path.write_text(text, encoding="utf-8")
         return _tn("to", kind, path, *flags)
 
 
