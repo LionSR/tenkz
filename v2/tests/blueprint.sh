@@ -58,9 +58,11 @@ cd "$dir" || exit 2
 python3 "$here/blueprint/check_pictures.py" || fail 'check_pictures.py finds something in a right blueprint'
 "$here/blueprint/typeset_chapter.sh" out one two >said 2>&1 || { cat said; fail 'the print version is not set'; }
 grep -q 'chapter.pdf (2 pages)' said && ! grep -q 'Warning\|^!' said || { cat said; fail 'the print version is wrong'; }
-pdftotext -layout out/chapter.pdf - | grep -q 'Text cites (2.3)' || fail 'the text does not cite an equation of a formula'
-pdftotext out/chapter-tn2.pdf - | tr '\n' ' ' | grep -q '(2.2).*(2.3)' || fail 'the equations of a formula have wrong numbers'
-pdftotext out/chapter-tn3.pdf - | tr '\n' ' ' | grep -q '(2.1), (2.2), (2.4)' || fail 'a formula cites wrong numbers of the text'
+has() { grep -qF "$2" "out/$1" || fail "$3"; }
+has chapter.aux '\newlabel{eq:third}{{2.3}' 'the text does not know the number of an equation in a formula'
+has chapter-tn2.aux '\newlabel{eq:third}{{{2.3}}' 'an equation in a formula has a wrong number'
+has chapter-tn3.tnm '\tnknown{eq:second}{2.2}' 'a formula does not know the number of an equation in another one'
+has chapter-tn3.tnm '\tnknown{eq:fourth}{2.4}' 'a formula does not know the number of an equation in the text'
 "$here/blueprint/typeset_chapter.sh" out wrong 2>&1 | grep -q 'tenkz2 Warning' || fail 'a wrong step is not reported'
 
 $python -c 'import plasTeX' 2>said || { [ "$1" = web ] && fail 'there is no plasTeX'; echo 'blueprint: print; no plasTeX for the web'; exit 0; }
