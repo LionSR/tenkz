@@ -32,10 +32,25 @@ local function print_proof(file, proof, count)
   end
 end
 
+-- what the author of a picture can hardly mean; the number of such things
+local function print_doubts(file, source)
+  local count = 0
+  for _, picture in ipairs(source:pictures()) do
+    local ok, net = pcall(N.elaborate, picture)      -- not every \tn in a source is a picture
+    for _, doubt in ipairs(ok and net.doubts or {}) do
+      print(('%s:%d  %s'):format(file, picture.line, doubt))
+      count = count + 1
+    end
+  end
+  return count
+end
+
 local function check(files, flags)
   local good = true
   for _, file in ipairs(files) do
-    local proofs, equations = C.check(Source.open(file))
+    local source = Source.open(file)
+    local proofs, equations = C.check(source)
+    if print_doubts(file, source) > 0 and flags.strict then good = false end
     local count = { ok = 0, wrong = 0, unchecked = 0 }
     if flags.equations then for _, e in ipairs(equations) do print('equation ' .. e.label) end end
     for _, proof in ipairs(proofs) do print_proof(file, proof, count) end
@@ -134,7 +149,8 @@ end
 local COMMANDS = {
   { name = 'check', run = check, usage = 'FILE.tex ...', help = {
     'verify every step of the proofs in pictures',
-    '--strict     fail also if a step is not checked',
+    'and say which pictures can hardly mean what they show',
+    '--strict     fail also if a step is not checked or a picture is doubtful',
     '--equations  list the equations that can be cited' } },
   { name = 'code', run = code, usage = 'FILE.tex ...', help = {
     'print [[n,k]] of every stabilizer code; fail if two of its checks do not commute',

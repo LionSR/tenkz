@@ -102,7 +102,7 @@ class Formulas:
             log = document.with_suffix(".log").read_text(encoding="utf-8", errors="replace")
             if not re.search("Rerun to get|undefined references", log):
                 break  # otherwise the numbers of the equations are known the second time
-        for sign, what in (("Package tenkz2 Warning", "a step of a proof does not follow, or a leg ends in front of a tensor"),
+        for sign, what in (("Package tenkz2 Warning", "a step does not follow, or a picture is doubtful"),
                            ("Overfull \\hbox", "a formula is wider than the text")):
             if sign in log:
                 raise RuntimeError(f"{what}, see {document.with_suffix('.log')}")

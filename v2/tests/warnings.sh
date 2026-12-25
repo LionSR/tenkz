@@ -1,22 +1,31 @@
 #!/bin/sh
 # A step that does not follow gives a warning while the document is typeset, a right one none.
-# So does a leg that ends in front of a tensor without a leg there.
+# So does a picture that can hardly mean what it shows, and only that; the command line says the same.
 cd "$(dirname "$0")/../examples" || exit 2
 dir=$(mktemp -d); trap 'rm -rf "$dir"' EXIT
-cat >"$dir/legs.tex" <<'EOT'
+cat >"$dir/doubts.tex" <<'EOT'
 \documentclass{article}\usepackage{tenkz2}\begin{document}
-\tn{ A : mps & B : mps, left=none } \tn{ A : mps & B : mps } \tn{ A : mps, right=none & B : mps, left=none }
-\tn{ A : gate & \\ \bullet & \bullet } \circuit{ H & : none } \tn{ B : mps, left=none & A : mps }
+\tndeclare{C_x}{gate, wide=2}
+\tn{ A : mps & B : mps, left=none }
+\tn{ A & \bullet \\ B & \bullet }
+\tn{ C_x & \\ C_y & }
+\tn{ |x\rangle \\ \langle x| }
+\tn[trace]{ A : mps & \bullet : up, down }
+$ \tn{ A : mps & B : mps } \tn{ A : mps, right=none & B : mps, left=none } \tn{ A & \bullet : down \\ B & \bullet }
+\tndefine{\tree}{ A : mps } \tn{ \tree } \tn{ C_x & \\ C_x^\dagger & } \tn{ |x\rangle : up \\ \langle x| : down } \tn{ \langle x| \\ |x\rangle }
+\tn[downward]{ |x\rangle \\ \langle x| } \tn{ - & \bullet : right=none \\ & } $
+\tn{ A : gate \\ \bullet : right } \circuit{ H & : none } \tn{ B : mps, left=none & A : mps } \tn[trace]{ A : mps & B : mps }
 \end{document}
 EOT
 typeset() { TEXINPUTS=../tex: LUAINPUTS=../tex: lualatex -interaction=nonstopmode -output-directory="$dir" "$1" >/dev/null; }
 said() { tr -d '\n' <"$dir/$1.log" | grep -o "tenkz2 $2" | wc -l; }
-typeset ../tests/right.tex; typeset ../tests/braids.tex; typeset ../tests/wrong.tex; typeset "$dir/legs.tex"
+typeset ../tests/right.tex; typeset ../tests/braids.tex; typeset ../tests/wrong.tex; typeset "$dir/doubts.tex"
 step='\(the \)\?step'
 right=$(($(said right "Warning: $step") + $(said braids "Warning: $step")))
 wrong="$(said wrong "Warning: $step") wrong, $(said wrong "Info: $step") not checked"
-legs=$(said legs 'Warning: the leg')
+doubts=$(said doubts Warning:)
+printed=$(texlua ../tex/tn.lua check "$dir/doubts.tex" | grep -c 'doubts.tex:[3-7]  ')
 # the command line finds as many in the same file
 want=$(texlua ../tex/tn.lua check ../tests/wrong.tex | sed -n 's/^0 verified, //p')
-echo "warnings: $right in right.tex and braids.tex; $wrong in wrong.tex; $legs of 1 for legs"
-[ "$right" = 0 ] && [ "$wrong" = "$want" ] && [ "$legs" = 1 ] && [ -s "$dir/right.tn" ] && [ ! -e right.tn ]
+echo "warnings: $right in right.tex and braids.tex; $wrong in wrong.tex; $doubts of 5 doubts, $printed on the command line"
+[ "$right" = 0 ] && [ "$wrong" = "$want" ] && [ "$doubts" = 5 ] && [ "$printed" = 5 ] && [ -s "$dir/right.tn" ] && [ ! -e right.tn ]

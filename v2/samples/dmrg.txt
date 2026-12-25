@@ -15,7 +15,7 @@ E = \frac{ \tn{ A_i : state, wide=3 & & \\ \mathcal H_i : gate, wide=3, violet &
 ## two-site DMRG | Merge two tensors, optimize, cut, move on
 \tn{ A & M & B } \xrightarrow{\text{merge}} \tn{ A & \Theta : state, wide=2, left, right & } \xrightarrow{\min E} \tn{ A & \Theta' : state, wide=2, left, right & \\ : cut \on (2.5,1) } \xrightarrow{\text{SVD}} \tn{ A & U : mps & \Sigma & V^\dagger : mps } \xrightarrow{\text{absorb}} \tn{ A & A' : mps & M' : mps }
 ## 1008.3477 Fig. 7 | The superblock of the first DMRG
-\tn{ \{ \text{block }A : block, gray, wide=3 & & & \bullet \}^{\text{system}} & \{ \bullet & \text{block }B : block, gray, wide=3 & & \}^{\text{environment}} } \to \tn{ \text{block }A' : block, gray, wide=4 & & & & \bullet & \bullet & \text{block }B' : block, gray, wide=4 & & & }
+\tn{ \{ \text{block }A : block, gray, wide=3 & & & \bullet : matrix, dot \}^{\text{system}} & \{ \bullet : matrix, dot & \text{block }B : block, gray, wide=3 & & \}^{\text{environment}} } \to \tn{ \text{block }A' : block, gray, wide=4 & & & & \bullet : matrix, dot & \bullet : matrix, dot & \text{block }B' : block, gray, wide=4 & & & }
 ## 1603.03039 SVD | A tensor of many legs is split between two groups of them
 \tn{ F : node, (-1,.5)=a, (-1,-.5)=b, (1,.6)=c, (1,0)=d, (1,-.6)=e \\ : cut \on F } = \tn{ U : node, (-1,.5)=a, (-1,-.5)=b, right & \Sigma & V^\dagger : node, left, (1,.6)=c, (1,0)=d, (1,-.6)=e }
 ## 1603.03039 contraction order | Two orders: along the rows, along the columns; the contracted part is red

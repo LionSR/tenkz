@@ -17,7 +17,7 @@
 --         .labelled          legs of the wires with a label
 --         .open .signature   the open legs in order, and what a proof compares
 --         .grid              .grid[row][column]  is the cell that covers this place
---         .unanswered        a text about legs that found no partner, for a warning
+--         .doubts            what its author can hardly mean, a sentence for each         (see doubt)
 --         .leveled           the tensor that  axis=A  puts on the axis of the formula
 --
 -- Modules take part at four stages, through  N.hook(stage, f)  with  f(net) :
@@ -36,6 +36,7 @@ local Empty = require_tenkz 'empty'
 local Refer = require_tenkz 'refer'
 local Line = require_tenkz 'line'
 local Remark = require_tenkz 'remark'
+local Doubt = require_tenkz 'doubt'
 local Rim = require_tenkz 'rim'
 local Cross = require_tenkz 'cross'
 local Language = require_tenkz 'language'
@@ -225,7 +226,7 @@ function N.elaborate(picture, copies)
   level(net)
   run('done', net)
   Rim.name(net)
-  net.unanswered = Neighbour.unanswered(net)
+  net.doubts = Doubt.about(net)
   return net
 end
 

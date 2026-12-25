@@ -186,7 +186,7 @@ function Tex.read(command, options, body)
   local change = #stack == 0 and proof and table.remove(proof.changes, 1)
   local ok, e = pcall(function()
     local net = N.elaborate { command = command, opt = options, body = body, world = world }
-    if net.unanswered then warn(net.unanswered) end
+    for _, doubt in ipairs(net.doubts) do warn(doubt) end
     local picture = Picture.new(net, change and Change.remarks(net, change))
     stack[#stack + 1] = { net = net, picture = picture }
     for i, t in ipairs(picture.texts) do

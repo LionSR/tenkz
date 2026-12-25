@@ -103,8 +103,14 @@ A matrix is on a line: on that of its row or on that of its column, whichever en
 are parts of the line and no ends. So `V` stands on the leg of `A` in `A & A \\ V & V`, in `A & \cdots & A \\ V & \cdots & V` and with
 the rows exchanged, and it lies in `A & V & A \\ \bar A & \bar V & \bar A` and in `V & V`. `V : left, right` puts it in its row.
 
-A leg that ends in front of a tensor without a leg there looks like a contraction and is none. The compiler
-gives a warning that names both tensors.
+Some pictures are drawn as they are written and can hardly mean what they show. The compiler gives a warning for each,
+and `texlua tex/tn.lua check --strict FILE` fails:
+
+* a leg that ends in front of a tensor without a leg there looks like a contraction and is none;
+* a row with a leg at one end only stays open in a picture with `trace`;
+* a dot with one leg before it and one behind it is only a piece of wire; `up` or `down` behind it gives it a third;
+* a name without a declaration, beside the same letter with another index that has one: `C_y` beside `C_x`;
+* a ket above a bra and joined to it is a number; `: up` and `: down` behind them make it an operator.
 
 An operator is read as it is drawn, with its output above and its input below: two gates `u \\ v` are the
 product $uv$. `\bar u` is the complex conjugate and nothing else; the mirror image of `u` is `u^\dagger`. In a picture
@@ -410,7 +416,7 @@ and a step that does not follow gives a warning. One that the compiler cannot de
 
 | `texlua tex/tn.lua` | |
 |---|---|
-| `check FILE.tex` | does every step follow from the labelled equations it cites? A column of dots is checked with 0, 1 and 2 more copies |
+| `check FILE.tex` | does every step follow from the labelled equations it cites? A column of dots is checked with 0, 1 and 2 more copies. Pictures that can hardly mean what they show are named; with `--strict` they are errors |
 | `to json FILE.tex` | their networks; also `tex tikz svg qasm stim lean`, see section 12 |
 | `show 'A & B'` | the network of one picture |
 | `code FILE.tex` | the parameters of the stabilizer codes |

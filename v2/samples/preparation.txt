@@ -22,7 +22,7 @@
 ## 2307.01696 Eq. (9) | Polar decomposition of a block; far apart only an entangled pair is left of the positive part
 \tn{ B } = \tn{ V & \\ P & } \approx \tn{ & V & \\ \sqrt\rho : matrix & \lrcorner & \llcorner } = \tn{ \tilde B }
 ## 2307.01696 Eq. (10) | Pairs between the blocks, fresh qudits within them, and one unitary for every block
-\tn{ U : gate, wide=4 & & & & U : gate, wide=4 & & & \\ \lrcorner & |0\rangle & |0\rangle & \llcorner & \lrcorner & |0\rangle & |0\rangle & \llcorner \\ \circ \at (4.5,1) }
+\tn{ U : gate, wide=4 & & & & U : gate, wide=4 & & & \\ \lrcorner & |0\rangle & |0\rangle & \llcorner & \lrcorner & |0\rangle & |0\rangle & \llcorner \\ \circ : matrix, ring \at (4.5,1) }
 ## 2307.01696 Eq. (13) | The isometry of a block: its tensors, with the positive part taken away
 \tn{ U : gate, wide=4 & & & \\ | & |0\rangle & |0\rangle & | } = \tn{ \ulcorner & A & A & A & A & \urcorner \\ \llcorner & P^{-1} : wide=4, up=none, down*2 & & & & \lrcorner }
 ## 2307.01696 Eq. (15) | A sequence of isometries is an isometry: the row and its adjoint fall together
@@ -30,7 +30,7 @@
 ## 2307.01696 Eq. (16) | Renormalization: the positive parts of two blocks are blocked and split again
 \tn{ B & B } = \tn{ V^{(1)} & & V^{(1)} & \\ P^{(1)} & & P^{(1)} & } = \tn{ V^{(1)} & & V^{(1)} & \\ V^{(2)} : wide=4, down_{1,4}=none & & & \\ : none & P^{(2)} & & : none }
 ## 2307.01696 Fig. 1(a) | After blocking, a state is its fixed point, pairs on the bonds, under one isometry for every block
-\tn{ B & B & B } \approx \tn{ V & & V & & V & \\ \lrcorner & \llcorner & \lrcorner & \llcorner & \lrcorner & \llcorner \\ \circ \at (2.5,1), (4.5,1) }
+\tn{ B & B & B } \approx \tn{ V & & V & & V & \\ \lrcorner & \llcorner & \lrcorner & \llcorner & \lrcorner & \llcorner \\ \circ : matrix, ring \at (2.5,1), (4.5,1) }
 ## 2307.01696 Fig. 1(b) | The isometry is a tree of gates with fresh qudits
 \tn{ V } = \tn{ U : gate, wide=4 & & & & U : gate, wide=4 & & & \\ | & |0\rangle & |0\rangle & | & | & |0\rangle & |0\rangle & | \\ U : gate, wide=8, up_{2,3,6,7}=none, down_{1,2,7,8}=none & & & & & & & \\ & & | & |0\rangle & |0\rangle & | & & }
 ## 2307.01696 Fig. 1(c) | Several blocks: the pairs of all sites hang on one GHZ state
