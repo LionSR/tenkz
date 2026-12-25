@@ -81,6 +81,15 @@ python3 "$here/blueprint/check_pictures.py" several.tex >said && fail 'a letter 
 mkdir -p nested; echo 'Nothing.' >nested/several.tex; echo '\input{several}' >all.tex
 python3 "$here/blueprint/check_pictures.py" all.tex nested/several.tex several.tex >said
 grep -q '^several.tex:5: the text cites b' said || { cat said; fail 'a file of the same name in another folder is taken'; }
+# a file that a formula inputs is a part of it, and TeX lets spaces stand before an argument
+echo '\[ \tn{ A } = \tn{ B } \label {a} \]' >part.tex
+printf '%s\n' '\begin{tnmath}\input{part}\end{tnmath}' '\tninline{ \eqref{a} }' >around.tex
+python3 "$here/blueprint/check_pictures.py" around.tex part.tex >said || { cat said; fail 'an \input is not read where it stands'; }
+printf '%s\n' '\begin{tnmath} \input part \end{tnmath} \eqref {a}' >around.tex
+python3 "$here/blueprint/check_pictures.py" around.tex part.tex >said && fail 'a citation behind an \input is not found'
+[ "$(cat said)" = "part.tex:1: nobody cites a : without a number the formula is easier to read
+around.tex:1: the text cites a, a letter within a tnmath: call it eq:a
+2 files, 2 remarks" ] || { cat said; fail 'a place in or behind an \input is wrong'; }
 "$here/blueprint/typeset_chapter.sh" out one two >said 2>&1 || { cat said; fail 'the print version is not set'; }
 grep -q 'chapter.pdf (2 pages)' said && ! grep -q 'Warning\|^!' said || { cat said; fail 'the print version is wrong'; }
 has() { grep -qF "$2" "out/$1" || fail "$3"; }

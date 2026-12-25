@@ -7,6 +7,8 @@ A label  eq:...  in a  tnmath  is an equation of the text, which both can cite. 
 known only in the formulas of its  tntensors ,  \tninline  among them.  Within another one a  tnmath  would take a
 page too many, and every later formula of its  tntensors  would be a wrong one.
 """
+import bisect
+import itertools
 import os
 import pathlib
 import re
@@ -14,14 +16,14 @@ import sys
 
 SOURCES = "blueprint/src"
 COMMENT = re.compile(r"(?<!\\)((?:\\\\)*)%.*")
-INPUT = re.compile(r"\\(?:input|include)\s*\{([^}]*)\}")
+INPUT = re.compile(r"\\(?:input|include)(?![a-zA-Z])\s*(?:\{([^}]*)\}|([^\s{}\\]+))")
 TENSORS = re.compile(r"(?=\\begin\{tntensors\})")
 BRACED = r"(?:[^{}\\]|\\.)*"
 for _ in range(9):                                                             # braces within braces
     BRACED = rf"(?:[^{{}}\\]|\\.|\{{{BRACED}\}})*"
 FORMULA = re.compile(rf"\\begin\{{tnmath\}}(.*?)\\end\{{tnmath\}}|\\tninline\s*\{{({BRACED})\}}", re.S)
-LABEL = re.compile(r"\\label\{([^}]*)\}")
-CITED = re.compile(r"\\(eq|c|C)?ref\{([^}]*)\}")
+LABEL = re.compile(r"\\label\s*\{([^}]*)\}")
+CITED = re.compile(r"\\(eq|c|C)?ref\s*\{([^}]*)\}")
 
 
 class Sources:
@@ -30,25 +32,27 @@ class Sources:
     def __init__(self, files):
         self.lines = {file: COMMENT.sub(r"\1", file.read_text(encoding="utf-8")).split("\n") for file in files}
         self.at = {str(file.resolve()): file for file in files}
-        parts = {part for file in files for line in self.lines[file] for part in self.inputs(file, line)}
+        parts = {part for file in files for line in self.lines[file] for _, part in self.inputs(file, line)}
         self.whole = [file for file in files if file not in parts]
 
     def inputs(self, file, line):
-        """The files that a line of this file inputs.  TeX runs in a folder above it: the uppermost one that fits."""
-        names = INPUT.findall(line)
-        folders = names and [*reversed(file.resolve().parents)]
-        for name in names:
-            name = f"{os.path.normpath(name.strip()).removesuffix('.tex')}.tex"
-            tried = (os.path.normpath(folder / name) for folder in folders)
-            yield from [self.at[path] for path in tried if path in self.at][:1]
+        """Where a line of this file inputs another one, and which:  (match, file) .  TeX runs in a folder above
+        it: the uppermost one that fits."""
+        for m in INPUT.finditer(line):
+            name = f"{os.path.normpath((m[1] or m[2]).strip()).removesuffix('.tex')}.tex"
+            tried = (os.path.normpath(folder / name) for folder in reversed(file.resolve().parents))
+            yield from [(m, self.at[path]) for path in tried if path in self.at][:1]
 
     def document(self, file, within=()):
-        """The lines of a file, each with its place, and behind a line those of the files that it inputs"""
+        """The text of a file in pieces, each with its place; what a file inputs stands where it does so"""
         for number, line in enumerate(self.lines[file], 1):
-            yield line, f"{file.name}:{number}"
-            for part in self.inputs(file, line):
+            place, done = f"{file.name}:{number}", 0
+            for m, part in self.inputs(file, line):
                 if part not in (*within, file):
+                    yield line[done:m.start()], place
                     yield from self.document(part, (*within, file))
+                    done = m.end()
+            yield line[done:] + "\n", place
 
 
 def labels(text):
@@ -95,9 +99,9 @@ def main():
         sys.exit("there is no .tex file:  " + "  ".join(map(str, paths)))
     sources, said = Sources(files), {}
     for file in sources.whole:
-        lines, places = zip(*sources.document(file))
-        text = "\n".join(lines)
-        said |= {f"{places[text.count(chr(10), 0, at)]}: {message}": None for at, message in remarks(text)}
+        pieces, places = zip(*sources.document(file))
+        ends = [*itertools.accumulate(map(len, pieces))]
+        said |= {f"{places[bisect.bisect(ends, at)]}: {message}": None for at, message in remarks("".join(pieces))}
     print(*said, f"{len(files)} files, {len(said)} remarks", sep="\n")
     return bool(said)
 
