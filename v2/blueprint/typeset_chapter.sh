@@ -15,7 +15,8 @@ run xelatex chapter.tex
 grep -E -A4 '^!' run.log | head -30 || true
 for formulas in chapter-tn*.tnm; do
   [ -f "$formulas" ] || continue
-  run lualatex "$formulas"; run lualatex "$formulas"
+  run lualatex "$formulas"
+  grep -q 'Rerun to get\|undefined references' "${formulas%.tnm}.log" && run lualatex "$formulas"
   grep -E -A6 '^!|tenkz2 (Warning|Info: .*step)|Overfull .hbox' "${formulas%.tnm}.log" | sed "s/^/$formulas: /" | head -40 || true
 done
 run xelatex chapter.tex; run xelatex chapter.tex

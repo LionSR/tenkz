@@ -59,11 +59,11 @@ class Formulas:
         files = [folder / f"{name}-{page}.svg" for page in range(1, len(self.formulas) + 1)]
         if not all(file.is_file() for file in files):
             folder.mkdir(parents=True, exist_ok=True)
-            pdf = self.typeset(name)
+            pdf = str(self.typeset(name))
+            empty = margins(self.run("pdftoppm", "-gray", "-r", "72", pdf))
             for page, file in enumerate(files, 1):
-                pages = ("-f", str(page), "-l", str(page), str(pdf))
-                self.run("pdftocairo", "-svg", *pages, str(file))
-                narrow(file, margin(self.run("pdftoppm", "-gray", "-r", "72", *pages)))
+                self.run("pdftocairo", "-svg", "-f", str(page), "-l", str(page), pdf, str(file))
+                narrow(file, empty[page - 1])
         return files
 
     def typeset(self, name: str) -> Path:
@@ -71,9 +71,12 @@ class Formulas:
         work.mkdir(exist_ok=True)
         document = work / f"{name}.tex"
         document.write_text(self.text(), encoding="utf-8")
-        for _ in range(2):  # the second time the numbers of the equations are known
-            self.run("lualatex", "-interaction=nonstopmode", "-halt-on-error", f"-output-directory={work}", str(document))
-        log = document.with_suffix(".log").read_text(encoding="utf-8", errors="replace")
+        lualatex = ("lualatex", "-interaction=nonstopmode", "-halt-on-error", f"-output-directory={work}")
+        for _ in range(2):
+            self.run(*lualatex, str(document))
+            log = document.with_suffix(".log").read_text(encoding="utf-8", errors="replace")
+            if not re.search("Rerun to get|undefined references", log):
+                break  # otherwise the numbers of the equations are known the second time
         for sign, what in (("Package tenkz2 Warning", "a step of a proof does not follow, or a leg ends in front of a tensor"),
                            ("Overfull \\hbox", "a formula is wider than the text")):
             if sign in log:
@@ -90,12 +93,16 @@ class Formulas:
         return done.stdout
 
 
-def margin(page: bytes) -> int:
-    """How many points are empty on both sides of a page, a PGM picture with one pixel for a point."""
-    _, size, _, dots = page.split(b"\n", 3)
-    width = int(size.split()[0])
-    rows = [dots[i:i + width] for i in range(0, len(dots), width)]
-    return min(width - max(len(row.lstrip(b"\xff")), len(row.rstrip(b"\xff"))) for row in rows)
+def margins(pages: bytes) -> list[int]:
+    """How many points are empty on both sides of each page.  The pages are PGM pictures, a pixel for a point."""
+    empty = []
+    while pages:
+        _, size, _, pages = pages.split(b"\n", 3)
+        width, height = map(int, size.split())
+        rows = [pages[i:i + width] for i in range(0, width * height, width)]
+        empty.append(min(width - max(len(row.lstrip(b"\xff")), len(row.rstrip(b"\xff"))) for row in rows))
+        pages = pages[width * height:]
+    return empty
 
 
 def narrow(file: Path, empty: int) -> None:
