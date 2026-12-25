@@ -3,9 +3,9 @@
 A path is a file or a folder with all that is in it; without one it is  blueprint/src .  A file is read together with
 those that it inputs, so far as they are among the paths.
 
-A label  eq:...  in a  tnmath  is an equation of the text, which both can cite.  Any other label is a letter that is known
-only in the formulas of its  tntensors .  Within another one a  tnmath  would take a page too many, and every later formula
-of its  tntensors  would be a wrong one.
+A label  eq:...  in a  tnmath  is an equation of the text, which both can cite.  Any other label is a letter that is
+known only in the formulas of its  tntensors .  Within another one a  tnmath  would take a page too many, and every
+later formula of its  tntensors  would be a wrong one.
 """
 import pathlib
 import re
@@ -17,7 +17,7 @@ INPUT = re.compile(r"\\(?:input|include)\s*\{([^}]*)\}")
 TENSORS = re.compile(r"(?=\\begin\{tntensors\})")
 FORMULA = re.compile(r"\\begin\{tnmath\}(.*?)\\end\{tnmath\}", re.S)
 LABEL = re.compile(r"\\label\{([^}]*)\}")
-CITED = re.compile(r"\\(?:eq|c|C)?ref\{([^}]*)\}")
+CITED = re.compile(r"\\(eq|c|C)?ref\{([^}]*)\}")
 
 
 class Sources:
@@ -48,10 +48,22 @@ class Sources:
                     yield from self.document(part, (*within, file))
 
 
-def letters(pattern, formulas):
-    """The labels that a pattern finds in the formulas and that are known only there, with their places"""
-    return {label[1]: start + label.start(1) for start, formula in formulas for label in pattern.finditer(formula)
-            if not label[1].startswith("eq:")}
+def labels(text):
+    """The labels that a text sets:  (offset, label)"""
+    return [(m.start(1), m[1]) for m in LABEL.finditer(text)]
+
+
+def citations(text):
+    """The labels that a text cites:  (offset, label) ; only  \\cref  takes several of them, between commas"""
+    for m in CITED.finditer(text):
+        for label in re.finditer("[^,]+" if m[1] in ("c", "C") else ".+", m[2]):
+            yield m.start(2) + label.start(), label[0].strip()
+
+
+def letters(find, formulas):
+    """What  labels  or  citations  finds in the formulas and is known only there, with its places"""
+    return {label: start + at for start, formula in formulas for at, label in find(formula)
+            if not label.startswith("eq:")}
 
 
 def remarks(text):
@@ -60,18 +72,17 @@ def remarks(text):
     known, start = {}, 0
     for scope in TENSORS.split(text):
         formulas = [(start + m.start(1), m[1]) for m in FORMULA.finditer(scope)]
-        labels, cited = letters(LABEL, formulas), letters(CITED, formulas)
+        own, cited = letters(labels, formulas), letters(citations, formulas)
         yield from ((at, "a tnmath within a tnmath") for at, formula in formulas if r"\begin{tnmath}" in formula)
         yield from ((at, f"a tnmath cites {label}, which is not a label of one")
-                    for label, at in cited.items() if label not in labels)
+                    for label, at in cited.items() if label not in own)
         yield from ((at, f"nobody cites {label} : without a number the formula is easier to read")
-                    for label, at in labels.items() if label not in cited)
-        known |= labels
+                    for label, at in own.items() if label not in cited)
+        known |= own
         start += len(scope)
-    of_the_text = set(LABEL.findall(around))
-    for m in CITED.finditer(around):
-        if m[1] in known and m[1] not in of_the_text:
-            yield m.start(), f"the text cites {m[1]}, a letter within a tnmath: call it eq:{m[1]}"
+    of_the_text = {label for _, label in labels(around)}
+    yield from ((at, f"the text cites {label}, a letter within a tnmath: call it eq:{label}")
+                for at, label in citations(around) if label in known and label not in of_the_text)
 
 
 def main():

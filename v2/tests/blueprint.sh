@@ -68,6 +68,16 @@ grep -q '^two.tex:6: nobody cites isometry' said || { cat said; fail 'check_pict
 sed 's/chapter.proof/..\/..\/apart/' blueprint/src/chapter/two.tex >other.tex
 python3 "$here/blueprint/check_pictures.py" other.tex apart.tex >said && fail 'a letter of other tensors is not found'
 grep -q '^apart.tex:3: a tnmath cites isometry' said || { cat said; fail 'a letter is known behind the next tntensors'; }
+cat >several.tex <<'EOT'
+\begin{tnmath}
+  \[ \tn{ A } = \tn{ B } \label{a} \] \[ \tn{ B } = \tn{ C } \label{b} \] \[ \tn{ A } = \tn{ C } \by{\cref{a, b}} \]
+\end{tnmath}
+See
+\cref{eq:first,b}.
+EOT
+python3 "$here/blueprint/check_pictures.py" several.tex >said && fail 'a letter that the text cites is not found'
+[ "$(cat said)" = "several.tex:5: the text cites b, a letter within a tnmath: call it eq:b
+1 files, 1 remarks" ] || { cat said; fail 'a citation of several labels is read wrongly'; }
 "$here/blueprint/typeset_chapter.sh" out one two >said 2>&1 || { cat said; fail 'the print version is not set'; }
 grep -q 'chapter.pdf (2 pages)' said && ! grep -q 'Warning\|^!' said || { cat said; fail 'the print version is wrong'; }
 has() { grep -qF "$2" "out/$1" || fail "$3"; }
