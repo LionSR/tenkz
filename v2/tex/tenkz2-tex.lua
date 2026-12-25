@@ -35,17 +35,18 @@ local function warn(text) message('Warning', text, '') end
 local saved, order = {}, {}
 local function save(key, code)
   if not saved[key] then order[#order + 1] = key end
-  saved[key] = code:gsub('%%?\n', ' ')
+  saved[key] = code:gsub('%%?\n%s*', '\n')
 end
 
--- writes them for the document of this name
-function Tex.save(job)
-  local folder = status.output_directory and status.output_directory .. '/' or ''
-  local f = io.open(folder .. job:gsub('"', '') .. '.tn', 'w')
-  if not f then return end
-  f:write('% Pictures of ' .. job .. ', compiled by tenkz2.  Submit this file with the source.\n')
-  for _, key in ipairs(order) do f:write('\\tnsaved{', key, '}{', saved[key], '}\n') end
-  f:close()
+-- how many pictures there are to be saved
+function Tex.count_saved() return #order end
+
+-- Gives TeX the k-th of them as it stands in the file, or for 0 what stands in front.  Its lines are
+-- kept, since pdfTeX reads none that is longer than 200000 characters.
+function Tex.write_saved(k)
+  local key = order[k]
+  tex.sprint(-2, k == 0 and '% Pictures compiled by tenkz2.  Submit this file with the source.'
+                 or '\\tnsaved{' .. key .. '}{' .. saved[key] .. '}')
 end
 
 -- ---------------------------------------------------------------- what TikZ knows

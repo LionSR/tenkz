@@ -410,9 +410,9 @@ Equations and steps may be sums of pictures with factors, and `0`:
 
 A step holds if its two sides differ by a combination of the equations, each used in some place of a picture. A
 factor is a product of symbols and numbers; `\sum_s` and `\sum_{s=1}^g` bind a name, `\delta_{st}` sets two names
-equal. Nothing is divided by a symbol, since it may be zero. `\eqref{cut}--\eqref{dual}` cites all equations from one to
-the other. `\quad`, a word, the columns and the lines of an alignment separate equations; a line that begins with a
-relation goes on with the one before. Matrices of pictures are equal entry by entry, where an empty entry is zero and
+equal. A sum from 1 to `g` with `\delta_{st}` is one term only if `t` runs over the same values. Nothing is divided by a
+symbol, since it may be zero. `\eqref{cut}--\eqref{dual}` cites all equations from one to the other. `\quad`, a word,
+the columns and the lines of an alignment separate equations; a line that begins with a relation goes on with the one before. Matrices of pictures are equal entry by entry, where an empty entry is zero and
 `*` says nothing, so one equation defines the blocks of a tensor:
 
 ```tex
@@ -565,6 +565,9 @@ tenkz.read(r"\gates{ H(a); \bullet(a) \oplus(b) }").stim()
 
 In quimb the bits are indices with their names, and a bit that is written several times has the indices `c@2 c@1 c`, the last
 one with its name. A bit that comes from outside is an index too: `net.quimb().isel({"a": 0})`.
+
+A tensor of quimb is called after its first tag that no other tensor has, `I0` as `I_{0}`. Different tensors and different
+open ends always get different names; one that is no word is a dot.
 
 A port `up` or `up2` is the first or second leg on that side; one with any other name gets a side in a picture, and then has its
 name. A text that a cell could take for something else stands in braces, `{-}` or `{{a:b}}`.

@@ -71,6 +71,13 @@
 \begin{tnproof} \sum_{s=1}^g \tn{C_s} \by{} \tn{C_s} \end{tnproof}
 \begin{tnproof} \sum_{s=1}^{h} a_s \tn[trace]{C_s} \by{\eqref{rings}} \sum_{s=1}^{h} b_s \tn[trace]{C_s} \end{tnproof}
 \begin{tnproof} a_s \tn[trace]{C_s} \by{\eqref{rings}} b_s \tn[trace]{C_s} \end{tnproof}
+% a delta says nothing about an index that may lie outside of the range
+\begin{tnproof} \sum_{s=1}^2 \delta_{s3} \tn{A} \by{} \tn{A} \end{tnproof}
+\begin{tnproof} \sum_{s=1}^g \delta_{st} \tn{C_s} \by{} \tn{C_t} \end{tnproof}
+\begin{tnproof} \sum_{s=1}^g \sum_{t=1}^h \delta_{st} \tn{C_s} \by{} \sum_{s=1}^g \tn{C_s} \end{tnproof}
+% a range that depends on another variable is not one that does not
+\begin{tnproof} \sum_{s} \sum_{t=1}^s a_t \tn{A} \by{} \sum_{u} \sum_{t=1}^s a_t \tn{A} \end{tnproof}
+\begin{tnproof} \sum_{s} \sum_{t=1}^s \delta_{st} a_t \tn{A} \by{} \sum_{t=1}^t a_t \tn{A} \end{tnproof}
 % entries of matrices
 \begin{equation}
   \begin{pmatrix} \tn{E} & \tn{F} \\ \tn{G} & \tn{H} \end{pmatrix} = \begin{pmatrix} \tn{K} & * \\ & \tn{L} \end{pmatrix} \label{entries}

@@ -146,24 +146,30 @@ def test_code(rng):
     assert errors(out).approx_equals(errors(c), atol=1e-9), f"{task}: the detectors catch other errors"
 
 # ---------------------------------------------------------------- networks
+NAMES = "k0 k_0 k_0_1 k0_1 k0,1 k_0,1 k-0 k.0 _k0 0 k K k_ KET bra2".split()          # many are almost the same
+
 def random_network(rng, size):
-    """a connected network of quimb with open ends"""
+    """a connected network of quimb with open ends; some tensors have no tag of their own"""
     inds = [[] for _ in range(size)]
     edges = [(rng.randrange(v), v) for v in range(1, size)] + [tuple(rng.sample(range(size), 2)) for _ in range(3)]
     for k, (v, w) in enumerate(edges):
         inds[v].append(f"b{k}"); inds[w].append(f"b{k}")
-    for v in range(0, size, 2): inds[v].append(f"k{v}")
+    opens, tags = rng.sample(NAMES, len(range(0, size, 2))), rng.sample(NAMES, size)
+    for v, name in zip(range(0, size, 2), opens): inds[v].append(name)
     gen = np.random.default_rng(rng.randrange(10 ** 6))
-    return qtn.TensorNetwork([qtn.Tensor(gen.normal(size=(2,) * len(i)), i, f"T{v}") for v, i in enumerate(inds)])
+    own = [rng.choice([[tags[v]], ["T", tags[v]], ["T"], []]) for v in range(size)]
+    return qtn.TensorNetwork([qtn.Tensor(gen.normal(size=(2,) * len(i)), i, own[v]) for v, i in enumerate(inds)])
 
 def test_network(rng):
     tn = random_network(rng, 7)
-    arrays = {f"T_{v}": tn[f"T{v}"].data for v in range(7)}
-    outer = tn.outer_inds()
-    want = tn.contract(output_inds=outer).data
     net = tenkz.read(tn)
-    got = net.quimb(arrays).contract(output_inds=[f"k_{i[1:]}" for i in outer]).data
-    assert np.allclose(got, want), "another value"
+    arrays = {t["label"]: x.data for t, x in zip(net.data["tensors"], tn.tensors)}
+    back = net.quimb(arrays)
+    outer, inner = [], []                         # the open ends before and after
+    for x, y in zip(tn.tensors, back.tensors):
+        for i, j in zip(x.inds, y.inds):
+            if i in tn.outer_inds(): outer.append(i); inner.append(j)
+    assert np.allclose(back.contract(output_inds=inner).data, tn.contract(output_inds=outer).data), "another value"
     # its picture has the same tensors and the same wires between them
     drawn = tenkz.read(net.tex)
     def pairs(n): return sorted(sorted(e.split(".")[0] if e[0] != "!" else "" for e in w) for w in n.data["wires"])

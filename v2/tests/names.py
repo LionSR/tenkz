@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 """A name is written once and finds a free place: outside the picture if it is about a side of it,
 and beyond the point where a line ends."""
-import os, pathlib, re, subprocess, sys, tempfile
-TEX = pathlib.Path(__file__).resolve().parent.parent / "tex"
+import re, sys
+from typeset import pictures
 PATCH = r"\code{ : surface \face (1,1)..(5,5) \\ %s }"
 CASES = [                                            # a picture; its texts and where they are
     (PATCH % r"\wire (1,3), (5,3) : red, start=\bar X \\ \wire (3,1), (3,5) : blue, end=\bar Z",
@@ -13,13 +13,7 @@ CASES = [                                            # a picture; its texts and 
     (PATCH % r"E \wire (2,2), (4,2), (4,4), (2,4), cycle : red", {"E": "within"}),
     (r'\tn{ A & B & C \\ D & E & F \\ "r" \on (1,2)..(3,2) \\ "l" \on (3,1)..(3,2) }', {"r": "above", "l": "right"}),
 ]
-document = "\\documentclass{article}\\usepackage{tenkz2}\\begin{document}\n%s\n\\end{document}\n" % "\n\n".join(
-    f"${picture}$" for picture, _ in CASES)
-with tempfile.TemporaryDirectory() as d:
-    pathlib.Path(d, "n.tex").write_text(document)
-    subprocess.run(["lualatex", "-interaction=nonstopmode", "n.tex"], cwd=d, capture_output=True,
-                   env=os.environ | {"TEXINPUTS": f"{TEX}:"})
-    drawn = re.findall(r"^\\tnsaved\{\w+\}\{(.*)\}\s*$", pathlib.Path(d, "n.tn").read_text(), re.M)[1:]
+_, drawn = pictures(f"${picture}$\n" for picture, _ in CASES)
 
 def side(picture, x, y):
     """where a place is, seen from the tensors"""

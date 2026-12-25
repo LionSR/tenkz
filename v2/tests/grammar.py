@@ -2,8 +2,8 @@
 """Every language of tenkz 2 has the same grammar: what may stand in a picture of one of them may
 stand in all.  The same lines are put behind a picture in each language, and one letter gets a
 colour; all must be drawn, and drawn alike."""
-import os, pathlib, re, subprocess, sys, tempfile
-TEX = pathlib.Path(__file__).resolve().parent.parent / "tex"
+import re, sys
+from typeset import pictures
 # a picture, and the same one with options in place of a letter
 PICTURES = {
     r"\tn": ("A & B", "A & {B : violet}"),
@@ -38,19 +38,12 @@ for command, (body, coloured) in PICTURES.items():
     changed = r"\wire (0,-1), (2,-1)"                 # a picture with a line
     cases += [(rf"{command}{{ {body} \\ {changed} }}", "")]
     cases += [(rf"{command}[{option}]{{ {body} \\ {changed} }}", None) for option in OPTIONS]
-document = "\\documentclass{article}\\usepackage{tenkz2}\\begin{document}\n%s\n\\end{document}\n" % "\n".join(
-    code for code, _ in cases)
-with tempfile.TemporaryDirectory() as d:
-    pathlib.Path(d, "g.tex").write_text(document)
-    out = subprocess.run(["lualatex", "-interaction=nonstopmode", "-file-line-error", "g.tex"], cwd=d, capture_output=True,
-                         text=True, errors="replace", env=os.environ | {"TEXINPUTS": f"{TEX}:", "max_print_line": "1000"}).stdout
-    saved = [                                        # the first one is the theme
-             m[1] for m in re.finditer(r"^\\tnsaved\{\w+\}\{(.*)\}\s*$", pathlib.Path(d, "g.tn").read_text(), re.M)]
-bad = re.findall(r"g\.tex:(\d+): Package tenkz2 Error: (.*)", out)
+out, saved = pictures(code for code, _ in cases)
+bad = re.findall(r"t\.tex:(\d+): Package tenkz2 Error: (.*)", out)
 bad = [f"{cases[int(line) - 2][0]}\n     {text}" for line, text in bad]
 if not bad:
     plain = None
-    for (code, drawn), tikz in zip(cases, saved[1:], strict=True):
+    for (code, drawn), tikz in zip(cases, saved, strict=True):
         if drawn is None and tikz == plain: bad.append(f"{code}\n     the option changes nothing")
         elif drawn and not re.search(drawn, tikz): bad.append(f"{code}\n     not drawn")
         if drawn == "": plain = tikz

@@ -22,11 +22,17 @@ local function term(graph, factor, bound)
   return setmetatable({ graph = graph, factor = factor, bound = bound }, Term)
 end
 
-function Term:substitute(env)
-  local bound = {}
-  for v, range in pairs(self.bound) do bound[env[v] and env[v][1] or v] = range end
-  local graph = self.graph:relabel(function(label, bar) return S.substitute(label, env), bar end)
-  return term(graph, Factor.substitute(self.factor, env), bound)
+-- a term with names replaced in its picture and its factor:  env  is name -> label
+local function put(t, env)
+  local graph = t.graph:relabel(function(label, bar) return S.substitute(label, env), bar end)
+  return term(graph, Factor.substitute(t.factor, env), t.bound)
+end
+
+-- the same term with other names for the variables of its sums
+function Term:rename(env)
+  local out, bound = put(self, env), {}
+  for v, range in pairs(self.bound) do bound[env[v][1]] = S.substitute(range, env) end
+  return term(out.graph, out.factor, bound)
 end
 
 local function without(t, key)
@@ -36,6 +42,12 @@ local function without(t, key)
 end
 
 -- ---------------------------------------------------------------- deltas
+-- does the range of a variable depend on v?
+function Sum.in_ranges(v, bound)
+  for _, range in pairs(bound) do if Factor.occurs(v, range) then return true end end
+  return false
+end
+
 -- the only variable that an index consists of
 local function single(index) return #index == 1 and type(index[1]) == 'string' and index[1] or nil end
 
@@ -50,30 +62,40 @@ local function find_delta(t, use)
   end
 end
 
+-- Is an index surely a value of v, a variable of a sum?  It is if v has all values, or if it is a
+-- variable with the same range.
+local function is_value(index, v, bound)
+  local range = bound[single(index)]
+  return #bound[v] == 0 or range and S.key(range) == S.key(bound[v])
+end
+
 -- A delta of equal indices is one.  A variable of a sum that stands in a delta takes the value of
 -- the other index, and is summed no more.
 local function use_deltas(t)
   while true do
     local key, env = find_delta(t, function(a, b)
+      if S.key(a) == S.key(b) then return {} end
       local v = single(a)
-      return S.key(a) == S.key(b) and {} or v and t.bound[v] and { [v] = b }
+      return v and t.bound[v] and is_value(b, v, t.bound) and not Sum.in_ranges(v, t.bound) and { [v] = b }
     end)
     if not key then return t end
-    t = term(t.graph, without(t.factor, key), without(t.bound, next(env))):substitute(env)
+    t = put(term(t.graph, without(t.factor, key), without(t.bound, next(env))), env)
   end
 end
 
--- of two other variables with a delta the first in the alphabet stands for both
+-- Of two other variables with a delta one stands for both: the one that is not summed over, else
+-- the first by its range or in the alphabet.
 local function share_names(t)
   local kept = {}
+  local function rank(v) return t.bound[v] and '1' .. S.key(t.bound[v]) or '0' .. v end
   while true do
     local key, env = find_delta(t, function(a, b)
       local v, w = single(a), single(b)
-      return v and w and w < v and { [v] = b }
+      return v and w and rank(w) < rank(v) and { [v] = b }
     end)
     if not key then return term(t.graph, Factor.product(t.factor, kept), t.bound) end
     kept[key] = t.factor[key]
-    t = term(t.graph, without(t.factor, key), t.bound):substitute(env)
+    t = put(term(t.graph, without(t.factor, key), t.bound), env)
   end
 end
 
@@ -96,7 +118,7 @@ local function name_bound(t)
   for _, order in ipairs(orders(S.sorted(t.bound))) do
     local env = {}
     for i, v in ipairs(order) do env[v] = { '#' .. i } end
-    local new = t:substitute(env)
+    local new = t:rename(env)
     if not best or new:key() < best:key() then best = new end
   end
   return best
@@ -113,7 +135,7 @@ end
 function Term:key()
   if not self.code then
     local sums = {}
-    for i, v in ipairs(S.sorted(self.bound)) do sums[i] = v .. self.bound[v] end
+    for i, v in ipairs(S.sorted(self.bound)) do sums[i] = v .. S.key(self.bound[v]) end
     self.code = Factor.key(self.factor) .. '\n' .. table.concat(sums, ' ') .. '\n' .. self.graph:key()
   end
   return self.code
@@ -175,6 +197,7 @@ local function planned(before, behind, picture, place)
   local text = before.text .. ' ' .. behind
   if not picture and Factor.is_silent(text) then return nil end
   local number, factor, bound = Factor.read(text)
+  if next(select(3, Factor.read(behind))) then S.fail('a sum stands behind its picture') end
   if before.minus then number = Linear.minus(number) end
   return { number = number, factor = factor, bound = bound, picture = picture, place = place }
 end

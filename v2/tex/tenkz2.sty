@@ -53,7 +53,15 @@
     \cs_set_protected:Npn \__tnz_mark:n #1 { \group_begin: \tnmark = 1 \scan_stop: \hbox:n {#1} \group_end: }
     \cs_new_protected:Npn \__tnz_row:N #1 { \directlua { tenkz.row(\int_value:w #1) } }
     \cs_new_protected:Npn \__tnz_shifts:n #1 { \directlua { tenkz.shifts("#1") } }
-    \AtEndDocument { \directlua { tenkz.check_displays() ~ tenkz.save("\luaescapestring{\jobname}") } }
+    \AtEndDocument { \directlua { tenkz.check_displays() } \__tnz_save: }
+    \iow_new:N \g__tnz_saved_iow
+    \cs_new_protected:Npn \__tnz_save:                             % TeX knows in which folder a file belongs
+      {
+        \iow_open:Nn \g__tnz_saved_iow { \c_sys_jobname_str .tn }
+        \int_step_inline:nnn { 0 } { \directlua { tex.sprint(tenkz.count_saved()) } }
+          { \tex_immediate:D \tex_write:D \g__tnz_saved_iow { \directlua { tenkz.write_saved(##1) } } }
+        \iow_close:N \g__tnz_saved_iow
+      }
   }
   {
     \cs_new_protected:Npn \__tnz_run:nnnnn #1#2#3#4#5 { }

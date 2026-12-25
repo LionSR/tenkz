@@ -19,6 +19,7 @@
 --               .meet          the last graph of either side; they are equal
 --               .plain         are there only pictures without factors on the way?
 --               A picture that a law makes zero has no .dst; the last step of .there does it.
+local S = require_tenkz 'syntax'
 local Graph = require_tenkz 'meaning'
 local Match = require_tenkz 'match'
 local Linear = require_tenkz 'linear'
@@ -37,7 +38,7 @@ local function with_own_names(t, count)
     count[1] = count[1] + 1
     env[v] = { '?' .. count[1] }
   end
-  return next(env) and t:substitute(env) or t
+  return next(env) and t:rename(env) or t
 end
 
 -- The rule that replaces the i-th term of a law, which is a sum that is zero; nothing if there is
@@ -75,9 +76,10 @@ local function take_out(t, rule, env)
   for v, range in pairs(t.bound) do bound[v] = range end
   for v, range in pairs(rule.term.bound) do
     local x = env[v] and #env[v] == 1 and env[v][1]
-    if not x or bound[x] ~= range then return nil end
+    if not x or not bound[x] or S.key(bound[x]) ~= S.key(S.substitute(range, env)) then return nil end
     bound[x], gone[x] = nil, true
   end
+  for x in pairs(gone) do if Sum.in_ranges(x, bound) then return nil end end
   for v, tokens in pairs(env) do if not rule.term.bound[v] then
     for x in pairs(gone) do if Factor.occurs(x, tokens) then return nil end end
   end end
@@ -97,7 +99,7 @@ local function replace(t, rule, copy)
     for v in pairs(gone) do if is_left(v, step, factor) then return nil end end
     local variables = {}
     for v, range in pairs(bound) do variables[v] = range end
-    for v, range in pairs(put.bound) do variables[v] = range end
+    for v, range in pairs(put.bound) do variables[v] = S.substitute(range, copy.env) end
     local new = Sum.term(step.net, Factor.product(factor, Factor.substitute(put.factor, copy.env)), variables)
     step.net, step.term, step.rule, step.number, step.from = new.graph, new, rule, k, t:key()
     steps[k], sum[k] = step, { x[1], new:key() }

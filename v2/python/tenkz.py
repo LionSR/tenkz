@@ -12,7 +12,7 @@
 
 It asks the command line of tenkz, tex/tn.lua, so `texlua` has to be there; quimb, Stim and Qiskit only if they
 are used.  The networks are described in section 12 of the README."""
-import ast, copy, functools, json, math, operator, pathlib, re, subprocess, tempfile, warnings
+import ast, copy, functools, itertools, json, math, operator, pathlib, re, subprocess, tempfile, warnings
 
 TN = pathlib.Path(__file__).resolve().parent.parent / "tex" / "tn.lua"
 
@@ -292,25 +292,60 @@ def _circuit(data, given, own=None):
 
 
 # ------------------------------------------------------------------ reading
+def _formulas(names):
+    """A formula for every name of quimb:  I0  and  I_0  are  I_{0} , or the first is  I0  if both are there; what is no
+    word is a dot.  No two formulas have the same name in Python."""
+    def forms(name):
+        if re.fullmatch(r"[^\W_][\w,]*", name):
+            head, _, tail = name.partition("_")
+            exact = head + (f"_{{{tail.replace('_', ' ')}}}" if tail else "")
+            yield re.sub(r"^([A-Za-z]+)_?(\d[\d,]*)$", r"\1_{\2}", name) if "_" not in tail else exact
+            yield exact
+        yield r"\cdot"
+        for k in itertools.count(1): yield rf"\cdot_{{{k}}}"
+    formulas, taken = {}, set()
+    for name in sorted(dict.fromkeys(names), key=lambda name: _word(next(forms(name))) != name):     # who can keep its name
+        formulas[name] = next(f for f in forms(name) if _word(f) not in taken)
+        taken.add(_word(formulas[name]))
+    return formulas
+
+
+def _tags(tensors):
+    """a tag for every tensor: the first one that only equal tensors have, else its first one with a number"""
+    import numpy as np
+    def equal(a, b): return a is b or a.shape == b.shape and np.array_equal(np.asarray(a.data), np.asarray(b.data))
+    having = {}
+    for t in tensors:
+        for tag in t.tags: having.setdefault(tag, []).append(t)
+    taken, out = set(having), []
+    for t in tensors:
+        tag = next((g for g in t.tags if all(equal(t, other) for other in having[g])), None)
+        if not tag:
+            tag = next(g for g in (f"{next(iter(t.tags), 'T')}{k}" for k in itertools.chain([""], itertools.count(1))) if g not in taken)
+            taken.add(tag)
+        out.append(tag)
+    return out
+
+
 def _of_quimb(tn, label=None):
-    """A network of quimb.  The label of a tensor is its first tag, I0 as I_{0}, or what  label(tensor)  says."""
-    def formula(name):
-        return re.sub(r"^([A-Za-z]+)_?(\d[\d,]*)$", r"\1_{\2}", name) if re.fullmatch(r"\w[\w,]*", name) else r"\cdot"
+    """A network of quimb.  The label of a tensor is its tag, or what  label(tensor)  says."""
     tensors = list(getattr(tn, "tensors", None) or [tn])
+    tags = [] if label else _tags(tensors)
+    formula = _formulas(tags)
     ends = {}
     out = []
     for v, t in enumerate(tensors, 1):
         for p, i in enumerate(t.inds, 1): ends.setdefault(i, []).append(f"{v}.p{p}")
-        name = label(t) if label else formula(next(iter(t.tags), "T"))
-        out.append({"label": name, "ports": [f"p{p}" for p in range(1, len(t.inds) + 1)]})
+        out.append({"label": label(t) if label else formula[tags[v - 1]], "ports": [f"p{p}" for p in range(1, len(t.inds) + 1)]})
     wires, names = [], {}
+    formula = _formulas(i for i, at in ends.items() if len(at) == 1)
     for i, at in ends.items():
         if len(at) > 2:                                    # an index of several tensors
             out.append({"label": r"\delta", "ports": [f"p{p}" for p in range(1, len(at) + 1)]})
             wires += [[e, f"{len(out)}.p{p}"] for p, e in enumerate(at, 1)]
         elif len(at) == 2: wires.append(at)
         else:
-            names[f"!open.{len(names) + 1}"] = formula(i)
+            names[f"!open.{len(names) + 1}"] = formula[i]
             wires.append([at[0], f"!open.{len(names)}"])
     return Network({"tensors": out, "wires": wires, "loops": 0, "names": names})
 

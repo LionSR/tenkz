@@ -77,6 +77,12 @@
 \tndefine{\pair}[1]{ A : mps, name=l, left=a_{#1} & B : mps, right=b_{#1} }
 \begin{tnproof} \tn{ \pair{k} \at (1,2*k-1) \for k=1..2 }
   \by{} \tn{ A : mps, left=a_1 & B : mps, right=b_1 \\ & \\ A : mps, left=a_2 & B : mps, right=b_2 } \end{tnproof}
+% a delta in a sum with a range: the other index has the same range, or stands for both
+\begin{tnproof} \sum_{s=1}^g \sum_{t=1}^g \delta_{st} a_s \tn{C_t} \by{} \sum_{u=1}^g a_u \tn{C_u} \end{tnproof}
+\begin{tnproof} \sum_{s=1}^g \delta_{st} a_s \tn{C_s} \by{} \sum_{u=1}^g \delta_{ut} a_t \tn{C_t} \end{tnproof}
+\begin{tnproof} \sum_{s=1}^g \sum_t \delta_{st} a_s \tn{C_t} \by{} \sum_{t=1}^g a_t \tn{C_t} \end{tnproof}
+% a range may depend on another variable
+\begin{tnproof} \sum_{s=1}^g \sum_{t=1}^s a_t \tn{C_s} \by{} \sum_{u=1}^g \sum_{v=1}^u a_v \tn{C_u} \end{tnproof}
 % it begins with zero, which is no picture
 \begin{equation} \tn{P & X & Q} = 0 \label{nothing} \end{equation}
 \begin{tnproof} 0 \by{\eqref{nothing}} \tn{P & X & Q} \end{tnproof}

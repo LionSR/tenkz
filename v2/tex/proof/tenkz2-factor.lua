@@ -5,7 +5,8 @@
 --            .bar       is it the complex conjugate?
 --            .power     an integer, not zero
 --            .delta     { a, b }: the two indices of a \delta_{ab}, which is its own square
---   bound    variable -> what is written about its range:  \sum_{s} , \sum_{s=1}^g , \sum_{s \in S}
+--   bound    variable -> its range, a label that is empty if nothing is said:
+--            \sum_{s} , \sum_{s=1}^g , \sum_{s \in S}
 local S = require_tenkz 'syntax'
 local Linear = require_tenkz 'linear'
 local Factor = {}
@@ -132,16 +133,27 @@ function Reader:next()
   return t
 end
 
+-- multiply by a symbol to some power
+function Reader:times(s, power)
+  if s.delta and s.power * power < 0 then S.fail('a delta may be zero, and nothing is divided by it') end
+  multiply(self.factor, s, power)
+end
+
 -- the scripts behind a sum:  \sum_{s,t} , \sum_{s=1}^g
 function Reader:sum()
   local scripts = {}
   if self.s:match('^\\limits', self.i) then self:next() end
   while self:peek():match '[_^]' do scripts[self:next()] = S.unbrace(self:next()) end
-  local above = scripts['^'] and '^' .. scripts['^'] or ''
+  local above = scripts['^'] and { '^', S.label(scripts['^']) } or {}
   for _, one in ipairs(S.list(scripts['_'])) do
     local label = S.label(one)
-    if type(label[1]) ~= 'string' then S.fail('cannot read the sum over  %s', one) end
-    self.bound[label[1]] = S.key { table.unpack(label, 2) } .. above
+    local v, range = label[1], { table.unpack(label, 2) }
+    if type(v) ~= 'string' then S.fail('cannot read the sum over  %s', one) end
+    table.move(above, 1, #above, #range + 1, range)
+    if self.bound[v] then S.fail('there are two sums over  %s', v) end
+    if Factor.contains(self.factor, v) then S.fail('%s  stands in front of the sum over it', v) end
+    if Factor.occurs(v, range) then S.fail('the range of  %s  depends on it', v) end
+    self.bound[v] = range
   end
 end
 
@@ -150,7 +162,7 @@ function Reader:fraction()
     local number, factor, bound = Factor.read(S.unbrace(self:next()))
     if next(bound) then S.fail('there is a sum in a fraction') end
     self.number = (sign == 1 and Linear.times or Linear.over)(self.number, number)
-    for _, s in pairs(factor) do multiply(self.factor, s, sign) end
+    for _, s in pairs(factor) do self:times(s, sign) end
   end
 end
 
@@ -168,7 +180,7 @@ function Reader:item()
   elseif nucleus == '\\sum' then self:next(); self:sum()
   elseif FRACTION[nucleus] then self:next(); self:fraction()
   elseif nucleus:match '^%a$' or LETTER[nucleus] or S.is_accent(nucleus) then
-    multiply(self.factor, symbol(S.label(text)), 1)
+    self:times(symbol(S.label(text)), 1)
     self.i = after
   else S.fail('cannot read the factor  %s', S.trim(self.s:sub(self.i))) end
 end

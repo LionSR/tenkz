@@ -15,5 +15,7 @@ count() {
 }
 right=$(($(count ../tests/right.tex '\(the \)\?step') + $(count ../tests/braids.tex '\(the \)\?step'))) wrong=$(count ../tests/wrong.tex '\(the \)\?step')
 legs=$(count "$dir/legs.tex" 'the leg')
-echo "warnings: $right in right.tex and braids.tex, $wrong in wrong.tex, $legs of 1 for legs"
-[ "$right" = 0 ] && [ "$wrong" = 26 ] && [ "$legs" = 1 ]
+# the command line finds as many wrong steps in the same file
+want=$(texlua ../tex/tn.lua check ../tests/wrong.tex | sed -n 's/^0 verified, \([0-9]*\) wrong.*/\1/p')
+echo "warnings: $right in right.tex and braids.tex, $wrong of $want in wrong.tex, $legs of 1 for legs"
+[ "$right" = 0 ] && [ "$wrong" = "$want" ] && [ "$legs" = 1 ] && [ -s "$dir/right.tn" ] && [ ! -e right.tn ]
