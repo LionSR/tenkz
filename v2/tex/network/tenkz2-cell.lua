@@ -95,10 +95,13 @@ local function wire_of(net, cell)
   return WIRE[cell.text]
 end
 
--- ( without ) bends the wire on the left, ) without ( on the right; a matrix may stand there
+-- A ( that is not closed bends the wire on the left, a ) that is not opened on the right.  A matrix may stand
+-- there, and its name may have parentheses of its own:  (f(x)
 local function cup_of(text)
-  if text:sub(1, 1) == '(' and not text:find(')', 1, true) then return 'left', S.trim(text:sub(2)) end
-  if text:sub(-1) == ')' and not text:find('(', 1, true) then return 'right', S.trim(text:sub(1, -2)) end
+  local _, opened = text:gsub('%(', '')
+  local _, closed = text:gsub('%)', '')
+  if opened == closed + 1 and text:sub(1, 1) == '(' then return 'left', S.trim(text:sub(2)) end
+  if closed == opened + 1 and text:sub(-1) == ')' then return 'right', S.trim(text:sub(1, -2)) end
 end
 
 -- ---------------------------------------------------------------- types

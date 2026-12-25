@@ -97,6 +97,8 @@
 % an argument does not run into the word before it, nor into the letter behind it
 \tndefine{\named}[2]{ \phi#1 & #2x }
 \begin{tnproof} \tn{ \named{y}{\psi} } \by{} \tn{ \phi y & \psi x } \end{tnproof}
+% a name on a bent wire may have parentheses of its own
+\begin{tnproof} \tn{ ((XY)^2 & ) \\ & } \by{} \tn[trace]{ (XY)^2 } \by{} \tn{ ( & (XY)^2) \\ & } \end{tnproof}
 % which way an operator is read: as it is drawn, also on a cup, and between a ket and a bra towards the bra
 \tndeclare{a}{mps}\tndeclare{s}{state}\tndeclare{t}{mpo}\tndeclare{e,f,g}{gate}
 \begin{tnproof} \tn[trace=y]{ \bar e \\ f } \by{} \tn[trace=y]{ f^T \\ e^\dagger } \end{tnproof}

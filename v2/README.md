@@ -58,7 +58,7 @@ leg toward the other; the other legs are open. Nothing is said about coordinates
 | *empty* | nothing; in a circuit, and in a network that is read `upward` or `downward`, the wire goes on |
 | `-` `\|` `+` | a wire across, along, both |
 | `\ulcorner \urcorner \llcorner \lrcorner` | a wire around a corner |
-| `(` `)` | a wire bent from this row down to the next one that can take it; `(l`, `r)` put a matrix on it, which looks as its name says |
+| `(` `)` | a wire bent from this row down to the next one that can take it; `(l`, `r)` put a matrix on it, which looks as its name says; `(f(x)` puts `f(x)` there |
 | `\cap` `\cup` | a wire bent over two columns, open below / above; `: wide=6` three of them, one in the other |
 | `\asymp` | a `\cup` above a `\cap` in one cell |
 | `\times`, `: perm={2,3,1}` | crossing of two wires, permutation; `: tall=2` lets them cross sideways |
