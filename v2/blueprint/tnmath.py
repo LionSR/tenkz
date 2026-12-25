@@ -44,6 +44,11 @@ def setting(source: Path) -> bytes:
     return digest.digest()
 
 
+def number(node) -> str:
+    """The number of an equation as a text; a class of documents may set it with commands."""
+    return getattr(node.ref, "textContent", node.ref)
+
+
 class Formulas:
     """The formulas after one ``tntensors``, and the document that they are; ``labels`` are those of the text."""
 
@@ -63,7 +68,7 @@ class Formulas:
         """The number of an equation of the text."""
         if label not in self.labels:
             raise RuntimeError(f"a formula with tensor networks cites {label}, which is not a label")
-        return str(self.labels[label].ref)
+        return number(self.labels[label])
 
     @lru_cache
     def pictures(self, folder: Path) -> list[Path]:
@@ -168,7 +173,7 @@ class Formula:
         equation.postParse(tex)
         self.ownerDocument.context.label(label, equation)
         self.equations.append(equation)
-        return str(equation.ref)
+        return number(equation)
 
     @property
     def image(self) -> str:
