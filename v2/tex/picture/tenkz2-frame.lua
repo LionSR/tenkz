@@ -252,14 +252,15 @@ local function rows(frame)
   frame.R[V] = ruler(round(frame.lo[V]), round(frame.hi[V]), room, gaps, frame.rowgap)
 end
 
--- a cup is a half circle beside its rows, with room for a matrix at the turn
+-- a cup is a half circle beside its rows, with room for a matrix at the turn;  .inside  is how far the matrix
+-- reaches over the ends of the half circle
 local function cups(frame)
   local rows = frame.R[frame.V]
   for _, n in ipairs(frame.nodes) do if n.bend == 'left' or n.bend == 'right' then
     local text = frame.sizes['T' .. n.text]
     n.lw = n.kind == 'tensor' and max(frame.size, (text and text.w or 0) + M.grid.matrix) or 0
     n.arc = min((rows.at(n.hi[frame.V]) - rows.at(n.lo[frame.V])) / 2, M.grid.turn)
-    n.w = n.arc + n.lw / 2
+    n.w, n.inside = n.arc + n.lw / 2, max(n.lw / 2 - n.arc, 0)
   end end
 end
 
@@ -272,8 +273,8 @@ local function column_gaps(frame)
     if m then gaps[x] = max(gaps[x] or frame.gap, m.w + M.grid.label) end
   end
   for _, n in ipairs(frame.nodes) do
-    if n.bend == 'left' then gaps[n.hi[1]] = M.grid.cup
-    elseif n.bend == 'right' then gaps[n.lo[1] - 1] = M.grid.cup end
+    if n.bend == 'left' then gaps[n.hi[1]] = M.grid.cup + n.inside
+    elseif n.bend == 'right' then gaps[n.lo[1] - 1] = M.grid.cup + n.inside end
     for _, l in ipairs(n.legs) do if l.word == 'right' and l.to and not l.wrap then
       text_behind(n.hi[1], l.label or l.to.label)
     end end

@@ -74,7 +74,7 @@ leg toward the other; the other legs are open. Nothing is said about coordinates
 ## 2. Types say which legs a tensor has
 
 `\tntype{name}{legs}[look]` declares a type and `\tndeclare{A, B_1, \rho}{type, options}` gives it to
-names; a declared name keeps its type under indices, `\bar` and `\tilde`, wherever it stands. `V^\dagger` and `V^T` have the
+names; a declared name keeps its type under indices, `\bar` and `\tilde` and in parentheses, wherever it stands. `V^\dagger` and `V^T` have the
 legs of `V` exchanged (`V : isometry` gives `V^\dagger : coisometry`, and `down=none` becomes `up=none`), if they have no
 declaration of their own and `V` has one input and one output side; `V_k^\dagger` is a `V^\dagger`. The text of a remark or a
 qubit is no tensor and takes nothing from a declaration. In a cell, `A : mpo` says it on the spot. Names are those of tensors, in `\tn`, `\braid` and `\tree`; gates, objects, vertices and

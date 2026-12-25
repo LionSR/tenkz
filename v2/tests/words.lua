@@ -46,9 +46,9 @@ local PLACES = { '\\tn{ %s }', '\\tn{ A & %s) \\\\ B & }', '\\tn{ (%s & A \\\\ &
   '\\tn{ A & %s) & (B \\\\ A & & }', '\\tn{ %s & | \\\\ \\wire (1,2), (2,3) }', '\\tn[lattice]{ %s \\on (1,1)..(2,1) }',
   '\\tn{ \\coarse{2} %s }' }
 local LOOKS = {
-  green = { 'X', 'X_i', '\\bar X', '\\hat X_i', 'X^{-1}', 'X_i^{[k]}' }, gray = { 'X_L', '\\bar X_L', 'X_L^\\dagger', 'X_L^{-1}' },
+  green = { 'X', 'X_i', '\\bar X', '\\hat X_i', 'X^{-1}', 'X_i^{[k]}', '(X_i)', '(X)^{\\mathsf T}' }, gray = { 'X_L', '\\bar X_L', 'X_L^\\dagger', 'X_L^{-1}' },
   red = { 'X^<', 'X^<_{g,h}', 'X_g^<', '\\bar X^<', '\\tilde X', '\\tilde X_i', "X'", "X'_i", "X_i'" },
-  blue = { 'X^\\dagger', 'X_k^\\dagger', 'X^\\dagger_{k,l}' },
+  blue = { 'X^\\dagger', 'X_k^\\dagger', 'X^\\dagger_{k,l}', '(X^\\dagger)^{-1}' },
 }
 local looks = 0
 for colour, names in pairs(LOOKS) do for _, name in ipairs(names) do for _, place in ipairs(PLACES) do
@@ -90,6 +90,8 @@ end
 local SPELLED = {
   { '\\tndeclare{W}{isometry}', 'W^\\dagger & \\\\ W_k & ', 'W^\\dagger : coisometry & \\\\ W_k : isometry & ' },
   { '\\tndeclare{W}{coisometry}', 'W & \\\\ W^T_k & ', 'W : coisometry & \\\\ W^T_k : isometry & ' },
+  { '\\tndeclare{VW}{isometry}', '(VW)^\\dagger & \\\\ ((VW)^T)^\\dagger & ',
+    '(VW)^\\dagger : coisometry & \\\\ ((VW)^T)^\\dagger : isometry & ' },
   { '\\tndeclare{F}{fuse}', 'F & F^\\dagger \\\\ & ', 'F : fuse & F^\\dagger : split \\\\ & ' },
   { '\\tndeclare{F}{vertex}', 'F & \\\\ F^\\dagger & ', 'F : vertex & \\\\ F^\\dagger : covertex & ' },
   { '\\tndeclare{v}{gate, down=none}', '\\bar v^\\dagger \\\\ v ', '\\bar v^\\dagger : gate, up=none \\\\ v : gate, down=none ' },

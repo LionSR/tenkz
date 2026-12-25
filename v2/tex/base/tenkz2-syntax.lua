@@ -367,15 +367,20 @@ local function without(l, sign)
   return out
 end
 
+-- what stands between the parentheses of a label that has nothing else but indices behind them
+local function in_parentheses(l)
+  local depth, n = 0, #l
+  while n >= 3 and (l[n - 1] == '^' or l[n - 1] == '_') do n = n - 2 end
+  for i, x in ipairs(l) do
+    depth = depth + (x == '(' and 1 or x == ')' and -1 or 0)
+    if depth == 0 then return i > 2 and i == n and { table.unpack(l, 2, i - 1) } or nil end
+  end
+end
+
 -- what a name loses, one after the other, until a list has it
 local LESS = { {}, { upper = true }, { bar = true }, { lower = true }, { bar = true, upper = true },
   { upper = true, lower = true }, { bar = true, lower = true }, { bar = true, upper = true, lower = true } }
--- What a list has for a name.  \bar F^<_g  is looked for as it is, then with less and less of the bar, the
--- upper and the lower indices, then as  F .  Gives also whether the name is a transpose of the one it found:
--- V^\dagger , found as  V .
-function S.named(list, text)
-  if not list then return end
-  local whole = S.label(text)
+local function find_label(list, whole)
   local _, transposed = S.transposed(whole)
   for _, less in ipairs(LESS) do
     local l = less.bar and S.bar(whole) or whole
@@ -384,7 +389,20 @@ function S.named(list, text)
     local found = list[S.key(l)]
     if found then return found, less.upper and transposed or false end
   end
-  return list[S.key(S.label(S.nucleus(text)))], transposed
+  local inner = in_parentheses(whole)
+  if not inner then return end
+  local found, turned = find_label(list, inner)
+  return found, turned ~= transposed
+end
+-- What a list has for a name.  \bar F^<_g  is looked for as it is, then with less and less of the bar, the
+-- upper and the lower indices, and  (XY)^T  as  XY ; then as  F .  Gives also whether the name is a transpose
+-- of the one it found:  V^\dagger , found as  V .
+function S.named(list, text)
+  if not list then return end
+  local whole = S.label(text)
+  local found, turned = find_label(list, whole)
+  if found then return found, turned end
+  return list[S.key(S.label(S.nucleus(text)))], select(2, S.transposed(whole))
 end
 
 -- the symbol at i with its accent, its scripts and its primes, and the place behind it
