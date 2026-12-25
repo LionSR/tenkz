@@ -24,8 +24,16 @@ local Declare = require_tenkz 'declare'
 local Source = {}
 Source.__index = Source
 
--- the line of the i-th character
-local function line_at(src, i) return select(2, src:sub(1, i):gsub('\n', '')) + 1 end
+-- A function that gives the line of the i-th character.  It counts from the place of the last question on, so
+-- questions in the order of the text take no longer than one.
+local function lines_in(src)
+  local place, line = 0, 1
+  return function(i)
+    if i < place then place, line = 0, 1 end
+    line, place = line + select(2, src:sub(place + 1, i):gsub('\n', '')), i
+    return line
+  end
+end
 
 -- ---------------------------------------------------------------- files
 -- In  \\%  and  \\[  the second backslash does not belong to what follows.  Both are hidden, so
@@ -107,10 +115,14 @@ function Source.open(path, world)
 end
 
 -- ---------------------------------------------------------------- pictures
--- the next command of a language of the world w from i on, and the place behind it
+-- the next command of a language of the world w from i on, and the place behind it; the name in
+-- \tndefine{\tree}  is none, though there is a language with it
 local function next_command(w, s, i)
-  for a, command, b in s:sub(i):gmatch '()(\\%a+)()' do
-    if w.languages[command] then return i + a - 1, command, i + b - 1 end
+  local a, b = s:find('\\%a+', i)
+  while a do
+    local command, named = s:sub(a, b), s:sub(math.max(1, a - 15), a - 1):find '\\tndefine%s*{%s*$'
+    if w.languages[command] and not named then return a, command, b + 1 end
+    a, b = s:find('\\%a+', b + 1)
   end
 end
 
@@ -141,9 +153,9 @@ end
 
 -- every picture of a document
 function Source:pictures()
-  local out = Source.pictures_in(Source.formula(self.world, self.text))
+  local out, line_at = Source.pictures_in(Source.formula(self.world, self.text)), lines_in(self.text)
   for _, picture in ipairs(out) do
-    picture.line, picture.world = line_at(self.text, picture.at), world_at(self, picture.at)
+    picture.line, picture.world = line_at(picture.at), world_at(self, picture.at)
   end
   return out
 end
@@ -325,8 +337,8 @@ end
 
 -- The proof in a display from first to last; nothing if there is no \by .  The options of
 -- tnproof  are options of all its pictures.
-local function read_proof(w, src, first, last)
-  local options, from = S.optional(src, first)
+local function read_proof(w, src, first, last, line_at)
+  local line, options, from = line_at(first - 1), S.optional(src, first)
   local chain = links(src:sub(from, last))
   if #chain == 1 then return nil end
   -- what stands in a text of the chain from its i-th character on
@@ -343,14 +355,14 @@ local function read_proof(w, src, first, last)
     local chains, next_ones = chains_of(before), chains_of(after)
     steps[#steps + 1] = { before = chains[#chains][#chains[#chains]], after = next_ones[1][1],
                           line_of = before, rel = S.trim(rel or '='), reason = S.trim(reason or ''),
-                          line = line_at(src, from + by - 1) }
+                          line = line_at(from + by - 1) }
     before = after
   end
-  return { line = line_at(src, first - 1), steps = steps }
+  return { line = line, steps = steps }
 end
 
 -- the same for what stands inside a display
-function Source.proof(w, text) return read_proof(w, text, 1, #text) end
+function Source.proof(w, text) return read_proof(w, text, 1, #text, lines_in(text)) end
 
 -- The next display from i on in a text with hidden newlines: .first and .last character inside it,
 -- the place .behind it, and its environment
@@ -371,12 +383,13 @@ end
 
 -- all proofs of a document
 function Source:proofs()
-  local src, out = self.text, {}
+  local src, out, line_at = self.text, {}, lines_in(self.text)
   local signs = hide_newlines(src)
   local display = next_display(signs, 1)
   while display do
-    local ok, proof = pcall(read_proof, world_at(self, display.first), src, display.first, display.last)
-    if not ok then S.fail('proof at line %d: %s', line_at(src, display.first - 1), S.reason(proof)) end
+    local ok, proof = pcall(read_proof, world_at(self, display.first), src, display.first, display.last,
+                            line_at)
+    if not ok then S.fail('proof at line %d: %s', line_at(display.first - 1), S.reason(proof)) end
     if proof then
       proof.checked, proof.first, proof.last = display.env == 'tnproof', display.first, display.last
       out[#out + 1] = proof
