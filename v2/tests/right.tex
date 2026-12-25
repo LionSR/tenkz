@@ -19,9 +19,9 @@
 % and once more from right to left
 \begin{tnproof} \tn{-} \by{\eqref{bar}} \tn{V & V^\dagger} \end{tnproof}
 % the conjugate of a law, drawn upside down
-\tndeclare{W}{isometry}\tndeclare{\bar W}{coisometry}
+\tndeclare{W}{isometry}
 \begin{align} \tn{ B : mps & B : mps } &= \tn{ W & \\ \coarse{2} B : mps } \label{fixed} \end{align}
-\begin{tnproof} \tn{ \bar B : mps, down & \bar B : mps, down } \by{\eqref{fixed}} \tn{ \coarse{2} \bar B : mps, down \\ \bar W & } \end{tnproof}
+\begin{tnproof} \tn{ \bar B : mps, down & \bar B : mps, down } \by{\eqref{fixed}} \tn{ \coarse{2} \bar B : mps, down \\ W^\dagger & } \end{tnproof}
 % sums of pictures with factors
 \tndeclare{C,D}{mps}\tnvar{s,t}
 \begin{align}
@@ -94,4 +94,14 @@
 % it begins with zero, which is no picture
 \begin{equation} \tn{P & X & Q} = 0 \label{nothing} \end{equation}
 \begin{tnproof} 0 \by{\eqref{nothing}} \tn{P & X & Q} \end{tnproof}
+% which way an operator is read: as it is drawn, also on a cup, and between a ket and a bra towards the bra
+\tndeclare{a}{mps}\tndeclare{s}{state}\tndeclare{t}{mpo}\tndeclare{e,f,g}{gate}
+\begin{tnproof} \tn[trace=y]{ \bar e \\ f } \by{} \tn[trace=y]{ f^T \\ e^\dagger } \end{tnproof}
+\begin{tnproof} \tn{ \bar e & f \\ g & | \\ \cup & } \by{} \tn{ \bar e & | \\ g & | \\ f^T & | \\ \cup & } \end{tnproof}
+\begin{tnproof} \tn{ (l & a & r) \\ & e & \\ & f & \\ & \bar a & }
+  \by{} \tn{ (l^T & \bar a & r^T) \\ & f & \\ & e & \\ & a & } \end{tnproof}
+% \bar s without  s  is a ket with conjugate entries if its leg is up, and a bra if it is down
+\begin{tnproof} \tn{ e \\ \bar s } \by{} \tn{ \bar s : down & | \\ e^T & | \\ \cup & } \end{tnproof}
+% with bonds a conjugate tensor is the mirror image
+\begin{tnproof} \tn[trace=y]{ (l & t & r) \\ & \bar t & } \by{} \tn[trace=y]{ (l^T & \bar t & r^T) \\ & t & } \end{tnproof}
 \end{document}

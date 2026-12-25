@@ -7,7 +7,7 @@ algebras | 2008.11187 (26) | A closed operator grows until it covers the torus a
 algebras | 2008.11187 (6) | The pentagon: five trees and the moves between them: 5 things, 5 wires, 0 ends, 19c04290
 algebras | 2008.11187 Fig. 1 | Two representations of one ground state, and the operator between them: 28 things, 45 wires, 22 ends, 7fbb6cb5
 algebras | 2008.11187 Fig. 5 | The evaluation of a graph on a sphere: 4 things, 6 wires, 0 ends, da927ae8
-algebras | 2203.12563 (16) | A symmetry acts on a state: the block g x is all that is left of the product: 5 things, 3 wires, 10 ends, 89acb920
+algebras | 2203.12563 (16) | A symmetry acts on a state: the block g x is all that is left of the product: 5 things, 3 wires, 10 ends, 15f44591
 algebras | 2203.12563 (17) | The L symbol: two symmetries act one after the other, or fused into one: 6 things, 4 wires, 8 ends, 1e12d2f6
 algebras | 2203.12563 (5) | The F symbol relates two ways to split one string into three: 6 things, 4 wires, 8 ends, c13d6c59
 algebras | 2204.05940 (5.12) | Two representations are fused in one order and split in the other: 10 things, 9 wires, 8 ends, d963cc48
@@ -183,7 +183,7 @@ dmrg | 1611.08519 Fig. 18 | An operator is a staircase of gates: 30 things, 28 w
 dmrg | 1708.00006 Boolean tensors | De Morgan's law with logic gates: 5 things, 3 wires, 6 ends, ed836bc9
 dmrg | 1708.00006 determinant | A matrix slides off an antisymmetric tensor: 13 things, 6 wires, 16 ends, cc5ba6d4
 dmrg | 1708.00006 graph colourings | A graph with three kinds of edges: the contraction counts colourings with signs: 6 things, 9 wires, 0 ends, 7f1d0c87
-dmrg | 1711.05881 CTMRG | A move to the left: a column is absorbed, projectors truncate the bonds: 25 things, 32 wires, 6 ends, 4ef9a4d9
+dmrg | 1711.05881 CTMRG | A move to the left: a column is absorbed, projectors truncate the bonds: 25 things, 30 wires, 12 ends, ac0e70de
 dmrg | 1810.07006 (176) | A particle: one tensor is changed, and its place is summed with a momentum: 7 things, 6 wires, 5 ends, 5a135e00
 dmrg | 1810.07006 (194) | A geometric series of transfer matrices is an inverse: 14 things, 16 wires, 6 ends, 6befa2a8
 dmrg | 1810.07006 (197) | The effective Hamiltonian acts on a particle: many positions of the same tensors: 44 things, 44 wires, 24 ends, 8dc5b510

@@ -64,7 +64,7 @@ A = \tn{ : node, dashes, hollow, size=1.6 \at (0,0) \\ \wire (s,.2*t), (.2*s,.2*
 ## HOTRG | Two tensors are joined by a pair of isometries
 \tn{ U : split & W & U^\dagger : fuse \\ & W & } = \tn{ \coarse{1x2} W' : mpo } \qquad \tn{ W & W & W & W \\ W & W & W & W } \to \tn{ \coarse{1x2} W' : mpo & W' : mpo & W' : mpo & W' : mpo }
 ## 1711.05881 CTMRG | A move to the left: a column is absorbed, projectors truncate the bonds
-\tn[lattice]{ : region \on (1,1)..(2,3) \\ C & E & E & C \\ E & T & T & E \\ C & E & E & C } \to \tn[lattice]{ C & E \\ P : isometry & \\ \bar P : coisometry & \\ E & T \\ P : isometry & \\ \bar P : coisometry & \\ C & E } = \tn[lattice]{ C' : corner, right \\ E' : edge, right \\ C' : corner, right }
+\tn[lattice]{ : region \on (1,1)..(2,3) \\ C & E & E & C \\ E & T & T & E \\ C & E & E & C } \to \tn[lattice]{ C & E \\ P : isometry & \\ P^\dagger & \\ E & T \\ P : isometry & \\ P^\dagger & \\ C & E } = \tn[lattice]{ C' : corner, right \\ E' : edge, right \\ C' : corner, right }
 ## CTMRG projectors | The projectors come from two halves of the plane
 \tn[lattice]{ C & E & E & C \\ E & T & T & E \\ E & T & T & E \\ C & E & E & C \\ : region, blue \on (1,3)..(4,4) \\ : region, green \on (1,1)..(4,2) } \quad \tn[lattice]{ C & E & E & C \\ E & T & T & E } = \tn{ Q : gate, wide=2, blue, up=none, right & & R : gate, wide=2, blue, up=none, left & }, \quad R\,\tilde R^{T} = U\Sigma V^\dagger
 ## 1903.09650 Fig. 3 | Two layers of a projected entangled pair state in an environment of corners and edges

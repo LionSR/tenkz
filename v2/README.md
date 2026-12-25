@@ -102,9 +102,21 @@ neighbours send fewer, as another `fuse` two rows high does, they have those: `V
 A leg that ends in front of a tensor without a leg there looks like a contraction and is none. The compiler
 gives a warning that names both tensors.
 
-An operator beside a conjugate one is read so that outputs meet inputs: `\bar U` below `U` is turned, and the two are
-`U U^\dagger`. In a type `flow={left-up, down-right}` says which input belongs to which output; plain `flow` is
-`down-up`; `transpose=coisometry` is the type of the transpose, if it is another one. `mark=right` draws a small corner inside a tensor on the side of this leg, which shows how it is turned:
+An operator is read as it is drawn, with its output above and its input below: two gates `u \\ v` are the
+product $uv$. `\bar u` is the complex conjugate and nothing else; the mirror image of `u` is `u^\dagger`. In a picture
+with layers some parts hang:
+
+* An operator between a ket and a bra takes the ket to the bra: `A : mps \\ u \\ \bar A : mps` is
+  $\sum_{ij}u_{ji}\,A^i\otimes\bar A^j$, whichever of the two is drawn on top.
+* `\bar T` on a wire with `T` is the mirror image of `T` if it has bonds, as a tensor of an MPO or a brick has. For these
+  there is no transpose to write. A brick beside its conjugate is reflected from left to right.
+
+A matrix that joins two rows is read along the upper one, from left to right: in `A & X) \\ \bar A &` the first index of
+$X$ is above, in `(X & A \\ & \bar A` the second. The pictures are $\sum_iA^iXA^{i\dagger}$ and $\sum_iA^{i\dagger}XA^i$.
+
+In a type `flow={left-up, down-right}` says which input belongs to which output, if not `down` to `up`;
+`transpose=coisometry` is the type of the transpose, if it is another one. `mark=right` draws a small corner inside a
+tensor on the side of this leg, which shows how it is turned:
 
 ```tex
 \[ \tn[diagonal, brick[mark=right, label=none]]{ \ulcorner & U \\ \bar U & \lrcorner } = \tn[diagonal]{ : wires={left-up, down-right} } \]
@@ -436,8 +448,7 @@ curl is not removed, since it may twist the line (`examples/braiding.tex`).
 
 `V^\dagger` is the conjugate of `V` with its two ends exchanged, `\bar V` the conjugate, `V^T` the transpose. A
 tensor with legs both sideways and up or down has no two ends; there `^\dagger` is a part of its name.
-Operators and isometries act from the ket to the bra, whichever of the two is on top: `\bar U` below `\bar A` is
-the mirror image of `U` above `A`.
+How an operator is read between a ket and a bra, and what `\bar U` means, is in section 2.
 
 ## 10. Circuits
 

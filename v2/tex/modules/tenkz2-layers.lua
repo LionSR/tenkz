@@ -1,40 +1,77 @@
--- tenkz2, layers: which of the operators between a ket and a bra are read the other way round.
+-- tenkz2, layers: which way an operator is read.
 --
--- An operator takes what comes in at one leg to another:  flow  is  down-up , and a gate on two sites that
--- stands on its corner has  flow={left-up, down-right} .  For a conjugate tensor outputs are inputs.
--- An operator between a ket and a bra is read so that outputs meet inputs, whichever of the two is drawn on
--- top, and a matrix in a cup likewise.  What closes an open leg is neither a ket nor a bra and says nothing
--- about it.  Only port names change, not legs, and  mark=right , which shows where this leg of it is.
+-- An operator is read as it is drawn, with its output above and its input below; a gate on two sites that
+-- stands on its corner has  flow={left-up, down-right} .  In a picture with layers some parts hang:
+--   Between a ket and a bra an operator takes the ket to the bra, whichever of the two is drawn on top.
+--   \bar A  is a bra if there is a ket on its wires or if its leg points down; else it is the ket with
+--   conjugate entries.
+--   \bar T  on a wire with  T  is the mirror image of  T  if it has bonds:  above or below it, upside down;
+--   beside it, if they are gates and outputs meet outputs, with left and right exchanged.  A matrix has no
+--   bonds:  its mirror image is  M^\dagger , and  \bar M  is the complex conjugate and nothing else.
+-- What closes an open leg is neither a ket nor a bra and says nothing.  Only port names change, not legs, and
+-- mark=right , which shows where this leg of it is.
+local S = require_tenkz 'syntax'
 local W = require_tenkz 'world'
 local Cell = require_tenkz 'cell'
 local N = require_tenkz 'net'
 W.word 'flow'
 
-local OUT = { up = 1, right = 1, out = 1, down = -1, left = -1, ['in'] = -1 }
+local BOND = S.set 'left right back front'
 
---   .turn[port]   what the port is if the tensor is read the other way round, for legs with a flow
---   .out[port]    1 for an output, -1 for an input
-local function flow_of(n)
-  local flow = n.type and n.look.flow
-  if flow == true then flow = 'down-up' end
-  local ways = n.bend and { { 'left', 'right' } } or flow and Cell.pairing('flow', flow)
-  local one = { out = setmetatable({}, { __index = OUT }) }
-  if not ways then
-    -- a matrix or an end on an upright wire:  its output is above
-    for _, l in ipairs(n.legs) do
-      if l.port ~= 'up' and l.port ~= 'down' and l.dir[3] ~= 0 then one.out[l.port] = l.dir[3] end
-    end
-    return one
+-- the legs that are no bonds, one for each port; and are there bonds
+local function outer_legs(n)
+  local outer, bonds = {}, false
+  for _, l in ipairs(n.legs) do
+    if BOND[l.port] and l.dir[3] == 0 and not n.look.flow then bonds = true
+    else outer[l.port] = outer[l.port] or l end
   end
-  one.turn = {}
-  for _, way in ipairs(ways) do
-    local from, to = way[1], way[2]
-    one.turn[from], one.turn[to], one.out[from], one.out[to] = to, from, -1, 1
-  end
-  return one
+  return outer, bonds
 end
 
--- the other end of a wire, through wire cells
+-- the ways through an operator:  { from, to } .  On an upright wire a matrix is one.
+local function ways_through(n, outer)
+  if n.look.flow then return Cell.pairing('flow', n.look.flow) end
+  if outer.up and outer.down then return { { 'down', 'up' } } end
+  if outer.left and outer.right then
+    return outer.left.dir[3] > 0 and { { 'right', 'left' } } or { { 'left', 'right' } }
+  end
+end
+
+-- What stands on the wires between the layers, an operator or a vector, which has legs of one kind:
+--   .n .bar     its node; does its name have a bar
+--   .out[p]     1 if its port p is an output, -1 if it is an input
+--   .turn[p]    of an operator: the port at the other end of the way through p
+--   .aside[p]   of a gate on two sites: the port of the same kind at the other site
+--   .bonds      of an operator: does it have bonds, too
+--   .port .down of a vector: its port, and do its legs point down
+--   .bra        of a vector: is it  \psi^\dagger  or  \langle x|
+local function describe(n)
+  local outer, bonds = outer_legs(n)
+  local label, bar = S.bar(n.label)
+  local ways, t = ways_through(n, outer), { n = n, bar = bar, out = {} }
+  if ways then
+    t.turn, t.bonds = {}, bonds or n.look.flow
+    for i, way in ipairs(ways) do
+      local from, to, other = way[1], way[2], ways[3 - i]
+      t.turn[from], t.turn[to], t.out[from], t.out[to] = to, from, -1, 1
+      if #ways == 2 then t.aside = t.aside or {}; t.aside[from], t.aside[to] = other[1], other[2] end
+    end
+    return t
+  end
+  local port, leg = next(outer)
+  if port and not next(outer, port) and (port == 'up' or S.is_vector(n.text)) then
+    t.port, t.down, t.out[port] = port, leg.dir[3] < 0, 1
+    t.bra = select(3, S.transposed(label)) or n.text:match '^\\langle%A' ~= nil
+    return t
+  end
+end
+
+-- do they point to the same side?
+local function same_side(l, m)
+  return l.dir[1] * m.dir[1] + l.dir[2] * m.dir[2] + l.dir[3] * m.dir[3] > 0
+end
+
+-- the leg at the other end of a wire, through wire cells
 local function partner(l, through)
   for _ = 1, 1000 do
     l = l and l.to
@@ -43,59 +80,95 @@ local function partner(l, through)
   end
 end
 
-local function sign(n) return (n.text:match '^\\bar%A' or n.text:match '^\\overline%A') and -1 or 1 end
-
--- positive if outputs meet inputs, negative if the tensor must be read the other way round
-local function agreement(n, flow, fixed, through)
-  local sum = 0
-  for _, l in ipairs(n.legs) do if flow.turn[l.port] then
-    local m = partner(l, through)
-    local out = m and fixed[m.node] and fixed[m.node].out[m.port]
-    if out then sum = sum - flow.out[l.port] * sign(n) * out * sign(m.node) end
-  end end
-  return sum
+-- read it the other way round;  n.swapped[port]  is the name that a leg has now
+local function turn(n, back)
+  for _, l in ipairs(n.legs) do l.port = back[l.port] or l.port end
+  n.swapped = back
 end
 
---   n   .swapped[port]   the name that the leg has now, if the tensor is read the other way round
-local function read_backwards(n, turn)
-  for _, l in ipairs(n.legs) do l.port = turn[l.port] or l.port end
-  n.swapped = turn
-end
-
--- read the operators next to those that are fixed; false if there are none
-local function read_along(free, fixed, through)
-  local found = false
-  for i = #free, 1, -1 do
-    local n, flow = free[i].n, free[i].flow
-    local sum = agreement(n, flow, fixed, through)
-    if sum < 0 then read_backwards(n, flow.turn) end
-    if sum ~= 0 then
-      fixed[n], found = flow, true
-      table.remove(free, i)
+-- all that is joined to  t ;  meet(l)  is what stands at the other end of the leg  l  and the leg there
+local function joined(t, meet, seen)
+  local all = { t }
+  seen[t] = true
+  for _, u in ipairs(all) do
+    for _, l in ipairs(u.n.legs) do
+      local v = u.out[l.port] and meet(l)
+      if v and not seen[v] then seen[v], all[#all + 1] = true, v end
     end
   end
-  return found
+  return all
 end
 
--- operators alone:  one that is not conjugated is read as it is drawn
-local function first(free)
-  for i, f in ipairs(free) do if sign(f.n) > 0 then return i end end
-  return 1
+-- Is \bar A a bra?  And the mirror image of a tensor with bonds has its outputs where that has its inputs.
+local function decide(all)
+  local ket, layer = false, false
+  for _, t in ipairs(all) do
+    ket = ket or not (t.turn or t.bar or t.bra)
+    layer = layer or t.bonds and not t.bar
+  end
+  for _, t in ipairs(all) do
+    t.sign = t.bonds and t.bar and layer and -1 or 1
+    if t.port then
+      t.bra = t.bra or t.bar and (ket or t.down)
+      t.out[t.port] = t.bra and -1 or 1
+    end
+  end
+end
+
+-- the operators on the wires of the vector  t :  an output is joined to an input
+local function read_from(t, meet, read)
+  local all = { t }
+  for _, u in ipairs(all) do
+    for _, l in ipairs(u.n.legs) do
+      local v, m
+      if u.out[l.port] then v, m = meet(l) end
+      if v and v.turn and not read[v] then
+        read[v], all[#all + 1] = true, v
+        if v.sign * v.out[m.port] == u.sign * u.out[l.port] then turn(v.n, v.turn) end
+      end
+    end
+  end
+end
+
+-- does a gate stand beside its conjugate, outputs at outputs?
+local function beside(all, meet)
+  for _, t in ipairs(all) do
+    for _, l in ipairs(t.sign < 0 and t.aside and t.n.legs or {}) do
+      local u, m = meet(l)
+      if u and u.aside and not u.bar then return u.out[m.port] == t.out[l.port] end
+    end
+  end
+end
+
+-- A vector is upright if it is a ket with its legs up or a bra with its legs down.  Those come first.
+local function read_layers(all, meet)
+  local read = {}
+  decide(all)
+  for _, upright in ipairs { true, false } do
+    for _, t in ipairs(all) do
+      if t.port and (not t.bra ~= t.down) == upright then read_from(t, meet, read) end
+    end
+  end
+  local how = beside(all, meet) and 'aside' or 'turn'
+  for _, t in ipairs(all) do if t.sign < 0 and not read[t] then turn(t.n, t[how] or t.turn) end end
 end
 
 N.hook('done', function(net)
-  local free, fixed, through = {}, {}, {}
+  local at, order, through, seen = {}, {}, {}, {}
   for _, n in ipairs(net.nodes) do
     for _, p in ipairs(n.pairs or {}) do through[p[1]], through[p[2]] = p[2], p[1] end
-    if n.kind == 'tensor' and not n.cap then
-      local flow = flow_of(n)
-      if flow.turn then free[#free + 1] = { n = n, flow = flow } else fixed[n] = flow end
+    if n.kind == 'tensor' and n.type and not n.cap and not n.bend then
+      at[n] = describe(n)
+      order[#order + 1] = at[n]
     end
   end
-  while #free > 0 do
-    if not read_along(free, fixed, through) then
-      local one = table.remove(free, first(free))
-      fixed[one.n] = one.flow
-    end
+  -- a wire that turns back is the end of the layers:  what stands on a cup is read as it is drawn
+  local function meet(l)
+    local m = partner(l, through)
+    local t = m and at[m.node]
+    if t and t.out[m.port] and not same_side(l, m) then return t, m end
+  end
+  for _, t in ipairs(order) do
+    if not seen[t] then read_layers(joined(t, meet, seen), meet) end
   end
 end)
