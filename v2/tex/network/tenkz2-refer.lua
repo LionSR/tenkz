@@ -86,8 +86,8 @@ function Refer.target(net, item)
   local key = Refer.key(item)
   local l = net.wires[key] or not Refer.named(net, item) and net.labelled[key]
   if l then return wire(item, l.node.middle, l.to and l.to.node.middle or l.way.end_at, l) end
-  local a, b = item:match '^(.-)%-%-(.*)$'
-  if a then return between(net, S.trim(a), S.trim(b)) end
+  local ends = S.divide(item, '--')
+  if #ends > 1 then return between(net, S.trim(ends[1]), S.trim(table.concat(ends, '--', 2))) end
   local who, word = S.leg_of(item)
   who = who or S.trim(item)
   local t

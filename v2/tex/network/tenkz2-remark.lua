@@ -118,7 +118,7 @@ end
 local function stretches(area)
   local out = {}
   for _, part in ipairs(area) do
-    local stops = #part == 1 and type(part[1]) == 'string' and S.split(part[1], '--') or {}
+    local stops = #part == 1 and type(part[1]) == 'string' and S.divide(part[1], '--') or {}
     for i = 2, #stops do
       out[#out + 1] = { S.trim(stops[i - 1]) .. '--' .. S.trim(stops[i]), goes_on = i > 2 }
     end

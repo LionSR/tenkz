@@ -75,6 +75,8 @@
 \tn{ T & A & B \\ \wire T.up_1, A.up_1 \\ \wire T.up_1, B.up }  % the leg T.up_1 has a wire
 \tn{ A & B \\ \circ : end \at A--B }  % \circ: end has one leg, but the wire A--B goes on
 \tn{ A & B & C \\ \wire A--B, C }    % C is no wire; A--B, B--C are two, and A, B, C is one
+\tn{ A & B \\ \wire (1,2), A--B }     % (1,2) is no wire; A--B, B--C are two, and A, B, C is one
+\tn{ A & B \\ \wire A, A+(1--2,1) }   % there is no tensor A+(1--2,1)
 \tn{ A : copy=2 }                    % copy says what a thing is and has no value: copy=2
 \code{ : check \face (2,3)..(3,4) }  % there are no qubits at the corners of : check
 \tn{ A & B : up={i,j} }              % up={i,j} of B: more names than legs; up*2 makes as many legs, and up=ij is one name

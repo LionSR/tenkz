@@ -362,7 +362,7 @@ local function ranges(s, env) return list_of(range, s, env) end
 local function ways(list)
   local out, several = {}, false
   for i, r in ipairs(list) do
-    local stops = #r == 1 and type(r[1]) == 'string' and S.split(r[1], '--') or {}
+    local stops = #r == 1 and type(r[1]) == 'string' and S.divide(r[1], '--') or {}
     if #stops > 1 then
       several, out[i] = true, {}
       for k, x in ipairs(stops) do out[i][k] = { reference(x) } end
@@ -370,7 +370,10 @@ local function ways(list)
   end
   if not several then return { list } end
   for i, r in ipairs(list) do
-    if not out[i] then S.fail('%s  is no wire;  A--B, B--C  are two, and  A, B, C  is one', r[1]) end
+    if not out[i] then
+      local end_ = type(r[1]) == 'table' and Number.text(r[1]) or r[1]
+      S.fail('%s  is no wire;  A--B, B--C  are two, and  A, B, C  is one', end_)
+    end
   end
   return out
 end

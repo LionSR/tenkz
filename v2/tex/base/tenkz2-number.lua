@@ -34,12 +34,12 @@ local FUN = {
 function FUN.point_(...) return setmetatable({ ... }, Point) end
 function FUN.polar_(angle, radius) return FUN.point_(radius * FUN.cos(angle), radius * FUN.sin(angle)) end
 
--- TeX and mathematics as Lua:  \le  !=  2x  2(x+1) ;  a bracket with a comma or a colon that is not behind a
--- name is a point
+-- TeX and mathematics as Lua:  \le  !=  2x  2(x+1) ;  (--1)  is  (-x)  with -1 for x;  a bracket with a
+-- comma or a colon that is not behind a name is a point
 local REWRITE = {
   { '\\le%s*', '<=' }, { '\\ge%s*', '>=' }, { '\\ne%s*', '~=' }, { '!=', '~=' }, { '\\cdot%s*', '*' },
   { '\\(%a+)', '%1' }, { '{', '(' }, { '}', ')' },
-  { '(%d)%s*([%a(])', '%1*%2' }, { '%*(and%A)', ' %1' }, { '%*(or%A)', ' %1' },
+  { '([,(:]%s*)%-%-', '%1- -' }, { '(%d)%s*([%a(])', '%1*%2' }, { '%*(and%A)', ' %1' }, { '%*(or%A)', ' %1' },
 }
 local WORDS = S.set 'and or not'
 local with_points
@@ -222,6 +222,7 @@ local function write(v, script)
   if s == '-0' then s = '0' end
   return script and #s > 1 and '{' .. s .. '}' or s
 end
+Number.text = write                                -- (1,2)  for a point
 
 -- Replaces variables, and expressions with variables, by their values:  A_{x+1} , bend=-25*s .
 -- A word is a variable as a whole or not at all; behind _ and ^ only one word is meant.
