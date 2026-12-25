@@ -28,7 +28,7 @@ With tenkz in `.deps/tenkz` a blueprint needs four lines:
 The macros in `macros/common.tex` are known in the formulas. The web version needs `pdftocairo` beside LuaLaTeX.
 
 - `typeset_chapter.sh OUT CHAPTER...` sets some chapters as in print, in a minute instead of an hour.
-- `check_pictures.py [FILE...]` finds labels that cannot be cited and a `tnmath` within another.
+- `check_pictures.py [FILE...]`, by default for all of `blueprint/src`, finds labels that cannot be cited and a `tnmath` within another.
 
 ## Writing it
 
@@ -49,7 +49,7 @@ estimate, the theorem that a step cites.
 | $\sum_j u_{ij}A^j$ | `\tn{ u \\ A }` with `\tndeclare{u}{gate, yellow}` |
 | a vector at the end of a chain | `\tn{ A & \|\varphi\rangle }` |
 | $V^\dagger(\rho\otimes\mathbb 1)V$, systems drawn upwards | `\tndeclare{V}{isometry}`, `\tndeclare{V^\dagger}{coisometry}`, `\tn{ V^\dagger & \\ \rho : gate & \| \\ V & }` |
-| $\operatorname{Tr}_B\rho_{AB}$ | `\tn{ \| & \cap & \\ \rho : gate, wide=2 & & \| \\ \| & \cup & }` |
+| $\operatorname{Tr}_B\rho_{AB}$ | `\tn[trace=y_2]{ \rho : gate, wide=2 & }` |
 | the swap, and $\operatorname{Tr}F(\rho\otimes\sigma)=\operatorname{Tr}\rho\sigma$ | `\tn{ \times }`, `\tn[trace=y]{ \times & \\ \rho : gate & \sigma : gate } = \tn[trace]{ \rho & \sigma }` |
 
 * A `tntensors` begins anew: what an earlier one declared is not known after it.

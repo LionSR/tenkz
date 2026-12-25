@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """check_pictures.py [FILE ...] : the formulas with tensor networks in a blueprint and the text around them.
-Without a file it reads the chapters in  blueprint/src/chapter .
+Without a file it reads all that is in  blueprint/src .
 
 A  tnmath  is a document of its own: what the text cites is not known in it, and its labels are not known in the text.
 Within another one it would take a page too many, and every later formula of its  tntensors  would be a wrong one.
@@ -9,14 +9,14 @@ import pathlib
 import re
 import sys
 
-CHAPTERS = pathlib.Path("blueprint/src/chapter")
+SOURCES = pathlib.Path("blueprint/src")
 FORMULA = re.compile(r"\\begin\{tnmath\}(.*?)\\end\{tnmath\}", re.S)
 LABEL = re.compile(r"\\label\{([^}]*)\}")
 CITED = re.compile(r"\\(?:eq|c|C)?ref\{([^}]*)\}")
 
 
 def remarks(text):
-    """What is wrong in a chapter:  (line, message)"""
+    """What is wrong in a file:  (line, message)"""
     def line(at):
         return text.count("\n", 0, at) + 1
     text = re.sub(r"(?<!\\)%.*", lambda m: " " * len(m[0]), text)
@@ -37,7 +37,7 @@ def remarks(text):
 
 
 def main():
-    files = [pathlib.Path(f) for f in sys.argv[1:]] or sorted(CHAPTERS.glob("*.tex"))
+    files = [pathlib.Path(f) for f in sys.argv[1:]] or sorted(SOURCES.rglob("*.tex"))
     wrong = 0
     for file in files:
         for line, message in remarks(file.read_text(encoding="utf-8")):
