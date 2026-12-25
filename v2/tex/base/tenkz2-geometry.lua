@@ -161,19 +161,42 @@ function G.segments_cross(a, b, c, d)
   return turn(a, b, c) * turn(a, b, d) < -1e-9 and turn(c, d, a) * turn(c, d, b) < -1e-9
 end
 
--- does the segment from a to b meet the rectangle?
-function G.segment_meets(a, b, x1, y1, x2, y2)
+-- the part of the segment from a to b that lies in the rectangle, as two numbers between 0 and 1
+local function within(a, b, x1, y1, x2, y2)
   local s, t = 0, 1
   for i, r in ipairs { { x1, x2 }, { y1, y2 } } do
     local d = b[i] - a[i]
     if abs(d) < 1e-9 then
-      if a[i] < r[1] or a[i] > r[2] then return false end
+      if a[i] < r[1] or a[i] > r[2] then return end
     else
       local p, q = (r[1] - a[i]) / d, (r[2] - a[i]) / d
       s, t = max(s, min(p, q)), min(t, max(p, q))
     end
   end
-  return s < t
+  if s < t then return s, t end
+end
+
+-- does the segment from a to b meet the rectangle?
+function G.segment_meets(a, b, x1, y1, x2, y2)
+  return within(a, b, x1, y1, x2, y2) ~= nil
+end
+
+-- What is left of the segment from a to b outside of some rectangles and the air around them, as a list
+-- of segments.
+function G.segment_outside(a, b, boxes, air)
+  local function at(t) return { a[1] + t * (b[1] - a[1]), a[2] + t * (b[2] - a[2]) } end
+  local holes, out, from = {}, {}, 0
+  for _, r in ipairs(boxes) do
+    local s, t = within(a, b, r[1] - air, r[2] - air, r[3] + air, r[4] + air)
+    if s then holes[#holes + 1] = { s, t } end
+  end
+  table.sort(holes, function(p, q) return p[1] < q[1] end)
+  for _, hole in ipairs(holes) do
+    if hole[1] > from then out[#out + 1] = { at(from), at(hole[1]) } end
+    from = max(from, hole[2])
+  end
+  if from < 1 then out[#out + 1] = { at(from), at(1) } end
+  return out
 end
 
 return G

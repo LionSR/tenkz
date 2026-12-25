@@ -35,7 +35,7 @@ Line.WORDS = S.set 'over under alternate smooth bend paint start end > < /'
 -- says nothing, or  pass , where nothing else is written.  cycle  leads back to the first one,
 -- and one rectangle  p..q  is a closed line.
 function Line.stops(net, list, pass)
-  local stops = { cyclic = #list == 1 and list[1][2] ~= nil }
+  local stops = {}
   for _, part in ipairs(list) do
     local word = not part[2] and part[1]
     if word == 'cycle' then stops.cyclic = true
@@ -47,6 +47,7 @@ function Line.stops(net, list, pass)
       stops[#stops + 1] = t
     end end
   end
+  if #list == 1 and list[1][2] then stops.cyclic = #stops > 2 end
   return stops
 end
 

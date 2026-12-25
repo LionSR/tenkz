@@ -259,15 +259,21 @@ local function draw(pen, pieces)
 end
 
 -- ---------------------------------------------------------------- all wires
--- every strand as a list of pieces
+-- Every strand as a list of pieces.  The wires between tensors come first, then the lines as they are
+-- written, so that of two lines on the same way one sees the later one.
 local function strands_of(pen)
-  local done, strands = {}, {}
-  local function add(pieces, against)
-    strands[#strands + 1] = against and backwards(pieces) or pieces
+  local done, strands, place = {}, {}, {}
+  local function add(pieces, against, l)
+    local strand, line = against and backwards(pieces) or pieces, Way.line(l)
+    strands[#strands + 1] = strand
+    place[strand] = { line and line.number or 0, #strands }
   end
   local function begin_at(fits)
     for _, n in ipairs(pen.net.nodes) do for _, l in ipairs(n.legs) do
-      if not done[l] and fits(l) then add(follow(pen, l, done)) end
+      if not done[l] and fits(l) then
+        local pieces, against = follow(pen, l, done)
+        add(pieces, against, l)
+      end
     end end
   end
   begin_at(function(l) return not Way.across(l) end)   -- at tensors,
@@ -280,10 +286,14 @@ local function strands_of(pen)
       pieces[#pieces + 1] = inside(pen, n, l, next)
       local rest, against = follow(pen, next, done)
       table.move(rest, 1, #rest, #pieces + 1, pieces)
-      add(pieces, against and not comes_in(pen, l))
+      add(pieces, against and not comes_in(pen, l), l)
     end
   end end
   begin_at(function() return true end)             -- and anywhere on closed ones
+  table.sort(strands, function(a, b)
+    local p, q = place[a], place[b]
+    return p[1] < q[1] or p[1] == q[1] and p[2] < q[2]
+  end)
   return strands
 end
 

@@ -387,7 +387,7 @@ end
 local AXIS = { x = 1, y = 2, z = 3 }
 local function site_of(vars, env)
   local site = {}
-  for k, v in ipairs(vars) do site[AXIS[v.key] or k] = env[v.key] end
+  for k, name in ipairs(vars) do site[AXIS[name] or k] = env[name] end
   if site[2] or site[3] then site[1], site[2] = site[1] or 1, site[2] or 1 end
   return site
 end

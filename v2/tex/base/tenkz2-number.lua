@@ -112,11 +112,14 @@ function Number.values(s, env)
   return out
 end
 
--- x=1,3, y=0..x  are the variables x and y: what has no name goes on with the list before it
+-- x=1,3, y=0..x  are the variables x and y: what has no name goes on with the list before it.  Several
+-- in brackets are the coordinates of a point:  (x,y)={(0,0),(1,2)}
 local function variables(text)
   local vars = {}
   for _, o in ipairs(S.options(text)) do
-    if o.value then vars[#vars + 1] = { key = o.key, value = o.value }
+    if o.value then
+      local inside = o.key:match '^%((.*)%)$'
+      vars[#vars + 1] = { key = o.key, value = o.value, names = S.list(inside or o.key), is_point = inside }
     elseif #vars > 0 then vars[#vars].value = vars[#vars].value .. ',' .. o.key
     else S.fail('\\for needs a range:  %s', text) end
   end
@@ -124,21 +127,26 @@ local function variables(text)
 end
 
 -- Visits all values of  x=1..4, y=0..x, p=(x,y)  with a condition; later ranges may use the
--- earlier variables, and a range of one value is a definition.
+-- earlier variables, and a range of one value is a definition.  visit  gets the environment and the names
+-- of the variables in their order.
 function Number.each(bindings, where, env, visit)
-  local vars, inner = variables(bindings), setmetatable({}, { __index = env })
+  local vars, inner, names = variables(bindings), setmetatable({}, { __index = env }), {}
+  for _, var in ipairs(vars) do table.move(var.names, 1, #var.names, #names + 1, names) end
   where = where and where:gsub('([^<>~!=])=([^=])', '%1==%2')
   local function go(k)
     if not vars[k] then
-      if not where or Number.value(where, inner) then visit(inner, vars) end
+      if not where or Number.value(where, inner) then visit(inner, names) end
       return
     end
-    local values = vars[k].value
-    for _, v in ipairs(Number.values(values, inner)) do
-      inner[vars[k].key] = v
+    local var = vars[k]
+    for _, v in ipairs(Number.values(var.value, inner)) do
+      if var.is_point and (type(v) ~= 'table' or #v ~= #var.names) then
+        S.fail('%s  needs points with %d coordinates, not  %s', var.key, #var.names, var.value)
+      end
+      for i, name in ipairs(var.names) do inner[name] = var.is_point and v[i] or not var.is_point and v end
       go(k + 1)
     end
-    inner[vars[k].key] = nil
+    for _, name in ipairs(var.names) do inner[name] = nil end
   end
   go(1)
 end
@@ -234,7 +242,8 @@ function Number.fill(s, env)
       if k and s:sub(i, k - 1):match '^%b()$' then bound = false end    -- its parts are read by themselves
       if bound then t, j = write(Number.value(s:sub(i, k - 1), env)), k
       elseif word then
-        t, j = env[word] ~= nil and write(env[word], script) or word, i + #word
+        local v = env[word]
+        t, j = (type(v) == 'number' or type(v) == 'table') and write(v, script) or word, i + #word
       elseif t:match '^%d' then t = s:match('^[%d.]+', i); j = i + #t end
     elseif t:match '^\\%a' then t = t .. ' ' end
     out[#out + 1] = t

@@ -296,6 +296,7 @@ right, y up (back in space) and z up. Loops, conditions and arithmetic are ordin
 | `p+(0,1)`, `(p+q)/2`, `(4,4)+(30:1.7)` | points are values: sums, multiples, the middle of two |
 | `let={p(k)=(60*k:2), f(x,y)=x+y}` | functions of your own, for points and numbers |
 | `1..9..2`, `x=1,3, s=-1,1`, `{(45*k:2) \for k=0..7}` | ranges with a step, lists, a list made by a loop |
+| `\for (a,b)={(0,0),(1,2),(3,1)}` | a loop over points; `a` and `b` are their coordinates |
 
 On one place stands one tensor or text. One that is written for that place takes it from one of a `\for`, and of two
 with a `\for` the later one counts: `T \for x=1..5, y=1..3 \\ E \at (3,2)` is a plane with one other tensor.

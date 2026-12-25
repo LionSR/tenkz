@@ -84,7 +84,9 @@ end
 -- the corners of a face, the tensors that stand there and the middle of them all
 local function corners(net, mark, period)
   mark.corners, mark.at, mark.aim = {}, {}, { 0, 0, 0 }
-  local stops = Refer.stops(net, mark.cell.corners)
+  local list = mark.cell.corners
+  local stops = Refer.stops(net, list)
+  if #list == 1 and #stops < 4 then S.fail('p..q  in a \\face are two opposite corners of a rectangle') end
   mark.round = mark.look.shape == 'ellipse'
   if mark.round then stops = Refer.ellipse(net, stops) end
   for i, t in ipairs(stops) do

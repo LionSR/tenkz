@@ -70,7 +70,8 @@ end
 -- a pen for the network of a frame, whose layout is done
 function Pen.new(frame)
   local net = frame.net
-  local pen = { net = net, frame = frame, st = net.st, sizes = frame.sizes, strokes = {}, texts = {} }
+  local pen = { net = net, frame = frame, st = net.st, sizes = frame.sizes, strokes = {} }
+  pen.texts, pen.names, pen.grounds = {}, {}, {}
   pen.rank = frame.solid and rank_nodes(net)
   return setmetatable(pen, Pen)
 end
@@ -219,6 +220,13 @@ function Pen:text(p, d, body, how)
   return box
 end
 
+-- The name of a tensor, in the middle of it:  rise  is how far its middle is above the line of the text.
+function Pen:name(depth, style, x, y, rise, body)
+  local m = self:size(body, 'T')
+  self.names[#self.names + 1] = { x - m.w / 2, y - rise - m.d, x + m.w / 2, y - rise + m.h }
+  self:stroke(depth, 'tnlabel', style, x, y - rise, S.tex(body))
+end
+
 -- ---------------------------------------------------------------- room
 -- a path takes the room of the rectangle around it
 function Pen:take(path)
@@ -228,6 +236,9 @@ function Pen:take(path)
   end end
   self.texts[#self.texts + 1] = b
 end
+
+-- a ground takes no room, a text may stand on it, but it belongs to the picture
+function Pen:cover(box) self.grounds[#self.grounds + 1] = box end
 
 -- the wires as straight segments, with the legs they belong to
 function Pen:lines()
@@ -292,7 +303,7 @@ function Pen:clearance(p, d, body, size, own)
   return self:slide(function(t) return { Pen.spot(p, d, m, t) } end, 0, .08, own)
 end
 
--- the rectangle around tensors, wires and texts
+-- the rectangle around tensors, wires, texts and grounds
 function Pen:extent()
   local b = { math.huge, math.huge, -math.huge, -math.huge }
   local function add(x1, y1, x2, y2)
@@ -301,7 +312,8 @@ function Pen:extent()
   for _, n in ipairs(self.net.nodes) do add(table.unpack(self.box(n))) end
   for _, c in ipairs(self:lines()) do add(c[1][1], c[1][2], c[2][1], c[2][2]) end
   for _, t in ipairs(self.texts) do add(table.unpack(t)) end
-  return b
+  for _, t in ipairs(self.grounds) do add(table.unpack(t)) end
+  return b[1] <= b[3] and b or { 0, 0, 0, 0 }
 end
 
 return Pen

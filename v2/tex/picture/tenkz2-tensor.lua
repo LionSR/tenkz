@@ -121,7 +121,7 @@ local function tensor(pen, n)
   if n.beside then label_beside(pen, n, label)
   elseif n.class == 'label' then
     x, y = place_of_label(pen, n, x, y)
-    pen:stroke(depth, 'tnlabel', label, x, y - n.rise, S.tex(n.text))
+    pen:name(depth, label, x, y, n.rise, n.text)
     names_of_legs(pen, n, n.sty.label)
   end
 end

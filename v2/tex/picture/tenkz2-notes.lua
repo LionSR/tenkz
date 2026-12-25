@@ -71,7 +71,10 @@ function write.region(pen, n)
   local tint = n.look.tint
   local outline = tint or n.look.tone == 'hollow' and 'note' or nil     -- a frame is a remark in ink
   local style = chain(pen.st.sty.remark, ground(pen, n, tint, outline), n.sty.tensor)
-  pen:stroke(Pen.BACK - w * h, 'tnregion', style, path)      -- the larger, the further back
+  -- the larger, the further back; but where two of them overlap the borders of both are seen
+  pen:stroke(Pen.BACK - w * h, 'tnregion', chain(style, 'draw=none'), path)
+  pen:stroke(Pen.BACK, 'tnregion', chain(style, 'fill=none'), path)
+  pen:cover(b)
   if n.text == '' then return end
   local side = Pen.side(n.look.label or 'below')
   local function edge(d, lo, hi) return d > 0 and hi or d < 0 and lo or (lo + hi) / 2 end
@@ -107,6 +110,7 @@ function write.face(pen, n)
   end
   local tint = n.look.tint or 'gray'
   local style = chain(pen.st.sty.remark, ground(pen, n, tint), n.sty.tensor)
+  pen:cover(G.bounds(q))
   pen:stroke(Pen.BACK, 'tnface', style, path .. '--cycle')
   for i, t in ipairs(n.at) do                      -- on a torus the tensor may stand elsewhere
     if t and not Space.same(t.middle, n.corners[i]) then
@@ -134,7 +138,7 @@ local function in_gap(frame, p)
   return q
 end
 
--- a cut across the wires, or an arrow from one site to another
+-- a cut across the wires, which spares the names of tensors, or an arrow from one site to another
 local function line(pen, n)
   local st, frame = pen.st, pen.frame
   local arrow = n.look.remark == 'arrow'
@@ -147,7 +151,9 @@ local function line(pen, n)
   if d[1] == 0 and d[2] == 0 then d = { 0, 1 } end
   a = { a[1] - extend * d[1], a[2] - extend * d[2] }
   b = { b[1] + extend * d[1], b[2] + extend * d[2] }
-  pen:line(line_style(pen, n), G.polyline { a, b })
+  for _, s in ipairs(arrow and { { a, b } } or G.segment_outside(a, b, pen.names, M.text.air / 2)) do
+    pen:line(line_style(pen, n), G.polyline(s))
+  end
   local p = (a[2] > b[2]) == up and a or b         -- the text stands at one end, or along the line
   if wide then p = { (a[1] + b[1]) / 2, a[2] } end
   pen:text(p, up and SIDE.above or SIDE.below, n.text, { style = text_style(n) })
