@@ -4,9 +4,10 @@ A path is a file or a folder with all that is in it; without one it is  blueprin
 those that it inputs, so far as they are among the paths.
 
 A label  eq:...  in a  tnmath  is an equation of the text, which both can cite.  Any other label is a letter that is
-known only in the formulas of its  tntensors .  Within another one a  tnmath  would take a page too many, and every
-later formula of its  tntensors  would be a wrong one.
+known only in the formulas of its  tntensors ,  \tninline  among them.  Within another one a  tnmath  would take a
+page too many, and every later formula of its  tntensors  would be a wrong one.
 """
+import os
 import pathlib
 import re
 import sys
@@ -15,7 +16,10 @@ SOURCES = "blueprint/src"
 COMMENT = re.compile(r"(?<!\\)((?:\\\\)*)%.*")
 INPUT = re.compile(r"\\(?:input|include)\s*\{([^}]*)\}")
 TENSORS = re.compile(r"(?=\\begin\{tntensors\})")
-FORMULA = re.compile(r"\\begin\{tnmath\}(.*?)\\end\{tnmath\}", re.S)
+BRACED = r"(?:[^{}\\]|\\.)*"
+for _ in range(9):                                                             # braces within braces
+    BRACED = rf"(?:[^{{}}\\]|\\.|\{{{BRACED}\}})*"
+FORMULA = re.compile(rf"\\begin\{{tnmath\}}(.*?)\\end\{{tnmath\}}|\\tninline\s*\{{({BRACED})\}}", re.S)
 LABEL = re.compile(r"\\label\{([^}]*)\}")
 CITED = re.compile(r"\\(eq|c|C)?ref\{([^}]*)\}")
 
@@ -25,25 +29,24 @@ class Sources:
 
     def __init__(self, files):
         self.lines = {file: COMMENT.sub(r"\1", file.read_text(encoding="utf-8")).split("\n") for file in files}
-        self.named = {part: file for file in files for part in self.names(file)}
-        parts = {part for file in files for line in self.lines[file] for part in self.inputs(line)}
+        self.at = {str(file.resolve()): file for file in files}
+        parts = {part for file in files for line in self.lines[file] for part in self.inputs(file, line)}
         self.whole = [file for file in files if file not in parts]
 
-    @staticmethod
-    def names(file):
-        """What an  \\input  may call this file, from whatever folder"""
-        path = file.resolve().with_suffix("").parts
-        return ["/".join(path[start:]) for start in range(1, len(path))]
-
-    def inputs(self, line):
-        names = (name.strip().removeprefix("./").removesuffix(".tex") for name in INPUT.findall(line))
-        return [self.named[name] for name in names if name in self.named]
+    def inputs(self, file, line):
+        """The files that a line of this file inputs.  TeX runs in a folder above it: the uppermost one that fits."""
+        names = INPUT.findall(line)
+        folders = names and [*reversed(file.resolve().parents)]
+        for name in names:
+            name = f"{os.path.normpath(name.strip()).removesuffix('.tex')}.tex"
+            tried = (os.path.normpath(folder / name) for folder in folders)
+            yield from [self.at[path] for path in tried if path in self.at][:1]
 
     def document(self, file, within=()):
         """The lines of a file, each with its place, and behind a line those of the files that it inputs"""
         for number, line in enumerate(self.lines[file], 1):
             yield line, f"{file.name}:{number}"
-            for part in self.inputs(line):
+            for part in self.inputs(file, line):
                 if part not in (*within, file):
                     yield from self.document(part, (*within, file))
 
@@ -71,7 +74,7 @@ def remarks(text):
     around = FORMULA.sub(lambda m: re.sub(r"[^\n]", " ", m[0]), text)
     known, start = {}, 0
     for scope in TENSORS.split(text):
-        formulas = [(start + m.start(1), m[1]) for m in FORMULA.finditer(scope)]
+        formulas = [(start + m.start(m.lastindex), m[m.lastindex]) for m in FORMULA.finditer(scope)]
         own, cited = letters(labels, formulas), letters(citations, formulas)
         yield from ((at, "a tnmath within a tnmath") for at, formula in formulas if r"\begin{tnmath}" in formula)
         yield from ((at, f"a tnmath cites {label}, which is not a label of one")

@@ -9,7 +9,7 @@ printf '%s\n' '\input{macros/letters}' >macros/common.tex
 printf '%s\n' '\newcommand{\C}{\mathbb{C}}' >macros/letters.tex
 cat >print.tex <<'EOT'
 \documentclass{report}
-\usepackage{amsmath,tnmath}
+\usepackage{tnmath}
 \input{macros/common}
 \begin{document}
 \input{\blueprintcontent}
@@ -72,12 +72,15 @@ cat >several.tex <<'EOT'
 \begin{tnmath}
   \[ \tn{ A } = \tn{ B } \label{a} \] \[ \tn{ B } = \tn{ C } \label{b} \] \[ \tn{ A } = \tn{ C } \by{\cref{a, b}} \]
 \end{tnmath}
-See
+See \tninline{ \tn{ \{ A \} } \ \eqref{a} } and
 \cref{eq:first,b}.
 EOT
 python3 "$here/blueprint/check_pictures.py" several.tex >said && fail 'a letter that the text cites is not found'
 [ "$(cat said)" = "several.tex:5: the text cites b, a letter within a tnmath: call it eq:b
 1 files, 1 remarks" ] || { cat said; fail 'a citation of several labels is read wrongly'; }
+mkdir -p nested; echo 'Nothing.' >nested/several.tex; echo '\input{several}' >all.tex
+python3 "$here/blueprint/check_pictures.py" all.tex nested/several.tex several.tex >said
+grep -q '^several.tex:5: the text cites b' said || { cat said; fail 'a file of the same name in another folder is taken'; }
 "$here/blueprint/typeset_chapter.sh" out one two >said 2>&1 || { cat said; fail 'the print version is not set'; }
 grep -q 'chapter.pdf (2 pages)' said && ! grep -q 'Warning\|^!' said || { cat said; fail 'the print version is wrong'; }
 has() { grep -qF "$2" "out/$1" || fail "$3"; }
