@@ -61,7 +61,6 @@ local function read_port(o)
   if body then s, p.arrow = body, mark end
   local side, count, which = S.leg(s)
   s, p.count, p.which = side, count or '*', which
-  if s:sub(-1) == '!' then s, p.count = S.trim(s:sub(1, -2)), 1 end
   for _, d in ipairs(S.split(s, '|')) do p.alt[#p.alt + 1] = S.trim(d) end
   p.name = p.alt[1]
   return p
@@ -157,15 +156,14 @@ function W.apply(w, n, list, own)
     local way = Space.is_direction(word or k)
     local mine = n.words and n.words[k]            -- a word only things of this kind know
     if o.style and not (way or PART[k] or LOOK[k]) then unknown(w, n, o) end
-    local inside, style = false, o.style
+    local inside, style, side, count, which = false, o.style, S.leg(k)
     --  in[inside]=x  is a name in the tensor
     if way and style then inside, style = S.take(style, 'inside') end
     if style then
-      local side, _, which = S.leg(k)              -- up*2[red]  is a look of all legs there
-      local whose = way and not which and side or k
+      local whose = way and not which and side or k     -- up*2[red]  is a look of all legs there
       n.sty[whose] = chain(n.sty[whose], style)
     end
-    if way and (own or not o.style) then
+    if way and (own or count or not o.style) then
       n.asked[#n.asked + 1] = { dir = k, value = v, inside = inside, style = style }
     elseif way then -- the style of a leg the tensor may have, kept in n.sty
     elseif mine then n.look[k] = v or true

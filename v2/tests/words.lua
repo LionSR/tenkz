@@ -65,6 +65,7 @@ local LEGS = {
   { 'up*2', '', 'up_2[green]', '', 'green' }, { 'up', 'up_1[blue]', '', 'blue', '' },
   { 'up*2, up_2[red]', '', '', '', 'red' }, { 'up*2, up_1[red]', 'up_2[blue]', '', 'red', 'blue' },
   { 'up*2[red]', 'up_2[blue]', 'up_2[green]', 'red', 'red,blue,green' }, { 'up_2', 'up_2[blue]', '', 'blue' },
+  { 'up', 'up![blue]', '', 'blue' }, { 'up', '', 'up!', '' }, { 'up', 'up[red]', 'up!', 'red' },
   { 'up_{1,2}[red]', 'up[blue]', 'up_1[green]', 'red,blue,green', 'red,blue' }, { 'up', '', 'up*2[green]', 'green', 'green' },
 }
 local Picture = require_tenkz 'picture'

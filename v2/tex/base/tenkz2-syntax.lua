@@ -185,9 +185,11 @@ function S.take(list, word)
 end
 
 -- ---------------------------------------------------------------- legs
--- up  is a side,  up*3  three legs there,  up*  one for every line and  up_{1,4}  the first and the fourth:
--- the word, how many, and which.
+-- up  is a side,  up*3  three legs there,  up*  one for every line,  up!  one in all and  up_{1,4}  the first
+-- and the fourth: the word, how many, and which.
 function S.leg(text)
+  local alone = text:match '^(.-)%s*!$'
+  if alone then return alone, 1 end
   local word, count = text:match '^(.-)%s*%*%s*(.*)$'
   if word then return word, count == '' and '*' or tonumber(count) or S.fail(
     '%s*%s:  %s*3  is three legs, and  %s_{3}  the third one', word, count, word, word) end

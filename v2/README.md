@@ -180,7 +180,8 @@ picture has the same network, and a proof the same meaning, under every sheet.
 | option | meaning |
 |---|---|
 | `trace`, `trace=y`, `trace=xy` | close the rows, the columns, both |
-| `periodic=xy` | the ends are neighbours too, drawn as stubs |
+| `trace=y_2`, `trace={x_1, y_{2,3}}` | close the second column alone, a partial trace; the first row and two columns |
+| `periodic=xy`, `periodic=x_2` | the ends are neighbours too, drawn as stubs |
 | `time=up` | the way in which the sides `in` and `out` of a type point: `right` `left` `up` `down` |
 | `empty=wire` | wires run on through empty cells, along the time |
 | `left=none`, `closed` | hide the open legs of one side, of all sides but above and below |
@@ -635,7 +636,7 @@ A **braid** is a word: `s_i` crosses the strands i and i+1, `t_i` too, without s
 and joins them, `\cap_i` begins two strands and `\cup_i` ends them; any other letter is a gate that begins at strand
 i, as wide as it is declared (else 2). Powers and inverses are what they say, also of `( ... )`. Letters that do not meet
 stand beside each other, `\\` begins a new row. `strands=4` or `strands={red,,blue}` says how many there are and how
-they look, `trace` closes them.
+they look, `trace` closes them and `trace=y_{2,3}` the last two of three.
 
 A **tree** is a formula with brackets: `(a b)^\mu_c` joins a and b to c in the vertex mu, and there may be more than
 two in a bracket. After `\to` it is split again into a tree with the same root, then fused from the same leaves, and so

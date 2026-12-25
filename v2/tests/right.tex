@@ -83,6 +83,14 @@
 \begin{tnproof} \sum_{s=1}^g \sum_t \delta_{st} a_s \tn{C_t} \by{} \sum_{t=1}^g a_t \tn{C_t} \end{tnproof}
 % a range may depend on another variable
 \begin{tnproof} \sum_{s=1}^g \sum_{t=1}^s a_t \tn{C_s} \by{} \sum_{u=1}^g \sum_{v=1}^u a_v \tn{C_u} \end{tnproof}
+% a trace over one of several systems, spelled with a bent wire, and in two steps
+\begin{tnproof} \tn[trace=y_2]{ \rho : gate, wide=2 }
+  \by{} \tn{ | & \cap & \\ \rho : gate, wide=2 & & | \\ | & \cup & } \end{tnproof}
+\begin{tnproof} \tn[trace=y_1]{ \rho : gate, wide=3 \\ T : gate & | & | }
+  \by{} \tn{ \cap & & | & | \\ | & \rho : gate, wide=3 & & \\ | & T : gate & | & | \\ \cup & & | & | } \end{tnproof}
+\begin{tnproof} \tn[trace=y_{1..2}]{ T : gate & | \\ \rho : gate, wide=2 & }
+  \by{} \tn[trace=y]{ T : gate & | \\ \rho : gate, wide=2 & } \by{} \tn[trace=y]{ \rho : gate, wide=2 \\ T : gate & | } \end{tnproof}
+\begin{tnproof} \tn[trace=x_2]{ A & B \\ \bar A & \bar B } \by{} \tn[trace=x_2]{ A & B \\ \bar A & \bar B & - } \end{tnproof}
 % it begins with zero, which is no picture
 \begin{equation} \tn{P & X & Q} = 0 \label{nothing} \end{equation}
 \begin{tnproof} 0 \by{\eqref{nothing}} \tn{P & X & Q} \end{tnproof}

@@ -383,11 +383,28 @@ function Frame:is_table() return self.flat and not self.free[1] and not self.fre
 local function loops(frame)
   frame.looped, frame.loop_side = {}, frame:free_side(frame.net.nodes, 1)
   if not frame.flat then return end
-  for a in pairs(frame.net.traced) do
-    for _, n in ipairs(frame.net.nodes) do for _, l in ipairs(n.legs) do
-      if l.wrap == a then frame.looped[a] = true end
-    end end
+  for _, n in ipairs(frame.net.nodes) do for _, l in ipairs(n.legs) do
+    if l.looped then frame.looped[l.wrap] = true end
+  end end
+end
+
+-- The side on which the loop of the column at x goes: where it passes behind fewer tensors, then where
+-- fewer columns are open, and else on the right.  So the trace over the first of two systems leaves the
+-- second alone.
+function Frame:side_of_column(x)
+  local behind, open = 0, 0                        -- how many more there are on the right than on the left
+  for _, n in ipairs(self.net.nodes) do
+    if n.lo[1] < x + EPS and n.hi[1] > x - EPS then
+      behind = behind + (n.hi[1] >= x + 1 - EPS and 1 or 0) - (n.lo[1] <= x - 1 + EPS and 1 or 0)
+    end
+    for _, l in ipairs(n.legs) do
+      if not (l.to or l.hidden) and Space.axis(l.dir) == self.V then
+        local at = Space.place(l)[1] - x
+        open = open + (at > EPS and 1 or at < -EPS and -1 or 0)
+      end
+    end
   end
+  return (behind > 0 or behind == 0 and open > 0) and -1 or 1
 end
 
 -- The side on which a loop along an axis goes past some tensors: where fewer of their legs are.

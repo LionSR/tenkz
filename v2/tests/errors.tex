@@ -60,6 +60,10 @@
 \tn{A : dashed, line width=1pt, draw=teal, opacity=.5, rounded corners, red!50}
 \tn{A : red!50 & \bullet : red!50 & B : bond[->, teal], label[scale=.8]=below}
 \tn[trace=up]{ A }                    % the option trace of a picture has no value up
+\tn[trace=yo]{ A }                    % trace=yo: there is no axis o
+\tn[trace=y_3]{ \rho : gate, wide=2 }  % trace=y_3: column 3 has no two open ends
+\tn[trace={x_1, y_1}]{ \rho : gate }    % trace=x_1: row 1 has no two open ends
+\braid[trace=y_1]{ s_1 s_2 }          % trace=y_1: only the last strands of a braid can be closed, like trace=y_3
 \tn[closed=3]{ A }                    % the option closed of a picture has no value 3
 \tn{ A : rotate=left }                 % rotate=left is not a number
 \tn{ \pair B \at (1,1) }             % only options stand between a word and \at: B

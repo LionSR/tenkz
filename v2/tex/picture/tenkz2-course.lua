@@ -51,7 +51,7 @@ end
 
 -- ---------------------------------------------------------------- the loop of a trace
 -- is the wire at the leg l closed by a loop?
-function Course.is_loop(frame, l) return frame.flat and l.wrap and frame.net.traced[l.wrap] or false end
+function Course.is_loop(frame, l) return frame.flat and l.looped or false end
 
 -- how far the tensor of a leg reaches, if it stands beyond the table or is joined to itself
 local function beyond(l, axis)
@@ -67,10 +67,12 @@ local function loop(frame, l, m)
   if l.dir[axis] < 0 then return loop(frame, m, l):reversed() end
   local level = axis == 1
   local along, lines = frame.R[axis], frame.R[level and frame.V or 1]
-  local i = floor(Space.place(l)[level and frame.V or 1] + .5)
+  local at = Space.place(l)[level and frame.V or 1]
+  local i = floor(at + .5)
   local several = lines.last > lines.first
-  -- a column is closed on its right, the first of several rows above, the others below
-  local side = not level and 1 or not several and frame.loop_side or i == lines.last and 1 or -1
+  -- the first of several rows is closed above, the others below
+  local side = i == lines.last and 1 or -1
+  if not level then side = frame:side_of_column(at) elseif not several then side = frame.loop_side end
   local outer = i == lines.last or i == lines.first
   local off = outer and M.trace.outer or M.trace.inner
   local u = lines.at(i) + side * ((lines.room(i) or frame.size) / 2 + off)

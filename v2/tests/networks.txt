@@ -74,6 +74,7 @@ braiding | 1511.08090 | One string above the other: a pair of anyons on a cylind
 braiding | 1511.08090 | Two strings of operators cross at a tensor of their own: 25 things, 40 wires, 20 ends, 6b18a1d7
 braiding | 1905.02167 | A braid on a torus: a line around each of the two cycles: 36 things, 70 wires, 2 ends, 400e6e91
 braiding | 2-category | A ribbon is twisted by a full turn, and two ribbons are braided: 3 things, 2 wires, 6 ends, 8a50554a
+braiding | Markov trace | The last strand is closed: the crossing becomes a kink, which is a factor: 26 things, 27 wires, 12 ends, b5885745
 braiding | Temperley--Lieb | The relations of the generators: 11 things, 8 wires, 20 ends, 219dfb2a
 braiding | category | The snake identities: 9 things, 6 wires, 6 ends, 06faecee
 braiding | cond-mat/0010440 | A swap gate for fermions where two lines cross: 3 things, 0 wires, 8 ends, a00fa81f
@@ -560,7 +561,7 @@ rfp | 1606.00608 | The structure of a fixed point: a sum of products, up to an i
 rfp | 1606.00608 | The tensor of a plane and the state it makes: 13 things, 17 wires, 31 ends, 2c365d50
 rfp | 1606.00608 | The tensor of the boundary: ket over bra, and their bonds on one side joined: 2 things, 2 wires, 6 ends, 123f2119
 rfp | 1606.00608 | The transfer operator of a column, ket above bra: 8 things, 10 wires, 20 ends, 5e0de803
-rfp | 1606.00608 | The two channels of a pure state: a site is added and turned, or turned and traced out: 16 things, 17 wires, 6 ends, b4c00e14
+rfp | 1606.00608 | The two channels of a pure state: a site is added and turned, or turned and traced out: 9 things, 10 wires, 6 ends, 208d66f9
 rfp | 1606.00608 | Zero correlation length: the trace over one site leaves the transfer matrix as it was: 3 things, 4 wires, 4 ends, 9eadf725
 rmp | 2011.12127 (1) | A matrix product state with open ends: 5 things, 4 wires, 4 ends, d641d1a7
 rmp | 2011.12127 (2) | A uniform state on a ring, and with a boundary matrix: 9 things, 9 wires, 6 ends, f17a062d
@@ -699,7 +700,7 @@ trees | MERA | Three layers of a scale invariant network: 15 things, 18 wires, 8
 trees | Yang--Baxter | Three lines cross in two ways: 12 things, 12 wires, 12 ends, 38ec9e39
 trees | braid | A braid relation: 12 things, 12 wires, 12 ends, 78fe61cd
 trees | category | Three-leg vertices around a ring: 6 things, 6 wires, 6 ends, 7831f447
-trees | partial trace | Reduced state of two parties: 1 things, 0 wires, 4 ends, bcb62f26
+trees | partial trace | Reduced state of two parties: 2 things, 2 wires, 4 ends, a94587cd
 trees | snake | The snake identity: 3 things, 1 wires, 4 ends, 4f97c327
 trees | swap | A permutation of tensor factors: 7 things, 3 wires, 12 ends, 06eef13d
 trees | tree tensor network | A binary tree without labels: 15 things, 14 wires, 17 ends, 601f2fc6

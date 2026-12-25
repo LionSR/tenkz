@@ -8,7 +8,7 @@
 --
 --   leg     .curve              the path of its wire
 --   piece   .path .style .depth
---           .starts .ends       does it start, or end, at a tensor?
+--           .starts .ends       does it start, or end, at the outline of a tensor?
 --           .of .loop .cuts     see  weave
 --           .matrix             the matrix in its middle, if one stands on a bent wire
 --   stroke  the same, for neighbours that look the same
@@ -79,6 +79,9 @@ local function stubs(pen, l, m, style)
   write_on(pen, l, m, nil, style)
 end
 
+-- a tensor that is only text has no outline, and a wire ends before it as at an open end
+local function outlined(node) return node.kind == 'tensor' and node.look.shape ~= 'plain' end
+
 local function between(pen, l, m)
   local style = chain(l.style, m.style ~= l.style and m.style or nil)
   local loop = Course.is_loop(pen.frame, l)
@@ -89,7 +92,7 @@ local function between(pen, l, m)
   write_at_end(pen, l, path)
   write_at_end(pen, m, path:reversed())
   return { path = path, style = style, depth = loop and Pen.WIRE - .5 or depth_of(pen, l), of = l.piece,
-           loop = loop, starts = l.node.kind == 'tensor', ends = m.node.kind == 'tensor' }
+           loop = loop, starts = outlined(l.node), ends = outlined(m.node) }
 end
 
 -- The direction in which a wire goes at its open end.  A piece without a length goes on from
@@ -114,7 +117,7 @@ local function open_end(pen, l)
     local by = l.written_by or {}
     pen:text(l.e, Pen.straighten(outward(pen, l, path)), l.label, { style = by.label_style })
   end
-  return { path = path, style = l.style, depth = depth, of = l.piece, starts = l.node.kind == 'tensor' }
+  return { path = path, style = l.style, depth = depth, of = l.piece, starts = outlined(l.node) }
 end
 
 local function inward(l) return { -l.d[1], -l.d[2] } end
