@@ -1,0 +1,42 @@
+% Circuits with tenkz2: rows are wires, a cell is a gate, controls find their gates.
+\documentclass{article}
+\usepackage{tnexample}
+\tndeclare[circuit]{u,o}{op, wide=2}
+\begin{document}
+\begin{example}{Teleportation: a wire is classical after its measurement}
+\circuit{ |\psi\rangle & \bullet & H & \meter & & \bullet : right=none & \\
+  |0\rangle & \oplus & & \meter & \bullet : right=none & & \\ |0\rangle & & & & X & Z & |\psi\rangle }
+\end{example}
+\begin{example}{An identity of circuits}
+\circuit{ & \bullet & \\ & \bullet & \\
+  & \oplus & } = \circuit{ & & \bullet & & \bullet & \bullet & \\
+  & \bullet & \oplus & \bullet & \oplus & & \\ & V & & V^\dagger & & V & }
+\end{example}
+\begin{example}{Phase estimation: one gate on several wires, a register as a bundle}
+\circuit{ |0\rangle & H & & & \bullet & \mathrm{QFT}^\dagger : tall=3 & \meter \\
+  |0\rangle & H & & \bullet & & & \meter \\
+  |0\rangle & H & \bullet & & & & \meter \\ |u\rangle : right=/n & & U & U^2 & U^4 & & }
+\end{example}
+\begin{example}{Fourier transform}
+\circuit{ & H & R_2 & R_3 & & & & \times & \\ & & \bullet & & H & R_2 & & & \\
+  & & & \bullet & & \bullet & H & \times & }
+\end{example}
+\begin{example}{Measuring a check of weight four}
+\circuit{ |+\rangle & \bullet & \bullet & \bullet & \bullet & H & \meter \\
+  d_1 : qubit & \oplus & & & & & \\ d_2 : qubit & & \oplus & & & & \\
+  d_3 : qubit & & & \oplus & & & \\ d_4 : qubit & & & & \oplus & & }
+\end{example}
+\begin{example}{Magic state injection}
+\circuit{ |\psi\rangle & \oplus & \meter & \bullet \\ |T\rangle & \bullet & & S X & }
+\end{example}
+\begin{example}{An error spreads}
+\circuit{ & \bullet & X : red & \bullet & X : red & \\ & \oplus & & \oplus & X : red & }
+\end{example}
+\begin{example}{Time upward: a column is a wire. The past of one gate}
+\circuit[upward]{ u & & o & & u & \\ & u & & u & & \\ u & & u & & u & \\ : region \past o }
+\end{example}
+\begin{example}{Bricks by a rule, and what one of them can reach}
+\circuit[upward]{ : wide=2 \at (x,y) \for x=1..9, y=1..4 \where mod(x+y,2)=0 \\
+  A : wide=2, red \at (5,1) \\ : region, blue \future A }
+\end{example}
+\end{document}

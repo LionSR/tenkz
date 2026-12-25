@@ -1,0 +1,24 @@
+## 2112.09091 | Two fusion trees and the move between them
+\tree{ ((a b)_i c)_j } = \sum_k F\; \tree{ (a (b c)_k)_j }
+## 2112.09091 | Trees with labels and arrows
+\tree[wire[>]]{ (\alpha \beta)_\gamma }
+## 2112.09091 | A tree with free sites
+\graph[type=node]{ i : gray, (-1,1)=\alpha, (1,1)=\beta & \\ & l : gray, (1,1)=\gamma, down=\delta \\ \wire i, l }
+## MERA | Three layers of a scale invariant network
+\tndefine{\layer}[1]{ \coarse{#1} | & u & & u & & u & & | \\ \coarse{#1} w & & w & & w & & w & } \tndeclare{u}{gate, wide=2} \tndeclare{w}{isometry} \tn{ \layer{1} \\ \coarse{2} | & u & & | \\ \coarse{2} w & & w & \\ \coarse{4} \rho : state, wide=2 & }
+## tree tensor network | A binary tree without labels
+\tn{ \coarse{2^k} : isometry \at (2*x-1,-k) \for k=0..3, x=1..2^(3-k) }
+## 1511.08090 | A line with a loop
+\tn{ : split & - & : fuse \\ & - & } = \tn{ - : wide=3 }
+## category | Three-leg vertices around a ring
+\tn[circle]{ \mu : mps \for x=1..6 }
+## Yang--Baxter | Three lines cross in two ways
+\braid{ R_1 R_2 R_1 } = \braid{ R_2 R_1 R_2 }
+## braid | A braid relation
+\braid{ t_1 t_2 t_1 } = \braid{ t_2 t_1 t_2 }
+## snake | The snake identity
+\tn{ (  & \\ & ) } = \tn{ - }
+## swap | A permutation of tensor factors
+\tn{ : perm={2,3,1} & & \\ A : gate & B : gate & C : gate } = \tn{ B : gate & C : gate & A : gate }
+## partial trace | Reduced state of two parties
+\rho_A = \tn{ \rho_{AB} : gate, wide=2 & }

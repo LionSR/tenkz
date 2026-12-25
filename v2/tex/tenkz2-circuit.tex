@@ -1,0 +1,37 @@
+% tenkz2, circuits: rows are wires, a cell is a gate, time runs to the right; or columns are wires and
+% time runs up or down.  A gate has a leg `in' and a leg `out' on every wire that it covers.
+\tntype{op}         {in, out}[shape=box, tint=orange]
+%   controls  joined to a gate of its column; `equal' to another of its kind; target: chosen first
+%   \oplus  adds to a digit and  \ominus  subtracts, which is the same for a qubit
+\tntype{control}    {in, out}[shape=dot, controls, passes]
+\tntype{opencontrol}{in, out}[shape=ring, controls, passes]
+\tntype{not}        {in, out}[shape=oplus, target]
+\tntype{exchange}   {in, out}[shape=swap, controls=equal]
+%   a qubit that nobody looks at any more
+\tntype{discard}    {in}[shape=earth]
+%   the name of a wire at its end, and a place without a wire
+\tntype{qubit}      {out|in}[shape=plain]
+\tntype{none}       {}[shape=joint]
+\tntype{measurement}{in, out}[shape=meter, controls=none, out[classical]]
+\tndeclare[circuit]{\bullet}{control}
+\tndeclare[circuit]{\circ}{opencontrol}
+\tndeclare[circuit]{\oplus}{not}
+\tndeclare[circuit]{\ominus}{not, shape=ominus}
+\tndeclare[circuit]{\times}{exchange}
+\tndeclare[circuit]{\ground}{discard, label=none}
+\tndeclare[circuit]{\meter}{measurement, label=none}
+\tndeclare[circuit]{M_X,M_Y,M_Z}{measurement, shape=box}
+%   a letter of a product of Pauli operators that is measured, and noise;  noise=.01  is its rate
+\tntype{pauli}      {in, out}[shape=round]
+\tntype{fault}      {in, out}[shape=round, tint=red]
+\providecommand\meter{\mathrm{M}}
+\tnshape[.85x.85, round]{oplus}{\path[tnshape,sharp corners,fill=paper] circle[radius=.5*\tnw]; \draw[tnink] (-.5*\tnw,0)--(.5*\tnw,0) (0,-.5*\tnh)--(0,.5*\tnh);}
+\tnshape[.85x.85, round]{ominus}{\path[tnshape,sharp corners,fill=paper] circle[radius=.5*\tnw]; \draw[tnink] (-.5*\tnw,0)--(.5*\tnw,0);}
+\tnshape[.5x.5]{swap}{\draw[tnink] (-.5*\tnw,-.5*\tnh)--(.5*\tnw,.5*\tnh) (-.5*\tnw,.5*\tnh)--(.5*\tnw,-.5*\tnh);}
+\tnshape[.7x1]{earth}{\draw[tnink] (-.5*\tnw,-.5*\tnh)--(-.5*\tnw,.5*\tnh) (-.1*\tnw,-.3*\tnh)--(-.1*\tnw,.3*\tnh)
+  (.3*\tnw,-.1*\tnh)--(.3*\tnw,.1*\tnh);}
+\tnshape[2x1.5]{meter}{\path[tnshape] (-.5*\tnw,-.5*\tnh) rectangle (.5*\tnw,.5*\tnh);
+  \draw[tnink] (-.32*\tnw,-.22*\tnh) arc[start angle=165,end angle=15,radius=.33*\tnw] (0,-.27*\tnh)--(.24*\tnw,.3*\tnh);}
+
+\tnlayout{circuit}{scope=circuit, type=op, empty=wire, gap=.65, rowgap=.42}
+\tnlanguage{\circuit}{circuit}

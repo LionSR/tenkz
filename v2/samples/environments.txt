@@ -1,0 +1,16 @@
+\tndeclare{M,M^l,M^r,M^c}{mps, physical[double]}  \tndeclare{\bar M,\bar M^l,\bar M^r,\bar M^c}{mps, physical[double]}
+\tnlayout{layers}{O[round], O[bond[double]], O[physical[double]]}
+## 2110.12726 (18) | A gauge transformation that makes a transfer matrix Hermitian: a matrix on every leg
+\tn[peps]{ \bar A } = \tn[lattice]{ & Y & \\ X^{-1} & A : peps & X \\ & Y^{-1} & }
+## 2110.12726 (27) | A row of the double layer between two boundary states
+\langle\Psi_{\bar M}|T|\Psi_M\rangle = \cdots \tn[layers]{ M & M & M \\ O & O & O \\ \bar M & \bar M & \bar M } \cdots
+## 2110.12726 (34) | The fixed point equation for the tensor in the centre
+\cdots \tn[layers]{ M^l & M^c & M^r \\ O & O & O \\ \bar M^l : right=none & | & \bar M^r : left=none } \cdots = \lambda\; \tn{ M^c : down }
+## 2110.12726 (52) | The environment on the left is a fixed point of the channel
+\tn[layers]{ G^l : block, tall=3 & M^r \\ & O \\ & \bar M^r } = \tn{ G^l : block, tall=3, right*, right_2[double] \\ \\ }
+## 2110.12726 (54) | An expectation value; a dashed box says that an operator is between the layers
+s_0 = \tn[layers]{ G^l : block, tall=3 & M^c & G^r : block, tall=3 \\ & O & \\ & \bar M^c & \\ : region, hollow, dashes \on (2,2) }
+## 2110.12726 (56) | A geometric series of the channel in the direction of a row
+s_x(k) = e^{ik}\; \tn[layers]{ G^l : block, tall=3 & M^c \\ & O \\ & \bar M^c \\ : region, hollow, dashes \on (2,2) } \left( 1 - e^{ik}\; \tn[layers]{ M^r \\ O \\ \bar M^r } \right)^{\!-1} \tn[layers]{ M^c & G^r : block, tall=3 \\ O & \\ \bar M^c & \\ : region, hollow, dashes \on (1,2) } + \mathrm{h.c.}
+## 1809.06747 (50) | The norm of an excited state: a site, its four corners and the environments on all sides
+\tn[lattice, corner[diamond, hollow]]{ & \rho : block, hollow, wide=3, front* & & & \\ \rho : block, hollow, tall=3, right* & : corner & | & : corner & \rho : block, hollow, tall=3, left* \\ & - & O : site & - & \\ & : corner & | & : corner & \\ & \rho : block, hollow, wide=3 & & & }

@@ -1,0 +1,139 @@
+-- tenkz2, tensors: what stands at the places that layout has found.
+local S = require_tenkz 'syntax'
+local W = require_tenkz 'world'
+local Space = require_tenkz 'space'
+local G = require_tenkz 'geometry'
+local Pen = require_tenkz 'pen'
+local M = require_tenkz 'measure'
+local Tensor = {}
+local abs, min = math.abs, math.min
+local num, pt, unit, chain = G.num, G.pt, G.unit, W.chain
+local SIDE = Pen.SIDE
+
+-- ---------------------------------------------------------------- tensors
+local function fill_of(pen, n)
+  local tint = n.look.tint or n.bend and 'orange' or 'gray'
+  if n.def.solid then                            -- black, or the full colour that was asked for
+    return n.tinted and tint ~= 'none' and 'fill=' .. tint .. ',draw=' .. tint or ''
+  end
+  local fill = Pen.fill(n.look, tint, n.tinted and pen.st.asked or pen.st.colour)
+  return chain(fill, Pen.outline(n.look))
+end
+
+-- Each of these draws a shape at some depth and returns the place of its text.
+-- a union of boxes: the text stands in the largest of them
+local function union(pen, n, depth, style)
+  local V, best, area = pen.frame.V, n, 0
+  for _, b in ipairs(n.boxes or {}) do
+    local k = (b.hi[1] - b.lo[1] + 1) * (b.hi[V] - b.lo[V] + 1)
+    if k > area then best, area = b, k end
+  end
+  local p = pen.frame:point(Space.middle(best))
+  pen:stroke(depth, 'tnoutline', style, n.contour)
+  return p[1], p[2]
+end
+
+local function polygon(pen, n, depth, style)
+  local c, t = {}, n.turn or { 1, 0, 0, 1 }
+  for i, q in ipairs(n.points) do
+    c[i] = { n.x + t[1] * q[1] + t[3] * q[2], n.y + t[2] * q[1] + t[4] * q[2] }
+  end
+  pen:stroke(depth, 'tnoutline', style, G.polyline(c) .. '--cycle')
+  return n.x + n.tx, n.y + n.ty
+end
+
+local function shape(pen, n, depth, style)
+  local turn = 'rotate=' .. num(n.look.rotate or 0)
+  local lean = (n.look.lying or n.def.lying) and pen.frame.E[pen.frame.V]
+  if lean then turn = 'cm={1,0,' .. num(lean[1]) .. ',' .. num(lean[2]) .. ',(0,0)}' end
+  pen:stroke(depth, 'tnshapeat', style, n.shape, n.x, n.y, n.w, n.h, turn)
+  return n.x, n.y
+end
+
+-- The side on which the label has the shortest way to a free place, the first of them, and that way.  What
+-- closes a leg has its label where the leg points.
+local AROUND = { SIDE.below, SIDE.above, SIDE.upright, SIDE.upleft, SIDE.downright, SIDE.downleft, SIDE.right,
+                 SIDE.left }
+local function empty_side(pen, n)
+  local best, least
+  local ahead = n.cap and { { -n.cap.d[1], -n.cap.d[2] } } or {}
+  for _, side in ipairs(table.move(AROUND, 1, #AROUND, #ahead + 1, ahead)) do
+    local way = pen:clearance(Pen.edge(n, side), side, n.text, 'T', n)
+    if way == 0 then return side, 0 end
+    if not least or way < least then best, least = side, way end
+  end
+  return best, least
+end
+
+local function label_beside(pen, n, style)
+  local side, way = nil, 0
+  if n.beside == 'auto' then side, way = empty_side(pen, n) else side = Pen.side(n.beside) end
+  local how = { size = 'T', style = style, off = M.text.label + way }
+  pen:text(Pen.edge(n, side), side, n.text, how)
+end
+
+-- The label stands in the middle of its tensor; between names of legs it moves aside, and if a wire passes
+-- there it stands beside it.
+local function place_of_label(pen, n, x, y)
+  if n.label_at then
+    local p, middle = pen.frame:point(n.label_at), pen.frame:point(Space.middle(n))
+    x, y = x + p[1] - middle[1], y + p[2] - middle[2]
+  end
+  return x + (n.shift or 0), y
+end
+
+local function names_of_legs(pen, n, style)
+  for _, l in ipairs(n.legs) do if l.inner then
+    pen:text(l.p, { -l.d[1], -l.d[2] }, l.inner, { style = chain('text=label', style) })
+  end end
+end
+
+-- the outline of a tensor, and what is in it; gives the place of its text
+local function body(pen, n, depth, style)
+  return (n.outline and union or n.points and polygon or shape)(pen, n, depth, style)
+end
+
+-- A corner like that of the tensor, further inside, on the side of the leg that  mark  names: the outline,
+-- made smaller, in a quarter of the plane.  Both arms are as long as half the shorter side.
+local INSIDE = { [false] = .62, [true] = .8 }      -- is there a text within the mark?
+local function sign(x) return x > .1 and 1 or x < -.1 and -1 or 0 end
+local function mark(pen, n, depth)
+  if n.outline then S.fail('%s  has no shape in which there is a place for a mark', n.text) end
+  local d, k = pen.frame:toward(Space.middle(n), n.mark), INSIDE[n.text ~= '' and not n.beside]
+  local w, h, a, b, points = k * n.w, k * n.h, sign(d[1]), sign(d[2]), {}
+  for i, q in ipairs(n.points or {}) do points[i] = { k * q[1], k * q[2] } end
+  local small = setmetatable({ w = w, h = h, points = n.points and points }, { __index = n })
+  local arm = min(w, h) / 2
+  local x, y = n.x + a * (w / 2 - arm), n.y + b * (h / 2 - arm)
+  pen:stroke(depth, 'tnquarter', '', x, y, math.deg(math.atan(b, a)), w + h)
+  body(pen, small, depth, 'fill=none,rounded corners=.3*\\tncorner em')
+  pen:put(depth, '\\tnwhole ')
+end
+
+local function tensor(pen, n)
+  local style = chain(fill_of(pen, n), pen.st.sty.tensor, n.sty.tensor)
+  local depth, label = pen:depth_of(n), chain(pen.st.sty.label, n.sty.label)
+  -- a label stands on its tensor, or on the paper like a note, or has itself the colour of the tensor
+  if n.def.text and n.tinted then label = chain('text=' .. n.look.tint, label)
+  elseif n.def.text or n.beside or n.look.tone == 'hollow' then label = chain('text=note', label) end
+  local x, y = body(pen, n, depth, style)
+  if n.mark then mark(pen, n, depth) end
+  if n.beside then label_beside(pen, n, label)
+  elseif n.class == 'label' then
+    x, y = place_of_label(pen, n, x, y)
+    pen:stroke(depth, 'tnlabel', label, x, y - n.rise, S.tex(n.text))
+    names_of_legs(pen, n, n.sty.label)
+  end
+end
+
+-- all tensors with their labels
+function Tensor.draw(pen)
+  for _, n in ipairs(pen.net.nodes) do
+    if n.dots then
+      local drop = n.text == '\\vdots' and M.cell.vdrop or M.cell.drop
+      pen:stroke(Pen.NODE, 'tnlabel', 'text=note', n.x, n.y - drop, n.text)
+    elseif n.kind ~= 'wire' and not n.look.hidden then tensor(pen, n) end
+  end
+end
+
+return Tensor

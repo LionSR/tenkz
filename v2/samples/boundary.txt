@@ -1,0 +1,32 @@
+\tndeclare{P}{peps}
+\tndeclare{\bar P}{peps, down}
+\tndefine{\lid}[1]{ : face, gray, ellipse \face (#1+.1,-2)..(#1+1.1,2) }
+\tndefine{\cylinder}[1]{ : face, gray, clear \face {p(.4,t) \for t=-90..90..10}, {p(#1+.6,-t) \for t=-90..90..10} \\ \wire {p(x,t) \for t=-90..90..10} : smooth \for x=1..#1 \\ \wire p(.4,k), p(#1+.6,k) \for k=-60..60..30 \\ : node, square, blue \at p(x,k) \for x=1..#1, k=-60..60..30 }
+## 1103.3427 Fig. 1 | A projected entangled-pair state on a cylinder, and its left half with the bonds along the cut
+\tn[let={p(x,t)=(x-.5*cos(t),2*sin(t))}]{ \cylinder{7} \\ \lid{7} } \qquad \tn[let={p(x,t)=(x-.5*cos(t),2*sin(t))}]{ \cylinder{4} \\ \lid{4} \\ \wire p(4,k), p(5.8,k) \for k=-60..60..30 \\ \alpha_{j} : text \at p(6.3,90-30*j) \for j=1..5 }
+## 1103.3427 Fig. 12 | The toric code: X and Z on the plaquettes of a checkerboard, one tensor for each shaded one
+\code{ \for x=1..4, y=1..4 \\ X : blue \face (x,y)..(x+1,y+1) \for x=1..3, y=1..3 \where mod(x+y,2)=0 \\ Z : paper \face (x,y)..(x+1,y+1) \for x=1..3, y=1..3 \where mod(x+y,2)=1 } \to \tn[lattice]{ P : left=\alpha_4, right=\alpha_2, back=\alpha_1, front=\alpha_3, up=i }
+## 1210.5601 Fig. 1(b) | The symmetry of a topological tensor acts on its bonds only
+\tn[lattice]{ A : peps } = \tn[lattice]{ & Z & \\ Z & A : peps & Z \\ & Z & }
+## 1210.5601 Fig. 1(h) | A flux through the cylinder is a string along it
+\tn[lattice]{ P \for x=1..6, y=1..4 \\ Z : dot \along (.5,2.5), (6.5,2.5) }
+## 1309.4596 Fig. 1(b) | A term of the Hamiltonian between the two layers acts on the boundary
+\tn[peps]{ P \at (x,y,1) \for x=1..4, y=1..3 \\ \bar P \at (x,y,2) \for x=1..4, y=1..3 \\ v : gate, wide=2, red \at (2,2,1.5) }
+## 1309.4596 Fig. 2 | The columns of a cylinder as a chain: transfer operators, their fixed point, one term v
+\tn{ \bar B & \cdots & \bar B & \bar B & \bar B & \cdots & \bar B \\ | & & v : gate, wide=2, red & & | & & | \\ B & \cdots & B & B & B & \cdots & B \\ \mathbb E^\ell : brace, above \on (1,3)..(2,3) \\ \mathbb E_v : brace, above \on (3,3)..(4,3) \\ \rho_{\mathrm{fp}} : cut, above \on (5.5,.6)..(5.5,3.4) }
+## 1709.07691 Fig. 1 | A region of a plane of tensors, and one of them
+\tn[lattice]{ P \for x=1..4, y=1..4 \\ A : region, gray \on (1,1)..(4,4) } \qquad \tn[lattice]{ T : peps, left=j_1, back=j_2, right=j_3, front=j_4, up=k }
+## 1709.07691 Figs. 2, 6 | The bulk is contracted: a state of the boundary, or a power of the transfer operator
+\tn{ \bar A & \bar A & \bar A & \bar A & \bar A \\ A & A & A & A & A } = \tn{ \rho_{\partial A} : box, tall=2, left*2, right*2 & \\ & } = \mathbb E^5
+## 1709.07691 Fig. 2 | The same for a region of the plane
+\rho_{\partial A} = \tn[peps]{ P \at (x,y,1) \for x=1..4, y=1..3 \\ \bar P \at (x,y,2) \for x=1..4, y=1..3 }
+## 1709.07691 Figs. 3, 4 | Three regions in a row, and the parts of their boundaries
+\tn{ : face, gray, clear \face (0,0)..(9,4) \\ \wire (3,0), (3,4) \\ \wire (6,0), (6,4) \\ A : text \at (1.5,2) \\ B : text \at (4.5,2) \\ C : text \at (7.5,2) \\ \wire (3.9,-.2), (-.2,-.2), (-.2,4.2), (3.9,4.2) : red, heavy \\ a : text, red \at (-.5,2) \\ \wire (5.1,-.2), (9.2,-.2), (9.2,4.2), (5.1,4.2) : green, heavy \\ b : text, green \at (9.5,2) \\ \wire (3.9,.2), (3.2,.2), (3.2,3.8), (3.9,3.8) : blue, heavy \\ d : text, blue \at (3.5,2) \\ \wire (5.1,.2), (5.8,.2), (5.8,3.8), (5.1,3.8) : orange, heavy \\ c : text, orange \at (5.5,2) \\ \wire (3.9,y), (5.1,y) : violet, heavy \for y=0,4 \\ z : text, violet \at (4.5,y) \for y=-.5,4.5 }
+## 1709.07691 Fig. 5 | Two projectors that share B are nearly the one for all three regions; at the ends, the inverse of the boundary state
+\tn{ (\Delta & A & A & A & A & \Delta) & & \\ & \bar A : down & \bar A : down & \bar A : down & \bar A : down & & & \\ & & (\Delta & A & A & A & A & \Delta) \\ & & & \bar A : down & \bar A : down & \bar A : down & \bar A : down & } \approx \tn{ (\Delta & A & A & A & A & A & A & \Delta) \\ & \bar A : down & \bar A : down & \bar A : down & \bar A : down & \bar A : down & \bar A : down & }
+## 1709.07691 Fig. 7 | Pulling through: the operator on the boundary of AB passes the tensors of A
+\tn[lattice]{ P \for x=1..6, y=1..3 \\ J \along (.5,.5)..(6.5,3.5) \\ B : region, gray \on (4,1)..(6,3) } = \tn[lattice]{ P \for x=1..6, y=1..3 \\ B : region, gray \on (4,1)..(6,3) \\ J \along (3.5,.5)..(6.5,3.5) }
+## 1210.5601 Fig. 5(b) | Singlets of three on the triangles, and a projector on every site of the kagome lattice
+\graph[let={v(k)=(60*k+30:2), w(k)=(60*k+30:3.6), a(k)=(3*v(k)+2*v(k+1))/5, b(k)=(2*v(k)+3*v(k+1))/5}]{ \wire {v(k) \for k=1..6}, cycle : green, heavy \\ \wire v(k), w(k) : green, heavy \for k=1..6 \\ \bullet : green, name=p_{k} \at a(k) \for k=1..6 \\ \bullet : green, name=q_{k} \at b(k) \for k=1..6 \\ : band, red \on p_{k}--q_{k} \for k=1..6 }
+## 1902.05100 Fig. 2 | A column of the plane is unzipped: the centre moves one column to the right
+\tndefine{\zip}[1]{ : band, red \on (1.5,5)--(1.5,#1+1)--(2,#1)--(2,1) \\ : block, dot, left, right \at (x,y) \for x=1..2, y=1..#1 \\ : block, dot, left, right \at (1.5,y) \for y=#1+1..5 \\ \wire (x,y), (x,y+1) \for x=1..2, y=1..#1-1 \\ \wire (x,#1), (1.5,#1+1) \for x=1..2 \\ \wire (1.5,y), (1.5,y+1) \for y=#1+1..4 } \tn{ : band, red \on (1,1)--(1,5) \\ : block, dot, left, right \for x=1, y=1..5 \\ \wire (1,y), (1,y+1) \for y=1..4 } = \tn{ \zip{1} } = \tn{ \zip{3} } = \tn{ : band, red \on (2,1)--(2,5) \\ : block, dot, left, right \for x=1..2, y=1..5 \\ \wire (x,y), (x,y+1) \for x=1..2, y=1..4 }

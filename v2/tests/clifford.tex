@@ -1,0 +1,8 @@
+\documentclass{article}
+\usepackage{tenkz2}
+% Every kind of operation that a circuit of FTQCLean has; tests/lean.sh sends these to Lean and back.
+\begin{document}
+\[ \gates{ H(1); S(2); \bullet(1) \oplus(3) \\ \bullet(2) \bullet(3); X(1); Y(2); Z(3) \\ \meter(1); M_X(2); M_Y(3) } \]
+\[ \gates{ {X : pauli}(1) {Z : pauli}(2) {Y : pauli}(4); H(3) \\ {-Z : pauli}(2) {Z : pauli}(3) \\ {-X : pauli}(1) } \]
+\[ \gates[wires={a,b,c}]{ \sqrt{X}(a); S^\dagger(b); \bullet(a) Y(c); \times(b) \times(c); \sqrt{ZZ}(a,b); R_x(\pi)(c) } \]
+\end{document}

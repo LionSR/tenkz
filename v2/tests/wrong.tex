@@ -1,0 +1,87 @@
+% Every step here is false or badly typed; tests/run.sh expects each to be refused.
+\documentclass{article}\usepackage{amsmath,tenkz2}
+\tndeclare{A,B}{mps}\tndeclare{u}{gate}
+\begin{document}
+\begin{align}
+  \tn{u \\ A} &= \tn{V & A & V^\dagger} \label{pull} \\
+  \tn{V^\dagger & V} &= \tn{-} \label{unitary}
+\end{align}
+% V V = 1 is not what unitarity says
+\begin{tnproof} \tn{V & V} \by{\eqref{unitary}} \tn{-} \end{tnproof}
+% the symmetry moved to the wrong side
+\begin{tnproof} \tn{u \\ A} \by{\eqref{pull}} \tn{V^\dagger & A & V} \end{tnproof}
+% V^T in place of V^\dagger
+\begin{tnproof} \tn{V^T & V} \by{\eqref{unitary}} \tn{-} \end{tnproof}
+% isotopy does not exchange two matrices
+\begin{tnproof} \tn{X & Y} \by{} \tn{Y & X} \end{tnproof}
+% an open leg disappears
+\begin{tnproof} \tn{A & A} \by{} \tn{A} \end{tnproof}
+% transposing a trace of three matrices reverses their order
+\begin{tnproof} \tn[trace]{X & Y & Z} \by{} \tn[trace]{X & Z & Y} \end{tnproof}
+% with three legs the dagger is a part of the name, and A is another tensor
+\begin{align} \tn{K^\dagger : left,right,up} &= \tn{L : left,right,up} \label{star} \end{align}
+\begin{tnproof} \tn{K : left,right,up} \by{\eqref{star}} \tn{\bar L : left,right,up} \end{tnproof}
+% true for the ring, false for the open chain
+\begin{align} \tn{B} &= \tn{X & A & X^{-1}} \label{gauge} \\ \tn{X^{-1} & X} &= \tn{-} \label{inverse} \end{align}
+\begin{tnproof} \tn{B & \cdots & B} \by{\eqref{gauge}, \eqref{inverse}} \tn{A & \cdots & A} \end{tnproof}
+% a braid is not the exchange, not its inverse, and its square is not 1
+\begin{tnproof} \tn{ \times : over & } \by{isotopy} \tn{ \times & } \end{tnproof}
+\begin{tnproof} \tn{ \times : over & } \by{isotopy} \tn{ \times : under & } \end{tnproof}
+\begin{tnproof} \tn{ \times : over & \\ \times : over & } \by{isotopy} \tn{ | & | \\ & } \end{tnproof}
+% two lines that are linked are not pulled apart
+\begin{tnproof} \braid{ s_1^2 } \by{isotopy}
+  \braid[strands=2]{} \end{tnproof}
+% a line over a vertex does not come out under it
+\begin{tnproof} \tn{ \wire (0,4), v, (4,4) \\ : point, name=v \at (2,2) \\ \wire v, (2,0) \\ \wire (0,.8), (4,.8) : over } \by{isotopy}
+  \tn{ \wire (0,4), v, (4,4) \\ : point, name=v \at (2,2) \\ \wire v, (2,0) \\ \wire (0,3.2), (4,3.2) : under } \end{tnproof}
+% what a line over a tensor does is not said by any equation
+\begin{tnproof} \tn{ A & B \\ a : over \along (.5,1), (2.5,1) } \by{isotopy} \tn{ A & B } \end{tnproof}
+% an isometry has an inverse on one side only, whichever of the two is drawn on top
+\tndeclare{W}{isometry}\tndeclare{\bar W}{coisometry}
+\begin{align} \tn{ \bar W & \\ W & } &= \tn{ | } \label{isometry} \end{align}
+\begin{tnproof} \tn{ W & \\ \bar W & } \by{\eqref{isometry}} \tn{ | & | } \end{tnproof}
+\begin{tnproof} \tn{ \bar W : isometry & \\ W : coisometry & } \by{\eqref{isometry}} \tn{ | } \end{tnproof}
+% sums of pictures with factors
+\tndeclare{C,D}{mps}\tnvar{s,t}
+\begin{align}
+  \tn{Q & P} &= 0 \label{zero} \\
+  \lambda \tn{X} &= \lambda \tn{Y} \label{scaled} \\
+  \tn{C_t \\ D_s : up} &= \delta_{st} \tn{ ) & ( \\ & } \label{delta} \\
+  \sum_{s=1}^g a_s \tn[trace]{C_s} &= \sum_{t=1}^g b_t \tn[trace]{C_t} \label{rings} \\
+  \tn{E} + \tn{F} &= \tn{G} + \tn{H} \label{total}
+\end{align}
+\begin{tnproof} \tn{X} \by{} \tn{X} + \tn{X} \end{tnproof}
+\begin{tnproof} \frac12 \tn{X} \by{} \tn{X} - \tn{X} \end{tnproof}
+\begin{tnproof} \tn{P & Q} \by{\eqref{zero}} 0 \end{tnproof}
+% lambda may be zero
+\begin{tnproof} \tn{X} \by{\eqref{scaled}} \tn{Y} \end{tnproof}
+\begin{tnproof} \lambda \tn{\bar X} \by{\eqref{scaled}} \lambda \tn{\bar Y} \end{tnproof}
+% one term of a sum is not another
+\begin{tnproof} \tn{E} \by{\eqref{total}} \tn{G} \end{tnproof}
+% a gate that is unitary in time need not be so in space, and its conjugate is not its transpose
+\begin{align}
+  \tn[diagonal]{ \ulcorner & U : brick \\ \bar U : brick & \lrcorner } &= \tn[diagonal]{ : wires={left-up, down-right} } \label{time}
+\end{align}
+\begin{tnproof}[diagonal] \tn{ U : brick & \urcorner \\ \llcorner & \bar U : brick } \by{\eqref{time}} \tn{ : wires={left-down, up-right} } \end{tnproof}
+\begin{tnproof}[diagonal] \tn{ U : brick & \\ & \bar U : brick } \by{} \tn{ \bar U : brick & \\ & U : brick } \end{tnproof}
+% s is not t
+\begin{tnproof} \tn{C_t \\ D_s : up} \by{\eqref{delta}} \tn{ ) & ( \\ & } \end{tnproof}
+\begin{tnproof} a_t \tn{-} \by{\eqref{delta}} \sum_{s} a_s \tn{C_t : left=@x, right=@x \\ D_t : up} \end{tnproof}
+% a sum is not one of its terms, nor a sum over another range
+\begin{tnproof} \sum_{s=1}^g \tn{C_s} \by{} \tn{C_s} \end{tnproof}
+\begin{tnproof} \sum_{s=1}^{h} a_s \tn[trace]{C_s} \by{\eqref{rings}} \sum_{s=1}^{h} b_s \tn[trace]{C_s} \end{tnproof}
+\begin{tnproof} a_s \tn[trace]{C_s} \by{\eqref{rings}} b_s \tn[trace]{C_s} \end{tnproof}
+% a delta says nothing about an index that may lie outside of the range
+\begin{tnproof} \sum_{s=1}^2 \delta_{s3} \tn{A} \by{} \tn{A} \end{tnproof}
+\begin{tnproof} \sum_{s=1}^g \delta_{st} \tn{C_s} \by{} \tn{C_t} \end{tnproof}
+\begin{tnproof} \sum_{s=1}^g \sum_{t=1}^h \delta_{st} \tn{C_s} \by{} \sum_{s=1}^g \tn{C_s} \end{tnproof}
+% a range that depends on another variable is not one that does not
+\begin{tnproof} \sum_{s} \sum_{t=1}^s a_t \tn{A} \by{} \sum_{u} \sum_{t=1}^s a_t \tn{A} \end{tnproof}
+\begin{tnproof} \sum_{s} \sum_{t=1}^s \delta_{st} a_t \tn{A} \by{} \sum_{t=1}^t a_t \tn{A} \end{tnproof}
+% entries of matrices
+\begin{equation}
+  \begin{pmatrix} \tn{E} & \tn{F} \\ \tn{G} & \tn{H} \end{pmatrix} = \begin{pmatrix} \tn{K} & * \\ & \tn{L} \end{pmatrix} \label{entries}
+\end{equation}
+\begin{tnproof} \tn{F} \by{\eqref{entries}} 0 \end{tnproof}
+\begin{align} \tn{E} &\by{\eqref{entries}} \tn{L} \\ \tn{H} &\by{\eqref{entries}} \tn{K} \end{align}
+\end{document}

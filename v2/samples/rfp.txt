@@ -1,0 +1,52 @@
+\tndeclare{A,A_j,\tilde A,B,C}{mps}\tndeclare{M,\tilde M,M_\alpha,K,\mathcal K}{mpo}\tndeclare{U}{isometry}\tndeclare{U^\dagger}{coisometry}
+\tndeclare{l_k,l_h,l_l}{mpo, right=none}\tndeclare{r_k,r_h,r_l}{mpo, left=none}\tndeclare{X,Y,Z}{matrix}\tndeclare{T,\bar T}{peps}\tndeclare{V,V^\dagger}{block, left, right, orange}
+## 1606.00608 | A tensor, and the state of a ring of them
+\langle i_1 \cdots i_N | V \rangle = \tn[trace]{ A : up=i_1 & A : up=i_2 & \cdots & A : up=i_N }
+## 1606.00608 | Blocking: a tensor for several sites
+\tn{ \coarse{4} C } = \tn{ B & B & B & B }
+## 1606.00608 | A renormalization fixed point: two sites are one site and an isometry
+\tn{ A & A } = \tn{ U & \\ \coarse{2} A } \qquad \tn{ U^\dagger & \\ A & A } = \tn{ \coarse{2} A }
+## 1606.00608 | The same as a flow between one site and two
+\diagram{ \tn{ A } & \tn{ A & A } \\ U \wire (1,1), (2,1) \\ U^\dagger \wire (2,1), (1,1) }
+## 1606.00608 | The normal form of a fixed point: a pair of entangled states between neighbours, and an isometry on each site
+\tn{ A } = \tn{ & & U^\dagger & & \\ X & \Lambda & \lrcorner & \llcorner & X^{-1} } \qquad
+\tn[trace]{ U^\dagger & & & U^\dagger & & & \cdots & U^\dagger & \\ \lrcorner & \llcorner & \Lambda & \lrcorner & \llcorner & \Lambda & \cdots & \lrcorner & \llcorner }
+## 1606.00608 | The canonical form with its sectors: the lines j and q are copied, never changed
+\tn{ X : mps, orange, wide=2 & & A_j : mpo & X^{-1} : mps, orange, wide=2 & \\ \bullet & + & \bullet & \bullet & + \\ - & \bullet & - & - & \bullet }
+## 1606.00608 | A density operator from a pure state: the ancilla is contracted
+\tn{ M } = \tn{ A : mpo \\ \bar A : mpo, up[dashes] }
+## 1606.00608 | Zero correlation length: the trace over one site leaves the transfer matrix as it was
+\tn{ M : trace } = \tn{ M : trace & M : trace }
+## 1606.00608 | A fixed point of density operators: channels lead from one site to two and back
+\diagram{ \tn{ M } & \tn{ M & M } \\ \mathcal T \wire (1,1), (2,1) \\ \mathcal S \wire (2,1), (1,1) } \qquad
+\diagram{ \tn{ \mathcal K & \mathcal K } & \tn{ \mathcal K & \mathcal K & \mathcal K } \\ \mathcal T \wire (1,1), (2,1) \\ \mathcal S \wire (2,1), (1,1) }
+## 1606.00608 | The two channels of a pure state: a site is added and turned, or turned and traced out
+\mathcal T(X) = \tn[upward]{ U : gate, wide=2 & \\ X : gate & e : state \\ & \bar e : state \\ U^\dagger : gate, wide=2 & } \qquad
+\mathcal S(Y) = \tn[upward]{ & \cap & \\ U^\dagger : gate, wide=2 & & \\ Y : gate, wide=2 & & \\ U : gate, wide=2 & & \\ & \cup & }
+## 1606.00608 | The structure of a fixed point: a sum of products, up to an isometry
+\tn{ \mathcal K } = \bigoplus_k \; \tn{ U^\dagger & \\ l_k & r_k \\ U & } \qquad \eta_{k,h} = \tn{ r_h & l_k } \ge 0
+## 1606.00608 | The channels act in the middle: a pair of factors is traced out, others are prepared
+\diagram{ \bigoplus_{k,h} \tn{ l_k & r_k & l_h & r_h } \\ \bigoplus_{k,h} a_k b_h \; \tn{ l_k & r_h } \\ \bigoplus_{k,l,h} \tn{ l_k & r_k & l_l & r_l & l_h & r_h } \\ \mathcal T_0 \wire (1,3), (1,2) \\ \mathcal T_2 \mathcal T_1 \wire (1,2), (1,1) }
+## 1606.00608 | An inverse on the physical legs leaves two bent wires
+\tn{ A^{-1} : mps, down \\ A } = \tn{ ) & ( \\ & } \qquad
+\tn{ K^{-1} : mpo, down*2 \\ K : up*2 } = \tn{ ) & | & ( \\ & | & }
+## 1606.00608 | Projectors on the sectors: different ones give zero
+\tn{ P_j : gate \\ \mathcal K_i : mpo \\ P_{j'} : gate } = 0 \qquad \tn{ \mathcal K_y : mpo \\ \mathcal K_x : mpo } = 0 \quad (x \ne y)
+## 1606.00608 | The operator of a boundary: the column is closed
+O_L(M) = \tn[trace=y]{ M \\ M \\ \vdots \\ M }
+## 1606.00608 | A number: every tensor is traced and the row is closed
+d_\alpha = \tn[trace]{ M_\alpha : trace & \tilde M : trace & \cdots & \tilde M : trace }
+## 1606.00608 | Channels up to a gauge on the bonds
+\diagram{ \tn{ M } & \tn{ Y & M & M & Y^{-1} } \\ \tn{ Z & M & Z^{-1} } & \tn{ M & M } \\ \mathcal T \wire (1,2), (2,2) \\ \mathcal S \wire (2,1), (1,1) }
+## 1606.00608 | A site is added in the state P and turned
+\tn[upward]{ U : gate, wide=2 & \\ M & + \\ & P : gate \\ U^\dagger : gate, wide=2 & } = \tn{ M & M }
+## 1606.00608 | The tensor of a plane and the state it makes
+\tn[peps]{ T } \qquad \tn[peps]{ T \for x=1..4, y=1..3 }
+## 1606.00608 | The transfer operator of a column, ket above bra
+\tn[peps]{ T \at (1,y,1) \for y=1..4 \\ \bar T \at (1,y,0) \for y=1..4 }
+## 1606.00608 | A fixed point in the plane: unitaries on the bonds of two sites set one of them free
+\tn[peps]{ V^\dagger \on (1,1)..(1,2) \\ T \at (2,y) \for y=1..2 \\ V \on (3,1)..(3,2) } = \tn[peps]{ T : up[heavy] \at (2,2) \\ \phi : matrix \at (1,1) }
+## 1606.00608 | The tensor of the boundary: ket over bra, and their bonds on one side joined
+M = \tn[peps]{ T \at (1,1,1) \\ \bar T \at (1,1,0) \\ \wire T.left, \bar T.left \\ "ket" \on T.right \\ "bra" \on \bar T.right }
+## 1606.00608 | The property of the plane becomes that of the boundary: a site is traced out, or put in
+\diagram{ \tn[peps]{ T \at (1,y,1) \for y=1..2 \\ \bar T \at (1,y,0) \for y=1..2 \\ V \on (2,1,1)..(2,2,1) \\ V^\dagger \on (2,1,0)..(2,2,0) \\ \wire (1,y,1).left, (1,y,0).left \for y=1..2 } & \tn[peps]{ T \at (1,1,1) \\ \bar T \at (1,1,0) \\ \wire T.left, \bar T.left } \\ \mathcal S \wire (1,1), (2,1) \\ \mathcal T \wire (2,1), (1,1) }

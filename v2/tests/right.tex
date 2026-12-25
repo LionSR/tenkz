@@ -1,0 +1,89 @@
+% Steps that hold and are easy to get wrong; tests/run.sh expects each to be verified.
+\documentclass{article}\usepackage{amsmath,tenkz2}
+\begin{document}
+\begin{align}
+  \tn{A^\dagger : left,right,up} &= \tn{B : left,right,up} \label{star} \\[2pt]
+  \tn[closed]{A & -} &= \tn[closed]{B} \label{end} \\% not a \% sign
+  \tn{V & V^\dagger \\ V & V^\dagger} &= \tn{- \\ -} \label{two} \\
+  \tn{\bar V & V^T} &= \tn{-} \label{bar}
+\end{align}
+% with three legs the dagger is a part of the name
+\begin{tnproof} \tn{\bar{A^\dagger} : left,right,up} \by{\eqref{star}} \tn{\bar B : left,right,up} \end{tnproof}
+% a wire that leads to nothing is not there
+\begin{tnproof} \tn[closed]{A} \by{\eqref{end}} \tn[closed]{B & -}, \end{tnproof}
+% two wires of the law on one wire of the picture
+\begin{tnproof} \tn{V & V^\dagger : right=@x \\ V : left=@x & V^\dagger} \by{\eqref{two},
+  twice in one step} \tn{- : right=@x \\ - : left=@x} \end{tnproof}
+% the conjugate of a law
+\begin{tnproof} \tn{V & V^\dagger} \by{\eqref{bar}} \tn{-} \end{tnproof}
+% and once more from right to left
+\begin{tnproof} \tn{-} \by{\eqref{bar}} \tn{V & V^\dagger} \end{tnproof}
+% the conjugate of a law, drawn upside down
+\tndeclare{W}{isometry}\tndeclare{\bar W}{coisometry}
+\begin{align} \tn{ B : mps & B : mps } &= \tn{ W & \\ \coarse{2} B : mps } \label{fixed} \end{align}
+\begin{tnproof} \tn{ \bar B : mps, down & \bar B : mps, down } \by{\eqref{fixed}} \tn{ \coarse{2} \bar B : mps, down \\ \bar W & } \end{tnproof}
+% sums of pictures with factors
+\tndeclare{C,D}{mps}\tnvar{s,t}
+\begin{align}
+  \tn{-} &= \tn{P} + \tn{Q} \label{one} \\
+  \tn{Q & P} &= 0 \label{zero} \\
+  \lambda \tn{X} &= \tn{Y} \label{scaled} \\
+  2\,\tn{X} &= 2\,\tn{Z} \label{twice} \\
+  \tn{C_t \\ D_s : up} &= \delta_{st} \tn{ ) & ( \\ & } \label{delta} \\
+  \sum_{s=1}^g a_s \tn[trace]{C_s} &= \sum_{t=1}^g b_t \tn[trace]{C_t} \label{rings}
+\end{align}
+\begin{tnproof} \tn{P} \by{\eqref{one}, \eqref{zero}} \tn{P & P} \end{tnproof}
+\begin{tnproof} \tn{X} - \tn{P & X} \by{\eqref{one}} \tn{Q & X} \end{tnproof}
+\begin{tnproof} \tn{Q & P & X} \by{\eqref{zero}} 0 \end{tnproof}
+\begin{tnproof} \tfrac12 \tn{X} + \frac{1}{2}\tn{Z} \by{\eqref{twice}} \tn{Z} \end{tnproof}
+\begin{tnproof} \lambda^2 \tn{X & X} \by{\eqref{scaled}} \tn{Y & Y} \end{tnproof}
+\begin{tnproof} \bar\lambda \tn{\bar X} \by{\eqref{scaled}} \tn{\bar Y} \end{tnproof}
+% the name of a variable does not matter, and a sum over a delta has one term
+\begin{tnproof} \sum_{t=1}^g a_t \tn[trace]{C_t} \by{\eqref{rings}} \sum_{s=1}^g b_s \tn[trace]{C_s} \end{tnproof}
+\begin{tnproof} a_t \tn{-} \by{\eqref{delta}} \sum_{s} a_s \tn{C_s : left=@x, right=@x \\ D_t : up} \end{tnproof}
+\begin{tnproof} a_t \tn{-} \by{\eqref{delta}} \sum_{s} a_t \tn{C_t : left=@x, right=@x \\ D_s : up} \end{tnproof}
+% all equations from one to another
+\begin{tnproof} \lambda \tn{P & X} \by{\eqref{one}--\eqref{scaled}} \tn{P & P & Y} \end{tnproof}
+% the columns of an alignment are equations of their own
+\begin{align} \tn{E} &= \tn{F} & \tn{G} &= \tn{H} \label{pair} \end{align}
+\begin{tnproof} \tn{E & G} \by{\eqref{pair}} \tn{F & H} \end{tnproof}
+% so are the entries of a matrix; an empty one is zero, and * says nothing
+\begin{equation}
+  \begin{pmatrix} \tn{E & P} & \tn{F & P} \\ \tn{E & Q} & \tn{F & Q} \end{pmatrix}
+  = \begin{pmatrix} \tn{K} & * \\ & \tn{L} \end{pmatrix} \label{entries}
+\end{equation}
+\begin{tnproof} \tn{E} \by{\eqref{one}, \eqref{entries}} \tn{K & P^{-1}} + \tn{E & P} - \tn{K & P^{-1}} \end{tnproof}
+\begin{tnproof} \tn{E & P} + \tn{E & Q} + \tn{F & Q} \by{\eqref{entries}} \tn{K} + \tn{L} \end{tnproof}
+% a gate that stands on its corner: a conjugate below it has its outputs above, one beside it below
+\begin{align}
+  \tn[diagonal]{ \ulcorner & U : brick \\ \bar U : brick & \lrcorner } &= \tn[diagonal]{ : wires={left-up, down-right} } \label{time} \\
+  \tn[diagonal]{ U : brick & \urcorner \\ \llcorner & \bar U : brick } &= \tn[diagonal]{ : wires={left-down, up-right} } \label{space}
+\end{align}
+\begin{tnproof}[diagonal] \tn{ & \ulcorner & U : brick \\ \ulcorner & \bar U : brick & \lrcorner \\ U : brick & \lrcorner & : none }
+  \by{\eqref{time}} \tn{ U : brick } \end{tnproof}
+\begin{tnproof}[diagonal] \tn{ U : brick & \urcorner & \\ \llcorner & \bar U : brick & \urcorner \\ & \llcorner & U : brick }
+  \by{\eqref{space}} \tn{ U : brick } \end{tnproof}
+% every line of a display is checked, and one that begins with a relation goes on with the line before
+\begin{align}
+  \tn{E & X} &\by{\eqref{one}} \tn{E & P & X} + \tn{E & Q & X} \notag \\
+    &\by{\eqref{entries}} \tn{K & X} \label{chain} \\[3pt]
+  \tn{F & Q & X} &\by{\eqref{entries}} \tn{L & X}
+\end{align}
+\begin{tnproof} \tn{E & X & X} \by{\eqref{chain}} \tn{K & X & X} \end{tnproof}
+% a tensor that joins legs takes those that come, two here and not one for each row
+\begin{align} \tn{ A : fuse, left={a,b} & B : fuse, tall=3 \\ & \\ - : left=c & } &= \tn{ N : fuse, tall=3, left={a,b,c} \\ \\ } \label{join} \end{align}
+\begin{tnproof} \tn{ A : fuse, left={a,b} & B : fuse, tall=3, left*2 \\ & \\ - : left=c & } \by{\eqref{join}} \tn{ N : fuse, tall=3, left={a,b,c} \\ \\ } \end{tnproof}
+% a copy is what it stands for, wherever it is placed, and its names are its own
+\tndefine{\pair}[1]{ A : mps, name=l, left=a_{#1} & B : mps, right=b_{#1} }
+\begin{tnproof} \tn{ \pair{k} \at (1,2*k-1) \for k=1..2 }
+  \by{} \tn{ A : mps, left=a_1 & B : mps, right=b_1 \\ & \\ A : mps, left=a_2 & B : mps, right=b_2 } \end{tnproof}
+% a delta in a sum with a range: the other index has the same range, or stands for both
+\begin{tnproof} \sum_{s=1}^g \sum_{t=1}^g \delta_{st} a_s \tn{C_t} \by{} \sum_{u=1}^g a_u \tn{C_u} \end{tnproof}
+\begin{tnproof} \sum_{s=1}^g \delta_{st} a_s \tn{C_s} \by{} \sum_{u=1}^g \delta_{ut} a_t \tn{C_t} \end{tnproof}
+\begin{tnproof} \sum_{s=1}^g \sum_t \delta_{st} a_s \tn{C_t} \by{} \sum_{t=1}^g a_t \tn{C_t} \end{tnproof}
+% a range may depend on another variable
+\begin{tnproof} \sum_{s=1}^g \sum_{t=1}^s a_t \tn{C_s} \by{} \sum_{u=1}^g \sum_{v=1}^u a_v \tn{C_u} \end{tnproof}
+% it begins with zero, which is no picture
+\begin{equation} \tn{P & X & Q} = 0 \label{nothing} \end{equation}
+\begin{tnproof} 0 \by{\eqref{nothing}} \tn{P & X & Q} \end{tnproof}
+\end{document}

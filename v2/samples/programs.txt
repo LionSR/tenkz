@@ -1,0 +1,24 @@
+## teleportation | Operations in the order of time; two bits decide about the last ones
+\gates[wires={a,b,c}]{ H(b); \bullet(b) \oplus(c); \bullet(a) \oplus(b); H(a) \\ \meter(a); \meter(b); \bullet(b) X(c); \bullet(a) Z(c) }
+## Fourier transform | Every gate goes into the first column with room for it
+\gates{ H(x_1); R_2(x_1) \bullet(x_2); R_3(x_1) \bullet(x_3); R_4(x_1) \bullet(x_4); H(x_2); R_2(x_2) \bullet(x_3); R_3(x_2) \bullet(x_4); H(x_3); R_2(x_3) \bullet(x_4); H(x_4) }
+## Deutsch-Jozsa | The names of inputs and outputs stand in the box
+\circuit{ |0\rangle : right=/n & H^{\otimes n} & U_f : tall=2, in[inside]={x,y}, out[inside]={x,y\oplus f(x)} & H^{\otimes n} & \meter \\ |1\rangle & H & & & }
+## swap test | Two states are compared and then lost
+\gates{ |0\rangle(a); |\psi\rangle(b); |\phi\rangle(c); H(a); \bullet(a) \times(b) \times(c); H(a); \meter(a); \ground(b); \ground(c) }
+## a gate on wires that are apart | The wire between them passes over the box
+\gates{ U(1,3); H(2); V(2,4); W(1..4) }
+## Bell pair | A bent wire is a pair of qubits
+\circuit{ |\psi\rangle & \bullet & H & \meter & & \bullet : right=none & \\ ( & \oplus & & \meter & \bullet : right=none & & \\ & & & & X & Z & |\psi\rangle }
+## 1208.0928 Fig. 1 | One round of a check; a qubit is measured and prepared again
+\gates[wires={a,b,c,d,s}]{ |0\rangle(s) \\ \bullet(a) \oplus(s); \bullet(b) \oplus(s); \bullet(c) \oplus(s); \bullet(d) \oplus(s) \\ {\meter : bit=m_1}(s); |0\rangle(s) \\ \bullet(a) \oplus(s); \bullet(b) \oplus(s); \bullet(c) \oplus(s); \bullet(d) \oplus(s) \\ {\meter : bit=m_2}(s) }
+## products of Pauli operators | Two products are measured; a power of a gate waits for the sum of bits
+\gates{ {X : pauli, bit=a}(1) {X : pauli}(2) {Z : pauli}(3); {-Z : pauli, bit=b}(1) {Z : pauli}(2) \\ Z^{a+b}(3) }
+## T by a magic state | A power of a gate that is a power itself has brackets
+\gates[wires={q,m}]{ |T^\dagger\rangle(m); \bullet(q) \oplus(m); {\meter : bit=a}(m); {(S^\dagger)^{a}}(q) }
+## noise | Faults stand on the wires, their rates above them
+\gates{ H(1); {\mathcal D : fault, noise=p}(1); \bullet(1) \oplus(2); {\mathcal D : fault, noise=p_2}(1) {\mathcal D : fault}(2); {\meter : noise=q}(1); {\meter : noise=q}(2) }
+## read upward | The same text; only the option differs
+\gates[upward]{ U(1,3); H(2); V(2,4); \bullet(1) W(3,4) \\ \meter(1); \langle 0|(2); \bullet(1) X(3) }
+## one control for many | A logical operator that waits for a qubit
+\gates[wires={a,1,2,3,4,5}]{ H(a); \bullet(a) X(1) Z(2) Z(3) X(4); H(a); \meter(a) }

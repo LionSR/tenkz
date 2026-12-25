@@ -1,0 +1,100 @@
+% tenkz2, the core library: tensors without a meaning, remarks, shapes and themes.  Nothing in
+% the .tex files of tenkz2 is special: they use the public commands \tntype, \tndeclare,
+% \tnshape, \tnlayout and \tntheme, and may be copied and changed.
+
+% ------------------------------------------------------------------ types
+% Legs are directions: left right (x), back front (y), up down (z), upleft ..., or (1,2,0).
+%   a|b   the tensor may stand in several poses; it takes the one that contracts most
+%   up    one leg for every column the tensor covers;  up! one leg;  up*3 three legs
+\tntype{matrix}{left|up|back, right|down|front}[tint=orange]
+%   a block has a leg wherever a neighbour points at it; with \on it may have any form
+\tntype{block} {}[tint=blue, shape=box, auto]
+%   a copy tensor stands on a wire like a matrix, and takes every other wire that points at it
+\tntype{copy}  {left|up|back, right|down|front}[shape=dot, auto]
+%   node, point: legs come from \wire only; a point is small, its label stands beside
+\tntype{node}  {}[tint=blue, shape=round]
+\tntype{point} {}[shape=dot]
+\tntype{joint} {}[shape=joint]
+%   a vector at the end of a wire;  |0\rangle  and  \langle 0|  are ends without being told
+\tntype{end}   {out|in|right|left|up|down}[tint=orange]
+
+% ------------------------------------------------------------------ remarks
+% Types without legs that are drawn behind or in front of the network.  A "text" in quotes is
+% a text by itself, and a note when it says what it is \on.
+\tntype{text}  {}[remark=text]
+\tntype{region}{}[remark=region]
+\tntype{brace} {}[remark=brace]
+\tntype{span}  {}[remark=span, <->]
+\tntype{cut}   {}[remark=cut, red, dashes]
+\tntype{arrow} {}[remark=arrow, ->]
+\tntype{face}  {}[remark=face, gray]
+%   a note stands outside and points at tensors and wires; a badge is a small number on them
+\tntype{note}  {}[remark=note]
+\tntype{badge} {}[remark=badge]
+%   paint gives another style to tensors and wires that are there, a band lies behind them
+\tntype{paint} {}[remark=paint, red]
+\tntype{band}  {}[remark=band, red]
+%   what the next step of a proof replaces;  change=none  does not show it
+\tntype{change}{}[remark=region]
+\tikzset{
+  dashes/.style = {dash pattern=on .28em off .2em},
+  dots/.style = {dash pattern=on 0pt off .16em},
+  wavy/.style = {decorate, decoration={snake, amplitude=.09em, segment length=.62em}},
+  heavy/.style = {line width=2.4*\tnstroke em},
+}
+
+% ------------------------------------------------------------------ shapes
+% A list of points is a polygon; w and h are the width and height of the tensor.  Its label
+% stands in the middle and it grows until the label fits.  Anything else is TikZ code for a
+% box of \tnw by \tnh em around the origin.  Options say what a wire needs to know:
+%   dot      small, the label stands beside      AxB   the size in em, * as large as the cells
+%   round    the ends are half circles           ellipse
+%   lying    it lies in the plane of the picture, also in perspective
+%   text     nothing but the text, which gets the colour
+%   axis     its label stands on the axis, like the signs of a formula
+\tnshape{box}    {\path[tnshape] (-.5*\tnw,-.5*\tnh) rectangle (.5*\tnw,.5*\tnh);}
+\tnshape{sharp}  {\path[tnshape,sharp corners] (-.5*\tnw,-.5*\tnh) rectangle (.5*\tnw,.5*\tnh);}
+\tnshape[round]{round}{\path[tnshape,rounded corners={.499em*min(\tnw,\tnh)}] (-.5*\tnw,-.5*\tnh) rectangle (.5*\tnw,.5*\tnh);}
+\tnshape[ellipse]{ellipse}{\path[tnshape] ellipse[x radius=.5*\tnw,y radius=.5*\tnh];}
+\tnshape[text]{plain}{\path (-.5*\tnw,-.5*\tnh) rectangle (.5*\tnw,.5*\tnh);}      % nothing, but it takes its room
+\tnshape[text, axis]{formula}{\path (-.5*\tnw,-.5*\tnh) rectangle (.5*\tnw,.5*\tnh);}
+\tnshape{diamond}  {(-w/2,0), (0,h/2), (w/2,0), (0,-h/2)}
+\tnshape{tri-right}{(-w/2,h/2), (w/2,0), (-w/2,-h/2)}
+\tnshape{tri-left} {(w/2,h/2), (-w/2,0), (w/2,-h/2)}
+\tnshape{tri-up}   {(-w/2,-h/2), (0,h/2), (w/2,-h/2)}
+\tnshape{tri-down} {(-w/2,h/2), (0,-h/2), (w/2,h/2)}
+\tnshape{taper-right}{(-w/2,h/2), (w/2,h/2-.4), (w/2,.4-h/2), (-w/2,-h/2)}
+\tnshape{taper-left} {(w/2,h/2), (-w/2,h/2-.4), (-w/2,.4-h/2), (w/2,-h/2)}
+\tnshape{taper-up}   {(-w/2,-h/2), (.5-w/2,h/2), (w/2-.5,h/2), (w/2,-h/2)}
+\tnshape{taper-down} {(-w/2,h/2), (.5-w/2,-h/2), (w/2-.5,-h/2), (w/2,h/2)}
+\tnshape{leftnormal} {\path[tnshape] (-.5*\tnw,-.5*\tnh) -- (.5*\tnw-.5*\tnh,-.5*\tnh)
+  {[sharp corners] arc[start angle=-90,end angle=90,radius=.5*\tnh]} -- (-.5*\tnw,.5*\tnh) -- cycle;}
+\tnshape{rightnormal}{\path[tnshape] (.5*\tnw,.5*\tnh) -- (-.5*\tnw+.5*\tnh,.5*\tnh)
+  {[sharp corners] arc[start angle=90,end angle=270,radius=.5*\tnh]} -- (.5*\tnw,-.5*\tnh) -- cycle;}
+\tnshape[.24x*, solid]{bar}{\path[fill=ink,tnshape,rounded corners=.12em] (-.5*\tnw,.18-.5*\tnh) rectangle (.5*\tnw,.5*\tnh-.18);}
+\tnshape[dot]{dot}   {\path[fill=ink,tnshape,sharp corners] circle[radius=.5*\tnw];}
+\tnshape[0x0]{joint} {}
+\tnshape[dot]{bead}  {\path[tnshape,sharp corners,draw=none] circle[radius=.45*\tnw];}
+\tnshape[dot]{ring}  {\path[fill=paper,tnshape,sharp corners] circle[radius=.5*\tnw];}
+\tnshape[dot]{square}{\path[fill=ink,tnshape,sharp corners] (-.5*\tnw,-.5*\tnh) rectangle (.5*\tnw,.5*\tnh);}
+\tnshape[dot, lying]{tile}{\path[tnshape,sharp corners,draw=ink,fill=paper] (-.6*\tnw,-.45*\tnh) rectangle (.6*\tnw,.45*\tnh);}
+\tndeclare{\bullet}{copy}
+\tndeclare{\circ}{copy, ring}
+
+% ------------------------------------------------------------------ themes
+% Lengths are in em.  A tint is a percentage of a colour; type, name and cell choose which.
+% The palette has the colours by their names, and what is written with them:  label  on tensors,  note  on
+% paper,  reason  in a proof.  A sheet may have more colours; red stays some red in every sheet.
+% `asked' is the percentage of a colour that was asked for, if it is another one.  Every other
+% theme is a style sheet, a file  tenkz2-theme-NAME.tex .
+\tntheme{soft}{size=1.5, gap=.8, leg=.6, dot=.45, stroke=.05, rounding=.22, colour=17,
+  palette={ink=1F2933, label=1F2933, note=1F2933, paper=FFFFFF, reason=5B6673, ground=FFF0B8, groundline=E3C35A,
+           red=B8413A, blue=2C6FB0, green=3B8552, violet=7A55A8, orange=C9822B, yellow=F7BE2B,
+           gray=5B6673}}
+\tnset{theme=soft}
+
+% ------------------------------------------------------------------ the language of rows
+%   read upward or downward, where the wires run on through empty cells
+\tnlayout{upward}  {time=up, empty=wire, rowgap=.65}
+\tnlayout{downward}{time=down, empty=wire, rowgap=.65}
+\tnlanguage{\tn}{}

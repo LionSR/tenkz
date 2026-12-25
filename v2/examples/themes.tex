@@ -1,0 +1,40 @@
+% One paper, one style sheet: the same pictures under every sheet of tenkz2.
+%   \tnset{theme=litinski}      from here on; the pictures stay as they are
+\documentclass{article}
+\usepackage[a4paper,margin=1.4cm]{geometry}
+\usepackage{amsmath,amssymb,tenkz2}
+\tndeclare{A_L,A_C,A_R}{mps}
+\tndeclare{O}{mpo}
+\tndeclare{T}{site}
+\setlength\parindent{0pt}\pagestyle{empty}
+
+\newcommand\specimen{%
+  $\tn{ X & A_L & A_C & A_R \\ & O & O : red & O \\ & \bar A_L & \bar A_C & \bar A_R }$\hfill
+  $\tn[lattice]{ T \for x=1..3, y=1..3 \\ S : red \along (1,2), (2,2), (3,2) }$\hfill
+  $\circuit{ |0\rangle & H & \bullet & \meter \\ |0\rangle & & \oplus & R }$\hfill
+  $\tn[upward]{ U : gate, wide=2 \at (1,2) \\ U : gate, wide=2 \at (3,2) \\ U : gate, wide=2 \at (2,1) }$\hfill
+  $\code{ : surface \face (1,1)..(3,3) \\ \wire (1,2), (3,2) : red, heavy }$}
+\newcommand\sheet[2][]{{\tnset{theme=#2}#1\makebox[2.2cm][l]{\texttt{#2}}\specimen\par}\medskip}
+
+\begin{document}
+\subsection*{For every kind of paper}
+\sheet{soft}
+\sheet{ink}
+\sheet{compact}
+\sheet{dots}
+\sheet{print}
+\sheet{slides}
+\colorbox[HTML]{1B2028}{\parbox{\dimexpr\linewidth-2\fboxsep}{\color{white}\medskip\sheet{dark}}}
+\subsection*{After a series of papers}
+\sheet{rmp}
+\sheet{tangent}
+\sheet{handwaving}
+\sheet{brickwork}
+\sheet{dualunitary}
+\sheet{fusion}
+\sheet{stringnet}
+\sheet{algebra}
+\sheet{ghent}
+\sheet{fowler}
+\sheet{litinski}
+\end{document}

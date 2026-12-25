@@ -1,0 +1,30 @@
+\tnuse{lattices}
+\tntype{vertex}{left, right, back, front, up}[green]
+\tntype{link}{left|front, right|back, up}[blue]
+\tndeclare{A}{vertex}
+\tndeclare{B}{link}
+\tndeclare{C}{vertex, violet}
+\tndeclare{\Theta^p,\Theta^L,\Theta^R}{gate, red}
+\tndeclare{\Theta^l,\Theta^r,\Theta^d,\Theta^u}{matrix, red}
+\tndefine{\modes}{ \wire (-.25,0), (.25,0) \\ \wire (0,-.25), (0,.25) \\ : dot, red \at (0,0) \\ \circ \at (.25,0), (-.25,0), (0,.25), (0,-.25) \\ : region, ellipse, blue \on (-.2,-.2)..(.2,.2) }
+\tnlayout{house}{let={a=(0,3), b=(2,2.2), c=(-.2,1), d=(3,.2), e=(1,-.3)}}
+\tndefine{\arrows}{ \wire a, b : > \\ \wire b, c : > \\ \wire c, a : > \\ \wire b, d : > \\ \wire d, e : > \\ \wire c, e : > }
+
+## 1407.1025 Fig. 1(a), (b), (f) | Gauging on any graph: a state of matter, then a group element on every edge
+\graph[house]{ \bullet \at a, b, c, d, e \\ \arrows } \to \tn[house]{ A : node \at a, b, c, d, e \\ \arrows } \to \tn[house, wire[double]]{ B : node \at a, b, c, d, e \\ \arrows \\ : block, square, red \at (a+b)/2, (b+c)/2, (c+a)/2, (b+d)/2, (d+e)/2, (c+e)/2 }
+## 1511.08426 Fig. 1 | A tensor of matter: a transformation of the site is one of the four bonds
+\tn[peps]{ \Theta^p \at (1,1,2) \\ A \at (1,1,1) } = \tn[peps]{ A \at (2,2) \\ \Theta^l \at (1,2) \\ \Theta^r \at (3,2) \\ \Theta^d \at (2,1) \\ \Theta^u \at (2,3) }
+## 1511.08426 Fig. 2(c) | A tensor of the gauge field: transformations from the left and from the right
+\tn{ \Theta^L \\ B } = \tn{ \Theta^l & B } \qquad \tn{ \Theta^R \\ B } = \tn{ B & \Theta^r }
+## 1511.08426 Fig. 3(a) | A site and its two links are one tensor of the gauge theory
+\tn[peps]{ A : up=p \at (1,1) \\ B : up=s \at (2,1) \\ B : up=t \at (1,2) } = \tn[peps]{ C : up=pst }
+## 1511.08426 Sec. 4 | Matter on the sites, the gauge field on the links
+\tn[peps]{ : vertex \for x=1..5..2, y=1..5..2 \\ : link \for x=2..4..2, y=1..5..2 \\ : link \for x=1..5..2, y=2..4..2 }
+## 1511.08426 Fig. 5 | With matter in the vacuum: vertices of three bonds, and a string net on hexagons
+\tn[peps]{ A : up=p } = \graph{ : dot, red, (-1,0), (-.6,-.8) \at (0,0) \\ : tri-up, green, (0,.8)=p \at (.6,.4) \\ : dot, red, (1,0), (.6,.8) \at (1.2,.8) \\ \wire (0,0), (1.2,.8) } \qquad \graph{ : dot, red, (60*k+30:.6) \at (60*k+30:1) \for k=0..5 \\ \wire {(60*k+30:1) \for k=0..6} \\ : square, blue, (0,.6) \at (60*k:.866) \for k=0..5 }
+## 1507.08837 Fig. 7 | A Wilson loop on the links, a loop on the dual lattice, and lines around the torus
+\code{ \links{9}{5} \\ \wire (7,1)..(9,3) : red, heavy, paint \\ \wire (2.5,1.5)..(5.5,3.5) : blue, heavy, dashes, paint \\ \wire (.5,5), (9.5,5) : red, heavy, paint \\ \wire (.5,4.5), (9.5,4.5) : blue, heavy, dashes, paint \\ D : text, blue \at (4.5,2.5) \\ W : text, red \at (8.5,1.5) }
+## 0904.4667 Fig. 2 | A fermionic state is a state of spins with a second bond along the order of the modes
+\tn[lattice]{ A : site \for x=1..3, y=1..3 } = \tn[lattice]{ B : site, left[double], right[double] \for x=1..3, y=1..3 }
+## 1308.0316 Fig. 1 | A Gaussian state: modes in pairs between the sites, and a map on every site
+\graph{ \modes \at (x,y) \for x=1..3, y=1..2 \\ \wire (x+.25,y), (x+.75,y) : wavy \for x=0..3, y=1..2 \\ \wire (x,y+.25), (x,y+.75) : wavy \for x=1..3, y=0..2 }

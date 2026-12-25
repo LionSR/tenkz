@@ -1,0 +1,36 @@
+## Bell pair | Preparation of a Bell pair
+\circuit{ |0\rangle & H & \bullet & \\ |0\rangle & & \oplus & }
+## teleportation | Teleportation, corrections controlled by classical bits
+\circuit{ |\psi\rangle & \bullet & H & \meter & & \bullet : right=none & \\ |0\rangle & \oplus & & \meter & \bullet : right=none & & \\ |0\rangle & & & & X & Z & \langle\psi| }
+## Fourier transform | Three qubits
+\circuit{ & H & R_2 & R_3 & & & & \times & \\ & & \bullet & & H & R_2 & & & \\ & & & \bullet & & \bullet & H & \times & }
+## phase estimation | A register and controlled powers
+\circuit{ |0\rangle & H & & & \bullet & \mathrm{QFT}^\dagger : tall=3 & \meter \\ |0\rangle & H & & \bullet & & & \meter \\ |0\rangle & H & \bullet & & & & \meter \\ |u\rangle : right=/n & & U & U^2 & U^4 & & }
+## block encoding | Prepare, select, unprepare
+\circuit{ |0\rangle & P & \bullet & P^\dagger & \langle 0| \\ |\psi\rangle & & U & & }
+## Toffoli | Toffoli gate from one- and two-qubit gates
+\circuit{ & \bullet & \\ & \bullet & \\ & \oplus & } = \circuit{ & & \bullet & & \bullet & \bullet & \\ & \bullet & \oplus & \bullet & \oplus & & \\ & V & & V^\dagger & & V & }
+## syndrome extraction | Measuring one check of weight four
+\circuit{ |+\rangle & \bullet & \bullet & \bullet & \bullet & H & \meter \\ d_1 : qubit & \oplus & & & & & \\ d_2 : qubit & & \oplus & & & & \\ d_3 : qubit & & & \oplus & & & \\ d_4 : qubit & & & & \oplus & & }
+## repetition code | Two rounds of syndrome extraction
+\circuit{ d_1 : qubit & \bullet & & & \bullet & & & \\ a_1 : qubit & \oplus & \oplus & \meter & \oplus & \oplus & \meter \\ d_2 : qubit & & \bullet & \bullet & & \bullet & \bullet \\ a_2 : qubit & \oplus & & \oplus & \meter & & \oplus \\ d_3 : qubit & & & & & & }
+## Steane | Transversal gates on two code blocks
+\circuit{ |\bar\psi\rangle : right=/7 & \bar H & \bullet & \\ |\bar 0\rangle : right=/7 & & \oplus & \meter }
+## magic states | Injection of a T gate
+\circuit{ |\psi\rangle & \oplus & \meter & \bullet \\ |T\rangle & \bullet & & S X }
+## brickwork | A brickwork circuit
+\circuit[upward]{ U : wide=2 & & U : wide=2 & & U : wide=2 & \\ & U : wide=2 & & U : wide=2 & & \\ U : wide=2 & & U : wide=2 & & U : wide=2 & }
+## light cone | The past of one qubit
+\circuit[upward]{ U : wide=2, gray & & U : wide=2 & & U : wide=2, gray & \\ & U : wide=2 & & U : wide=2 & & \\ U : wide=2 & & U : wide=2 & & U : wide=2 & \\ : region \past (3,3) }
+## fault propagation | An error spreads through two gates
+\circuit{ & \bullet & X : plain & \bullet & X : red, note=\text{error} \\ & \oplus & & \oplus & X : red }
+## circuit identity | A gate moves through a control
+\circuit{ X & \bullet & \\ & \oplus & } = \circuit{ \bullet & X & \\ \oplus & X & }
+## surface code | A patch with two kinds of checks
+\code{ : surface \face (1,1)..(5,5) }
+## surface code | Logical operators
+\code{ \for x=1..5, y=1..5 \\ \wire (1,3), (5,3) : red, heavy, start=\bar X \\ \wire (3,1), (3,5) : blue, heavy, end=\bar Z }
+## ZX calculus | Fusion of spiders
+\graph{ \alpha : z, (-1,1), (-1,-1) & \beta : z, (1,1), (1,-1) \\ \wire \alpha, \beta } = \graph{ \alpha+\beta : z, (-1,1), (-1,-1), (1,1), (1,-1) }
+## detectors | A graph of detectors in space and time
+\tn[peps, layer=2]{ : point \at (x,y,z) \for x=1..3, y=1..3, z=1..3 \\ \wire (x,y,z), (x+1,y,z) \for x=1..2, y=1..3, z=1..3 \\ \wire (x,y,z), (x,y+1,z) \for x=1..3, y=1..2, z=1..3 \\ \wire (x,y,z), (x,y,z+1) \for x=1..3, y=1..3, z=1..2 }

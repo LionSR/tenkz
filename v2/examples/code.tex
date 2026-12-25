@@ -1,0 +1,35 @@
+% Stabilizer codes with tenkz2: points are qubits, faces are checks, an area is a whole code.
+%   texlua tn.lua code code.tex     prints [[n,k]] of every patch and whether its checks commute
+\documentclass{article}
+\usepackage{tnexample}
+\begin{document}
+\begin{example}{A surface code patch of distance five with its logical operators}
+\code{ : surface \face (1,1)..(5,5) \\
+  \wire (1,3), (5,3) : red, heavy, start=\bar X \\
+  \wire (3,1), (3,5) : blue, heavy, end=\bar Z }
+\end{example}
+\begin{example}{The same patch qubit by qubit and check by check}
+\code{ \for x=1..5, y=1..5 \\
+  : zcheck \face (x,y)..(x+1,y+1) \for x=1..4, y=0..5 \where mod(x+y,2)=0 \\
+  : xcheck \face (x,y)..(x+1,y+1) \for x=0..5, y=1..4 \where mod(x+y,2)=1 }
+\end{example}
+\begin{example}{Two kinds of holes: a check is not measured, or qubits are removed and Z checks are cut}
+\code{ : surface \face (1,1)..(12,7) \\
+  : hole \at (3.5,3.5) \\
+  : hole, sides=Z \face (6,2)..(10,6) }
+\end{example}
+\begin{example}{Sides of an area: X checks on the upper side in the middle, two logical qubits}
+\code{ : surface, sides=ZXZXZX \face (1,1), (12,1), (12,5), (10,5), (5,5), (1,5) }
+\end{example}
+\begin{example}{The colour code on hexagons, distance seven}
+\code[triangular]{ : hexagons \face (0,0), (9,0), (0,9) }
+\end{example}
+\begin{example}{Qubits on edges: stars and plaquettes, a hole of either kind}
+\code[gap=1]{ : edges \face (0,0)..(9,5) \\
+  : hole \at (2.5,2.5) \\
+  : hole \at (6,3) }
+\end{example}
+\begin{example}{The toric code: opposite sides are the same}
+\code[periodic=xy]{ : surface \face (1,1)..(5,5) }
+\end{example}
+\end{document}

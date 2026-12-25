@@ -1,0 +1,19 @@
+% tenkz2, lattices: a small library of words, all of them built from the core.  The sites are the points (x,y)
+% with x=1..n, y=1..m; (x+.5,y) is the middle of an edge and (x+.5,y+.5) that of a plaquette.
+%   \grid{n}{m}       the lines of a square lattice, open on all sides      \grid{6}{4} : red  draws them red
+%   \links{n}{m}      with a qubit on every edge
+%   \comb{n}{m}       with the layout  honeycomb :  m rows of hexagons;  (x,y)--(x,y+1)  is an edge if x+y is even
+%   \comblinks{n}{m}  with a qubit on every edge
+%   \cube             the edges of the cube from (0,0,0) to (1,1,1)
+\tndefine{\grid}[2]{ \wire (x,.5), (x,#2+.5) : gray \for x=1..#1 \\ \wire (.5,y), (#1+.5,y) : gray \for y=1..#2 }
+\tndefine{\links}[2]{
+  \grid{#1}{#2} \\ \circ \at (x+.5,y) \for x=0..#1, y=1..#2 \\ \circ \at (x,y+.5) \for x=1..#1, y=0..#2 }
+\tndefine{\comb}[2]{
+  \wire (x,y), (x+1,y) : gray \for x=0..#1, y=0..#2 \\
+  \wire (x,y), (x,y+1) : gray \for x=0..#1+1, y=0..#2-1 \where mod(x+y,2)=0 }
+\tndefine{\comblinks}[2]{
+  \comb{#1}{#2} \\ \circ \at (x+.5,y) \for x=0..#1, y=0..#2 \\
+  \circ \at (x,y+.5) \for x=0..#1+1, y=0..#2-1 \where mod(x+y,2)=0 }
+\tndefine{\cube}{
+  \wire (0,0,z), (1,0,z), (1,1,z), (0,1,z), cycle \for z=0,1 \\ \wire (x,y,0), (x,y,1) \for x=0,1, y=0,1 }
+\tnlayout{honeycomb}{map={1.3*x, .75*(3*y+.5*cos(180*(x+y)))}}

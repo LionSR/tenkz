@@ -1,0 +1,235 @@
+% tenkz2: tensor networks and circuits, written as text, drawn, checked and exported.
+%   \tn{ V_g & A & V_g^\dagger }
+% This file is the TeX side only: commands, colours and strokes.  Reading, contraction,
+% layout and proof checking live in tenkz2-*.lua and are shared with the program tn.
+\NeedsTeXFormat{LaTeX2e}[2022-06-01]
+\ProvidesExplPackage {tenkz2} {2026-12-24} {0.9.0} {Tensor networks as a language}
+\RequirePackage{amsmath,tikz}
+\ExplSyntaxOff
+\input{tenkz2-strokes}
+\ExplSyntaxOn
+% \usepackage[circuit]{tenkz2}  loads the core, tensor networks and circuits; without options
+% everything is there
+\cs_new:Npn \tnmodules { braid, tree, diagram, graph, circuit, gates, zx, code, file }
+\clist_new:N \l__tnz_modules_clist
+\DeclareOption * { \clist_put_right:No \l__tnz_modules_clist \CurrentOption }
+\ProcessOptions \relax
+\clist_if_empty:NF \l__tnz_modules_clist { \cs_set_eq:NN \tnmodules \l__tnz_modules_clist }
+
+% ------------------------------------------------------------------ the compiler
+% LuaLaTeX runs the compiler and saves every drawn picture in \jobname.tn .  pdfLaTeX and
+% XeLaTeX read that file.  A picture is found by the hash of its source and of all
+% declarations before it, so a stale file is noticed.
+\str_new:N \g__tnz_state_str
+% The pictures of a proof show what the next step changes, so there the hash depends on the
+% proof and on the place in it.
+\int_new:N \l__tnz_depth_int                % pictures inside the text of a picture
+\tl_new:N \l__tnz_options_tl  \str_new:N \l__tnz_context_str  \int_new:N \g__tnz_place_int
+\cs_new:Npn \__tnz_str:n #1 { " \luaescapestring { \tl_to_str:n {#1} } " }
+\cs_generate_variant:Nn \__tnz_str:n { V }
+\cs_new:Npn \__tnz_opt:n #1 { \tl_if_novalue:nTF {#1} { nil } { \__tnz_str:n {#1} } }
+\sys_if_engine_luatex:TF
+  {
+    \newattribute \tnmark
+    \directlua
+      {
+        local ~ path = kpse.find_file("tenkz2.lua", "tex") ~ or ~ kpse.find_file("tenkz2.lua", "lua")
+        loadfile(path)(path)
+        tenkz = require_tenkz("tex")
+      }
+    \cs_new_protected:Npn \__tnz_run:nnnnn #1#2#3#4#5
+      { \directlua { tenkz.run("#1", \__tnz_opt:n {#2}, \__tnz_opt:n {#3}, \__tnz_opt:n {#4}, \__tnz_opt:n {#5}) } }
+    \cs_new_protected:Npn \__tnz_palette: { \directlua { tenkz.palette("\g__tnz_state_str") } }
+    \cs_new_protected:Npn \__tnz_picture:nnn #1#2#3
+      {
+        \directlua { tenkz.read( \__tnz_str:V \l__tnz_command_tl, \__tnz_str:n {#2}, \__tnz_str:n {#3} ) }
+        \int_compare:nNnT \l__tnz_depth_int = 1 { \__tnz_boundary: }
+        \directlua { tenkz.finish("#1") }
+      }
+    \AtBeginDocument { \directlua { tenkz.main_file(status.filename) } }
+    \cs_new_protected:Npn \__tnz_check:n #1 { \directlua { tenkz.proof(\__tnz_str:n {#1}) } }
+    \cs_set_protected:Npn \__tnz_left:
+      { \int_compare:nNnT \l__tnz_depth_int = 1 { \directlua { tenkz.left(\int_value:w \use:c { pgf@picminx }) } } }
+    \cs_set_protected:Npn \__tnz_mark:n #1 { \group_begin: \tnmark = 1 \scan_stop: \hbox:n {#1} \group_end: }
+    \cs_new_protected:Npn \__tnz_row:N #1 { \directlua { tenkz.row(\int_value:w #1) } }
+    \cs_new_protected:Npn \__tnz_shifts:n #1 { \directlua { tenkz.shifts("#1") } }
+    \AtEndDocument { \directlua { tenkz.check_displays() } \__tnz_save: }
+    \iow_new:N \g__tnz_saved_iow
+    \cs_new_protected:Npn \__tnz_save:                             % TeX knows in which folder a file belongs
+      {
+        \iow_open:Nn \g__tnz_saved_iow { \c_sys_jobname_str .tn }
+        \int_step_inline:nnn { 0 } { \directlua { tex.sprint(tenkz.count_saved()) } }
+          { \tex_immediate:D \tex_write:D \g__tnz_saved_iow { \directlua { tenkz.write_saved(##1) } } }
+        \iow_close:N \g__tnz_saved_iow
+      }
+  }
+  {
+    \cs_new_protected:Npn \__tnz_run:nnnnn #1#2#3#4#5 { }
+    \cs_new_protected:Npn \__tnz_palette: { \cs_if_exist_use:c { tnz@ \g__tnz_state_str } }
+    \cs_new_protected:Npn \__tnz_check:n #1 { }
+    \cs_new_protected:Npn \__tnz_picture:nnn #1#2#3
+      { \cs_if_exist_use:cF { tnz@#1 } { \msg_error:nn { tenkz2 } { cache } \fbox { ? } } }
+    \cs_new_protected:Npn \__tnz_row:N #1 { }
+    \cs_new_protected:Npn \__tnz_shifts:n #1 { \cs_if_exist_use:c { tnz@#1 } }
+    \cs_new_protected:Npn \tnsaved #1 { \cs_gset_protected:cpn { tnz@#1 } }
+    \msg_new:nnn { tenkz2 } { cache }
+      { This~picture~is~not~in~\c_sys_jobname_str.tn:~compile~the~document~once~with~lualatex. }
+  }
+\cs_generate_variant:Nn \__tnz_picture:nnn { e }
+\cs_generate_variant:Nn \__tnz_row:N { c }
+\cs_generate_variant:Nn \__tnz_shifts:n { e }
+\cs_new_protected:Npn \__tnz_declare:nnnnn #1#2#3#4#5
+  {
+    \str_gset:Ne \g__tnz_state_str { \str_mdfive_hash:e { \g__tnz_state_str \tl_to_str:n { #1|#2|#3|#4|#5 } } }
+    \__tnz_run:nnnnn {#1} {#2} {#3} {#4} {#5}
+  }
+\NewDocumentCommand \tntype    { o m +m O{} } { \__tnz_declare:nnnnn { tntype }    {#1} {#2} {#3} {#4} }
+\NewDocumentCommand \tndeclare { o m +m }     { \__tnz_declare:nnnnn { tndeclare } {#1} {#2} {#3} { } }
+\NewDocumentCommand \tnlayout  { o m +m }     { \__tnz_declare:nnnnn { tnlayout }  {#1} {#2} {#3} { } }
+\NewDocumentCommand \tntheme   { o m +m }
+  { \__tnz_sheets:n {#3} \cs_gset:cpn { __tnz_module_theme-#2: } { } \__tnz_declare:nnnnn { tntheme } {#1} {#2} {#3} { } }
+\NewDocumentCommand \tnshape   { o m +m }
+  { \__tnz_declare:nnnnn { tnshape } {#1} {#2} {#3} { } \cs_gset_protected:cpn { tnshape@#2 } {#3} }
+\NewDocumentCommand \tndefine { m O{0} +m } { \__tnz_declare:nnnnn { tndefine } {#1} {#2} {#3} { } }
+\NewDocumentCommand \tnvar { o +m } { \__tnz_declare:nnnnn { tnvar } {#1} {#2} { } { } }
+\NewDocumentCommand \tnset { o +m } { \__tnz_sheets:n {#2} \__tnz_declare:nnnnn { tnset } {#1} {#2} { } { } \__tnz_palette: }
+% every language has a command; the first argument here is its name as a text
+\tl_new:N \l__tnz_command_tl
+\msg_new:nnnn { tenkz2 } { taken } { #1~is~defined~already~and~keeps~its~meaning. }
+  { Load~only~the~modules~you~need,~\token_to_str:N \usepackage[circuit]{tenkz2},~
+    or~choose~another~command,~\token_to_str:N \tnlanguage{\token_to_str:N \mybraid}{braid}. }
+\NewDocumentCommand \tnlanguage { o m m }
+  {
+    \__tnz_declare:nnnnn { tnlanguage } { } {#2} {#3} { }
+    \cs_if_exist:NTF #2
+      { \msg_warning:nnn { tenkz2 } { taken } { \token_to_str:N #2 } }
+      { \NewDocumentCommand #2 { O{} +m } { \__tnz_command:nnn { \token_to_str:N #2 } {##1} {##2} } }
+  }
+\cs_new_protected:Npn \__tnz_command:nnn #1#2#3
+  {
+    \mode_if_math:TF { \use:n } { \__tnz_alone:n }
+      {
+        \begingroup
+        \__tnz_sheets:n {#2}
+        \tl_set:Ne \l__tnz_command_tl {#1}
+        \tnem = \fontdimen 6 \textfont 0 \scan_stop:
+        \int_incr:N \l__tnz_depth_int
+        \int_compare:nNnTF \l__tnz_depth_int = 1
+          { \int_gincr:N \g__tnz_place_int \exp_args:NV \__tnz_place:nnn \l__tnz_options_tl }
+          { \str_clear:N \l__tnz_context_str \__tnz_place:nnn { } }
+          {#2} {#3}
+        \endgroup
+      }
+  }
+\cs_new_protected:Npn \__tnz_place:nnn #1#2#3
+  { \__tnz_picture:enn { \str_mdfive_hash:e { \g__tnz_state_str \l__tnz_context_str \l__tnz_command_tl \tl_to_str:n { #1#2|#3 } } } {#1#2} {#3} }
+
+% outside of formulas, as in a figure, a picture has its full size
+\cs_new_protected:Npn \__tnz_alone:n #1 { \mode_leave_vertical: $ \displaystyle #1 $ }
+
+% ------------------------------------------------------------------ proofs
+% P0 \by{reason} P1 \by{reason} P2: in a formula the reason stands above the relation;
+% inside tnproof every step is a line and the reasons form a column.
+\bool_new:N \g__tnz_step_bool  \tl_new:N \g__tnz_prev_tl  \tl_new:N \l__tnz_proof_tl
+\seq_new:N \l__tnz_steps_seq   \tl_new:N \l__tnz_tmp_tl
+\msg_new:nnn { tenkz2 } { boundary } { The~two~sides~of~a~step~have~different~open~legs:~#1~and~#2. }
+\cs_new_protected:Npn \__tnz_boundary:
+  {
+    \tl_set:Ne \l__tnz_tmp_tl { \directlua { tex.sprint(tenkz.signature()) } }
+    \bool_if:NT \g__tnz_step_bool
+      { \str_if_eq:VVF \g__tnz_prev_tl \l__tnz_tmp_tl { \msg_warning:nnVV { tenkz2 } { boundary } \g__tnz_prev_tl \l__tnz_tmp_tl } }
+    \bool_gset_false:N \g__tnz_step_bool
+    \tl_gset_eq:NN \g__tnz_prev_tl \l__tnz_tmp_tl
+  }
+\NewDocumentCommand \by { O{=} m }
+  {
+    \bool_gset_true:N \g__tnz_step_bool
+    \mathrel { \mathop { #1 } \limits \tl_if_empty:nF {#2} { \c_math_superscript_token { \text { \scriptsize \color {reason} #2 } } } }
+  }
+\NewDocumentEnvironment { tnproof } { O{} +b }
+  {
+    \__tnz_check:n { [#1]#2 }
+    \tl_if_empty:nF {#1} { \tl_set:Nn \l__tnz_options_tl { #1, } }
+    \tl_set:Ne \l__tnz_context_str { \str_mdfive_hash:n {#2} \exp_not:n { \int_use:N \g__tnz_place_int } }
+    \int_gzero:N \g__tnz_place_int
+    \seq_set_split:Nnn \l__tnz_steps_seq { \by } {#2}
+    \seq_pop_left:NN \l__tnz_steps_seq \l__tnz_tmp_tl
+    \[
+      \skip_set_eq:NN \abovedisplayshortskip \abovedisplayskip
+      \skip_set_eq:NN \belowdisplayshortskip \belowdisplayskip
+      \tnem = \fontdimen 6 \textfont 0 \scan_stop:
+      \exp_args:NnV \__tnz_row:nnn { } \l__tnz_tmp_tl { }
+      \seq_map_inline:Nn \l__tnz_steps_seq { \__tnz_step:n {##1} }
+      \__tnz_shifts:e { \str_mdfive_hash:e { \g__tnz_state_str \l__tnz_context_str } }
+      \__tnz_align:
+      \dim_compare:nNnT { \box_wd:N \l__tnz_proof_box } > \displaywidth { \tnshifts { } \__tnz_align: }
+      \vcenter { \box_use_drop:N \l__tnz_proof_box }
+    \]
+  } { \ignorespacesafterend }
+\cs_new_protected:Npn \__tnz_step:n #1
+  { \tl_if_head_eq_charcode:nNTF {#1} [ { \__tnz_step:w #1 \q_stop } { \__tnz_step:w [=] #1 \q_stop } }
+\cs_new_protected:Npn \__tnz_step:w [ #1 ] #2 #3 \q_stop
+  { \bool_gset_true:N \g__tnz_step_bool \__tnz_row:nnn {#1} {#3} {#2} }
+% A row is a relation, a formula and a reason.  The formulas are set in boxes first; then it is
+% known how far each must move for a tensor to keep its column.
+\int_new:N \l__tnz_row_int  \box_new:N \l__tnz_proof_box  \clist_new:N \l__tnz_shifts_clist
+\cs_new:Npn \__tnz_box:n #1 { l__tnz_row_#1_box }
+\cs_new_protected:Npn \__tnz_row:nnn #1#2#3
+  {
+    \int_incr:N \l__tnz_row_int
+    \exp_args:Ne \__tnz_row:nnnn { \int_use:N \l__tnz_row_int } {#1} {#2} {#3}
+  }
+\cs_new_protected:Npn \__tnz_row:nnnn #1#2#3#4
+  {
+    \box_if_exist:cF { \__tnz_box:n {#1} } { \box_new:c { \__tnz_box:n {#1} } }
+    \hbox_set:cn { \__tnz_box:n {#1} } { $ \displaystyle #3 $ }
+    \__tnz_row:c { \__tnz_box:n {#1} }
+    \tl_put_right:Nn \l__tnz_proof_tl { #2 \; & \__tnz_shifted:n {#1} & #4 \cr }
+  }
+\cs_new_protected:Npn \tnshifts #1 { \clist_set:Nn \l__tnz_shifts_clist {#1} }
+\cs_new_protected:Npn \__tnz_shifted:n #1
+  {
+    \skip_horizontal:n { 0 \clist_item:Nn \l__tnz_shifts_clist {#1} \tnem }
+    \box_use:c { \__tnz_box:n {#1} }
+  }
+\cs_new_protected:Npn \__tnz_align:
+  { \vbox_set:Nn \l__tnz_proof_box { \openup 0.55em \exp_args:NV \__tnz_align:n \l__tnz_proof_tl } }
+\cs_new_protected:Npn \__tnz_align:n #1
+  {
+    \tex_everycr:D { } \tex_tabskip:D 0pt
+    \tex_halign:D
+      {
+        \hfil $ \displaystyle ##  $ & $ \displaystyle ## $ \hfil
+        & \skip_horizontal:n {2em} \hbox:n { \small \color {reason} ## } \hfil \cr
+        #1
+      }
+  }
+
+% ------------------------------------------------------------------ modules
+% \tnuse{name}: declarations in tenkz2-name.tex and, if there is one, a step of the compiler
+% in tenkz2-name.lua.
+\NewDocumentCommand \tnuse { m }
+  { \clist_map_inline:nn {#1} { \__tnz_declare:nnnnn { tnuse } { } {##1} { } { } \__tnz_input:n {##1} } }
+\cs_new_protected:Npn \__tnz_input:n #1
+  {
+    \cs_if_exist:cF { __tnz_module_#1: }
+      { \cs_gset:cpn { __tnz_module_#1: } { } \ExplSyntaxOff \file_input:n { tenkz2-#1.tex } }
+  }
+% theme=name  reads the style sheet  tenkz2-theme-name.tex , unless the theme is there.  This may
+% happen within a formula, so a sheet is read in a box; what it declares holds everywhere.
+\seq_new:N \l__tnz_themes_seq
+\cs_new_protected:Npn \__tnz_sheets:n #1
+  {
+    \tl_if_in:nnT {#1} { theme }
+      {
+        \regex_extract_all:nnN { theme \s* = \s* \{? \s* \K [\w\-]+ } {#1} \l__tnz_themes_seq
+        \seq_map_inline:Nn \l__tnz_themes_seq
+          { \file_if_exist:nT { tenkz2-theme-##1.tex } { \hbox_set:Nn \l_tmpa_box { \__tnz_input:n { theme-##1 } } } }
+      }
+  }
+\ExplSyntaxOff
+% the saved pictures are ordinary TeX, so they are read after \ExplSyntaxOff
+\ifdefined\tnsaved \InputIfFileExists{\jobname.tn}{}{}\fi
+\tnuse{core,tn}
+\expandafter\tnuse\expandafter{\tnmodules}
+\endinput

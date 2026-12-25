@@ -1,0 +1,93 @@
+\tndeclare{U}{brick, box, red, strong, label=none}
+\tndeclare{\bar U}{brick, box, blue, strong, label=none}
+\tndeclare{F}{brick, box, orange, strong, label=none}
+\tndeclare{U^\dagger}{brick, box, blue, strong, label=none}
+\tndeclare{U^T}{brick, box, red, strong, label=none, mark=down}
+\tndeclare{q}{brick, box, green, strong, label=none}
+\tndeclare{\Psi}{block, (1,-1), (-1,1), up, right, size=.55, green, strong, label=none}
+\tnshape{hexagon}{(-.5*w,.29*h),(0,.58*h),(.5*w,.29*h),(.5*w,-.29*h),(0,-.58*h),(-.5*w,-.29*h)}
+\tntype{three}{left,right,down,up,upleft,downright}[hexagon, red, strong]
+\tnlayout{threeways}{type=three, axis=middle, gap=.6, view={(.87,.5),(0,0),(0,1)}}
+
+## 2505.11489 Eqs. (12), (13) | The folded gate keeps the unit in both directions of time and of space
+\begin{aligned} \tn[diagonal]{ F \\ \circ \at right, up } &= \tn[diagonal]{ : wires={left-up, down-right} \\ \circ \at right, up } & \tn[diagonal]{ F \\ \circ \at left, down } &= \tn[diagonal]{ : wires={left-up, down-right} \\ \circ \at left, down } \\ \tn[diagonal]{ F \\ \circ \at right, down } &= \tn[diagonal]{ : wires={left-down, up-right} \\ \circ \at right, down } & \tn[diagonal]{ F \\ \circ \at left, up } &= \tn[diagonal]{ : wires={left-down, up-right} \\ \circ \at left, up } \end{aligned}
+## 2505.11489 Eq. (8) | A gate and its conjugate, one above the other and side by side
+\tn[diagonal]{ \ulcorner & U \\ \bar U & \lrcorner } = \tn[diagonal]{ : wires={left-up, down-right} } \qquad \tn[diagonal]{ U & \urcorner \\ \llcorner & \bar U } = \tn[diagonal]{ : wires={left-down, up-right} }
+## 1909.07407 Eq. (9), 2006.07304 Eq. (5) | The mark says how a gate is turned: neither mirror image is the gate
+U = \tn[diagonal]{ U } \qquad U^\dagger = \tn[diagonal]{ U^\dagger } \qquad U^T = \tn[diagonal]{ U^T } \qquad UU^\dagger = \tn[diagonal]{ \ulcorner & U \\ U^\dagger & \lrcorner } = \tn[diagonal]{ : wires={left-up, down-right} }
+## 2006.07304 Eq. (10), 2206.12155 Eq. (7) | The folded gate: one copy forwards and one backwards in time
+q = \tn[diagonal]{ q } = \tn[diagonal]{ U^\dagger \at (1,0,1) \\ U^T \at (1,1,1) } = U^\dagger \otimes U^T
+## 2006.07304 Eq. (13) | A light cone turned by 45 degrees is a rectangle: corners show where the gates point
+\langle b | a(t) \rangle = \tn[diagonal]{ q \for x=1..4, y=1..3 \\ \circ \at left, right, up, down \\ a : dot \at left_1 \\ b : dot \at right_3 } = \tn{ q : diamond \for x=1..4, y=1..3 \\ \circ \at left, right, up, down \\ a : dot \at left_3 \\ b : dot \at right_1 }
+## 2006.07304 Eq. (16) | One row of the rectangle as an operator
+A_x^{ab} = \tn{ q : diamond & q : diamond & \cdots & q : diamond & q : diamond \\ a : dot \at left \\ b : dot \at right \\ x : brace \on (1,1)..(5,1) }
+## 2206.12155 Eqs. (10), (13), (15) | Channels that keep the trace in time, in space, and along a diagonal
+\tn[diagonal]{ q \\ \circ \at up, right } = \tn[diagonal]{ : wires={left-up, down-right} \\ \circ \at up, right } \qquad \tn[diagonal]{ q \\ \circ \at left, up } = \tn[diagonal]{ : wires={left-down, up-right} \\ \circ \at left, up } \qquad \tn[diagonal]{ q \\ \circ \at left, down } = \tn[diagonal]{ : wires={left-up, down-right} \\ \circ \at left, down }
+## 2206.12155 Eq. (19) | The state of a channel: its inputs are turned upwards
+| J \rangle = \tn{ q : block, (-1,1)=A, (1,1)=B, (-1,-1), (1,-1) \\ \wire q.(-1,-1), (1,-.5), (2.6,-.2), (3,2) : smooth, end=A' \\ \wire q.(1,-1), (2.5,-.6), (3.9,0), (4,2) : smooth, end=B' }
+## 2505.11489 Eq. (9) | One step of time
+\mathbb U = \tn[diagonal]{ U \for x=1..6, y=1..6 \where x+y>6 and x+y<9 }
+## 2505.11489 Eq. (15) | Every permutation of the copies is kept
+\tn[diagonal]{ F \\ \sigma : ring \at right, up } = \tn[diagonal]{ : wires={left-up, down-right} \\ \sigma : ring \at right, up } \qquad \tn[diagonal]{ F \\ \sigma : ring \at right, down } = \tn[diagonal]{ : wires={left-down, up-right} \\ \sigma : ring \at right, down }
+## 2505.11489 Eq. (35) | A correlation function: a circuit forwards and backwards in time
+\operatorname{tr}\bigl[ a\, \mathbb U^{-t}\, b\, \mathbb U^{t} \bigr] = \tn[diagonal]{ \bar U \for x=1..10, y=1..10 \where x+y>10 and x+y<15 and abs(x-y)<7 \\ U \for x=1..10, y=1..10 \where x+y>6 and x+y<11 and abs(x-y)<7 \\ b : matrix, dot, black \at (5,5.5) \\ a : dot \at down_5 }
+## 2505.11489 Eqs. (39)-(41) | A gate at the edge of the light cone goes away, then the whole edge
+\tn[diagonal]{ F \for x=1..5, y=1..5 \where x+y<7 \\ \circ \at left, right, up, down \\ a : dot \at left_5 \\ b : dot \at right_1 } = \tn[diagonal]{ F \for x=1..5, y=1..5 \where x+y<7 and x<5 \\ \circ \at left, right, up, down \\ a : dot \at left_5 \\ b : dot \at right_1 } = \tn[diagonal]{ F \for x=1..4, y=1..5 \where x+y<6 \\ \circ \at left, right, up, down \\ a : dot \at left_4 \\ b : dot \at right_1 }
+## 2505.11489 Eqs. (42), (45) | On the light cone the powers of one channel are left
+\tn[diagonal]{ F \for x=1..6 \\ \circ \at up, down \\ a : dot \at left \\ b : dot \at right } \qquad \mathcal M_+(a) = \frac1q\, \tn[diagonal]{ F \\ \circ \at up, down \\ a : dot \at left }
+## 2505.11489 Fig. 1 | Where correlations may be: on the light cone only
+\tn[diagonal]{ \text{unitary in time} : face, orange, pale \face (x,x), (x+1,x), (x+1,x+1), (x,x+1) \for x=0..1 \\ \text{unitary in space} : face, green, pale \face (x,1-x), (x+1,1-x), (x+1,2-x), (x,2-x) \for x=0..1 \\ \wire (0,1), (2,1) \\ \wire (1,0), (1,2) \\ : point \at (1,1) }
+## 2505.11489 Eq. (52) | A perfect tensor keeps a permutation between two units as well
+\tn[diagonal]{ F \\ \circ \at up \\ \sigma : ring \at down } = \tn[diagonal]{ : wires={left-up, down-right} \\ \circ \at up \\ \sigma : ring \at down }
+## 2505.11489 Eq. (62) | An operator on many sites moves along the light cone
+\mathcal M_{+,x} = \tn{ F : diamond \for x=1..5 \\ \circ \at left, right \\ x : brace \on (1,1)..(5,1) }
+## 2505.11489 Eqs. (97), (100) | A solvable state after a long time: a density matrix, and a unitary up to its ends
+\rho_A(t) = \frac{1}{\chi q^{L_A+2t}}\, \tn[diagonal]{ F \for x=1..6, y=1..6 \where x+y>5 and x+y<8 \\ \circ \at down, left } \qquad W = \tn[diagonal]{ U \for x=1..6, y=1..6 \where x+y>5 and x+y<8 }
+## 2505.11489 Eq. (105) | Two operators after a quench: a path along both light cones and the state between them
+\frac{1}{\chi q^{t+2}}\, \tn[diagonal]{ F \at (1,y) \for y=5..6 \\ F \at (x,1) \for x=5..6 \\ \Psi \at (x,5-x) \for x=1..4 \\ \circ \at left, right, up, down \\ a : dot \at up_1 \\ b : dot \at right_6 }
+## 2505.11489 Eq. (113) | An operator on one site becomes an operator on two in one step
+\tn[diagonal]{ F \\ \circ \at right, up \\ a : dot \at left, down } = \tn[diagonal]{ : wires={left-up, down-right} \\ \circ \at right, up \\ a : dot \at left, down } = 0
+## 2505.11489 Eqs. (120), (122) | Entanglement of an operator and correlations out of time order: the same rectangle with other ends
+\mathcal C[a] = \tn[leg=.5]{ F : diamond \for x=1..4, y=1..5 \\ \circ \at up \\ : tile \at left \\ a : square \at left_5 \\ t+x : brace, label=above \on (1,5)..(4,5) \\ t-x : brace, label=right \on (4,1)..(4,5) } \qquad O_{ab}(x,t) = \tn[leg=.5]{ F : diamond \for x=1..4, y=1..5 \\ \circ \at up, right \\ : tile \at left, down \\ a : square \at left_5 \\ b : dot \at right_1 }
+## 2505.11489 Eq. (143) | How much of what is in A is found in C and in D together
+\mathbb U^t = \tn[diagonal]{ U \for x=1..9, y=1..9 \where x+y>7 and x+y<14 and abs(x-y)<6 \\ C : brace, label=above \on (4,9)--(6,7) \\ D : brace, label=above, ink \on (7,6)--(9,4) \\ A : brace \on (2,6)--(3,5) \\ B : brace \on (4,4)--(6,2) }
+## 2505.11489 Eq. (150) | Swaps bring two distant sites together: gates that are dual-unitary are enough for any circuit
+\tn[diagonal]{ + \for x=1..9, y=1..9 \where x+y>5 and x+y<14 and abs(x-y)<5 and x*10+y!=54 \\ U \at (5,4) }
+## 2505.11489 Eqs. (156), (157) | The spectral form factor: two copies, joined left to right and top to bottom
+K(t) = \mathbb E\; \tn[diagonal]{ U \for x=1..9, y=1..9 \where x+y>9 and x+y<14 and abs(x-y)<6 \\ \bar U \for x=1..9, y=1..9 \where x+y>5 and x+y<10 and abs(x-y)<6 } = \mathbb E\; \tn[diagonal]{ F \for x=1..7, y=1..7 \where x+y>5 and x+y<10 and abs(x-y)<6 }
+## 2505.11489 Eqs. (256), (259) | Hierarchical dual-unitarity: what one gate does not do, two or three do
+\tn[diagonal]{ F \for y=1..2 \\ \circ \at left, up } = \tn[diagonal]{ F \\ : wires={up-right} \at (1,2) \\ \circ \at left, up } \qquad \tn[diagonal]{ F \for y=1..3 \\ \circ \at left, up } = \tn[diagonal]{ F \for y=1..2 \\ : wires={up-right} \at (1,3) \\ \circ \at left, up }
+## 2505.11489 Eq. (182) | The kicked Ising gate: phases on the wires, Hadamard matrices around a square
+U = \tn[diagonal]{ U } = 2\, \tn{ h : block, dot, upleft & : matrix, ring & h : block, dot, upright \\ : matrix, ring, up & : none & : matrix, ring, up \\ h : block, dot, downleft & : matrix, ring & h : block, dot, downright }
+## 2505.11489 Eq. (181) | The kicked Ising model as a square lattice: a step of time is a row, a step of space a column
+\tn{ : mpo, dot, black \for x=1..11..2, y=1..5..2 \\ : matrix, ring \for x=2..10..2, y=1..5..2 \\ : matrix, ring \for x=1..11..2, y=2..6..2 \\ \mathbb U : region, red, label=right \on (1,3)..(11,4) \\ \tilde{\mathbb U} : region, blue, label=below \on (7,1)..(8,6) }
+## 2106.07686 2505.11489 Eq. (246) | Gates on three sites that are unitary along three directions
+\circuit[upward, op[red]]{ : wide=3 \at (x,y) \for x=1..9, y=1..6 \where mod(x+2*y,4)=3 } = \tn[threeways]{ : three \for x=1..6, y=-1..5 \where 2*y+x<11 and 2*y+x>3 }
+## 2106.07686 2505.11489 Eqs. (247)-(249) | Three neighbouring units become three units, in each of the three directions
+\tn[threeways]{ : three, orange \\ \circ \at left, down, downright } = \tn[threeways]{ : wires={left-upleft, down-up, downright-right} \\ \circ \at left, down, downright } \qquad \tn[threeways]{ : three, orange \\ \circ \at upleft, left, down } = \tn[threeways]{ : wires={upleft-up, left-right, down-downright} \\ \circ \at upleft, left, down } \qquad \tn[threeways]{ : three, orange \\ \circ \at up, upleft, left } = \tn[threeways]{ : wires={up-right, upleft-downright, left-down} \\ \circ \at up, upleft, left }
+## 2105.08022 2505.11489 Eqs. (250), (251) | Interactions round a face: a gate on one site, controlled by both neighbours
+\tn{ : block, dot, black, up, down & U & : block, dot, black, up, down } \qquad \tn{ U \for x=1..7, y=1..5 \where mod(x+y,2)=0 \\ : mpo, dot, black \for x=1..7, y=1..5 \where mod(x+y,2)=1 } = \tn[diagonal]{ + : red \for x=1..6, y=1..6 \where x+y>3 and x+y<10 and abs(x-y)<5 }
+## 2505.11489 Eq. (255) | Unitary along a tree: units on all legs but one are a unit on this one
+\tn{ : block, orange, up*3, down*3 \\ \circ \at up, down_k \for k=1..2 } = \tn{ : block, orange, up*3, down*3 \\ \circ \at up, down_k \for k=2..3 } = q^{z-2}\, \tn{ | \\ \circ \at up }
+## 2302.07280 2505.11489 Eq. (260) | A biunitary: areas carry labels as well as wires
+U = \tn[diagonal]{ : face, red, pale \face (0,1), (1,1), (1,2), (0,2) \\ : face, green, pale \face (1,0), (2,0), (2,1), (1,1) \\ : face, blue, pale \face (1,1), (2,1), (2,2), (1,2) \\ : face, orange, pale \face (0,0), (1,0), (1,1), (0,1) \\ U : mpo, round, hollow, label=inside }
+## 2302.07280 2505.11489 Fig. 17 | Shaded areas decide which circuit a lattice of biunitaries is
+\tn[diagonal]{ : mpo, ring \for x=1..6, y=1..6 \where x+y>4 and x+y<9 and abs(x-y)<4 } \qquad \tn[diagonal]{ : mpo, ring \for x=1..6, y=1..6 \where x+y>4 and x+y<9 and abs(x-y)<4 \\ : face, blue, pale \face (x,y), (x+1,y), (x+1,y+1), (x,y+1) \for x=1..5, y=1..5 \where x+y>4 and x+y<7 and abs(x-y)<4 and mod(x-y,2)=0 }
+## 2505.11489 Eq. (264) | The kagome lattice: a circuit that is unitary along three directions
+\tn[view={(1,0),(0,0),(.5,.87)}]{ : block, ring, left, right, up, down \for x=1..9..2, y=1..5..2 \\ : block, ring, up, down, upleft, downright \for x=1..9..2, y=2..4..2 \\ : block, ring, left, right, upleft, downright \for x=2..8..2, y=1..5..2 }
+## 2505.11489 Fig. 18 | An expectation value: the evolution acts upwards, a transfer matrix acts across
+\tn[diagonal]{ \bar U \for x=1..10, y=1..10 \where x+y>10 and x+y<15 and abs(x-y)<7 \\ U \for x=1..10, y=1..10 \where x+y>6 and x+y<11 and abs(x-y)<7 \\ a : matrix, dot, black \at (5,5.5) \\ : band, orange \on (2,7)--(7,2) \\ : band, green \on (2,5)--(5.5,8.5) }
+## 2210.10808 Fig. 2 | A crystal in space and time: one gate at all crossings, and two gates on the wires in turn
+\tn[diagonal, gap=1.5]{ U : sharp, black, full, size=.7 \for x=1..7, y=1..7 \where x+y>4 and x+y<11 and abs(x-y)<5 \\ : matrix, dot, red, full \at (x+.5,y) \for x=1..6, y=1..7 \where x+y>4 and x+y<10 and abs(x-y)<4 \\ : matrix, dot, blue, full \at (x,y+.5) \for x=1..7, y=1..6 \where x+y>4 and x+y<10 and abs(x-y)<4 }
+## 2505.11489 Fig. 10 | The kicked Ising model as a computation: measurements in space are gates in time
+\tn[down={|+\rangle,|+\rangle,|+\rangle,|+\rangle,|+\rangle}, up={z_1,z_2,z_3,\cdots,z_L}]{ : mpo, dot, black \for x=1..9..2, y=1..7..2 \\ : matrix, ring \for x=2..8..2, y=1..7..2 \\ : matrix, ring \for x=1..9..2, y=2..8..2 \\ : region, red \on (1,y)..(9,y+1) \for y=1..7..2 } = \tn[left={|+\rangle,|+\rangle,|+\rangle,|+\rangle}, right={|0\rangle,|0\rangle,|0\rangle,|0\rangle}]{ : mpo, dot, black \for x=1..9..2, y=1..7..2 \\ : matrix, ring \for x=2..8..2, y=1..7..2 \\ : matrix, ring \for x=1..9..2, y=2..8..2 \\ : region, blue \on (x,1)..(x+1,8) \for x=1..9..2 }
+## 1904.02140 | The folded circuit between two operators: what remains is a rectangle, its edges are traces
+\langle a(0,0)\, b(x,t) \rangle = \frac1{q^{2t}}\, \tn[diagonal]{ F \for x=1..6, y=1..4 \\ \circ \at left, right, up, down \\ a : dot \at left_4 \\ b : dot \at right_1 }
+## 1904.02140 | Only the gates in the light cone of an operator matter
+\tn[diagonal]{ U : clear \for x=1..13, y=1..13 \where x+y>9 and x+y<14 and abs(x-y)<9 \\ \bar U : clear \for x=1..13, y=1..13 \where x+y>13 and x+y<18 and abs(x-y)<9 \\ U \for x=1..7, y=1..6 \where x+y>9 \\ \bar U \for x=7..13, y=7..13 \where x+y<18 \\ b : matrix, dot, black \at (7,6.5) }
+## 1911.11175 Fig. 1 | A matrix product state evolves in time; the transfer matrix acts across space
+\tn[diagonal]{ U \for x=1..9, y=1..9 \where x+y>5 and x+y<10 and abs(x-y)<6 \\ \bar U \for x=1..9, y=1..9 \where x+y>9 and x+y<14 and abs(x-y)<6 \\ \Psi \at (x,5-x) \for x=0..5 \\ a : matrix, dot, black \at (5,4.5) \\ E(t) : band, violet \on (3,2)--(7,6) }
+## 2202.12306 | An influence matrix: everything to the left of a cut, seen as one state in time
+\tn[diagonal]{ F \for x=1..7, y=1..7 \where x+y>4 and x+y<11 and x-y<0 \\ \circ \at up, left, right_k, down_k \for k=1..2 } = \tn{ I : block, tall=3, right*5 }
+## 2207.14280 Fig. 6(d) | A state moves across space: swaps on both sides of dual-unitary gates
+\tn[diagonal]{ + \for x=1..10, y=1..10 \where x+y>8 and x+y<14 and abs(x-y)<8 and abs(x-y)>2 \\ U \for x=1..10, y=1..10 \where x+y>8 and x+y<14 and abs(x-y)<3 \\ : band, blue \on (2,7)--(4,7)--(7,4)--(9,4) }

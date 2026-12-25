@@ -1,0 +1,21 @@
+% tenkz2, stabilizer codes: points are qubits, faces are checks, wires are logical operators.
+
+% A check keeps only the corners at which there is a qubit; two corners give a half disc.
+%   checks={X,Z}  two checks on the same qubits      checks=XZZX  a letter for each corner
+%   letters       write the letters at the corners   least=3      only with three corners or more
+\tntype{xcheck}{}[remark=face, red, strong, checks=X]
+\tntype{zcheck}{}[remark=face, blue, strong, checks=Z]
+\tntype{check} {}[remark=face, green, strong, checks={X,Z}]
+
+%   an area of the plane is filled with qubits and checks, see tenkz2-tiling.lua
+%   sides=ZXZX  the letter of the checks that each side of the area cuts
+\tntype{surface} {}[tiling=squares, sides=ZXZX]
+\tntype{edges}   {}[tiling=edges, sides=XZXZ]
+\tntype{hexagons}{}[tiling=hexagons]
+\tntype{hole}    {}[tiling=none]
+
+\tndeclare[code]{\bullet}{point}
+\tndeclare[code]{\circ}{point, ring}
+\tnlayout{code}   {scope=code, plane=xy, type=point, dot=.36}
+\tnlayout{triangular}{plane=xy, view={(1,0),(.5,.866)}}
+\tnlanguage{\code}{code}

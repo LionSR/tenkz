@@ -1,0 +1,8 @@
+% tenkz2, graphs: vertices in rows, or  \at  their places, and the edges that are written.
+%   \graph{ a & b \\ c & d \\ \wire a, b, d, c, a \\ \wire b, b }
+% A vertex is a point with its name beside it, or a tensor of any type; it has no legs but those
+% that edges give it and those that it names:  a : left .
+\tndeclare[graph]{\bullet}{point}
+\tndeclare[graph]{\circ}{point, ring}
+\tnlayout{graph}{scope=graph, type=point, legs=none}
+\tnlanguage{\graph}{graph}

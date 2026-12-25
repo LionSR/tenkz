@@ -1,0 +1,86 @@
+% The fundamental theorem for arbitrary tensors, proved in pictures.  It is the first theorem of the section
+% "The Fundamental Theorem for arbitrary tensors" of the TNLean blueprint; the proof here is a shorter one.
+%   lualatex fundamental ; texlua ../tex/tn.lua check --strict fundamental.tex
+\documentclass[11pt]{article}
+\usepackage[a4paper,margin=2.2cm]{geometry}
+\usepackage{amsmath,amssymb,amsthm,tenkz2}
+\setlength\parindent{0pt}\setlength\parskip{5pt}\raggedbottom
+\newtheorem*{theorem}{Theorem}
+
+\tndeclare{B,B'}{mps, gray}                               % any tensors
+\tndeclare{C,C_1,C_s,C_t}{mps, blue, bond[blue,heavy]}    % irreducible blocks
+\tndeclare{C',C_2}{mps, orange, bond[orange,heavy]}
+\tndeclare{C_3}{mps, green, bond[green,heavy]}
+\tndeclare{N}{mps, violet, left[blue,heavy], right[orange,heavy]}
+\tndeclare{V}{matrix, taper-right, blue, right[blue,heavy]}
+\tndeclare{W}{matrix, taper-left, blue, left[blue,heavy]}
+\tndeclare{V'}{matrix, taper-right, orange, right[orange,heavy]}
+\tndeclare{W'}{matrix, taper-left, orange, left[orange,heavy]}
+\tndeclare{\mathbf C_s,\mathbf C_t,\mathbf C_s^{-1},\mathbf C_t^{-1}}{mps, blue, bond[blue,heavy], physical[heavy]}
+\tnvar{s,t}
+
+\begin{document}
+\begin{center}\Large The fundamental theorem for arbitrary tensors\end{center}
+
+\begin{theorem}
+  Two tensors generate the same states if and only if they have the same irreducible blocks, up to order and gauge
+  transformations. Blocks that are zero do not count.
+\end{theorem}
+\begin{gather*}
+  \tn[trace]{ B & \cdots & B } = \tn[trace]{ B' & \cdots & B' } \qquad\text{for all } N\ge 1 \\[4pt]
+  \Longleftrightarrow \\
+  \tn{ B } \cong \begin{pmatrix} \tn{ C_1 } & * & * \\ & \tn{ C_2 } & * \\ & & \tn{ C_3 } \end{pmatrix} \qquad
+  \tn{ B' } \cong \begin{pmatrix} \tn{ C_2 } & * & * \\ & \tn{ C_3 } & * \\ & & \tn{ C_1 } \end{pmatrix}
+\end{gather*}
+
+\section{An invariant subspace}
+\begin{gather}
+  \begin{pmatrix} \tn{ W & B & V } & \tn{ W & B & V' } \\ \tn{ W' & B & V } & \tn{ W' & B & V' } \end{pmatrix}
+  = \begin{pmatrix} \tn{ C } & \tn{ N } \\ 0 & \tn{ C' } \end{pmatrix} \label{block} \\
+  \begin{pmatrix} \tn{ W & V } & \tn{ W & V' } \\ \tn{ W' & V } & \tn{ W' & V' } \end{pmatrix}
+  = \begin{pmatrix} \tn{ - : blue, heavy } & 0 \\ 0 & \tn{ - : orange, heavy } \end{pmatrix} \label{dual} \\
+  \tn{ - } = \tn{ V & W } + \tn{ V' & W' } \label{one}
+\end{gather}
+\begin{align}
+  \tn{ B & V } &\by{\eqref{one}} \tn{ V & W & B & V } + \tn{ V' & W' & B & V } \by{\eqref{block}} \tn{ V & C } \label{V} \\
+  \tn{ W' & B } &\by{\eqref{one}} \tn{ W' & B & V & W } + \tn{ W' & B & V' & W' } \by{\eqref{block}} \tn{ C' & W' } \label{W}
+\end{align}
+
+\section{From the tensor to its irreducible blocks}
+\begin{tnproof}
+  \tn[trace]{ B & \cdots & B }
+  \by{\eqref{one}} \tn[trace]{ B & \cdots & B & V & W } + \tn[trace]{ V' & W' & B & \cdots & B }
+  \by{\eqref{V}, \eqref{W}} \tn[trace]{ V & C & \cdots & C & W } + \tn[trace]{ V' & C' & \cdots & C' & W' }
+  \by{\eqref{dual}} \tn[trace]{ C & \cdots & C } + \tn[trace]{ C' & \cdots & C' }
+\end{tnproof}
+Again for $C$ and $C'$, until all blocks are irreducible; $C_s$ occurs $m_s$ times in $B$ and $m'_s$ times in $B'$:
+\begin{align*}
+  \tn[trace]{ B & \cdots & B } &= \sum_s m_s \tn[trace]{ C_s & \cdots & C_s } \\
+  \tn[trace]{ B' & \cdots & B' } &= \sum_s m'_s \tn[trace]{ C_s & \cdots & C_s }
+\end{align*}
+
+\section{From the states to the irreducible blocks}
+\[
+  \tn{ \mathbf C_s } = \Bigl( \tn{ C_s } \,,\; \tn{ C_s & C_s } \,,\;\dots,\; \tn{ C_s & \cdots & C_s } \Bigr)
+\]
+The irreducible blocks $C_s$ are not zero and no two are related by a gauge transformation. By Burnside and Jacobson:
+\begin{gather}
+  \tn{ \mathbf C_t \\ \mathbf C_s^{-1} } = \delta_{st}\; \tn{ ) : blue, heavy & ( : blue, heavy \\ & } \label{inverse} \\
+  \sum_s m_s \tn[trace]{ \mathbf C_s } = \sum_s m'_s \tn[trace]{ \mathbf C_s } \label{words}
+\end{gather}
+\begin{tnproof}
+  m_t\; \tn{ - : blue, heavy }
+  \by{\eqref{inverse}} \sum_s m_s \tn{ \mathbf C_s : left=@x, right=@x \\ \mathbf C_t^{-1} }
+  \by{\eqref{words}}   \sum_s m'_s \tn{ \mathbf C_s : left=@x, right=@x \\ \mathbf C_t^{-1} }
+  \by{\eqref{inverse}} m'_t\; \tn{ - : blue, heavy }
+\end{tnproof}
+
+\section{What the states do not see}
+\[
+  \begin{pmatrix} \tn{ C } & t\,\tn{ N } \\ 0 & \tn{ C' } \end{pmatrix}
+  = \begin{pmatrix} 1 & \\ & t^{-1} \end{pmatrix}
+  \begin{pmatrix} \tn{ C } & \tn{ N } \\ 0 & \tn{ C' } \end{pmatrix}
+  \begin{pmatrix} 1 & \\ & t \end{pmatrix}
+  \;\xrightarrow{\;t\to0\;}\; \begin{pmatrix} \tn{ C } & 0 \\ 0 & \tn{ C' } \end{pmatrix}
+\]
+\end{document}

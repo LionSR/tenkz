@@ -1,0 +1,77 @@
+% What a mistake is told: tests/errors.py expects on every line the error behind its last  %
+\documentclass{article}\usepackage{tenkz2}\tnuse{circuit,code}
+\tndefine{\pair}{ A & A }\tndefine{\half}{ [ A & B ] }
+\begin{document}
+\tn{A : gatee}                       % there is no option gatee , but there is gate
+\tn{A : foo=3}                       % there is no option foo
+\tn{A : right[red]*{2}}               % nothing but =value follows the style in right[red]*{2}
+\tn{A : bnd[red]}                    % there is no part bnd , but there is bond
+\tn{A : label=blow}                  % there is no side blow , but there is below
+\tn{A : shape=dimond}                % there is no shape dimond , but there is diamond
+\tn{A : wide=x}                      % wide=x is not a number
+\tn[circut]{A}                       % there is no option of a picture circut , but there is circuit
+\tn[theme=sofft]{A}                  % there is no theme sofft , but there is soft
+\tn[bnod[red]]{A}                    % there is no part bnod , but there is bond
+\tn[gap=wide]{A}                     % gap=wide is not a number
+\tntheme{t}{theme=ink, gpa=1}        % there is no option of a theme gpa , but there is gap
+\tntheme{t}{theme=ink, matirx[red]}  % there is no part matirx , but there is matrix
+\tntheme{t}{theme=imk}               % there is no theme imk , but there is ink
+\tntheme{t}{mps[up=none]}            % mps[up] changes more than the look; it belongs to a type or a picture, not to a theme
+\tntheme{t}{matrix[mpo]}             % matrix[mpo] changes more than the look; it belongs to a type or a picture, not to a theme
+\tntheme{t}{palette={red=crimson}}   % the colour red needs six hexadecimal digits, like red=2C6FB0
+\tn{Abc & B \\ \wire Abd, B}         % there is no tensor Abd , but there is Abc
+\tn{A & B & A \\ "x" \on A}         % which A ? There are 2 of them: call one by its site, or give it a name=
+\tn{A & B \\ \wire A, B : smoth}     % there is no option smoth , but there is smooth
+\tn{A & B \\ \wire A.up, B.dwn}      % there is no direction dwn , but there is down
+\tn{A \\ \wire A}                    % a wire needs two ends
+\tn{A : left=@x}                     % the wire @x has only one end
+\tn{A : wide=2 & B}                  % cell (row 1, column 2) is covered twice
+\tn{A \\ O \along (1,1)}             % the string O goes nowhere
+\tn{ a \along (1,1), (2,2) }        % the string a has no network to go through; a line of its own is a \wire
+\braid[time=up]{ s_1 }              % a braid is read downward, not time=up
+\tn[lattice]{A & B \\ O \along (.5,.5), (1.5,1.5)}  % O runs into the tensor at (1,1); let it pass between tensors, or end there
+\tn[peps]{T \\ O \along T.up, T.left}  % no string can cross the leg up , which leaves its plane
+\tn{A \\ X \at (1,2;3)}              % cannot read the expression (1,2;3)
+\tn{A & (  : foo}                    % there is no option foo
+\tn{A & B \\ \wire A, B : gate}      % there is no option gate
+\tn{\cup : wide=3 & & }              % an even number of columns is needed for \cup
+\tn{A & B \\ \wire A, B : label=k}   % label=k is a side; the text of a wire stands in front of \wire
+\code{: surface, sides=ZY \face (1,1)..(3,3)}  % sides=ZY has letters other than X and Z
+\code{: surface}                     % surface needs \face
+\code{: surface \face A, B, C}       % an area has points as corners, not A
+\tn{ A \at (1,1) \\ B \at (1,1) }    % A and B stand on the same place
+\tn{ A & B \wire (0,1), (2,1) }      % is a \\ missing behind A ? A line has no cells
+\braid{ s }                          % s needs the number of a strand: s_1
+\braid{ s_1^x }                      % x is not a number, so it is no power of s
+\braid{ \cap_1 \cup_1 (s_1 }         % a ( is not closed in \cap_1 \cup_1 (s_1
+\gates{ H }                          % H is on no wire; write H(a)
+\gates[wires={a,b}]{ H(c) }          % there is no wire c among wires={...}
+\gates[wires={a,b,c}]{ U(a,c) V(b) } % V stands on a wire of U ; write U[1](a) U[2](c) for U(a,c)
+\gates{ \bullet(a) X(a) }            % \bullet and X are one operation on the same wire
+\tn{ A \\ \circ \at up }              % there is no open leg on the side up
+\tn{ A & B \\ \circ \at right_2 }  % right_2: the number of open legs there is 1
+\tn{ A & B \\ X \at left_0 }       % left_0: the number of open legs there is 1
+\tn{ A : mpo, flow=down }            % flow=down is not a list of pairs like left-up
+\tn{ A : mark=corner }               % there is no direction corner
+\tninput{lost.stim}                  % there is no file lost.stim
+\tninput{lost.csv}                   % lost.csv is no .stim .qasm .json
+\tree{ (a b)_c d }                   % a tree is one bracket or one line; behind it stands d
+\tree{ (a b)_c \to (a b) \to (a b e)_c } % 2 lines cannot go on as 3
+\tn{A : dashed, line width=1pt, draw=teal, opacity=.5, rounded corners, red!50}
+\tn{A : red!50 & \bullet : red!50 & B : bond[->, teal], label[scale=.8]=below}
+\tn[trace=up]{ A }                    % the option trace of a picture has no value up
+\tn[closed=3]{ A }                    % the option closed of a picture has no value 3
+\tn{ A : rotate=left }                 % rotate=left is not a number
+\tn{ \pair B \at (1,1) }             % only options stand between a word and \at: B
+\tn{ \pair \at right }               % a copy stands at points, not at right
+\tn{ \half \at (1,1) }               % a bracket in a copy is written : region \on
+\tn{ A \at (1,1) \at (2,1) }         % two \at in one line: A \at(1,1) \at(2,1)
+\tn{ A & B : up*x }                  % up*x: up*3 is three legs, and up_{3} the third one
+\tn{ A & B \\ \wire A.up_2, B }      % up_2 of A: there is no line 2
+\tn{ T & A & B \\ \wire T.up_1, A.up_1 \\ \wire T.up_1, B.up }  % the leg T.up_1 has a wire
+\tn{ A & B \\ \circ : end \at A--B }  % \circ: end has one leg, but the wire A--B goes on
+\tn{ A & B & C \\ \wire A--B, C }    % C is no wire; A--B, B--C are two, and A, B, C is one
+\tn{ A : copy=2 }                    % copy says what a thing is and has no value: copy=2
+\code{ : check \face (2,3)..(3,4) }  % there are no qubits at the corners of : check
+\tn{ A & B : up={i,j} }              % up={i,j} of B: more names than legs; up*2 makes as many legs, and up=ij is one name
+\end{document}

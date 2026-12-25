@@ -1,0 +1,215 @@
+-- tenkz2, the checker: does a step of a proof in pictures follow from the equations it cites?
+--
+-- A step
+--   P \by{\eqref{a}, \eqref{b}} Q
+-- holds when the labelled equations a and b lead from P to Q.  All of these are sums of pictures
+-- with factors (see sum), most often a single picture.  A column of dots stands for any number of
+-- copies, so a step with dots is checked with 0, 1 and 2 more of them.  In a picture with
+-- braids lines may also be moved, which a step may give as its reason:  \by{isotopy} .
+--
+--   law      { plan, plan, name =, part =, variables = }: one of the equations with a label, and the names
+--            that stand for any matrix in it                                         (see sum)
+--   rule     as in derive, and
+--              .law
+--              .copies    the number of extra copies for its dots
+--              .bar       true for its complex conjugate
+--              .flip      true when it is read from right to left
+--              none of them for a move of lines                              (see isotopy)
+--   result   .line .reason   of the step                                    (see source)
+--            .status         ok, wrong, or unchecked
+--            .why            the reason if the step is not ok
+--            .rewrites       how many rewritings it takes, for each number of copies
+--            .paths[n]       the derivations with n extra copies, one for each picture on the
+--                            left                                           (see derive)
+local S = require_tenkz 'syntax'
+local N = require_tenkz 'net'
+local Graph = require_tenkz 'meaning'
+local Sum = require_tenkz 'sum'
+local Derive = require_tenkz 'derive'
+local Isotopy = require_tenkz 'isotopy'
+local Source = require_tenkz 'source'
+local Change = require_tenkz 'change'
+local C = {}
+
+local MORE = 2                                     -- extra copies for the dots, at most
+
+-- the graph of a picture with some more copies for its dots
+function C.build(picture, copies) return Graph.of(N.elaborate(picture, copies or 0)) end
+
+local function has_dots(...)
+  for _, plan in ipairs { ... } do for _, p in ipairs(plan) do
+    if p.picture and S.has_dots(p.picture.body) then return true end
+  end end
+  return false
+end
+
+local function same_outside(left, right)
+  local graphs = Sum.graphs { left, right }
+  for _, G in ipairs(graphs) do if G:outside() ~= graphs[1]:outside() then return false end end
+  return true
+end
+
+-- The two sides of an equation, where all pictures have the same open ends.  These are compared
+-- by their places or else by their labels; nothing if they differ.
+local function sides(p, q, copies)
+  local function build(picture) return C.build(picture, copies) end
+  local left, right = Sum.of(p, build), Sum.of(q, build)
+  if same_outside(left, right) then return left, right end
+  local known = true
+  local function by_name(picture)
+    local G = build(picture)
+    local H = G:by_name()
+    known = known and H ~= nil
+    return H or G
+  end
+  left, right = Sum.of(p, by_name), Sum.of(q, by_name)
+  if known and same_outside(left, right) then return left, right end
+end
+
+-- ---------------------------------------------------------------- rules
+-- the labels in a reason, and those between the two ends of  \eqref{a}--\eqref{b}
+local function labels_in(equations, reason)
+  local out = {}
+  for before, labels in reason:gmatch('([^\\]*)\\%a*ref%s*{([^}]*)}') do
+    local list = S.list(labels)
+    local from, to = equations.named[out[#out]], equations.named[list[1]]
+    if from and to and (before:find('--', 1, true) or before:find '–') then
+      for k = from.number + 1, to.number - 1 do out[#out + 1] = equations[k].label end
+    end
+    table.move(list, 1, #list, #out + 1, out)
+  end
+  return out
+end
+
+-- the equations cited in a reason
+local function cited(equations, reason)
+  local laws, unknown = {}, {}
+  for _, label in ipairs(labels_in(equations, reason)) do
+    local equation = equations.named[label]
+    if not equation then unknown[#unknown + 1] = label end
+    for part, pair in ipairs(equation or {}) do
+      laws[#laws + 1] = { Sum.plan(pair[1]), Sum.plan(pair[2]), name = label, part = part,
+        variables = equation.world.variables }
+    end
+  end
+  if #laws == 0 and #unknown > 0 then
+    S.fail('%s is not a picture equation', table.concat(unknown, ', '))
+  elseif #laws == 0 and reason ~= '' and not reason:find 'isotopy' then
+    S.fail('no picture equation is cited')
+  end
+  return laws
+end
+
+-- add the rules that a law gives with some number of copies, one for each of its terms
+local function add_rules(rules, law, copies)
+  local left, right = sides(law[1], law[2], copies)
+  if not left then S.fail('a cited equation has different open legs on its two sides') end
+  local zero = Sum.minus(left, right)
+  local function add(sum, bar)
+    for i = 1, #sum do
+      local rule = Derive.rule(sum, i, law.variables)
+      if rule then
+        rule.law, rule.copies, rule.bar, rule.flip = law, copies, bar, i > #left
+        rules[#rules + 1] = rule
+      end
+    end
+  end
+  add(zero, false)
+  local conjugate = Sum.conjugate(zero)
+  if Sum.key(conjugate) ~= Sum.key(zero) then add(conjugate, true) end
+end
+
+local function rules_of(laws)
+  local rules = {}
+  for _, law in ipairs(laws) do
+    for copies = 0, has_dots(law[1], law[2]) and MORE or 0 do add_rules(rules, law, copies) end
+  end
+  return rules
+end
+
+-- the moves of lines in all pictures of a step
+local function add_moves(rules, left, right)
+  local sums = { left, right }
+  for _, rule in ipairs(rules) do sums[#sums + 1], sums[#sums + 2] = { { { 1, 1 }, rule.term } }, rule.sum end
+  for _, move in ipairs(Isotopy.rules(Sum.graphs(sums))) do
+    local before, after = Sum.term(move[1], {}, {}), Sum.term(move[2], {}, {})
+    rules[#rules + 1] = Derive.rule({ { { 1, 1 }, before }, { { -1, 1 }, after } }, 1, {})
+  end
+end
+
+-- ---------------------------------------------------------------- one step
+-- the derivations of a step with some number of copies; or nothing, a status and a reason
+local function derive(p, q, laws, copies)
+  local left, right = sides(p, q, copies)
+  if not left then return nil, 'wrong', 'the two sides have different open legs' end
+  local rules = rules_of(laws)
+  add_moves(rules, left, right)
+  local derivations, why = Derive.search(left, right, rules)
+  if derivations then return derivations end
+  local where = has_dots(p, q) and ' (' .. copies .. ' extra copies for the dots)' or ''
+  if why then return nil, 'unchecked', why .. where end
+  local means = #laws == 0 and 'moving lines does' or 'the cited equations do'
+  return nil, 'wrong', means .. ' not lead from one side to the other' .. where
+end
+
+-- fill in the result of a step; fails if the step is not one that can be checked
+local function verify(equations, step, result)
+  if step.rel ~= '=' then S.fail('the relation is %s', step.rel) end
+  local p, q = Sum.plan(step.before), Sum.plan(step.after)
+  if #step.before + #step.after == 2 then S.fail('there is no picture') end
+  local laws, paths, counts = cited(equations, step.reason), {}, {}
+  for copies = 0, has_dots(p, q) and MORE or 0 do
+    local derivations, status, why = derive(p, q, laws, copies)
+    if not derivations then
+      result.status, result.why = status, why
+      return
+    end
+    paths[copies], counts[#counts + 1] = derivations, 0
+    for _, d in pairs(derivations) do counts[#counts] = counts[#counts] + d.length end
+  end
+  result.status, result.paths, result.rewrites = 'ok', paths, counts
+end
+
+-- the result of a step
+function C.step(equations, step)
+  local result = { line = step.line, reason = step.reason, status = 'unchecked', why = '' }
+  local ok, e = pcall(verify, equations, step, result)
+  if not ok then result.why = S.reason(e) end
+  return result
+end
+
+-- ---------------------------------------------------------------- a proof in the document
+-- Check a proof that is being typeset in a world.  Returns three lists: the results of its steps; for each
+-- of its pictures, in order, what the next step changes there; for each step the tensors that are found
+-- again.  What is not known in the last two is false.
+function C.proof(w, equations, text)
+  local proof = Source.proof(w, text)
+  local results, changes, kept = {}, {}, {}
+  for k, step in ipairs(proof and proof.steps or {}) do
+    local result = C.step(equations, step)
+    local paths = result.paths or { [0] = {} }
+    results[k], kept[k] = result, paths[0][1] and paths[0][1].dst and Change.kept(paths[0][1])
+    local own = #Source.pictures_in(step.before)
+    for _ = own + 1, #Source.pictures_in(step.line_of) do changes[#changes + 1] = false end
+    for place = 1, own do
+      local d = paths[0][place]
+      changes[#changes + 1] = d and Change.of { d, paths[1] and paths[1][place] } or false
+    end
+  end
+  return results, changes, kept
+end
+
+-- ---------------------------------------------------------------- a document
+-- The proofs of a source, each as  { line =, steps = results } , and its equations.  Without
+-- those that are checked where they stand, if only_rest is true.
+function C.check(source, only_rest)
+  local equations, report = source:equations(), {}
+  for _, proof in ipairs(source:proofs()) do if not (only_rest and proof.checked) then
+    local results = {}
+    for k, step in ipairs(proof.steps) do results[k] = C.step(equations, step) end
+    report[#report + 1] = { line = proof.line, steps = results }
+  end end
+  return report, equations
+end
+
+return C
