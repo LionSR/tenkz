@@ -13,18 +13,20 @@ from functools import lru_cache
 from html import escape
 from pathlib import Path
 
-from plasTeX import VerbatimEnvironment
+from plasTeX import Command, VerbatimEnvironment
 from plasTeX.PackageResource import PackageCss, PackageTemplateDir
 
 HERE = Path(__file__).resolve().parent
 TEX = HERE.parent / "tex"
 PICTURES = "tnmath"                              # the folder of the pictures in the site
 WORK = ".tnmath"                                 # and that of the documents, beside the blueprint
+LABEL = re.compile(r"\\label\s*\{(eq:[^}]*)\}")   # an equation of the text, with its number; others have letters
+CITED = re.compile(r"\\(?:eq)?ref\s*\{(eq:[^}]*)\}")
 
 
 def ProcessOptions(options, document):  # plasTeX calls it when the package is loaded
     document.addPackageResource([PackageTemplateDir(path=HERE / "templates"), PackageCss(path=HERE / "tnmath.css")])
-    document.userdata["tnmath"] = Formulas("", blueprint(document))
+    document.userdata["tnmath"] = Formulas("", blueprint(document), document.context.labels)
 
 
 def blueprint(document) -> Path:
@@ -43,16 +45,27 @@ def setting(source: Path) -> bytes:
 
 
 class Formulas:
-    """The formulas after one ``tntensors``, and the document that they are."""
+    """The formulas after one ``tntensors``, and the document that they are; ``labels`` are those of the text."""
 
-    def __init__(self, tensors: str, source: Path) -> None:
-        self.tensors, self.source = tensors, source
+    def __init__(self, tensors: str, source: Path, labels: dict) -> None:
+        self.tensors, self.source, self.labels = tensors, source, labels
         self.formulas: list[str] = []
 
     def text(self) -> str:
-        pages = "\n".join(rf"\begin{{tnmath}}{f}\end{{tnmath}}" for f in self.formulas)
-        return "\n".join([r"\input{tnmath-document}", self.tensors, r"\begin{document}", pages, r"\end{document}", ""])
+        pages = "\n".join(self.formulas)
+        own = set(LABEL.findall(pages))
+        known = "".join(rf"\tnknown{{{label}}}{{{self.number(label)}}}" + "\n"
+                        for label in dict.fromkeys(CITED.findall(pages)) if label not in own)
+        return "\n".join([r"\input{tnmath-document}", self.tensors, r"\begin{document}", known + pages,
+                          r"\end{document}", ""])
 
+    def number(self, label: str) -> str:
+        """The number of an equation of the text."""
+        if label not in self.labels:
+            raise RuntimeError(f"a formula with tensor networks cites {label}, which is not a label")
+        return str(self.labels[label].ref)
+
+    @lru_cache
     def pictures(self, folder: Path) -> list[Path]:
         """The SVG files of the formulas in this folder; they are made if one is missing."""
         name = hashlib.sha256(setting(self.source) + self.text().encode()).hexdigest()[:16]
@@ -120,24 +133,42 @@ class Verbatim(VerbatimEnvironment):
     def invoke(self, tex):
         tokens = super().invoke(tex)
         if tokens:  # nothing at the end of the environment, and itself before its text at the beginning
-            self.read("".join(tokens[1:]))
+            self.read("".join(tokens[1:]), tex)
         return tokens
 
 
 class tntensors(Verbatim):
     """The tensors of the formulas that follow."""
 
-    def read(self, text: str) -> None:
-        self.ownerDocument.userdata["tnmath"] = Formulas(text, blueprint(self.ownerDocument))
+    def read(self, text: str, tex) -> None:
+        document = self.ownerDocument
+        document.userdata["tnmath"] = Formulas(text, blueprint(document), document.context.labels)
 
 
-class tnmath(Verbatim):
-    """A display or a proof."""
+class tnequation(Command):
+    """An equation of the text in a formula: its number, and the place that a citation leads to."""
 
-    def read(self, text: str) -> None:
-        self.formula, self.all = text.strip(), self.ownerDocument.userdata["tnmath"]
-        self.all.formulas.append(text)
+    counter = "equation"
+
+
+class Formula:
+    """What a display and a word of a sentence have in common: a page of the document, and its picture."""
+
+    def add(self, before: str, text: str, after: str, tex) -> None:
+        self.formula, self.all, self.equations = text.strip(), self.ownerDocument.userdata["tnmath"], []
+        numbered = LABEL.sub(lambda label: rf"\tag{{{self.count(label[1], tex)}}}{label[0]}", text)
+        self.all.formulas.append(before + numbered + after)
         self.page = len(self.all.formulas)
+
+    def count(self, label: str, tex) -> str:
+        """The number of the next equation, which gets this label."""
+        equation = self.ownerDocument.createElement("tnequation")
+        equation.parentNode = self
+        equation.refstepcounter(tex)
+        equation.postParse(tex)
+        self.ownerDocument.context.label(label, equation)
+        self.equations.append(equation)
+        return str(equation.ref)
 
     @property
     def image(self) -> str:
@@ -151,3 +182,26 @@ class tnmath(Verbatim):
         address = Path(os.path.relpath(file, page.parent if node is not None else site)).as_posix()
         width = re.search(r'width="([\d.]+)"', file.read_text(encoding="utf-8"))[1]
         return f'<img src="{escape(address)}" style="--points: {width}" alt="{escape(self.formula)}">'
+
+
+class tnmath(Formula, Verbatim):
+    """A display or a proof."""
+
+    def read(self, text: str, tex) -> None:
+        self.add(r"\begin{tnmath}", text, r"\end{tnmath}", tex)
+
+
+class tninline(Formula, Command):
+    """A formula within a sentence."""
+
+    def invoke(self, tex):
+        self.ownerDocument.context.push()
+        self.ownerDocument.context.setVerbatimCatcodes()
+        depth, text = 0, ""
+        for token in tex.itertokens():
+            text += token
+            depth += {"{": 1, "}": -1}.get(token, 0)
+            if not depth:
+                break
+        self.ownerDocument.context.pop()
+        self.add(r"\tninline", text, "", tex)

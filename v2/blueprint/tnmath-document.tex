@@ -1,5 +1,5 @@
 % The preamble of the documents that  tnmath.sty  (print) and  tnmath.py  (web) write: one for every
-% tntensors , with a page for each  tnmath .  LuaLaTeX sets them, draws the tensor networks and checks
+% tntensors , with a page for each  tnmath  or  \tninline .  LuaLaTeX sets them, draws the tensor networks and checks
 % the steps of the proofs.  The macros of the blueprint are read from  macros/common.tex .
 \documentclass{article}
 \usepackage{amssymb,amsthm,dsfont,mathtools}
@@ -8,8 +8,12 @@
 \newcounter{chapter}% for macros/common
 \input{macros/common}
 \usepackage{tenkz2}
-% letters, so that no number is taken for one of the blueprint
+% An equation of the blueprint gets its number by a \tag , and one that is cited from another document by
+% \tnknown{label}{number} .  The others have letters, so that no number is taken for one of the blueprint.
 \renewcommand\theequation{\alph{equation}}
+\makeatletter
+\newcommand\tnknown[2]{\@ifundefined{r@#1}{\global\@namedef{r@#1}{{#2}{}}}{}}
+\makeatother
 % a page is as wide as the text in print and as high as its formula
 \textwidth=418pt \hoffset=-1in \voffset=-1in
 \newsavebox\tnpage
@@ -20,3 +24,10 @@
    \noindent\ignorespaces}
   {\end{minipage}\end{lrbox}%
    \pagewidth=\textwidth \pageheight=\dimexpr\ht\tnpage+\dp\tnpage\relax \shipout\box\tnpage}
+% a word of a sentence: as wide as it is, and as high above the axis of the line as below it
+\newcommand\tninline[1]{%
+  \sbox\tnpage{$#1$}\dimen0=\fontdimen22\textfont2
+  \dimen2=\dimexpr\ht\tnpage-\dimen0\relax
+  \ifdim\dimen2<\dimexpr\dp\tnpage+\dimen0\relax \dimen2=\dimexpr\dp\tnpage+\dimen0\relax\fi
+  \ht\tnpage=\dimexpr\dimen2+\dimen0\relax \dp\tnpage=\dimexpr\dimen2-\dimen0\relax
+  \pagewidth=\wd\tnpage \pageheight=2\dimen2 \shipout\box\tnpage}

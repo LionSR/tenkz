@@ -13,3 +13,10 @@
 	height: auto;
 	margin: 0 auto;
 }
+
+/* One within a sentence stands on the axis of the line. */
+.tninline img {
+	width: calc(var(--points) * .104em);
+	height: auto;
+	vertical-align: middle;
+}

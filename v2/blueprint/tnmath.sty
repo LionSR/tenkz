@@ -2,15 +2,21 @@
 %   \begin{tntensors}  \tndeclare{B}{mps, gray}  \end{tntensors}
 %       the tensors of the formulas that follow, up to the next  tntensors ; equations are counted anew
 %   \begin{tnmath}  \[ \tn{ B & B } = \tn{ C } \]  \end{tnmath}
-%       displays and proofs; they may cite each other's equations with \label and \eqref
+%       displays and proofs.  A label  eq:...  is an equation of the text: it has its number, and both cite it.
+%       Any other label is a letter, (a), known in the formulas up to the next  tntensors .
+%   \tninline{ \tn{ B } }
+%       a formula within a sentence
 % The formulas of one  tntensors  are a document, \jobname-tnN.tnm , a page for each  tnmath .
 % The  latexmkrc  beside this file sets it; the next run of XeLaTeX puts the pages in their places.
 \NeedsTeXFormat{LaTeX2e}
-\ProvidesExplPackage {tnmath} {2026-12-24} {1.0} {Formulas with tensor networks}
+\ProvidesExplPackage {tnmath} {2026-12-25} {1.1} {Formulas with tensor networks}
 \RequirePackage{graphicx}
 \iow_new:N \g__tnm_document_iow
 \int_new:N \g__tnm_document_int
 \int_new:N \g__tnm_page_int
+\str_new:N \l__tnm_text_str
+\seq_new:N \l__tnm_labels_seq
+\seq_new:N \g__tnm_labels_seq                                                  % those of this document
 \cs_new:Npn \__tnm_name: { \c_sys_jobname_str -tn \int_use:N \g__tnm_document_int }
 \cs_new_protected:Npn \__tnm_write:n #1
   {
@@ -31,6 +37,7 @@
     \__tnm_close:
     \int_gincr:N \g__tnm_document_int
     \int_gzero:N \g__tnm_page_int
+    \seq_gclear:N \g__tnm_labels_seq
     \iow_open:Ne \g__tnm_document_iow { \__tnm_name: .tnm }
     \__tnm_write:n { \input{tnmath-document} }
     \__tnm_write:n {#1}
@@ -39,18 +46,55 @@
 \cs_generate_variant:Nn \iow_open:Nn { Ne }
 \NewDocumentEnvironment { tntensors } { +b } { \__tnm_open:n {#1} } { \ignorespacesafterend }
 \NewDocumentEnvironment { tnmath } { +b }
+  { \[ \__tnm_formula:nnnn { \begin{tnmath} } {#1} { \end{tnmath} } { width = \linewidth } \] } { \ignorespacesafterend }
+\NewDocumentCommand \tninline { +m } { \ensuremath { \__tnm_formula:nnnn { \tninline } { {#1} } { } { } } }
+% a page of the document, and its place here with these options of \includegraphics
+\cs_new_protected:Npn \__tnm_formula:nnnn #1#2#3#4
   {
     \int_compare:nNnT \g__tnm_document_int = 0 { \__tnm_open:n { } }          % a formula without tensors of its own
     \int_gincr:N \g__tnm_page_int
-    \__tnm_write:n { \begin{tnmath} #1 \end{tnmath} }
-    \[ \vcenter { \hbox:n { \__tnm_page: } } \]
-  } { \ignorespacesafterend }
+    \str_set:Nn \l__tnm_text_str {#2}
+    \__tnm_labels:N \c__tnm_label_regex
+    \seq_map_function:NN \l__tnm_labels_seq \__tnm_number:n
+    \__tnm_labels:N \c__tnm_cited_regex
+    \seq_map_function:NN \l__tnm_labels_seq \__tnm_cited:n
+    \__tnm_write:n {#1} \iow_now:NV \g__tnm_document_iow \l__tnm_text_str \__tnm_write:n {#3}
+    \vcenter { \hbox:n { \__tnm_page:n {#4} } }
+  }
+% The equations of the text among the labels: they are counted here, and the document is told their numbers.
+\regex_const:Nn \c__tnm_label_regex { \\label \s* \{ (eq:[^\}]*) \} }
+\regex_const:Nn \c__tnm_cited_regex { \\(?:eq)?ref \s* \{ (eq:[^\}]*) \} }
+\cs_new_protected:Npn \__tnm_labels:N #1
+  {
+    \regex_extract_all:NVN #1 \l__tnm_text_str \l__tnm_labels_seq                % the whole, then the label
+    \seq_set_filter:NNn \l__tnm_labels_seq \l__tnm_labels_seq { ! \str_if_eq_p:ee { \str_head:n {##1} } \c_backslash_str }
+  }
+\cs_generate_variant:Nn \regex_extract_all:NnN { NVN }
+\cs_new_protected:Npn \__tnm_number:n #1
+  {
+    \refstepcounter { equation } \use:c { ltx@label } {#1}
+    \seq_gput_right:Nn \g__tnm_labels_seq {#1}
+    \str_replace_all:Nee \l__tnm_text_str { \token_to_str:N \label \c_space_tl \c_left_brace_str #1 \c_right_brace_str }
+      { \token_to_str:N \tag { \theequation } \token_to_str:N \label { #1 } }
+  }
+\cs_generate_variant:Nn \str_replace_all:Nnn { Nee }
+\cs_new_protected:Npn \__tnm_cited:n #1
+  {
+    \seq_if_in:NnF \g__tnm_labels_seq {#1}
+      {
+        \cs_if_exist:cTF { r@#1 }
+          { \__tnm_write:e { \token_to_str:N \tnknown {#1} { \exp_last_unbraced:Nv \__tnm_first:w { r@#1 } \q_stop } } }
+          { \use:c { @latex@warning } { Reference~`#1'~undefined } \use:c { G@refundefinedtrue } }
+      }
+  }
+\cs_generate_variant:Nn \__tnm_write:n { e }
+\cs_new:Npn \__tnm_first:w #1#2 \q_stop {#1}
 \cs_new:Npn \__tnm_pages:                                                      % an older file has fewer pages
   { \file_if_exist:nTF { \__tnm_name: .pdf } { \tex_XeTeXpdfpagecount:D " \__tnm_name: .pdf " ~ } { 0 } }
-\cs_new_protected:Npn \__tnm_page:
+\cs_new_protected:Npn \__tnm_page:n #1
   {
     \int_compare:nNnTF { \__tnm_pages: } < \g__tnm_page_int
       { \iow_term:e { No~file~\__tnm_name: .pdf. } \fbox { ? } }                 % latexmk reads this line
-      { \includegraphics [ page = \int_use:N \g__tnm_page_int, width = \linewidth ] { \__tnm_name: .pdf } }
+      { \includegraphics [ page = \int_use:N \g__tnm_page_int, #1 ] { \__tnm_name: .pdf } }
   }
 \AtEndDocument { \__tnm_close: }

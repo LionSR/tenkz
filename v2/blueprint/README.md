@@ -8,14 +8,17 @@ neither runs the compiler of tenkz. Here its formulas are documents of their own
   \tndeclare{A,B}{mps, gray}
 \end{tntensors}
 
-\begin{tnmath}                            % displays and proofs, which may cite each other by \label and \eqref
-  \[ \tn{ \bar A \\ A } = \tn{ ) & ( } \]
+\begin{tnmath}                            % displays and proofs
+  \begin{equation} \tn{ \bar A \\ A } = \tn{ ) & ( } \label{eq:pure} \end{equation}
 \end{tnmath}
+
+By (\ref{eq:pure}) the tensor \tninline{ \tn{ A } } is ...            % a formula within a sentence
 ```
 
-A `tnmath` stands on lines of its own. The text around it cannot cite its labels, nor can it cite those of the text. A step of
-a proof that does not follow, a wrong formula and one that is wider than the text stop the web version. `typeset_chapter.sh`
-shows them, and the steps that could not be checked.
+A `tnmath` stands on lines of its own. An equation with a label `eq:...` is one of the text: it has its number, the text cites
+it, and formulas cite those of the text. Any other label is a letter, (a), for the steps of a proof; it is known in the formulas
+up to the next `tntensors`. A step of a proof that does not follow, a wrong formula and one that is wider than the text stop
+the web version. `typeset_chapter.sh` shows them, and the steps that could not be checked.
 
 With tenkz in `.deps/tenkz` a blueprint needs four lines:
 
@@ -33,9 +36,15 @@ The macros in `macros/common.tex` are known in the formulas. The web version nee
 
 ## Writing it
 
-Where a picture can say it, draw it and do not repeat it in words. A definition is the picture of the tensor, a proof is a
-chain of pictures with a reason beside each step. What stays in words is what no picture shows: a hypothesis, a choice, an
-estimate, the theorem that a step cites.
+Where a picture can say it, draw it and do not repeat it, neither in words nor as a sum over indices. A definition is the
+picture of the tensor, a proof is a chain of pictures with a reason beside each step. What stays in words is what no picture
+shows: a hypothesis, a choice, an estimate, the theorem that a step cites. The rules are those of Edward Tufte:
+
+* The picture is the statement. The formula that it draws goes, and its label moves to the picture.
+* Names stand at the tensors, legs and regions (`up=i`, `left[blue]=D_k`, `label=above`), never in a sentence behind the picture.
+* A picture as small as a word stands in the sentence: "the tensor `\tninline{ \tn{ A } }` is normal".
+* What is compared stands side by side, drawn alike, and only what changes has a colour.
+* Ink that says nothing goes: a second colour, a number that nobody cites, a tensor that no step touches.
 
 | Formula | Picture |
 |---|---|
@@ -56,6 +65,5 @@ estimate, the theorem that a step cites.
 * A `tntensors` begins anew: what an earlier one declared is not known after it.
 * A declared name keeps its look under indices, `\bar`, `\tilde` and `^\dagger`: declare `P`, not `P_k`. One tensor has one
   look within a section, the same colour for a block and for the bonds that belong to it.
-* A formula whose label the text cites stays as it is, and the picture stands beside it or in the proof. Where nobody cites
-  a formula within a `tnmath`, use `\[ \]`, `gather*` and `align*`, which have no number.
+* Where nobody cites a formula, use `\[ \]`, `gather*` and `align*`, which have no number.
 * A formula wider than the text is an error: leave out a tensor of a long row, or take two lines.

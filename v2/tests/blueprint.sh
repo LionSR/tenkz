@@ -31,10 +31,22 @@ cat >chapter/two.tex <<'EOT'
 \begin{tnmath}
   \begin{equation} \tn{ ( & A \\ & \bar A } = \tn{ ( } \label{isometry} \end{equation}
 \end{tnmath}
-and twice
+and \tninline{ \tn{ A } } twice
 \begin{tnmath}
   \begin{tnproof} \tn{ ( & A & A \\ & \bar A & \bar A } \by{\eqref{isometry}} \tn{ ( & A \\ & \bar A } \by{\eqref{isometry}} \tn{ ( } \end{tnproof}
 \end{tnmath}
+\section{Numbers}
+\begin{equation} a=b \label{eq:first} \end{equation}
+\begin{tnmath}
+  \begin{gather} \tn{ ( & A \\ & \bar A } = \tn{ ( } \label{eq:second} \\ \tn{ A } = \tn{ B } \label{eq:third} \end{gather}
+\end{tnmath}
+Text cites (\ref{eq:third}).
+\begin{tntensors}
+\end{tntensors}
+\begin{tnmath}
+  \[ \tn{ X } \by{\eqref{eq:first}, \eqref{eq:second}, \eqref{eq:fourth}} \tn{ Y } \]
+\end{tnmath}
+\begin{equation} c=d \label{eq:fourth} \end{equation}
 EOT
 cat >chapter/wrong.tex <<'EOT'
 \begin{tnmath}
@@ -46,6 +58,9 @@ cd "$dir" || exit 2
 python3 "$here/blueprint/check_pictures.py" || fail 'check_pictures.py finds something in a right blueprint'
 "$here/blueprint/typeset_chapter.sh" out one two >said 2>&1 || { cat said; fail 'the print version is not set'; }
 grep -q 'chapter.pdf (2 pages)' said && ! grep -q 'Warning\|^!' said || { cat said; fail 'the print version is wrong'; }
+pdftotext -layout out/chapter.pdf - | grep -q 'Text cites (2.3)' || fail 'the text does not cite an equation of a formula'
+pdftotext out/chapter-tn2.pdf - | tr '\n' ' ' | grep -q '(2.2).*(2.3)' || fail 'the equations of a formula have wrong numbers'
+pdftotext out/chapter-tn3.pdf - | tr '\n' ' ' | grep -q '(2.1), (2.2), (2.4)' || fail 'a formula cites wrong numbers of the text'
 "$here/blueprint/typeset_chapter.sh" out wrong 2>&1 | grep -q 'tenkz2 Warning' || fail 'a wrong step is not reported'
 
 $python -c 'import plasTeX' 2>said || { [ "$1" = web ] && fail 'there is no plasTeX'; echo 'blueprint: print; no plasTeX for the web'; exit 0; }
@@ -64,7 +79,12 @@ run("web.tex", config)
 EOT
 web() { (cd blueprint/src && $python ../../web.py) >said 2>&1; }
 web || { tail -20 said; fail 'the web version is not set'; }
-[ "$(cat blueprint/web/*.html | grep -c '<img src="tnmath/[0-9a-f]*-[12].svg"')" = 3 ] || fail 'a picture is missing in the web version'
+[ "$(cat blueprint/web/*.html | grep -c '<img src="tnmath/[0-9a-f]*-[1-4].svg"')" = 6 ] || fail 'a picture is missing in the web version'
+# plasTeX has 3 for 2.3
+number=$(cat blueprint/web/*.html | sed -n 's/.*Text cites (<a href="[^"]*#eq:third">\([^<]*\)<.*/\1/p')
+[ "${number##*.}" = 3 ] || fail "the text cites an equation of a formula as '$number' on the web"
+cat blueprint/web/*.html | grep -q 'id="eq:third"' || fail 'a citation leads nowhere'
+cat blueprint/src/.tnmath/*.tex | grep -q 'tnknown{eq:fourth}{[2.]*4}' || fail 'a formula cites wrong numbers of the text on the web'
 widths=$(cat blueprint/web/*.html | sed -n 's/.*style="--points: \([0-9]*\)[.0-9]*".*/\1/p' | sort -n)
 [ "$(echo $widths | cut -d' ' -f1)" -lt 100 ] || fail "pictures are $widths points wide, but A--B is narrow"
 printf '%s\n' '\input{chapter/wrong}' >blueprint/src/content.tex

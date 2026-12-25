@@ -2,8 +2,9 @@
 """check_pictures.py [PATH ...] : the formulas with tensor networks in a blueprint and the text around them.
 A path is a file or a folder with all that is in it; without one it is  blueprint/src .
 
-A  tnmath  is a document of its own: what the text cites is not known in it, and its labels are not known in the text.
-Within another one it would take a page too many, and every later formula of its  tntensors  would be a wrong one.
+A label  eq:...  in a  tnmath  is an equation of the text, which both can cite.  Any other label is a letter that is known
+only in the formulas of its  tntensors .  Within another one a  tnmath  would take a page too many, and every later formula
+of its  tntensors  would be a wrong one.
 """
 import pathlib
 import re
@@ -19,17 +20,20 @@ def remarks(text):
     """What is wrong in a file:  (line, message)"""
     def line(at):
         return text.count("\n", 0, at) + 1
+
+    def letters(found):
+        return {label for label in found if not label.startswith("eq:")}
     text = re.sub(r"(?<!\\)%.*", lambda m: " " * len(m[0]), text)
     formulas = list(FORMULA.finditer(text))
-    labels = {label for m in formulas for label in LABEL.findall(m[1])}
-    cited = {label for m in formulas for label in CITED.findall(m[1])}
+    labels = letters(label for m in formulas for label in LABEL.findall(m[1]))
+    cited = letters(label for m in formulas for label in CITED.findall(m[1]))
     around = FORMULA.sub(lambda m: re.sub(r"[^\n]", " ", m[0]), text)
     for m in formulas:
         if r"\begin{tnmath}" in m[1]:
             yield line(m.start()), "a tnmath within a tnmath"
     for m in CITED.finditer(around):
         if m[1] in labels:
-            yield line(m.start()), f"the text cites {m[1]}, a label within a tnmath"
+            yield line(m.start()), f"the text cites {m[1]}, a letter within a tnmath: call it eq:{m[1]}"
     for label in sorted(cited - labels):
         yield 0, f"a tnmath cites {label}, which is not a label of one"
     for label in sorted(labels - cited):

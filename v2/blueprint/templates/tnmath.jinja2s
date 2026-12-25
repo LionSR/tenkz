@@ -1,5 +1,8 @@
 name: tnmath
-<div class="tnmath">{{ obj.image }}</div>
+<div class="tnmath">{% for equation in obj.equations %}<a id="{{ equation.id }}"></a>{% endfor %}{{ obj.image }}</div>
 
-name: tntensors
+name: tninline
+<span class="tninline">{{ obj.image }}</span>
+
+name: tntensors tnequation
 
