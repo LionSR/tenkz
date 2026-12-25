@@ -73,7 +73,7 @@ end
 -- The four corners of a label, seen from its middle, as far as there is ink: the corners of a letter are
 -- mostly empty, but an index fills its own.  An accent does not, so  \bar A  is as large as  A .
 local function corners(n, m, nucleus)
-  local a, b = .5 * m.w + M.cell.ink, .45 * m.w + M.cell.ink
+  local a, b = .5 * m.w + M.cell.ink, .5 * m.w - M.cell.script + M.cell.ink
   local up, down = nucleus.h - n.rise, nucleus.d + n.rise
   local right_up = n.text:find "[%^']" and .85 * m.h - n.rise or .7 * up
   local right_down = m.d > nucleus.d and .85 * m.d + n.rise or .7 * down

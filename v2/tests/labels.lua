@@ -9,6 +9,7 @@ local LABELS = {
   { 'X', .91, .68, 0 }, { 'X_1', 1.31, .68, .15 }, { 'X_1^\\dagger', 1.35, .89, .25 }, { '\\Lambda^{-1/2}', 2.05, .89, 0 },
   { '\\widetilde X_1^\\dagger', 1.35, .93, .25 }, { 'Y_{gh}', 1.55, .68, .29 }, { '\\bar A_i', 1.11, .82, .15 },
   { 'V^\\dagger', 1.02, .84, 0 }, { 'W_g^{-1}', 1.98, .86, .29 }, { 'U_{g,h}', 1.7, .68, .29 }, { 'Q_j', 1.17, .68, .29 },
+  { '(P_k^A)^\\dagger', 2.2, .93, .3 }, { '(X_g^\\dagger)^{-1}', 2.7, .93, .3 },
 }
 local world = require_tenkz 'declare'.world ''
 
@@ -43,7 +44,7 @@ end
 -- a letter leaves the corners of its box empty, but an index does not
 local function is_inside(n, label)
   local _, w, h, d = table.unpack(label)
-  local right, up, down = .45 * w, label[1]:find '%^' and .8 * h or .5, d > 0 and .8 * d or -.1
+  local right, up, down = .5 * w - .05, label[1]:find '%^' and .8 * h or .5, d > 0 and .8 * d or -.1
   local x, y = n.tx, n.ty - n.rise
   for _, c in ipairs { { -.5 * w, .5 }, { -.5 * w, .13 }, { right, up }, { right, -down } } do
     if not G.inside_polygon(n.points, x + c[1], y + c[2]) then return false end
