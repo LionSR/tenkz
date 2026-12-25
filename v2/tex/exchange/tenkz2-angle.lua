@@ -3,6 +3,9 @@
 --
 --   \frac{\pi}{2}   pi/2               \sin\theta    sin(theta)
 --   -2\theta_1^2    -2*theta_1**2      \hat n'       hat_n_prime
+--
+-- Other programs have more names than there are such formulas:  theta1  is drawn as  \theta_1  too.  Where
+-- this would make two names one, see  Angle.exact , it is  \mathrm{theta1} .
 local S = require_tenkz 'syntax'
 local Arithmetic = require_tenkz 'arithmetic'
 local Angle = {}
@@ -76,8 +79,8 @@ function words_of(s)
         if out[#out] ~= 'exp' and out[#out] ~= 'sqrt' then check_argument(s, t, j) end
         if t:find '^[^(]' then t = '(' .. t .. ')' end
       end
-      if t:find '^[%w(.]' and ends then out[#out + 1] = '*' end
-      if t ~= '' then out[#out + 1], ends = t, t:find '[%w)]$' ~= nil and not FUNCTION[t] end
+      if t:find '^[%w_(.]' and ends then out[#out + 1] = '*' end
+      if t ~= '' then out[#out + 1], ends = t, t:find '[%w_)]$' ~= nil and not FUNCTION[t] end
       i = j
     end
   end
@@ -106,10 +109,12 @@ end
 -- a name with an index:  q_0  q_{12}
 function Angle.indexed(name, k) return name .. (#tostring(k) > 1 and '_{' .. k .. '}' or '_' .. k) end
 
+local function exact_formula(name) return '\\mathrm{' .. name:gsub('_', '\\_') .. '}' end
+
 --  hat_theta_1_prime  ->  \hat{\theta}_1'
 local function name_as_formula(name)
   if name:find '__' or name:find '^_' or name:find '_$' then
-    return '\\mathrm{' .. name:gsub('_', '\\_') .. '}'
+    return exact_formula(name)
   end
   local parts, index, primes = S.split(name:gsub('^(%a+)(%d+)$', '%1_%2'), '_'), {}, ''
   local accent = #parts > 1 and ACCENT[parts[1]] and table.remove(parts, 1)
@@ -120,6 +125,22 @@ local function name_as_formula(name)
   if GREEK[word] then word = '\\' .. word elseif #word ~= 1 then word = '\\mathrm{' .. word .. '}' end
   if accent then word = '\\' .. accent .. '{' .. word .. '}' end
   return (#index > 0 and Angle.indexed(word, table.concat(index, ',')) or word) .. primes
+end
+
+-- Which of the names in some expressions have to be written as they are: those whose formula nobody can read,
+-- and those whose formula is read as another name, if one more of them is read so.
+function Angle.exact(expressions)
+  local read, many, exact = {}, {}, {}
+  for _, s in ipairs(expressions) do
+    Arithmetic.renamed(Arithmetic.tree(s), function(name)
+      if read[name] ~= nil then return end
+      local ok, back = pcall(Angle.plain, name_as_formula(name))
+      read[name] = ok and back:match '^[%a_][%w_]*$' or false
+      if read[name] then many[back] = (many[back] or 0) + 1 end
+    end)
+  end
+  for name, back in pairs(read) do exact[name] = not back or back ~= name and many[back] > 1 end
+  return exact
 end
 
 -- Each of these gives the formula of a tree and how strongly it holds together.
@@ -148,6 +169,7 @@ end
 function WRITE.name(tree)
   return name_as_formula(tree[2]), tree[2] == 'e' and BINDS['**'] or HELD         -- e^x  is a function
 end
+function WRITE.exact(tree) return exact_formula(tree[2]), HELD end
 function WRITE.call(tree)                          -- the functions
   if tree[1] == 'sqrt' then return '\\sqrt{' .. formula(tree[2], 0) .. '}', BINDS['**'] end
   return '\\' .. tree[1] .. '(' .. formula(tree[2], 0) .. ')', BINDS['**']
@@ -162,7 +184,8 @@ end
 -- a quotient in front of a factor has brackets:  (1/2)\pi
 WRITE['*'] = function(tree)
   local a, b = formula(tree[2], tree[2][1] == '/' and HELD or BINDS['*']), behind(tree[3], BINDS['*'] + 1)
-  local sign = b:find '^%d' and '\\cdot ' or a:find '\\%a+$' and b:find '^%a' and ' ' or ''
+  local apart = b:find '^%d' or a:find '%d$' and b:find '^e%f[^%w_]'               -- 2e-3  is a number
+  local sign = apart and '\\cdot ' or a:find '\\%a+$' and b:find '^%a' and ' ' or ''
   return a .. sign .. b, BINDS['*']
 end
 WRITE['/'] = function(tree)
@@ -172,7 +195,11 @@ WRITE['**'] = function(tree)
   return formula(tree[2], HELD) .. '^{' .. formula(tree[3], 0) .. '}', BINDS['**']
 end
 
--- an expression of arithmetic as mathematics:  -3*pi/4  is  -3\pi/4
-function Angle.tex(s) return fraction(s) or formula(Arithmetic.tree(s), 0) end
+-- An expression of arithmetic as mathematics:  -3*pi/4  is  -3\pi/4 .  The names in  exact  are written as
+-- they are.
+function Angle.tex(s, exact)
+  local function put(name) return exact[name] and { 'exact', name } end
+  return fraction(s) or formula(Arithmetic.renamed(Arithmetic.tree(s), put), 0)
+end
 
 return Angle

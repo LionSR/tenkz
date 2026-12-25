@@ -285,14 +285,19 @@ end
 -- the names of the controlled gates:  { cx = { 'x', 1 }, ... }
 function Set.controlled() return SPLIT end
 
--- part  2  of a gate whose qubits are not side by side:  U[2](\theta)
+-- Is a name none that can stand in a formula?  Then it is upright.
+local function is_word(name)
+  local ends = name:find '__' or name:find '^_' or name:find '_$'
+  return name:find '^%l[%w_]+$' or ends and name:find '^[%w_]+$'
+end
+-- How a gate is drawn.  Part  2  of a gate whose qubits are not side by side is  U[2](\theta) .
 function Set.label(name, args, part)
   local gate = Set.named[name]
   if gate and #args == gate.args then
     local label = gate.label:gsub('#(%d)', function(n) return args[tonumber(n)] end)
     return part and gate.ordered and label .. '[' .. part .. ']' or label
   end
-  local label = name:find '^%l[%w_]+$' and '\\mathrm{' .. name:gsub('_', '\\_') .. '}' or name
+  local label = is_word(name) and '\\mathrm{' .. name:gsub('_', '\\_') .. '}' or name
   if part then label = label .. '[' .. part .. ']' end
   return #args > 0 and label .. '(' .. table.concat(args, ',') .. ')' or label
 end

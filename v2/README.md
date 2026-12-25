@@ -57,7 +57,7 @@ leg toward the other; the other legs are open. Nothing is said about coordinates
 | *empty* | nothing; in a circuit, and in a network that is read `upward` or `downward`, the wire goes on |
 | `-` `\|` `+` | a wire across, along, both |
 | `\ulcorner \urcorner \llcorner \lrcorner` | a wire around a corner |
-| `(` `)` | a wire bent from this row down to the next one that can take it; `(l`, `r)` put a matrix on it |
+| `(` `)` | a wire bent from this row down to the next one that can take it; `(l`, `r)` put a matrix on it, which looks as its name says |
 | `\cap` `\cup` | a wire bent over two columns, open below / above; `: wide=6` three of them, one in the other |
 | `\asymp` | a `\cup` above a `\cap` in one cell |
 | `\times`, `: perm={2,3,1}` | crossing of two wires, permutation; `: tall=2` lets them cross sideways |
@@ -73,8 +73,8 @@ leg toward the other; the other legs are open. Nothing is said about coordinates
 ## 2. Types say which legs a tensor has
 
 `\tntype{name}{legs}[look]` declares a type and `\tndeclare{A, B_1, \rho}{type, options}` gives it to
-names; a declared name keeps its type under indices and `\bar`, `\tilde`, `^\dagger`. In a cell, `A : mpo`
-says it on the spot. Names are those of tensors, in `\tn`, `\braid` and `\tree`; gates, objects, vertices and
+names; a declared name keeps its type under indices and `\bar`, `\tilde`, `^\dagger`, wherever it stands, and `V_k^\dagger` is a
+`V^\dagger` if this has a declaration of its own. In a cell, `A : mpo` says it on the spot. Names are those of tensors, in `\tn`, `\braid` and `\tree`; gates, objects, vertices and
 qubits are declared by `\tndeclare[circuit]{...}{...}`, `[diagram]`, `[graph]` and `[code]`. Legs are directions; `a|b` lets the tensor
 turn to where its neighbour is, `up!` is one leg however wide the tensor, `up*2` two; `down[red]` is a leg with a look.
 
@@ -605,7 +605,9 @@ Nothing in a file is passed over: a word, a condition or a field that is not kno
 one on all. What a language cannot say is an error too: OpenQASM has no noise, Stim only Clifford gates, and a dot
 behind a measurement is its bit, so a picture cannot have a dot for the qubit there. The factor of a rotation, which a control
 sees, is kept too: `U` with a control is written as `p`, `ry`, `p`, since OpenQASM 3 and Qiskit give it different ones. A name in
-an angle becomes an `input` of OpenQASM. In OpenQASM 3 `1/2` is a division of whole numbers and 0: it is refused there, and
+an angle becomes an `input` of OpenQASM. A gate that a file of OpenQASM defines is the usual one of its name if it does the
+same, up to a phase that nothing controls, and another one if not. Where two names would be drawn or written alike, one of them
+is written as it is, `\mathrm{alpha1}`, or gets a `_` behind it. In OpenQASM 3 `1/2` is a division of whole numbers and 0: it is refused there, and
 written as `1.0/2`. Only what a circuit does not do is a remark: detectors in OpenQASM and Lean, and no
 word in a picture. `tests/kept.py` writes random circuits that use all of this in every language, reads them again, and works
 out by itself that they do the same. `tests/strict.py` changes words in programs and in networks, and asks Stim, Qiskit and

@@ -19,6 +19,14 @@ WRONG = {                                            # a picture, and what is sa
         r"\bar Z_1 commutes with \bar X_1",
 }
 
+SMALL = {                                            # a picture and its parameters: every point is a qubit
+    r"\code{ \for x=1..3 \\ : zcheck \face (1,1), (2,1) }": "[[3,2]]",
+    r"\code{ \for x=1..2, y=1..2 \\ : check \face (1,1), (2,1), (2,2), (1,2) }": "[[4,2]]",
+    r"\code{ : surface \face (1,1)..(3,3) \\ \at (5,2) }": "[[10,2]]",
+    r"\code{ \for x=1..3 \\ : node, fill=black \at (2,2) \\ : zcheck \face (1,1), (2,1) }": "[[3,2]]",
+    r"\code{ : surface \face (1,1)..(3,3) \\ \at (5,1) \\ \at (5,2) \\ \bar X \wire (5,1), (5,2) }": "[[11,3]]",
+}
+
 lines, claims = [], {}                             # a source with one sample in every line
 for f in sorted((ROOT / "samples").glob("*.txt")):
     for sample in re.split(r"^## ", f.read_text(), flags=re.M)[1:]:
@@ -44,5 +52,8 @@ bad += [f"line {m[1]}: {m[2]}" for m in re.finditer(r":(\d+)  (?!.*all checks co
 said = dict(re.findall(r":(\d+)  \[\[\d+,\d+\]\]  (.*)", code(WRONG)))
 bad += [f"{picture}\n   {said.get(str(i))}  instead of  {what}" for i, (picture, what) in enumerate(WRONG.items(), 1)
         if said.get(str(i)) != what]
-print("\n".join(bad + [f"codes: {len(claims)} headings, {len(WRONG)} mistakes, {len(bad)} differ from their pictures"]))
+found = re.findall(r":(\d+)  (\[\[.*?\]\])", code(SMALL))
+bad += [f"{picture}\n   {dict(found).get(str(i))}  instead of  {what}" for i, (picture, what) in enumerate(SMALL.items(), 1)
+        if dict(found).get(str(i)) != what]
+print("\n".join(bad + [f"codes: {len(claims) + len(SMALL)} parameters, {len(WRONG)} mistakes, {len(bad)} differ from their pictures"]))
 sys.exit(bool(bad))

@@ -122,7 +122,7 @@ def network(ops, qubits=N, names=None):
     return tenkz.Network({"tensors": tensors, "wires": wires, "loops": 0, "qubits": names})
 
 QUBITS = words(r"a q_1 q_2 a,b x:y - none \psi_{in} \text{two~words} (k) 1..3 x=y")
-BITS = words(r"a m_1 m_2 a,b x:y a+b none - c^2 \text{two~words} (k)")
+BITS = words(r"in0 out1 _m0 a m_1 m_2 a,b x:y a+b none - c^2 \text{two~words} (k)")
 
 def random_circuit(rng, stim_only):
     gates = [g for g in tenkz.gates().values() if not stim_only or "stim" in g or g["name"] in ("rx", "ry", "rz", "p")]
@@ -363,6 +363,44 @@ def test_names(rng, count):
         except tenkz.TenkzError as e: assert why in str(e), e
         else: assert False, f"{picture} was not refused"
 
+IDENTIFIERS = words("""a a1 a_1 a_2 a12 a_12 a_1_2 a_ a__1 _a a_prime_1 a_1_prime q q1 q2 q_1 c c1 c_0 c_1 m_1 alpha alpha1 alpha_1 hat hat_a
+    hat_a_1 lambda sin_1 exp_a e e_1 pi_1 pi2 xx rzz_1 iswap sxx arg1 arg2 arg1_ in0 out1 is not frac mathrm A B Alpha X Y H S R_z R_x P Q1""")
+NEW = words("tau euler input let bit box inv ctrl end out in const def for switch int")      # names in version 2, but not in 3
+
+def test_identifiers(rng, count):
+    """The names of a program say nothing about what it does: two of them stay two, and none is taken for something else."""
+    version, many = rng.choice([2, 3]), rng.choice([2, 2, 11])
+    used = [w for w in IDENTIFIERS + NEW if version == 3 and w not in NEW or version == 2 and w[0].islower()]
+    gate, other, wire, reg, one, two, *args = rng.sample(used, 6 + many)
+    x, y = (one, two) if version == 3 else ("0.3", "0.7")
+    inputs = f"input float[64] {one}; input float[64] {two};" if version == 3 else ""
+    more = "".join(f" p({a}) {wire};" for a in args[2:])
+    rest = "".join(f", {k / 10}" for k in range(len(args) - 2))
+    text = f"""OPENQASM {version}.0; include "{'qelib1.inc' if version == 2 else 'stdgates.inc'}"; {inputs}
+gate {gate}({", ".join(args)}) {wire} {{ rx({args[0]}) {wire}; ry({args[1]}*2) {wire};{more} }}
+gate {other} {wire} {{ {gate}(1, 2{rest}) {wire}; }}
+{"qubit[2] " + reg if version == 3 else f"qreg {reg}[2]"};
+p({x}) {reg}[0]; p({y}) {reg}[1]; {gate}({x}, {y}{rest}) {reg}[0]; cx {reg}[0], {reg}[1]; {other} {reg}[0]; ry({x}-2*{y}) {reg}[1];"""
+    circuit = qiskit.QuantumCircuit(2)
+    def own(a, b): circuit.rx(a, 0); circuit.ry(2 * b, 0); circuit.p(sum(k / 10 for k in range(len(args) - 2)), 0)
+    circuit.p(.3, 0); circuit.p(.7, 1); own(.3, .7); circuit.cx(0, 1); own(1, 2); circuit.ry(.3 - 1.4, 1)
+    want = Operator(circuit).data
+    net = tenkz.read(text, kind="qasm")
+    def unitary(net, value): return net.quimb(value).contract(output_inds=[f"{s}{k}" for s in ("out", "in") for k in (1, 0)]).data.reshape(4, 4)
+    assert np.allclose(unitary(net, {one: .3, two: .7}), want), f"quimb: another circuit\n{text}"
+    again = net.qiskit()
+    values = {p: {one: .3, two: .7}[p.name if p.name in (one, two) else p.name.rstrip("_")] for p in again.parameters}
+    assert np.allclose(Operator(again.assign_parameters(values)).data, want), f"OpenQASM: another circuit\n{text}\n{net._write('qasm')}"
+    count["programs"] += 1
+    try: drawn = tenkz.read(net._write("tex"))
+    except tenkz.TenkzError as e:
+        assert "it needs another name" in str(e), f"{e}\n{text}"
+        count["programs refused"] += 1
+        return
+    first, second, *_ = [a for t in drawn.data["tensors"] for a in t.get("args", ())]
+    drawn.data["gates"] = net.data["gates"]                                 # a picture does not say what they do
+    assert np.allclose(unitary(drawn, {first: .3, second: .7}), want), f"a picture: another circuit\n{text}\n{drawn}"
+
 def run(job):
     test, seed = job
     count = collections.Counter()
@@ -386,4 +424,4 @@ def main(title, once, tests, kinds):
 
 if __name__ == "__main__":
     once = [test_controlled, test_library, test_same, test_angle, test_names]
-    sys.exit(main("kept", once, {test_circuit: 1, test_network: .5}, KINDS))
+    sys.exit(main("kept", once, {test_circuit: 1, test_network: .5, test_identifiers: .5}, KINDS + ("programs",)))

@@ -31,6 +31,7 @@ job style   python3 tests/style.py
 job plain   python3 tests/plain.py
 job names   python3 tests/names.py
 job words   texlua tests/words.lua
+job angles  texlua tests/angles.lua
 job networks texlua tests/networks.lua
 job grammar python3 tests/grammar.py
 job readme  python3 tests/readme.py

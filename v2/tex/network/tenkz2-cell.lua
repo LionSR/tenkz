@@ -10,7 +10,7 @@
 --          .legs             see space
 --          .pairs .crossed   of a wire: the legs that are the two ends of one line; its lines cross
 --          .dots .perm .curved   it is dots, a permutation, lines that are bent
---          .cup .bend        the side on which a cup is closed; what stands there is bent with the wire
+--          .cup .bend        the side on which a cup is closed; a matrix that stands there has  .text
 --          .centred .trace   words of its options:  mid  between two rows,  trace  joins up and down
 --          .floating         it stands on a wire, and takes no room in a row
 --          .time             of the picture, see time
@@ -132,7 +132,8 @@ local function has_side(net, cell, side)
 end
 
 -- a cup reaches down to the next row in which the cell beside it can have a leg to it
-local function depth_of_cup(net, cell, side)
+local function height_of_cup(net, cell, side)
+  if cell.site then return 2 end
   local grid = net.grid
   local beside = side == 'left' and cell.col + (cell.grain or Space.SITE)[1] or cell.col - 1
   for row = cell.row + 1, #grid do
@@ -160,7 +161,7 @@ local function read_wire(net, n, cell, wire, side)
   end
   n.kind, n.wire, n.cup, n.words, n.untyped = 'wire', wire, side, CROSSED, true
   n.wide = wire and wire.wide or 1
-  if side then n.tall = cell.site and 2 or depth_of_cup(net, cell, side) end
+  if side then n.tall = height_of_cup(net, cell, side) end
   W.apply(net.world, n, mods, true)
   n.tall = wire and wire.tall or n.tall
   coarsen(net, n)
@@ -206,6 +207,15 @@ local function read_tensor(net, n, cell)
   elseif n.look.remark then n.kind = 'remark' end
 end
 
+-- A matrix on a cup is one like every other, but its legs are those of the cup.
+local function read_on_cup(net, n, cell, side, text)
+  if S.is_vector(text) then S.fail('%s  has one leg, but a bent wire has two ends', text) end
+  local kind, own = Cell.kind({ world = net.world, scope = net.scope }, { text = text, mods = cell.mods })
+  n.text, n.cup, n.tall = text, side, height_of_cup(net, cell, side)
+  Cell.dress(net, n, kind, own, cell.mods)
+  coarsen(net, n)
+end
+
 -- what a cell says; its place is found by  Cell.place
 function Cell.read(net, cell)
   local n = {
@@ -213,8 +223,9 @@ function Cell.read(net, cell)
     wide = 1, tall = 1, legs = {}, asked = {}, look = {}, sty = {}, copied = cell.copied,
   }
   local wire, side, inner = wire_of(net, cell), cup_of(cell.text)
-  if wire or side then read_wire(net, n, cell, wire, side) else read_tensor(net, n, cell) end
-  if side and inner ~= '' then n.kind, n.text = 'tensor', inner end
+  if side and inner ~= '' then read_on_cup(net, n, cell, side, inner)
+  elseif wire or side then read_wire(net, n, cell, wire, side)
+  else read_tensor(net, n, cell) end
   if n.kind == 'tensor' then n.label = S.label(n.text) end
   return n
 end

@@ -346,14 +346,31 @@ function S.nucleus(s)
   return t
 end
 
--- What a list has for a name.  \bar A_L  and  A_L^\dagger  are looked for as they are, then as  A_L ,
--- then as  A .
+-- a label without its lower or without its upper indices
+local function without(l, sign)
+  local out, i = {}, 1
+  while i <= #l do
+    if l[i] == sign then i = i + 2 else out[#out + 1], i = l[i], i + 1 end
+  end
+  return out
+end
+
+-- what a name loses, one after the other, until a list has it
+local LESS = { {}, { upper = true }, { bar = true }, { lower = true }, { bar = true, upper = true },
+  { upper = true, lower = true }, { bar = true, lower = true }, { bar = true, upper = true, lower = true } }
+-- What a list has for a name.  \bar F^<_g  is looked for as it is, then with less and less of the bar, the
+-- upper and the lower indices, then as  F .
 function S.named(list, text)
   if not list then return end
   local whole = S.label(text)
-  local part = S.bar(whole)
-  if #part > 2 and part[#part - 1] == '^' then part = { table.unpack(part, 1, #part - 2) } end
-  return list[S.key(whole)] or list[S.key(part)] or list[S.key(S.label(S.nucleus(text)))]
+  for _, less in ipairs(LESS) do
+    local l = less.bar and S.bar(whole) or whole
+    if less.upper then l = without(l, '^') end
+    if less.lower then l = without(l, '_') end
+    local found = list[S.key(l)]
+    if found then return found end
+  end
+  return list[S.key(S.label(S.nucleus(text)))]
 end
 
 -- the symbol at i with its accent, its scripts and its primes, and the place behind it

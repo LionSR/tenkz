@@ -12,7 +12,7 @@
 
 It asks the command line of tenkz, tex/tn.lua, so `texlua` has to be there; quimb, Stim and Qiskit only if they
 are used.  The networks are described in section 12 of the README."""
-import ast, functools, json, math, operator, pathlib, re, subprocess, tempfile, warnings
+import ast, copy, functools, json, math, operator, pathlib, re, subprocess, tempfile, warnings
 
 TN = pathlib.Path(__file__).resolve().parent.parent / "tex" / "tn.lua"
 
@@ -45,16 +45,17 @@ _FUNCTION = {name: getattr(math, name) for name in ("sin", "cos", "tan", "exp", 
 
 def angle(text, values):
     """the number that an angle like -pi/4 or theta_1/2 is"""
+    values = {"pi": math.pi} | values
     def value(e):
         if isinstance(e, ast.Constant) and isinstance(e.value, (int, float)): return e.value
-        if isinstance(e, ast.Name) and e.id in values: return values[e.id]
-        if isinstance(e, ast.Call) and getattr(e.func, "id", "") in _FUNCTION and len(e.args) == 1:
-            return _FUNCTION[e.func.id](value(e.args[0]))
+        if isinstance(e, ast.Name) and e.id[1:] in values: return values[e.id[1:]]
+        if isinstance(e, ast.Call) and getattr(e.func, "id", "")[1:] in _FUNCTION and len(e.args) == 1:
+            return _FUNCTION[e.func.id[1:]](value(e.args[0]))
         if isinstance(e, ast.BinOp) and type(e.op) in _DO: return _DO[type(e.op)](value(e.left), value(e.right))
         if isinstance(e, ast.UnaryOp) and type(e.op) in _DO: return _DO[type(e.op)](value(e.operand))
-        raise TenkzError(f"the angle {text} needs a value for {ast.unparse(e)}")
-    values = {"pi": math.pi} | {re.sub("^lambda$", "lambda_", k): x for k, x in values.items()}
-    return value(ast.parse(re.sub(r"\blambda\b", "lambda_", text), mode="eval").body)      # a word of Python
+        raise TenkzError(f"the angle {text} needs a value for " + re.sub(r"\b_", "", ast.unparse(e)))
+    # with a _ in front, no name is a word of Python, such as lambda
+    return value(ast.parse(re.sub(r"(?<![\w.])(?=[A-Za-z_])", "_", text), mode="eval").body)
 
 
 @functools.lru_cache(1)
@@ -109,12 +110,14 @@ class _Given:
 
     def __init__(self, tensors, more, labels):
         self.by_label, self.by_word, self.labels = {_same(k): x for k, x in (tensors or {}).items()}, {}, set(labels)
-        for key, x in (*(tensors or {}).items(), *more.items()): self.by_word[_word(key)] = x
+        everything = (tensors or {}) | more
+        for key, x in everything.items(): self.by_word[_word(key)] = x
+        self.numbers = self.by_word | everything                           # an angle has a name, and no other one like it
 
     def inside(self, values):
         """the same inside of a gate, whose arguments have these values"""
-        out = _Given({}, {}, self.labels)
-        out.by_label, out.by_word = self.by_label, self.by_word | values
+        out = copy.copy(self)
+        out.numbers = self.numbers | values
         return out
 
     def get(self, label):
@@ -249,7 +252,7 @@ def _own_matrix(gate, args, given, gates):
 
 def _gate(wires, op, on, given, own):
     import numpy as np
-    name, args = op["gate"], [angle(a, given.by_word) for a in op.get("args", ())]
+    name, args = op["gate"], [angle(a, given.numbers) for a in op.get("args", ())]
     controls, opens = op.get("controls", 0), op.get("open", 0)
     if name in gates(): u = matrix(name, args)
     elif name in own: u = _own_matrix(own[name], args, given, own)

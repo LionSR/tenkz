@@ -26,7 +26,7 @@
 ## 1703.09188 Def. IV.1, 1704.01943 Eq. (39) | The index compares the ranks of the two cuts
 \mathrm{ind} = \tfrac12 \log_2 \frac{ \mathrm{rk} \Bigl( \tn{ U \\ : cut, red \on (.75,.75)..(1.25,1.25) } \Bigr) }{ \mathrm{rk} \Bigl( \tn{ U \\ : cut, blue \on (.75,1.25)..(1.25,.75) } \Bigr) }
 ## 1704.01943 Eqs. (34), (35) | Locality is preserved: an operator grows by one site to either side
-\tn{ \bar U & \bar U & \bar U & \bar U & \bar U & \bar U \\ | & | & O : gate, wide=2, red & & | & | \\ U & U & U & U & U & U } = \tn{ | & (\ell & \bar U & \bar U & \bar U & \bar U & r) & | \\ | & & | & O : gate, wide=2, red & & | & & | \\ | & & U & U & U & U & & | }
+\tn{ \bar U & \bar U & \bar U & \bar U & \bar U & \bar U \\ | & | & O : gate, wide=2, red & & | & | \\ U & U & U & U & U & U } = \tn{ | & (\ell & \bar U & \bar U & \bar U & \bar U & r) : matrix & | \\ | & & | & O : gate, wide=2, red & & | & & | \\ | & & U & U & U & U & & | }
 ## 1812.09183 Eq. (4) | A symmetric matrix product unitary: the symmetry passes through each gate
 \tn{ x_g & y_g \\ u & } = \tn{ u & \\ \rho_g & \rho_g } \qquad \tn{ \rho_g & \rho_g \\ v & } = \tn{ v & \\ y_g & x_g }
 ## 1812.09183 Fig. 1(b) | A unitary in a nontrivial phase: copies on the sites, Fourier matrices between them

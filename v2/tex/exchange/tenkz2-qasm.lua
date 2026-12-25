@@ -9,6 +9,7 @@ local Angle = require_tenkz 'angle'
 local Arithmetic = require_tenkz 'arithmetic'
 local Set = require_tenkz 'gateset'
 local Program = require_tenkz 'program'
+local Matrix = require_tenkz 'matrix'
 local Qasm = {}
 
 -- ---------------------------------------------------------------- statements
@@ -60,17 +61,28 @@ local STANDARD = S.set [[
   id x y z h s sdg t tdg sx p rx ry rz swap cx cy cz ch cp crx cry crz ccx cswap]]
 
 -- ---------------------------------------------------------------- reading
+local WORD = {}                                    -- statements by their first word
 --   reader   .program
 --            .register[name]   { first, size }, its qubits; the size is false if it is one qubit
 --            .bits[name]       the number of bits in it, or false if it is one bit
 --            .when             the bits of the  if  around a statement
 --            .written          is one of them measured in it?
 --            .version          2 or 3
+--            .own[name]        a gate that the text defines
+--            .exact            does a gate with a control make its phase visible?
 local Reader = {}
 Reader.__index = Reader
 
 function Reader.new()
-  return setmetatable({ program = Program.new(), register = {}, bits = {}, version = 3 }, Reader)
+  return setmetatable({ program = Program.new(), register = {}, bits = {}, own = {}, version = 3 }, Reader)
+end
+
+-- one for a program that this one needs, with some qubits
+function Reader:inner(qubits)
+  local new = Reader.new()
+  new.own, new.version, new.exact, new.program.gates = self.own, self.version, self.exact, self.program.gates
+  for _, q in ipairs(qubits) do WORD.qubit(new, q) end
+  return new
 end
 
 local function name_of(register, k)
@@ -79,7 +91,6 @@ local function name_of(register, k)
   return k and Angle.indexed(text, k) or text
 end
 
-local WORD = {}                                    -- statements by their first word
 -- what a circuit cannot have
 local NEVER = S.set 'else for while def defcal cal opaque extern switch return box delay let gphase'
 local KEYWORD = S.set 'if gate measure reset barrier include pi'
@@ -215,7 +226,7 @@ function Reader:gate(text)
   local operands = {}
   for i, q in ipairs(list(behind)) do operands[i] = self:qubits(q) end
   if #operands == 0 then unread(text) end
-  local own, needs, size = self.program:own(name), Set.size(name)
+  local own, needs, size = self.own[name], Set.size(name)
   if own then needs, size = #own.args, #own.qubits end
   if not needs then S.fail('OpenQASM: there is no gate  %s', name) end
   if #operands ~= #signs + size or #op.args ~= needs then
@@ -223,7 +234,7 @@ function Reader:gate(text)
   end
   local places = {}
   for k = 1, size do places[k] = k end
-  local steps = own and { { name, op.args, places } } or Set.meaning(name, op.args)
+  local steps = own and { { own.name, op.args, places } } or Set.meaning(name, op.args)
   broadcast(operands, function(on)
     for k = 1, #steps do
       self:apply(steps[op.inverse and #steps + 1 - k or k], signs, on, op.inverse)
@@ -303,30 +314,55 @@ function WORD.measure(self, rest)
   self:measure(qubits or rest, bits)
 end
 
---  gate foo(t) a, b { ... }  : a program of its own
+-- A phase that a gate gives to everything:  p  on 0 and on 1 of its first qubit.
+function Reader:phase(text)
+  local angle = self:angle(text:match '^%((.*)%)$' or unread('gphase' .. text))
+  for _ = 1, 2 do
+    self:apply({ 'x', {}, { 1 } }, {}, { 1 })
+    self:apply({ 'p', { angle }, { 1 } }, {}, { 1 })
+  end
+end
+
+-- Is a gate that a text defines the one of the table with this name?  Then it does the same for some numbers.
+local function is_known(self, name, gate)
+  local needs, size = Set.size(name)
+  if needs ~= #gate.args or size ~= #gate.qubits then return false end
+  local numbers, qubits, on, whole = {}, {}, {}, Program.new()
+  for k = 1, needs do numbers[k] = tostring(.37 + 1.13 * k) end
+  for k = 1, size do qubits[k], on[k] = 'q' .. k, k end
+  whole.gates, whole.qubits = { gate, table.unpack(self.program.gates) }, qubits
+  whole:add { gate = gate.name, args = numbers, on = on }
+  local known = self:inner(qubits)
+  known:gate(('%s(%s) %s'):format(name, table.concat(numbers, ','), table.concat(qubits, ',')))
+  return Matrix.same(known.program, whole:plain(), self.exact)
+end
+
+--  gate foo(t) a, b { ... }  : a program of its own.  Files bring the usual gates along; these are those of
+-- the table.  Another gate with such a name gets a _ behind it.
 function Reader:define(text, block)
   local name, args, qubits = text:match '^([%a_][%w_]*)%s*(%b())%s*(.*)$'
   if not name then name, qubits = text:match '^([%a_][%w_]*)%s*(.*)$' end
   if not name or not block or not self:is_name(name) then unread('gate ' .. text) end
-  args, qubits = args and list(args:sub(2, -2)) or {}, list(qubits)
-  local known, size = Set.size(name)
-  if known == #args and size == #qubits then return end
-  if known or self.program:own(name) then S.fail('OpenQASM: %s is the name of another gate', name) end
-  local gate = Reader.new()
-  gate.program.gates, gate.program.name, gate.program.args = self.program.gates, name, args
-  gate.version = self.version
-  for _, q in ipairs(qubits) do WORD.qubit(gate, q) end
-  for _, a in ipairs(args) do if not self:is_name(a) then unread('gate ' .. text) end end
-  gate:block(block)
-  gate.program.gates = {}
-  table.insert(self.program.gates, gate.program)
+  if self.own[name] then S.fail('OpenQASM: there are two gates  %s', name) end
+  local inner = self:inner(list(qubits))
+  local gate = inner.program
+  gate.name, gate.args = name, args and list(args:sub(2, -2)) or {}
+  for _, a in ipairs(gate.args) do if not self:is_name(a) then unread('gate ' .. text) end end
+  inner:block(block)
+  gate.gates = {}
+  while Set.size(gate.name) or self.program:own(gate.name) do gate.name = gate.name .. '_' end
+  if is_known(self, name, gate) then return end
+  self.own[name] = gate
+  table.insert(self.program.gates, gate)
 end
 
 function Reader:block(src)
   statements(src, function(head, block)
     local word, rest = head:match '^([%a_][%w_]*)%s*(.*)$'
     local bit, measured = head:match '^(.-)%s*=%s*measure%s+(.*)$'
-    if NEVER[word] then S.fail('OpenQASM: a circuit with  %s  cannot be drawn', word)
+    if self.own[word] then self:gate(head)         -- words of version 3 are names in version 2
+    elseif word == 'gphase' and self.program.args then self:phase(rest)
+    elseif NEVER[word] then S.fail('OpenQASM: a circuit with  %s  cannot be drawn', word)
     elseif word == 'if' then self:condition(rest, block)
     elseif word == 'gate' then self:define(rest, block)
     elseif block then unread(head .. ' {' .. trim(block) .. '}')
@@ -339,7 +375,9 @@ end
 -- the program of a text of OpenQASM 2 or 3
 function Qasm.read(src)
   local self = Reader.new()
-  self:block(without_comments(src))
+  src = without_comments(src)
+  self.exact = src:find 'ctrl' ~= nil
+  self:block(src)
   return self.program
 end
 
@@ -347,10 +385,12 @@ end
 local BEFORE = { X = { 'h' }, Y = { 'sdg', 'h' }, Z = {} }         -- from this basis to that of Z
 local AFTER = { X = { 'h' }, Y = { 'h', 's' }, Z = {} }
 
-local function name_with_controls(op)
-  local name = #op.open == 0 and Set.join(op.gate, #op.controls)
+-- the name of a gate, which is its own or one of the table, with its controls
+local function name_with_controls(op, own)
+  local name = not own and #op.open == 0 and Set.join(op.gate, #op.controls)
   if STANDARD[name] then return name end
-  return ('ctrl @ '):rep(#op.controls) .. ('negctrl @ '):rep(#op.open) .. (op.gate == 'u' and 'U' or op.gate)
+  return ('ctrl @ '):rep(#op.controls) .. ('negctrl @ '):rep(#op.open)
+    .. (own or op.gate == 'u' and 'U' or op.gate)
 end
 
 -- An angle in OpenQASM.  A number that needs more than + - * / is worked out, for few programs read anything
@@ -361,8 +401,9 @@ local function real(a, names)
   return x and ('%.17g'):format(x) or Arithmetic.real(tree)
 end
 
---   words   what the names in a text are:  .q(k)  a qubit,  .angle(name)  a number that has a name, and it is
---           a tree,  .gate(name)  is there such a gate?  .bit(name)  the bit of this name, or one without one
+--   words   how things are called in a text:  .q(k)  a qubit,  .angle(name)  a number that has a name, and
+--           it is a tree,  .gate(name)  a gate of its own, if there is one of this name,  .bit(name)  the bit
+--           of this name, or one without one
 
 local write_gate
 
@@ -377,7 +418,8 @@ end
 -- the lines of one gate
 function write_gate(op, words, line)
   local on, args, known = {}, {}, Set.named[op.gate]
-  if not known and not words.gate(op.gate) then
+  local own = not known and words.gate(op.gate)
+  if not known and not own then
     S.fail('nothing says what the gate  %s  does, so OpenQASM cannot have it', op.gate)
   end
   if op.gate == 'u' and #op.controls + #op.open > 0 then return write_turns(op, words, line) end
@@ -388,7 +430,7 @@ function write_gate(op, words, line)
     if #args > 0 then name = name .. '(' .. table.concat(args, ', ') .. ')' end
     line(name .. ' ' .. table.concat(qubits, ', '))
   end
-  if not steps then return write(name_with_controls(op), args, on) end
+  if not steps then return write(name_with_controls(op, own), args, on) end
   if #on > known.qubits then S.fail('OpenQASM has no name for  %s  with controls', op.gate) end
   for _, step in ipairs(steps) do
     local qubits = {}
@@ -427,46 +469,60 @@ function WRITE.measure(op, words, line)
   for _, step in ipairs(undo) do line(step) end
 end
 
--- the definition of a gate of its own
-local function write_definition(gate, is_gate)
-  local out, names, is_arg = {}, {}, S.set(table.concat(gate.args, ' '))
-  local words = { gate = is_gate }
-  function words.q(k) return 'q' .. k end
-  function words.angle(name)
-    if not is_arg[name] then S.fail('nothing says what  %s  is in the gate  %s', name, gate.name) end
-  end
-  for k in ipairs(gate.qubits) do names[k] = words.q(k) end
-  local function line(s) out[#out + 1] = '  ' .. s .. ';\n' end
-  for _, op in ipairs(gate) do
-    if op.gate == 'barrier' then line('barrier ' .. table.concat(names, ', '))
-    else write_gate(op, words, line) end
-  end
-  local args = #gate.args > 0 and '(' .. table.concat(gate.args, ', ') .. ')' or ''
-  return ('gate %s%s %s {\n%s}\n'):format(gate.name, args, table.concat(names, ', '), table.concat(out))
-end
-
--- What OpenQASM means something else by, beside the names of gates.  The qubits are  q  and the bits  c .
+-- What OpenQASM means something else by, beside the names of gates.  The qubits are  q  and the bits  c , and
+-- a gate has the qubits  q1 q2  and the arguments  arg1 arg2 .
 local TAKEN = S.set [[
   q c pi tau euler im gate input output if else for while in bit qubit qreg creg int uint float angle bool
   complex const measure reset barrier let def end return box delay duration stretch array true false ctrl
   negctrl inv pow gphase include pragma extern opaque switch case default break continue cal defcal void]]
 
--- The words of a program, see write_gate.  Angles that have a name are inputs,  .inputs , and one with a name
--- that is taken gets a _ behind it.  A bit is a number,  .place[name] , and stays it if it is measured again.
-local function words_of(program, is_gate)
-  local words, called, used = { gate = is_gate, inputs = {}, place = {}, bits = 0 }, {}, {}
+-- A name of the text is free if nothing else has it:  free(name)  is this one, or one with a _ behind it.
+local function names()
+  local used = {}
   local function is_taken(name)
-    return used[name] or TAKEN[name] or STANDARD[name] or Set.size(name) or program:own(name)
+    return used[name] or TAKEN[name] or STANDARD[name] or Set.size(name)
+      or name:find '^q%d+$' or name:find '^arg%d+$'
   end
+  return function(name)
+    while is_taken(name) do name = name .. '_' end
+    used[name] = true
+    return name
+  end
+end
+
+-- The definition of a gate of its own.  Nobody outside knows its arguments and qubits, so they are called by
+-- their places.  This is also the order of the alphabet, by which Qiskit sorts the arguments.
+local function write_definition(gate, gate_called)
+  local out, args, qubits, called = {}, {}, {}, {}
+  local place = 'arg%0' .. #tostring(#gate.args) .. 'd'
+  for k, name in ipairs(gate.args) do args[k] = place:format(k); called[name] = { 'name', args[k] } end
+  local words = { gate = gate_called }
+  function words.q(k) return 'q' .. k end
+  function words.angle(name)
+    return called[name] or S.fail('nothing says what  %s  is in the gate  %s', name, gate.name)
+  end
+  for k in ipairs(gate.qubits) do qubits[k] = words.q(k) end
+  local function line(s) out[#out + 1] = '  ' .. s .. ';\n' end
+  for _, op in ipairs(gate) do
+    if op.gate == 'barrier' then line('barrier ' .. table.concat(qubits, ', '))
+    else write_gate(op, words, line) end
+  end
+  local arguments = #args > 0 and '(' .. table.concat(args, ', ') .. ')' or ''
+  return ('gate %s%s %s {\n%s}\n'):format(gate_called(gate.name), arguments, table.concat(qubits, ', '),
+    table.concat(out))
+end
+
+-- The words of a program, see write_gate.  Angles that have a name are inputs,  .inputs .  A bit is a number,
+-- .place[name] , and stays it if it is measured again.
+local function words_of(gate_called, free)
+  local words, called = { gate = gate_called, inputs = {}, place = {}, bits = 0 }, {}
   function words.q(k) return 'q[' .. k - 1 .. ']' end
   function words.angle(name)
     if not called[name] then
-      local free = name
-      while is_taken(free) do free = free .. '_' end
-      called[name], used[free] = free, true
-      table.insert(words.inputs, ('input float[64] %s;\n'):format(free))
+      called[name] = { 'name', free(name) }
+      table.insert(words.inputs, ('input float[64] %s;\n'):format(called[name][2]))
     end
-    return { 'name', called[name] }
+    return called[name]
   end
   function words.bit(name)
     local place = name and words.place[name] or words.bits
@@ -495,20 +551,21 @@ end
 
 -- the text of a program, in OpenQASM 3; its detectors are remarks
 function Qasm.write(program)
-  local defined, gates, out, names, parities = {}, {}, {}, {}, {}
-  local function is_gate(name) return defined[name] end
+  local free, called, gates, out, qubits, parities = names(), {}, {}, {}, {}, {}
+  local function gate_called(name) return called[name] end
   for k, gate in ipairs(program.gates) do
-    gates[k], defined[gate.name] = write_definition(gate, is_gate), true
+    called[gate.name] = free(gate.name)
+    gates[k] = write_definition(gate, gate_called)
   end
-  local words = words_of(program, is_gate)
+  local words = words_of(gate_called, free)
   for k, op in ipairs(program) do out[k] = write_operation(op, words) end
-  for k, name in ipairs(program.qubits) do names[k] = ('// %s  %s\n'):format(words.q(k), name) end
+  for k, name in ipairs(program.qubits) do qubits[k] = ('// %s  %s\n'):format(words.q(k), name) end
   for k, p in ipairs(program.parities) do
     parities[k] = ('// %s  is the sum of  %s\n'):format(p.name, table.concat(p.of, ' '))
   end
   return HEAD .. table.concat(gates) .. table.concat(words.inputs)
     .. ('qubit[%d] q;\n'):format(#program.qubits)
-    .. (words.bits > 0 and ('bit[%d] c;\n'):format(words.bits) or '') .. table.concat(names)
+    .. (words.bits > 0 and ('bit[%d] c;\n'):format(words.bits) or '') .. table.concat(qubits)
     .. table.concat(out, '\n') .. '\n' .. table.concat(parities)
 end
 

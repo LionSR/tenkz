@@ -78,6 +78,13 @@ function Program:given()
   return out
 end
 
+-- the arguments of all its operations
+function Program:angles()
+  local out = {}
+  for _, op in ipairs(self) do for _, a in ipairs(op.args or {}) do out[#out + 1] = a end end
+  return out
+end
+
 -- its own gate of this name
 function Program:own(name)
   for _, gate in ipairs(self.gates) do if gate.name == name then return gate end end
@@ -159,15 +166,20 @@ local function is_one_box(op, on)
   return op.gate ~= 'swap'
 end
 
--- A gate that waits for a bit is a box, and Z a dot only among dots for qubits.
+-- A gate that waits for a bit is a box, and Z a dot only among dots for qubits.  A gate of its own must not
+-- have the name that is drawn for another one.
 local function write_gate(op, bits)
   local plain, controlled = not op.when, #op.controls + #op.open > 0
   for _, q in ipairs(op.controls) do plain = plain and (op.gate == 'x' or not bits.on[q]) end
   if plain and controlled and op.gate == 'x' then return { { '\\oplus', op.on } } end
   if plain and #op.controls > 0 and op.gate == 'z' then return { { '\\bullet', op.on } } end
   local args = {}
-  for k, a in ipairs(op.args) do args[k] = Angle.tex(a) end
+  for k, a in ipairs(op.args) do args[k] = Angle.tex(a, bits.exact) end
   local out, known, on = {}, Set.named[op.gate], op.on
+  local read = Set.read(Set.label(op.gate, args), #on)
+  if not known and read ~= op.gate then
+    S.fail('in a picture the gate  %s  would be  %s ; it needs another name', op.gate, read)
+  end
   if known and not known.ordered then              -- its qubits play the same part
     on = { table.unpack(on) }
     table.sort(on)
@@ -182,13 +194,14 @@ end
 --   .on[qubit]   { name =, sharp = } , the bit there; no name if it was written over since, and sharp if the
 --                qubit is in the state of the bit, so that a dot may stand for either
 --   .named       the bits in powers, whose measurement has to say its name;  .written  all that have a value,
---                those that are given from outside too
+--                those that are given from outside too;  .exact  the names in angles that are written as
+--                they are, see angle
 local Bits = {}
 Bits.__index = Bits
-function Bits.new(named, given)
+function Bits.new(named, given, exact)
   local written = {}
   for _, bit in ipairs(given) do written[bit] = true end
-  return setmetatable({ on = {}, named = named, written = written }, Bits)
+  return setmetatable({ on = {}, named = named, written = written, exact = exact }, Bits)
 end
 
 -- An operation that waits for bits has a dot on the wire of the bit, if it is one that is still there and
@@ -274,7 +287,7 @@ end
 
 -- the lines of its body;  wires  are their names, and  named  has the bits that some power calls, see Bits
 function Program:lines(wires, named)
-  local lines, line, bits = {}, {}, Bits.new(named, self:given())
+  local lines, line, bits = {}, {}, Bits.new(named, self:given(), Angle.exact(self:angles()))
   for _, op in ipairs(self) do
     if op.gate == 'barrier' then
       if #line > 0 then lines[#lines + 1], line = table.concat(line, '; '), {} end

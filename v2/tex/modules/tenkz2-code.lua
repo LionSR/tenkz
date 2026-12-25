@@ -1,4 +1,4 @@
--- tenkz2, codes: faces are checks, tensors at their corners are qubits.
+-- tenkz2, codes: points and the corners of checks are qubits, faces are checks.
 -- The types are declared in tenkz2-code.tex.
 --
 --   mark    .paulis      for every check that the face stands for, a letter for each corner
@@ -62,13 +62,15 @@ N.hook('join', function(net)
 end)
 
 -- ---------------------------------------------------------------- the code of a picture
--- the number of qubits, and the checks
+-- the number of qubits, the checks, and the numbers of the qubits
 local function checks_of(net)
   local index, n, checks = {}, 0, {}
+  local function count(q) if not index[q] then n = n + 1; index[q] = n end end
+  for _, q in ipairs(net.nodes) do if q.look.shape == 'dot' then count(q) end end
   for _, m in ipairs(net.remarks) do for _, letters in ipairs(m.paulis or {}) do
     local c = { mark = m, x = {}, z = {} }
     for k, q in ipairs(m.at) do
-      if not index[q] then n = n + 1; index[q] = n end
+      count(q)
       c.x[index[q]] = letters[k] == 'X' or letters[k] == 'Y' or nil
       c.z[index[q]] = letters[k] == 'Z' or letters[k] == 'Y' or nil
     end
@@ -106,8 +108,9 @@ function Q.place(check)
   return ('(%.3g,%.3g)'):format(x, y)
 end
 
--- the code of a picture; nothing if it has no checks
+-- the code of a picture; nothing if it is in another language or has no checks
 function Q.read(net)
+  if net.scope ~= 'code' then return nil end
   local n, checks, index = checks_of(net)
   if #checks == 0 then return nil end
   local clashes = {}
