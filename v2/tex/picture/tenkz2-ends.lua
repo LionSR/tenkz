@@ -36,14 +36,16 @@ end
 -- ---------------------------------------------------------------- sliding
 local function slack(l) return l.across and l.hi[l.across] - l.lo[l.across] or 0 end
 
--- of two legs that may slide along their sides, the one with more freedom goes to the other
+-- Of two legs that may slide along their sides, the one with more freedom goes to the other, if that is
+-- in front of its side.
 local function slide(l)
   local m, a = l.to, l.across
   if not m or not a or slack(l) == 0 or l.node.centred then return end
-  local more = slack(l) - slack(m)
+  local more, there = slack(l) - slack(m), Space.place(m)[a]
+  if there < l.lo[a] - EPS or there > l.hi[a] + EPS then return end
   local n, k = l.node, m.node
   local longer = n.hi[a] - n.lo[a] > k.hi[a] - k.lo[a] + EPS
-  if more > EPS or more > -EPS and longer then l.at = Space.place(m)[a] end
+  if more > EPS or more > -EPS and longer then l.at = there end
 end
 
 -- ---------------------------------------------------------------- the foot

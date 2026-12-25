@@ -182,6 +182,24 @@ local function room_for_names(n, sizes)
   n.shift = beside and (wide.left - wide.right) / 2 or 0
 end
 
+-- The names of several open legs on one site of a side stand next to each other, at equal steps along it.
+local function room_beside_names(n, sizes)
+  for _, side in ipairs { 'up', 'down', 'left', 'right' } do
+    local last, step, count = nil, 0, 0
+    local a = (side == 'up' or side == 'down') and 1 or n.V
+    for _, l in ipairs(n.legs) do if l.word == side and n.lo[a] == n.hi[a] then
+      local m = not l.to and sizes['S' .. (l.label or '')]
+      count = count + 1
+      if m then
+        local half = ((a == 1 and m.w or m.h + m.d) + M.text.apart) / 2
+        if last then step = max(step, (last.half + half) / (count - last.count)) end
+        last = { half = half, count = count }
+      end
+    end end
+    if a == 1 then n.w = max(n.w, count * step) else n.h = max(n.h, count * step) end
+  end
+end
+
 -- Polygons with equally many corners have one height, and one width too, except those that need far more.
 local function level_polygons(nodes)
   local kinds = {}
@@ -213,7 +231,10 @@ function Size.tensors(net, sizes)
   for _, n in ipairs(net.nodes) do n.w, n.h = room(n, sizes, st) end
   level_polygons(net.nodes)
   for _, n in ipairs(net.nodes) do
-    if n.class == 'label' then room_for_names(n, sizes) end
+    if n.class == 'label' then
+      room_for_names(n, sizes)
+      room_beside_names(n, sizes)
+    end
     if n.look.size and n.class then given_size(n) end
   end
 end

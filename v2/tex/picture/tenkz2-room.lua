@@ -36,6 +36,29 @@ local function step_between(a, b, air)
              clear(y, b.off[2] - a.off[2], (a.h + b.h) / 2 + air))
 end
 
+-- The names of open legs that end side by side, above or below one row.  Returns a list of { x, y, far }: the
+-- columns x and y must be at least this far apart.
+function Room.beside_names(nodes, V, sizes)
+  local rows, needs = {}, {}
+  for _, n in ipairs(nodes) do for _, l in ipairs(n.legs) do
+    local m = not l.to and abs(l.dir[V]) > Space.EPS and sizes['S' .. (l.label or '')]
+    if m then
+      local at, row = Space.place(l)[1], l.dir[V] > 0 and 'above ' .. n.hi[V] or 'below ' .. n.lo[V]
+      local x = n.lo[1] == n.hi[1] and n.lo[1] or at
+      rows[row] = rows[row] or {}
+      table.insert(rows[row], { x = x, off = (at - x) * n.w, w = m.w })
+    end
+  end end
+  for _, row in pairs(rows) do
+    table.sort(row, function(a, b) return a.x < b.x or a.x == b.x and a.off < b.off end)
+    for i = 2, #row do
+      local a, b = row[i - 1], row[i]
+      if b.x > a.x then needs[#needs + 1] = { a.x, b.x, a.off - b.off + (a.w + b.w) / 2 + M.text.air } end
+    end
+  end
+  return needs
+end
+
 -- the closest two points are at least this far apart
 local function step_of_points(points)
   local closest = huge

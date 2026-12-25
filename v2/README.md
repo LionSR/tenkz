@@ -209,7 +209,7 @@ picture has the same network, and a proof the same meaning, under every sheet.
 | `time=up` | the way in which the sides `in` and `out` of a type point: `right` `left` `up` `down` |
 | `empty=wire` | wires run on through empty cells, along the time |
 | `left=none`, `closed` | hide the open legs of one side, of all sides but above and below |
-| `left={i,j}`, `up={...}` | labels of the open legs, in order |
+| `left={i,j}`, `up={...}` | labels of the open legs, in order; each needs its leg |
 | `title="..."`, `caption="..."` | a text above, below |
 | `axis=A`, `axis=middle` | what stands on the axis of the formula |
 | `bits={a,b}` | bits of a circuit that come from outside: `X^{a}` waits for one |

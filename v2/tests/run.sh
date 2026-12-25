@@ -32,6 +32,7 @@ job plain   python3 tests/plain.py
 job names   python3 tests/names.py
 job words   texlua tests/words.lua
 job labels  texlua tests/labels.lua
+job legs    texlua tests/legs.lua
 job order   texlua tests/order.lua
 job declared python3 tests/declared.py
 job poses   texlua tests/poses.lua

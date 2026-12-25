@@ -133,6 +133,18 @@ local function name_open_end(l)
   end
 end
 
+-- left={i,j}  names the open legs of a side: every name must have its leg
+local function names_have_legs(net, count)
+  for _, side in ipairs(S.sorted(Space.OPPOSITE)) do
+    local texts = net.opt[side]
+    for i, text in ipairs(type(texts) == 'string' and texts ~= 'none' and S.list(texts) or {}) do
+      if text ~= '' and i > (count[side] or 0) then
+        S.fail('%s={%s}:  more names than open legs;  there are %d', side, texts, count[side] or 0)
+      end
+    end
+  end
+end
+
 -- the names of the open legs, by side and number, and the texts at them:  .open
 function Rim.name(net)
   local count, signature = {}, {}
@@ -150,6 +162,7 @@ function Rim.name(net)
       net.open[#net.open + 1] = l
     end
   end
+  names_have_legs(net, count)
   for side, n in pairs(count) do signature[#signature + 1] = side .. ' ' .. n end
   table.sort(signature)
   net.signature = table.concat(signature, ', ')

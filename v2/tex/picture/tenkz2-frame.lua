@@ -288,6 +288,29 @@ local function column_gaps(frame)
   return gaps
 end
 
+-- How far apart two columns are, from middle to middle.
+local function between(x, y, room, gaps, gap)
+  local far = (room[x] + room[y]) / 2 + (gaps[x] or gap)
+  for i = x + 1, y - 1 do far = far + room[i] + (gaps[i] or gap) end
+  return far
+end
+
+-- Names of legs that end side by side need room.  The same is added behind all columns of a row of names, so
+-- that they are equally far apart.
+local function spread_names(frame, room, gaps)
+  local first, last, more = nil, nil, 0
+  for _, pair in ipairs(Room.beside_names(frame.nodes, frame.V, frame.sizes)) do
+    local x, y, far = table.unpack(pair)
+    if Space.is_integer(x) and Space.is_integer(y) then
+      x, y = round(x), round(y)
+      first, last = min(first or x, x), max(last or y, y)
+      more = max(more, (far - between(x, y, room, gaps, frame.gap)) / (y - x))
+    end
+  end
+  if more <= EPS then return end
+  for x = first, last - 1 do gaps[x] = (gaps[x] or frame.gap) + more end
+end
+
 -- a tensor wider than its columns widens them all alike
 local function widen(frame, n, room, gaps)
   local have, count = 0, n.hi[1] - n.lo[1] + 1
@@ -318,6 +341,7 @@ local function columns(frame)
     for x = first, last do same = max(same, room[x]) end
     for x = first, last do room[x] = same end
   end
+  spread_names(frame, room, gaps)
   frame.R[1] = ruler(first, last, room, gaps, frame.gap)
 end
 

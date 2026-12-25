@@ -117,5 +117,5 @@ widths=$(cat blueprint/web/*.html | sed -n 's/.*style="--points: \([0-9]*\)[.0-9
 [ "$(echo $widths | cut -d' ' -f1)" -lt 100 ] || fail "pictures are $widths points wide, but A--B is narrow"
 printf '%s\n' '\input{chapter/wrong}' >blueprint/src/content.tex
 web && fail 'the web version hides a wrong step'
-grep -q 'a step of a proof does not follow' said || { tail -20 said; fail 'the web version fails for another reason'; }
+grep -q 'a step does not follow' said || { tail -20 said; fail 'the web version fails for another reason'; }
 echo 'blueprint: print and web'

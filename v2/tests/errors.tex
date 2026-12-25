@@ -78,6 +78,7 @@
 \tn{ A : copy=2 }                    % copy says what a thing is and has no value: copy=2
 \code{ : check \face (2,3)..(3,4) }  % there are no qubits at the corners of : check
 \tn{ A & B : up={i,j} }              % up={i,j} of B: more names than legs; up*2 makes as many legs, and up=ij is one name
+\tn[up={i,j,k}]{ A : mps & B : mps }  % up={i,j,k}: more names than open legs; there are 2
 \tn{ A \at (a,b) \for (a,b)={1,2} }    % (a,b) needs points with 2 coordinates, not 1,2
 \tn{ : face \face (1,1)..(3,1) }      % p..q in a \face are two opposite corners of a rectangle
 \end{document}
