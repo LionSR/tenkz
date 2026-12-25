@@ -5,7 +5,8 @@ here=$(cd "$(dirname "$0")/.." && pwd)
 python=${PYTHON:-python3}
 dir=$(mktemp -d); trap 'rm -rf "$dir"' EXIT
 mkdir -p "$dir/blueprint/src/chapter" "$dir/blueprint/src/macros"; cd "$dir/blueprint/src" || exit 2
-printf '%s\n' '\newcommand{\C}{\mathbb{C}}' >macros/common.tex
+printf '%s\n' '\input{macros/letters}' >macros/common.tex
+printf '%s\n' '\newcommand{\C}{\mathbb{C}}' >macros/letters.tex
 cat >print.tex <<'EOT'
 \documentclass{report}
 \usepackage{amsmath,tnmath}
@@ -31,14 +32,15 @@ cat >chapter/two.tex <<'EOT'
 \begin{tnmath}
   \begin{equation} \tn{ ( & A \\ & \bar A } = \tn{ ( } \label{isometry} \end{equation}
 \end{tnmath}
-and \tninline{ \tn{ A } } twice
+and \tninline { \left\{ \tn{ A } \right. } twice
 \begin{tnmath}
   \begin{tnproof} \tn{ ( & A & A \\ & \bar A & \bar A } \by{\eqref{isometry}} \tn{ ( & A \\ & \bar A } \by{\eqref{isometry}} \tn{ ( } \end{tnproof}
 \end{tnmath}
 \section{Numbers}
 \begin{equation} a=b \label{eq:first} \end{equation}
 \begin{tnmath}
-  \begin{gather} \tn{ ( & A \\ & \bar A } = \tn{ ( } \label{eq:second} \\ \tn{ A } = \tn{ B } \label{eq:third} \end{gather}
+  \begin{gather} \tn{ ( & A \\ & \bar A } = \tn{ ( } \label{eq:second} \\ % \label{eq:old}
+  \tn{ A } = \tn{ B } \label{eq:third} \end{gather}
 \end{tnmath}
 Text cites (\ref{eq:third}).
 \begin{tntensors}
@@ -87,6 +89,10 @@ number=$(cat blueprint/web/*.html | sed -n 's/.*Text cites (<a href="[^"]*#eq:th
 [ "${number##*.}" = 3 ] || fail "the text cites an equation of a formula as '$number' on the web"
 cat blueprint/web/*.html | grep -q 'id="eq:third"' || fail 'a citation leads nowhere'
 cat blueprint/src/.tnmath/*.tex | grep -q 'tnknown{eq:fourth}{[2.]*4}' || fail 'a formula cites wrong numbers of the text on the web'
+[ "$(cat blueprint/web/*.html | grep -c 'twice')" = 1 ] || fail 'a brace in a formula ends the text behind it'
+hash() { $python -c "import sys; sys.path[:0] = ['$here/blueprint']; import tnmath, pathlib; print(tnmath.setting(pathlib.Path('blueprint/src')).hex())"; }
+before=$(hash); echo '% more' >>blueprint/src/macros/letters.tex
+[ "$before" != "$(hash)" ] || fail 'pictures stay the same when a macro changes'
 widths=$(cat blueprint/web/*.html | sed -n 's/.*style="--points: \([0-9]*\)[.0-9]*".*/\1/p' | sort -n)
 [ "$(echo $widths | cut -d' ' -f1)" -lt 100 ] || fail "pictures are $widths points wide, but A--B is narrow"
 printf '%s\n' '\input{chapter/wrong}' >blueprint/src/content.tex

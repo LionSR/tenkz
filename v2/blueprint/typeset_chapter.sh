@@ -14,7 +14,7 @@ run() { "$1" -interaction=nonstopmode "$2" >run.log || true; }
 # NAME.set  is the text that  NAME.pdf  shows
 cat >formula.sh <<'EOT'
 name=${1%.tnm}
-cmp -s "$1" "$name.set" && [ -z "$(find "$2/macros/common.tex" "$3" -type f -newer "$name.pdf")" ] && exit 0
+cmp -s "$1" "$name.set" && [ -z "$(find "$2/macros" "$3" -type f -newer "$name.pdf")" ] && exit 0
 for time in 1 2; do
   lualatex -interaction=nonstopmode "$1" >/dev/null || true
   grep -q 'Rerun to get\|undefined references' "$name.log" || break

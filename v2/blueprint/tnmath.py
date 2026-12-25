@@ -22,6 +22,7 @@ PICTURES = "tnmath"                              # the folder of the pictures in
 WORK = ".tnmath"                                 # and that of the documents, beside the blueprint
 LABEL = re.compile(r"\\label\s*\{(eq:[^}]*)\}")   # an equation of the text, with its number; others have letters
 CITED = re.compile(r"\\(?:eq)?ref\s*\{(eq:[^}]*)\}")
+COMMENT = re.compile(r"(?<!\\)((?:\\\\)*)%.*\n?[ \t]*")   # with the end of its line, as TeX reads it
 
 
 def ProcessOptions(options, document):  # plasTeX calls it when the package is loaded
@@ -39,7 +40,7 @@ def setting(source: Path) -> bytes:
     """A hash of the files that decide how a document looks."""
     digest = hashlib.sha256()
     here = [HERE / "tnmath-document.tex", HERE / "tnmath.py"]
-    for file in [*here, source / "macros/common.tex", *sorted(f for f in TEX.rglob("*") if f.is_file())]:
+    for file in [*here, *sorted(f for folder in (source / "macros", TEX) for f in folder.rglob("*") if f.is_file())]:
         digest.update(file.read_bytes())
     return digest.digest()
 
@@ -160,6 +161,7 @@ class Formula:
     """What a display and a word of a sentence have in common: a page of the document, and its picture."""
 
     def add(self, before: str, text: str, after: str, tex) -> None:
+        text = COMMENT.sub(r"\1", text)
         self.formula, self.all, self.equations = text.strip(), self.ownerDocument.userdata["tnmath"], []
         numbered = LABEL.sub(lambda label: rf"\tag{{{self.count(label[1], tex)}}}{label[0]}", text)
         self.all.formulas.append(before + numbered + after)
@@ -202,11 +204,12 @@ class tninline(Formula, Command):
     def invoke(self, tex):
         self.ownerDocument.context.push()
         self.ownerDocument.context.setVerbatimCatcodes()
-        depth, text = 0, ""
+        depth, text, escaped = 0, "", False
         for token in tex.itertokens():
             text += token
-            depth += {"{": 1, "}": -1}.get(token, 0)
-            if not depth:
+            depth += {"{": 1, "}": -1}.get(token, 0) if not escaped else 0
+            escaped = token == "\\" and not escaped
+            if not depth and text.strip():
                 break
         self.ownerDocument.context.pop()
         self.add(r"\tninline", text, "", tex)
