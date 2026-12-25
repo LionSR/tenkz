@@ -183,6 +183,7 @@ picture has the same network, and a proof the same meaning, under every sheet.
 | `left={i,j}`, `up={...}` | labels of the open legs, in order |
 | `title="..."`, `caption="..."` | a text above, below |
 | `axis=A`, `axis=middle` | what stands on the axis of the formula |
+| `bits={a,b}` | bits of a circuit that come from outside: `X^{a}` waits for one |
 | `let={r=1.6, p(k)=(60*k:r)}` | constants and functions for the coordinates |
 | `draw={...}` | TikZ code on top; `1-2` is the tensor in column 1 of line 2, `q` one with `name=q` |
 
@@ -455,7 +456,7 @@ the names of its inputs in the box, `out[inside]={x, y\oplus f(x)}` of its outpu
 
 The last bracket of a cell holds its wires, `U(a,c)` or `H(1..4)`. Cells side by side are one operation, `;` ends it, and
 `\\` lets everything that follows come later. A ket begins its wire, or begins it again after a measurement. `X^{c}(b)` waits
-for the bit that `{\meter : bit=c}(a)` writes. `wires={a,b,c}` puts the wires in this order, `names=none` leaves the names out.
+for the bit that `{\meter : bit=c}(a)` writes, or for one that comes from outside: `bits={c}`. `wires={a,b,c}` puts the wires in this order, `names=none` leaves the names out.
 A cell is one of `\circuit`, with all its options, and so are remarks and lines behind the gates. `\gates[upward]`,
 `downward` and `time=left` need no other text.
 
@@ -559,8 +560,8 @@ tenkz.read("paper.tex", picture=3).quimb(A=a, B=b)      # a picture with arrays 
 tenkz.read(r"\gates{ H(a); \bullet(a) \oplus(b) }").stim()
 ```
 
-In quimb the outcomes are indices with the names of the bits, and those of a bit that is written several times are `c@2 c@1 c`,
-the last one with its name.
+In quimb the bits are indices with their names, and a bit that is written several times has the indices `c@2 c@1 c`, the last
+one with its name. A bit that comes from outside is an index too: `net.quimb().isel({"a": 0})`.
 
 A port `up` or `up2` is the first or second leg on that side; one with any other name gets a side in a picture, and then has its
 name. A text that a cell could take for something else stands in braces, `{-}` or `{{a:b}}`.
@@ -597,6 +598,8 @@ their qubits, the controls first:
 
 `gates` are the circuits that define gates of their own, `parities` the detectors and observables of Stim, `places` the
 coordinates of qubits. An operation that has a bit writes into it, and one that waits for a bit reads what was written last.
+If nothing was written yet, the bit is given from outside, and is 0 if nobody says more: `sweep[0]` in Stim, and a bit of
+OpenQASM that is not measured before.
 
 Nothing in a file is passed over: a word, a condition or a field that is not known is an error. A barrier on some qubits is
 one on all. What a language cannot say is an error too: OpenQASM has no noise, Stim only Clifford gates, and a dot

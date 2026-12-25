@@ -362,7 +362,7 @@ local function real(a, names)
 end
 
 --   words   what the names in a text are:  .q(k)  a qubit,  .angle(name)  a number that has a name, and it is
---           a tree,  .gate(name)  is there such a gate?  .bit(op)  the bit that a measurement writes
+--           a tree,  .gate(name)  is there such a gate?  .bit(name)  the bit of this name, or one without one
 
 local write_gate
 
@@ -423,7 +423,7 @@ function WRITE.measure(op, words, line)
     both(cx, cx)
   end
   if op.minus then both('x ' .. last, 'x ' .. last) end
-  line(words.bit(op) .. ' = measure ' .. last)
+  line(words.bit(op.bit) .. ' = measure ' .. last)
   for _, step in ipairs(undo) do line(step) end
 end
 
@@ -468,10 +468,10 @@ local function words_of(program, is_gate)
     end
     return { 'name', called[name] }
   end
-  function words.bit(op)
-    local place = words.place[op.bit] or words.bits
+  function words.bit(name)
+    local place = name and words.place[name] or words.bits
     if place == words.bits then words.bits = place + 1 end
-    words.place[op.bit or place] = place
+    words.place[name or place] = place
     return 'c[' .. place .. ']'
   end
   return words
@@ -484,9 +484,7 @@ local function write_operation(op, words)
   local out = {}
   local function line(s) out[#out + 1] = s .. ';' end
   local sum = {}                                   -- the bits before it writes one of them
-  for i, b in ipairs(op.when or {}) do
-    sum[i] = 'c[' .. (words.place[b] or S.fail('nothing measures the bit  %s', b)) .. ']'
-  end
+  for i, b in ipairs(op.when or {}) do sum[i] = words.bit(b) end
   (WRITE[op.gate] or write_gate)(op, words, line)
   if #sum == 0 then return table.concat(out, '\n') end
   for _, b in ipairs(op.when) do if b == op.bit and not out[#out]:find '= measure' then

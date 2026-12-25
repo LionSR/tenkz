@@ -29,7 +29,8 @@ def changed(rng, words, others):
 
 # ---------------------------------------------------------------- Stim
 def said(circuit):
-    """the noise in order, and the detectors with the numbers of their measurements"""
+    """the noise in order, with the gates that wait for bits from outside, and the detectors with the numbers of their
+    measurements"""
     noise, parities, count = [], [], 0
     for op in circuit.flattened():
         gate = stim.gate_data(op.name)
@@ -37,6 +38,7 @@ def said(circuit):
             parities.append((op.name, op.gate_args_copy(), sorted(count + t.value for t in op.targets_copy())))
         elif gate.is_noisy_gate and op.gate_args_copy():
             noise += [(op.name, op.gate_args_copy(), [str(t) for t in group]) for group in op.target_groups()]
+        else: noise += [sorted(map(str, group)) for group in op.target_groups() if any(t.is_sweep_bit_target for t in group)]
         count += op.num_measurements
     return noise, parities
 
@@ -52,7 +54,7 @@ def test_stim(rng, count):
         if gate.name in ("DETECTOR", "SHIFT_COORDS", "QUBIT_COORDS"): args = ["1", "2.5"]
         on = rng.sample("0123", 2) if not gate.takes_pauli_targets else rng.sample(["X0", "Y1", "Z2", "X3"], 2)
         if gate.name == "MPP" or gate.name.startswith("SPP"): on = [rng.choice(["", "!"]) + "*".join(on)]
-        if gate.takes_measurement_record_targets and (not gate.is_unitary or rng.random() < .3): on[0] = "rec[-1]"
+        if gate.takes_measurement_record_targets and (not gate.is_unitary or rng.random() < .3): on[0] = rng.choice(["rec[-1]", "sweep[2]"])
         if gate.name in ("DETECTOR", "OBSERVABLE_INCLUDE"): on = ["rec[-1]", "rec[-2]"]
         if gate.name == "SHIFT_COORDS": on = []
         lines.append(rng.choice(gate.aliases) + ("(" + ", ".join(args) + ")" if args else "") + " " + " ".join(on))

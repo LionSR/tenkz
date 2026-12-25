@@ -36,6 +36,15 @@ function Reader:record(target)
   return self.records[#self.records + 1 - tonumber(back)] or S.fail('Stim: there is no  %s', target)
 end
 
+local SWEEP = '\\mathrm{sweep}'
+local function is_bit(target) return target:find '^%l+%[' end
+
+-- the bit of a target,  rec[-2]  or  sweep[3] , which is given from outside
+function Reader:bit(target)
+  local k = target:match '^sweep%[(%d+)%]$'
+  return k and Angle.indexed(SWEEP, tonumber(k)) or self:record(target).bit
+end
+
 -- one more operation that writes a bit
 function Reader:write(op)
   op.bit = Angle.indexed('m', #self.records + 1)
@@ -52,9 +61,9 @@ local function each_pair(targets, visit)
 end
 
 function Reader:controlled(gate, control, target)
-  if gate == 'z' and target:find '^rec' then control, target = target, control end
-  if control:find '^rec' then
-    self.program:add { gate = gate, on = { self:on(target) }, when = { self:record(control).bit } }
+  if gate == 'z' and is_bit(target) then control, target = target, control end
+  if is_bit(control) then
+    self.program:add { gate = gate, on = { self:on(target) }, when = { self:bit(control) } }
   else self.program:add { gate = gate, on = { self:on(target) }, controls = { self:on(control) } } end
 end
 
@@ -238,6 +247,7 @@ end
 
 --   writer   .names         the numbers of the qubits
 --            .place[bit]    the number of the measurement that wrote it, or of the noise
+--            .sweep[bit]    the number of a bit that is given from outside
 --            .count         how many bits were written
 local Writer = {}
 Writer.__index = Writer
@@ -257,6 +267,21 @@ end
 function Writer:record(bit)
   local place = self.place[bit] or S.fail('nothing measures the bit  %s', bit)
   return 'rec[' .. place - self.count - 1 .. ']'
+end
+
+-- The bits from outside are numbered in order, if they are not called  sweep  with a number already.
+function Writer:number(given)
+  local plain = true
+  local function number(bit)
+    return bit:sub(1, #SWEEP) == SWEEP and bit:sub(#SWEEP + 1):match '^_{?(%d+)}?$'
+  end
+  for _, bit in ipairs(given) do plain = plain and number(bit) end
+  for k, bit in ipairs(given) do self.sweep[bit] = plain and number(bit) or k - 1 end
+end
+
+-- what a gate waits for
+function Writer:control(bit)
+  return self.place[bit] and self:record(bit) or 'sweep[' .. self.sweep[bit] .. ']'
 end
 
 -- the name of an instruction with its arguments
@@ -308,7 +333,7 @@ local function write_gate(self, op)
   if op.when then
     if not pauli then S.fail('in Stim a bit controls only X, Y and Z, not  %s', op.gate) end
     local on = ' ' .. self:targets(op.on)
-    for _, bit in ipairs(op.when) do self:line('C' .. gate, self:record(bit) .. on) end
+    for _, bit in ipairs(op.when) do self:line('C' .. gate, self:control(bit) .. on) end
   elseif controls == 1 then
     if pauli then self:line('C' .. gate, self:targets(Program.touched(op))) end
     if FACTOR[phase] then self:line(FACTOR[phase], self:targets(op.controls)) end
@@ -318,7 +343,8 @@ end
 -- the text of a program
 function Stim.write(program)
   program = program:plain()
-  local self, plain = setmetatable({ names = {}, place = {}, count = 0 }, Writer), true
+  local self, plain = setmetatable({ names = {}, place = {}, sweep = {}, count = 0 }, Writer), true
+  self:number(program:given())
   for _, name in ipairs(program.qubits) do plain = plain and name:find '^%d+$' end
   for k, name in ipairs(program.qubits) do
     self.names[k] = plain and name or tostring(k - 1)

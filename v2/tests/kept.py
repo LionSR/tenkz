@@ -101,6 +101,9 @@ def channel_of_quimb(net):
     lost = [i for i in inds if i not in tn.ind_map]                        # what was there before a reset
     for i in lost: tn &= qtn.Tensor(np.eye(2), [f"_{i}", i])
     outcomes = [i for i in tn.ind_map if i not in inds and (i[0] != "_" or i[:2] == "_m" or i[1:] in lost)]
+    measured = {i for t in tn.select_tensors("measure") for i in t.inds} if "measure" in tn.tag_map else set()
+    given = [i for i in outcomes if i[0] != "_" and i not in measured]      # bits from outside, all 0 here
+    tn, outcomes = tn.isel(dict.fromkeys(given, 0)), [i for i in outcomes if i not in given]
     k = tn.contract(output_inds=outcomes + inds).data.reshape(-1, 2 ** N, 2 ** N)
     return sum(np.kron(x, x.conj()) for x in k)
 
@@ -128,7 +131,7 @@ def random_circuit(rng, stim_only):
     def bit(): return rng.choice(called)
     def add(op, size):
         op["on"] = rng.sample(range(N), size)
-        if bits and rng.random() < .3: op["when"] = rng.sample(sorted(set(bits)), rng.randint(1, len(set(bits))))
+        if rng.random() < .3: op["when"] = rng.sample(called, rng.randint(1, 3))           # some are given from outside
         ops.append(op)
         if "bit" in op: bits.append(op["bit"])
     for _ in range(rng.randint(1, 5)):
@@ -182,7 +185,8 @@ def test_circuit(rng, count):
 
 # Why something may be refused; anything else is an error
 REASONS = ["only Clifford", "Stim has only one control", "in Stim a bit controls only", "OpenQASM has no noise", "no measurement that errs",
-           "OpenQASM has no name for", "in a picture", "measurement that errs", "prepared again", "with noise", "waits for a bit", "is written while"]
+           "OpenQASM has no name for", "in a picture", "measurement that errs", "prepared again", "with noise", "waits for a bit", "is written while",
+           "two things are called"]
 
 # ---------------------------------------------------------------- gates with a control
 def test_controlled(rng, count):
@@ -218,6 +222,11 @@ SAME = [                                                                   # two
     ("tex", r"\gates[wires={a,b,c}]{ H(a); |0\rangle(a) |1\rangle(b); X(c) }", r"\gates[wires={a,b,c}]{ |0\rangle(a); |1\rangle(b); X(c) }"),
     ("tex", r"\gates[wires={a,b,c}]{ \bullet(a) \circ(b); X(c) }", r"\gates[wires={a,b,c}]{ \circ(b) Z(a); X(c) }"),
     ("tex", r"\gates[wires={a,b,c}]{ \meter(b); \bullet(a) \bullet(b); X(c) }", r"\gates[wires={a,b,c}]{ \meter(b); \bullet(b) Z(a); X(c) }"),
+    # a bit is read before it is written over, however its name is written
+    ("tex", r"\gates[wires={a,b,c}, bits={c_{1}}]{ X(a); X^{c_1}(a); {\meter : bit=c_1}(b); X(c) }",
+     r"\gates[wires={a,b,c}]{ X(a); {\meter : bit=c_1}(b); X(c) }"),
+    ("tex", r"\gates[wires={a,b,c}]{ {\meter : bit=c_1}(a); X(b); X(b); X^{c_1}(b); {\meter : bit=c_{1}}(c) }",
+     r"\gates[wires={a,b,c}]{ {\meter : bit=c}(a); X^{c}(b); {\meter : bit=d}(c) }"),
     ("tex", r"\gates[wires={a,b,c}]{ R_z(\frac12\pi)(a); X(b); X(c) }", r"\gates[wires={a,b,c}]{ S(a); X(b); X(c) }"),
     ("tex", r"\gates[wires={a,b,c}]{ R_x(2^{-1})(a); X(b); X(c) }", r"\gates[wires={a,b,c}]{ R_x(.5)(a); X(b); X(c) }"),
 ]

@@ -395,6 +395,10 @@ function History.of(net)
     local bit = self.graph.node[v].look.bit
     if bit then self.given[key(bit)] = true end
   end
+  for _, bit in ipairs(S.list(net.opt.bits or '')) do       -- they come from outside
+    bit = S.bare(bit)
+    self.bit_called[key(bit)], self.given[key(bit)] = bit, true
+  end
   for _, group in ipairs(self:groups()) do self:group(group) end
   for _, wire in ipairs(self.graph:wires()) do
     local a, b = wire[1], wire[2]

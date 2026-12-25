@@ -5,8 +5,8 @@
 --   cell       .head .on      the cell without its place, and the rows that it is on
 --              .controls      it is joined to the others:  true , or  'equal'  like one end of a swap
 --              .ket .bra .measures    what kind of cell it is
---              .bit           the bit that it writes:  \meter : bit=c
---              .bits          those that it waits for:  X^{c}
+--              .bit           the key of the bit that it writes:  \meter : bit=c
+--              .bits          the keys of those that it waits for:  X^{c}
 --   operation  its cells, from top to bottom
 --   wire       .name          the cell at its beginning
 --              .free          the first column that is free
@@ -18,7 +18,7 @@
 --              .row[key]      the row of the wire with this name
 --              .across        the word for a gate on several of them:  tall  or  wide
 --              .taken[column][row]    does something stand or pass there?
---              .bit_called[key]       the bits by their names
+--              .bit_called[key]       itself, if a bit has this name
 --              .written[bit] .used[bit]    the columns of its last meter, and of the last cell with it
 local S = require_tenkz 'syntax'
 local Read = require_tenkz 'read'
@@ -61,10 +61,11 @@ end
 -- what the declarations say about a cell
 function Gates:look(cell)
   local said = Cell.said(self.scope, cell.head)
-  cell.controls, cell.bit = said.look.controls ~= 'none' and said.look.controls, said.look.bit
+  cell.controls = said.look.controls ~= 'none' and said.look.controls
+  cell.bit = said.look.bit and key_of(said.look.bit)
   cell.measures = said.type.name == 'measurement'
   cell.bits = select(2, Set.power(cell.head.text, self.bit_called))
-  if cell.bit then self.bit_called[key_of(cell.bit)] = cell.bit end
+  if cell.bit then self.bit_called[cell.bit] = cell.bit end
   if S.is_vector(cell.head.text) then
     cell[cell.head.text:sub(1, 1) == '|' and 'ket' or 'bra'] = true
   end
@@ -268,6 +269,10 @@ local function read(lines, given, world, time)
   local self = setmetatable({ row = {}, taken = {}, bit_called = {}, written = {}, used = {},
                               across = (time == 'right' or time == 'left') and 'tall' or 'wide',
                               scope = { world = world, scope = 'circuit', type = 'op' } }, Gates)
+  for _, name in ipairs(S.list(given.bits or '')) do
+    local bit = key_of(name)
+    self.bit_called[bit], self.written[bit], self.used[bit] = bit, 0, 0
+  end
   local moments = moments_of(lines)
   for _, name in ipairs(given.wires and names_in(given.wires) or wires_of(moments)) do self:add_wire(name) end
   local from, width = 2, 1
@@ -277,6 +282,6 @@ local function read(lines, given, world, time)
     from = width + 1
   end
   for _, wire in ipairs(self) do self:line(wire, width, given.names ~= 'none') end
-  return self:rows_of(width, time)
+  return self:rows_of(width, time), given.bits and 'bits={' .. given.bits .. '}'
 end
-Language.reader('gates', 'wires names', read, ';')
+Language.reader('gates', 'wires names bits', read, ';')

@@ -200,7 +200,8 @@ class _Wires:
     def __init__(self, data):
         self.now, self.tensors, self.count = [f"in{q}" for q in range(len(data["qubits"]))], [], 0
         written = [op["bit"] for op in data["tensors"] if "bit" in op]
-        self.words = _words(written, [f"{side}{q}" for q in range(len(self.now)) for side in ("in", "out")])
+        waited = [b for op in data["tensors"] for b in op.get("when", ())]
+        self.words = _words(written + waited, [f"{side}{q}" for q in range(len(self.now)) for side in ("in", "out")])
         self.left = {b: written.count(b) for b in written}           # how often a bit is still measured
         self.bit = {}
 
@@ -209,9 +210,13 @@ class _Wires:
         self.count += 1
         if name is None: return f"_m{self.count}"
         self.left[name] -= 1
-        again = f"@{self.left[name]}" if self.left[name] else ""
-        self.bit[name] = self.words[name] + again
-        return self.bit[name]
+        self.bit.pop(name, None)
+        return self.value(name)
+
+    def value(self, name):
+        """the index of a bit as it is now; one that nothing is measured into before is given from outside"""
+        again = f"@{self.left[name]}" if self.left.get(name) else ""
+        return self.bit.setdefault(name, self.words[name] + again)
 
     def apply(self, u, on, tags=(), bits=()):
         """a matrix on some qubits; the axes in front of it belong to  bits"""
@@ -251,9 +256,7 @@ def _gate(wires, op, on, given, own):
     elif given.get(name) is not None: u = np.asarray(given.get(name))
     else: raise TenkzError(f"there is no matrix for {name}")
     u = _controlled(u.reshape(2 ** (len(on) - controls - opens), -1), controls, opens)
-    if missing := [b for b in op.get("when", ()) if b not in wires.bit]:
-        raise TenkzError(f"nothing measures the bit {missing[0]}")
-    bits = [wires.bit[b] for b in op.get("when", ())]
+    bits = [wires.value(b) for b in op.get("when", ())]
     if bits:                                               # it happens if the sum of the bits is one
         u = np.stack([u if bin(k).count("1") % 2 else np.eye(len(u)) for k in range(2 ** len(bits))])
     wires.apply(u, on, [name], bits)

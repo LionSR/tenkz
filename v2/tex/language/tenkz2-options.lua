@@ -19,9 +19,8 @@ local Options = {}
 local AXES = '^[xyz]+$'
 local PICTURE = { plane = '^xy$', empty = '^wire$', closed = '^$', change = '^none$',
                   trace = AXES, periodic = AXES }
-for word in ('type shape scope axis view map time draw theme title caption let coarse legs'):gmatch '%a+' do
-  PICTURE[word] = '.'
-end
+local FREE = 'type shape scope axis view map time draw theme title caption let coarse legs bits'
+for word in FREE:gmatch '%a+' do PICTURE[word] = '.' end
 -- for the test that no word has two meanings
 Options.PICTURE = PICTURE
 local ALONE = { trace = 'x', periodic = 'x', closed = '' }       -- the values that go without saying

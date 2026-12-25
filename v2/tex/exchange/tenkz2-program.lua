@@ -12,7 +12,8 @@
 --              .args          its arguments in the words of arithmetic, see angle
 --              .on            its qubits
 --              .controls .open   qubits that control it if they are 1, if they are 0
---              .when          bits, whose sum controls it.  A bit is 0 until something is measured into it.
+--              .when          bits, whose sum controls it.  One that nothing is measured into before is given
+--                             from outside, and 0 if nobody says more.
 --              .pauli         what a measurement measures and in which basis a reset is, one letter for each
 --                             qubit; .minus : with a sign
 --              .bit           the name of the bit that a measurement writes, or a noise that is heralded
@@ -63,6 +64,18 @@ function Program.touched(op)
   local out = table.move(op.controls, 1, #op.controls, 1, {})
   table.move(op.open, 1, #op.open, #out + 1, out)
   return table.move(op.on, 1, #op.on, #out + 1, out)
+end
+
+-- the bits that are given from outside, in the order in which it waits for them
+function Program:given()
+  local out, known = {}, {}
+  for _, op in ipairs(self) do
+    for _, bit in ipairs(op.when or {}) do
+      if not known[bit] then known[bit], out[#out + 1] = true, bit end
+    end
+    if op.bit then known[op.bit] = true end
+  end
+  return out
 end
 
 -- its own gate of this name
@@ -168,10 +181,15 @@ end
 -- until a gate acts there, and a dot on it is this bit.
 --   .on[qubit]   { name =, sharp = } , the bit there; no name if it was written over since, and sharp if the
 --                qubit is in the state of the bit, so that a dot may stand for either
---   .named       the bits in powers, whose measurement has to say its name;  .written  all that were measured
+--   .named       the bits in powers, whose measurement has to say its name;  .written  all that have a value,
+--                those that are given from outside too
 local Bits = {}
 Bits.__index = Bits
-function Bits.new(named) return setmetatable({ on = {}, named = named, written = {} }, Bits) end
+function Bits.new(named, given)
+  local written = {}
+  for _, bit in ipairs(given) do written[bit] = true end
+  return setmetatable({ on = {}, named = named, written = written }, Bits)
+end
 
 -- An operation that waits for bits has a dot on the wire of the bit, if it is one that is still there and
 -- does not lie between its qubits, or else a power.
@@ -256,7 +274,7 @@ end
 
 -- the lines of its body;  wires  are their names, and  named  has the bits that some power calls, see Bits
 function Program:lines(wires, named)
-  local lines, line, bits = {}, {}, Bits.new(named)
+  local lines, line, bits = {}, {}, Bits.new(named, self:given())
   for _, op in ipairs(self) do
     if op.gate == 'barrier' then
       if #line > 0 then lines[#lines + 1], line = table.concat(line, '; '), {} end
@@ -276,9 +294,11 @@ end
 
 -- the picture, as its command, options and body
 function Program:picture()
-  local wires, named = self:wires(), {}
+  local wires, named, given = self:wires(), {}, {}
   self:lines(wires, named)                         -- first the powers, which stand behind the measurements
-  return { command = '\\gates', opt = 'wires={' .. table.concat(wires, ', ') .. '}',
+  for k, bit in ipairs(self:given()) do given[k] = Read.itself(bit) end
+  local bits = #given > 0 and ', bits={' .. table.concat(given, ', ') .. '}' or ''
+  return { command = '\\gates', opt = 'wires={' .. table.concat(wires, ', ') .. '}' .. bits,
            body = table.concat(self:lines(wires, named), ' \\\\\n  ') }
 end
 
