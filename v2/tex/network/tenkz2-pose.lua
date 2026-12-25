@@ -34,52 +34,96 @@ local function allowed_poses(n)
   return best
 end
 
--- what stands next to a leg and points at it:  { leg =, node =, pose = the one in which it has this leg }
-local function partners(compass, l)
-  local out = {}
+-- Is it a line that goes along a row or along a column?  A matrix is one, and dots are, so a leg in front of
+-- them meets what is behind them.
+local function is_line(n)
+  if n.dots then return true end
+  if not n.type or n.type.poses == 1 or n.look.auto then return false end
+  local along = {}
+  for _, legs in ipairs(n.poses) do
+    if #legs ~= 2 or not Space.same(legs[1].dir, Space.neg(legs[2].dir)) then return false end
+    along[Space.axis(legs[1].dir) or 0] = true
+  end
+  return along[1] and along[n.V] or false
+end
+
+-- What stands next to a leg of a tensor and has one that meets it:
+--   .node .leg
+--   .pose      the one in which it has this leg
+--   .certain   it has the leg in all its poses
+--   .line      it is one
+-- and  .blocked  if there is something that never has one.
+local function partners(net, compass, l)
+  local out, poses, foot = {}, {}, Space.add(Space.middle(l), l.dir)
   for _, c in ipairs(compass.facing(l)) do
     local t = Space.meets(l, c.leg)
-    if t and t <= 1 + EPS then out[#out + 1] = c end
+    if t and t <= 1 + EPS then
+      out[#out + 1] = { leg = c.leg, node = c.node, pose = c.pose, line = is_line(c.node) }
+      poses[c.node] = (poses[c.node] or 0) + 1
+    end
   end
+  for _, c in ipairs(out) do c.certain = not c.pose or poses[c.node] >= #c.node.allowed end
+  for _, n in ipairs(net.nodes) do if n ~= l.node and Space.covers(n, foot) then
+    local takes = n.look.auto and not Ports.refused(n, Space.OPPOSITE[l.word])
+    if takes then out[#out + 1] = { node = n } elseif not n.dots then out.blocked = #out == 0 end
+  end end
   return out
 end
 
--- how well a leg finds a partner; one that may still turn counts less, or not at all if this is to be sure
-local function score(near, sure)
-  local best = 0
-  for _, c in ipairs(near) do
-    local chosen = c.node.pose
-    local fixed = chosen or not c.node.type
-    local there = not c.pose or not chosen or chosen == c.pose
-    if there and (fixed or not sure) then best = math.max(best, fixed and 1 or .9) end
+-- How well a leg finds a partner, from 0 to 1.  One that may still turn counts less, or not at all if this
+-- is to be  sure .  Behind a line that is undecided counts what stands at its end, and a little that it is
+-- there, so that matrices alone stay in a row.  A leg had better not end in front of something else.
+local MAY, LINK, BLOCKED = .9, .2, -.1
+local function score(near, l, sure)
+  local best = near[l].blocked and BLOCKED or 0
+  for _, c in ipairs(near[l]) do
+    local found = 0
+    if c.certain and not c.line then found = 1
+    elseif c.node.pose and c.pose then found = c.node.pose == c.pose and 1 or 0
+    elseif c.line then
+      found = sure and 0 or LINK
+      for _, m in ipairs(c.pose and c.node.poses[c.pose] or c.node.legs) do
+        if Space.same(m.dir, l.dir) then found = math.max(found, score(near, m, sure)) end
+      end
+    elseif not sure then found = MAY end
+    best = math.max(best, found)
   end
   return best
 end
 
--- the best pose, the first one of equals, and how much better it is than all others
+-- the best pose, the first one of equals, and how much better it is than all others can be
 local function best_pose(near, n, sure)
-  local best, most, second = nil, -1, -1
-  for _, pose in ipairs(n.allowed) do
-    local sum = 0
-    for _, l in ipairs(n.poses[pose]) do sum = sum + score(near[l], sure) end
-    if sum > most + EPS then best, most, second = pose, sum, most
-    else second = math.max(second, sum) end
+  local best, most, may, lead = nil, -math.huge, {}, math.huge
+  local function sum(pose, certain)
+    local out = 0
+    for _, l in ipairs(n.poses[pose]) do out = out + score(near, l, certain) end
+    return out
   end
-  return best, most - second
+  for _, pose in ipairs(n.allowed) do
+    local least = sum(pose, sure)
+    may[pose] = sure and sum(pose) or least
+    if least > most + EPS then best, most = pose, least end
+  end
+  for _, pose in ipairs(n.allowed) do if pose ~= best then lead = math.min(lead, most - may[pose]) end end
+  return best, lead
 end
 
--- Tensors for which those that have their pose already decide go first, so that the order in which
--- they are written does not matter; if there are none, the first one that is left.
+-- Tensors for which those that have their pose already decide go first; if there are none, the one for which
+-- it is clearest.  So the order in which they are written does not matter.
 local function decide(near, undecided)
-  local found, left = false, {}
+  local found, left, clearest, best, most = {}, {}, nil, nil, -math.huge
   for _, n in ipairs(undecided) do
     local pose, lead = best_pose(near, n, true)
-    if lead > EPS then n.pose, found = pose, true else left[#left + 1] = n end
+    if lead > EPS then found[n] = pose else left[#left + 1] = n end
   end
+  for n, pose in pairs(found) do n.pose = pose end
   if #left == 0 then return end
-  if not found then
-    local n = table.remove(left, 1)
-    n.pose = (best_pose(near, n))
+  if #left == #undecided then
+    for i, n in ipairs(left) do
+      local pose, lead = best_pose(near, n)
+      if lead > most + EPS then clearest, best, most = i, pose, lead end
+    end
+    table.remove(left, clearest).pose = best
   end
   return decide(near, left)
 end
@@ -122,9 +166,9 @@ function Pose.choose(net)
     else show(n, n.legs) end
   end
   local near = {}                                  -- of every leg that somebody may have
-  for _, n in ipairs(undecided) do for _, pose in ipairs(n.allowed) do
-    for _, l in ipairs(n.poses[pose]) do near[l] = partners(compass, l) end
-  end end
+  local function look(legs) for _, l in ipairs(legs) do near[l] = partners(net, compass, l) end end
+  for _, n in ipairs(undecided) do for _, pose in ipairs(n.allowed) do look(n.poses[pose]) end end
+  for _, n in ipairs(net.nodes) do if n.dots then look(n.legs) end end
   decide(near, undecided)
   for _, n in ipairs(net.nodes) do if n.type then n.legs, n.poses = n.poses[n.pose], nil end end
 end

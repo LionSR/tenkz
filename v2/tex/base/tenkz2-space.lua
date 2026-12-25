@@ -134,6 +134,9 @@ Space.DIR = {
 }
 -- the same between two axes of the paper
 Space.DIAGONAL = { upleft = { -1, 1 }, upright = { 1, 1 }, downleft = { -1, -1 }, downright = { 1, -1 } }
+-- the word of the other direction
+Space.OPPOSITE = { left = 'right', right = 'left', up = 'down', down = 'up', back = 'front', front = 'back',
+  out = 'in', ['in'] = 'out' }
 local DIR, DIAGONAL = Space.DIR, Space.DIAGONAL
 
 -- is it the word of one,  up  or  upleft , or a vector,  (1,-1) ?

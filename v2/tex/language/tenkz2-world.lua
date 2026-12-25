@@ -100,8 +100,6 @@ function W.value_of(w, kind, word)
 end
 
 -- ---------------------------------------------------------------- transposes
-local OPPOSITE = { left = 'right', right = 'left', up = 'down', down = 'up', back = 'front', front = 'back',
-  out = 'in', ['in'] = 'out' }
 local ACROSS = S.set 'left right in out'
 -- Has a tensor of this type, with these options, only an input and an output, one opposite to the other?  In
 -- one of its poses then all its legs are on opposite sides.
@@ -109,7 +107,7 @@ local function has_two_ends(w, kind, options)
   local function agree(sides)
     local seen = {}
     for _, side in ipairs(sides) do
-      if not OPPOSITE[side] then return false end
+      if not Space.OPPOSITE[side] then return false end
       seen[ACROSS[side] and 'across' or 'along'] = true
     end
     return not (seen.across and seen.along)
@@ -117,7 +115,7 @@ local function has_two_ends(w, kind, options)
   local asked, type = {}, w.types[kind]
   for _, o in ipairs(options) do
     local side = S.leg(o.key)
-    if DIR[side] or OPPOSITE[side] then asked[#asked + 1] = side end
+    if DIR[side] or Space.OPPOSITE[side] then asked[#asked + 1] = side end
   end
   for pose = 1, type and type.poses or 1 do
     local sides = { table.unpack(asked) }
@@ -134,7 +132,7 @@ local function transposed(w, kind, options)
   local out = {}
   for i, o in ipairs(options) do
     local word, rest = o.key:match '^(%a+)(.*)$'
-    local key = OPPOSITE[word] and OPPOSITE[word] .. rest
+    local key = Space.OPPOSITE[word] and Space.OPPOSITE[word] .. rest
       or o.key == kind and W.value_of(w, kind, 'transpose') or o.key
     out[i] = { key = key, value = o.value, style = o.style, text = o.text }
   end

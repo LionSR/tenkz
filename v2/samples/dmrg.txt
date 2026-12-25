@@ -30,7 +30,7 @@ E = \frac{ \tn{ A_i : state, wide=3 & & \\ \mathcal H_i : gate, wide=3, violet &
 ## 1603.03039 colouring | The number of colourings is a network: a tensor on every vertex and one on every edge
 \graph[type=node]{ & & e : green & & \\ & n : red & & n : red & \\ e : green & & n : red & & e : green \\ & n : red & & n : red & \\ & & e : green & & \\ \wire (1,3), (2,4), (3,5), (4,4), (5,3), (4,2), (3,1), (2,2), (1,3) \\ \wire (3,5), (3,3), (3,1) }
 ## 1603.03039 teleportation | Teleportation: the state runs along one wire that is bent twice
-\tn{ ( & p^\dagger & - & \psi : end & & \text{Alice} \\ & - & V^T & - & ) & \\ - & X_p & - & - & & \text{Bob} \\ : cut \on (1,1.5)..(6,1.5) } = \tn{ X_p & V & p^\dagger & \psi : end }
+\tn{ ( & p^\dagger & - & \psi : end & & \text{Alice} \\ & - & V^T & - & ) & \\ - & X_p : matrix & - & - & & \text{Bob} \\ : cut \on (1,1.5)..(6,1.5) } = \tn{ X_p : matrix & V & p^\dagger & \psi : end }
 ## 1603.03039 channels | A channel is a tensor with a hole; Kraus operators; a unitary with an environment
 \tn{ \mathcal E : block \on (1,1)..(1,2), (2,2), (3,1)..(3,2) \\ \rho : matrix \at (2,1) \\ - \at (0,1) \\ - \at (4,1) } = \tn{ \ulcorner & - & \urcorner \\ K & \rho & \bar K } = \tn{ ( & - & - & - & - & ) \\ & V : block, tall=2 & |0\rangle & \langle 0| & V^\dagger : block, tall=2 & \\ - & & \rho : wide=2 & & & - }
 ## 1603.03039 toric code | Closed loops on the edges of a lattice, a star where the next move acts

@@ -175,7 +175,7 @@ dmrg | 1603.03039 fixed points | A state made of pairs, and two rounds of commut
 dmrg | 1603.03039 graphs | A graph without triangles that needs four colours: 11 things, 20 wires, 0 ends, 8068cd63
 dmrg | 1603.03039 phases | The Cauchy--Schwarz inequality: a network is cut into two vectors: 33 things, 36 wires, 0 ends, 7846cdd7
 dmrg | 1603.03039 phases | The swap of two replicas: the trace of the square of a reduced state, every column is closed: 44 things, 62 wires, 0 ends, 45d47580
-dmrg | 1603.03039 teleportation | Teleportation: the state runs along one wire that is bent twice: 18 things, 14 wires, 4 ends, 2c7632a2
+dmrg | 1603.03039 teleportation | Teleportation: the state runs along one wire that is bent twice: 18 things, 14 wires, 2 ends, 2094278b
 dmrg | 1603.03039 toric code | Closed loops on the edges of a lattice, a star where the next move acts: 26 things, 0 wires, 52 ends, c225723a
 dmrg | 1603.03039 toric code | Four sites on one tensor: the bonds carry sums of neighbours: 1 things, 0 wires, 8 ends, b9f7948f
 dmrg | 1611.08519 Fig. 11 | An R-matrix moves through a column and exchanges two tensors: 6 things, 6 wires, 12 ends, 960444c9

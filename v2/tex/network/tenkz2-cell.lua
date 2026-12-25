@@ -267,8 +267,6 @@ function Cell.place(net, n, rows)
 end
 
 -- ---------------------------------------------------------------- legs of wires
-local OPPOSITE = { left = 'right', right = 'left' }
-
 -- wires from the first leg of a side to its last one, from the second to the last but one, ...
 local function arch(n, legs)
   if #legs % 2 ~= 0 then S.fail('an even number of columns is needed for %s', n.text) end
@@ -289,7 +287,7 @@ function Cell.wire_legs(net, n)
   n.pairs = {}
   if n.cup then
     n.bend = n.cup
-    local side = OPPOSITE[n.cup]
+    local side = Space.OPPOSITE[n.cup]
     local l = legs(side)
     if n.kind == 'wire' then n.pairs[1] = { l[1], l[2] }; return end
     l[1].index, l[2].index = 1, 1                  -- a matrix is read along the upper row

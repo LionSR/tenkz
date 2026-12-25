@@ -55,7 +55,7 @@ local function answers(net, b)
     if foot and Space.covers(b, foot) then
       local leg = Space.leg(b, '', 1, Space.neg(l.dir), foot)
       leg.word, leg.known, leg.from = WORD[a][-sign], answered(b, foot, a, sign), n
-      out[#out + 1] = leg
+      if not Ports.refused(b, leg.word) then out[#out + 1] = leg end
     end
   end end end
   return out

@@ -111,6 +111,12 @@ local function dress(n)
   end
 end
 
+-- does the cell say  up=none ?
+function Ports.refused(n, word)
+  for _, q in ipairs(n.asked) do if q.value == 'none' and q.dir == word then return true end end
+  return false
+end
+
 -- the names in  up={i,j}  for the legs there
 local function names_in(n, q, legs)
   local list = S.list(q.value or '')

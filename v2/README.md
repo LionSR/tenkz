@@ -92,12 +92,16 @@ write or use the declarations that a picture needs.
 | `gate` | up, down under every column; in a plane also back, front | | `site` `peps` `pepo` | plane; with one / two physical legs |
 | `state` | up or down | | `corner` `edge` `half` | the environment of a plane; a site cut along a diagonal |
 | `brick` | a gate on two neighbours that stands on its corner: left, down are its inputs, up, right its outputs | | | |
-| `end` | one | | `block` | wherever a neighbour points at it |
+| `end` | one | | `block` | wherever a neighbour points at it, but not at a side with `none` |
 | `op` (default in circuits) | left, right | | `node` `point` | only those of `\wire` |
 | `copy` | left, right, or turned, and wherever a neighbour points at it | | | |
 
 `fuse`, `split`, `isometry` and the like join the legs of one side. They have one for every row or column there, and if the
 neighbours send fewer, as another `fuse` two rows high does, they have those: `V : fuse & W : fuse, tall=3 \\ & \\ - &`.
+
+A matrix is on a line: on that of its row or on that of its column, whichever ends at more tensors. Other matrices and dots
+are parts of the line and no ends. So `V` stands on the leg of `A` in `A & A \\ V & V`, in `A & \cdots & A \\ V & \cdots & V` and with
+the rows exchanged, and it lies in `A & V & A \\ \bar A & \bar V & \bar A` and in `V & V`. `V : left, right` puts it in its row.
 
 A leg that ends in front of a tensor without a leg there looks like a contraction and is none. The compiler
 gives a warning that names both tensors.

@@ -34,6 +34,7 @@ job words   texlua tests/words.lua
 job labels  texlua tests/labels.lua
 job order   texlua tests/order.lua
 job declared python3 tests/declared.py
+job poses   texlua tests/poses.lua
 job angles  texlua tests/angles.lua
 job networks texlua tests/networks.lua
 job grammar python3 tests/grammar.py
