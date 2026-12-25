@@ -43,7 +43,7 @@ function String.read(net)
   end
   for _, s in ipairs(strings) do
     s.label, s.look, s.sty, s.asked, s.words = S.label(s.text), {}, {}, {}, Line.WORDS
-    Cell.dress(net, s, 'bead', S.named(w.names[net.scope], s.text) or {}, s.mods)
+    Cell.dress(net, s, 'bead', W.named(w, net.scope, s.text) or {}, s.mods)
     s.acts, s.round = true, M.bend
     Line.new(net, s)
   end

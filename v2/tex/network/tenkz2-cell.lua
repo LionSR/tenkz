@@ -102,17 +102,24 @@ local function cup_of(text)
 end
 
 -- ---------------------------------------------------------------- types
--- the type of a cell and the options that belong to its name
+-- Does a type only write its text, as a remark or beside a wire?
+local function only_writes(w, kind)
+  return W.value_of(w, kind, 'remark') ~= nil or W.value_of(w, kind, 'shape') == 'plain'
+end
+
+-- The type of a cell and the options that belong to its name;  false  if it is not the thing of this name:
+-- with  \tndeclare{a}{mps, gray}  the text of  a : note  or  a : qubit  is no tensor.
 function Cell.kind(net, cell)
   local w, text = net.world, cell.text
-  local own = S.named(w.names[net.scope], text) or {}
-  local kind = cell.rim and 'end' or net.type or 'matrix'      -- what closes a leg has one
-  if S.is_vector(text) then own = w.names[''][S.key { 'end' }] or own; kind = 'end'
-  elseif S.is_words(text) then kind = cell.area and 'note' or 'text'
-  elseif cell.corners then kind = 'face' end
-  for _, list in ipairs { own, cell.mods } do for _, o in ipairs(list) do
-    if not o.value and not o.style and w.types[o.key] then kind = o.key end
-  end end
+  local usual = cell.rim and 'end' or net.type or 'matrix'      -- what closes a leg has one
+  local own = W.named(w, net.scope, text, usual) or {}
+  if S.is_vector(text) then own = w.names[''][S.key { 'end' }] or own; usual = 'end'
+  elseif S.is_words(text) then usual = cell.area and 'note' or 'text'
+  elseif cell.corners then usual = 'face' end
+  local declared = W.type_of(w, own)
+  local writes = only_writes(w, declared)
+  local kind = W.type_of(w, cell.mods) or (writes or not cell.corners) and declared or usual
+  if only_writes(w, kind) and not writes then return kind, false end
   return kind, own
 end
 

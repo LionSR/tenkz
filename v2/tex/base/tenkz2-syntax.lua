@@ -362,18 +362,20 @@ end
 local LESS = { {}, { upper = true }, { bar = true }, { lower = true }, { bar = true, upper = true },
   { upper = true, lower = true }, { bar = true, lower = true }, { bar = true, upper = true, lower = true } }
 -- What a list has for a name.  \bar F^<_g  is looked for as it is, then with less and less of the bar, the
--- upper and the lower indices, then as  F .
+-- upper and the lower indices, then as  F .  Gives also whether the name is a transpose of the one it found:
+-- V^\dagger , found as  V .
 function S.named(list, text)
   if not list then return end
   local whole = S.label(text)
+  local _, transposed = S.transposed(whole)
   for _, less in ipairs(LESS) do
     local l = less.bar and S.bar(whole) or whole
     if less.upper then l = without(l, '^') end
     if less.lower then l = without(l, '_') end
     local found = list[S.key(l)]
-    if found then return found end
+    if found then return found, less.upper and transposed or false end
   end
-  return list[S.key(S.label(S.nucleus(text)))]
+  return list[S.key(S.label(S.nucleus(text)))], transposed
 end
 
 -- the symbol at i with its accent, its scripts and its primes, and the place behind it

@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
-"""check_pictures.py [FILE ...] : the formulas with tensor networks in a blueprint and the text around them.
-Without a file it reads all that is in  blueprint/src .
+"""check_pictures.py [PATH ...] : the formulas with tensor networks in a blueprint and the text around them.
+A path is a file or a folder with all that is in it; without one it is  blueprint/src .
 
 A  tnmath  is a document of its own: what the text cites is not known in it, and its labels are not known in the text.
 Within another one it would take a page too many, and every later formula of its  tntensors  would be a wrong one.
@@ -9,7 +9,7 @@ import pathlib
 import re
 import sys
 
-SOURCES = pathlib.Path("blueprint/src")
+SOURCES = "blueprint/src"
 FORMULA = re.compile(r"\\begin\{tnmath\}(.*?)\\end\{tnmath\}", re.S)
 LABEL = re.compile(r"\\label\{([^}]*)\}")
 CITED = re.compile(r"\\(?:eq|c|C)?ref\{([^}]*)\}")
@@ -37,7 +37,10 @@ def remarks(text):
 
 
 def main():
-    files = [pathlib.Path(f) for f in sys.argv[1:]] or sorted(SOURCES.rglob("*.tex"))
+    paths = [pathlib.Path(p) for p in sys.argv[1:] or [SOURCES]]
+    files = [f for p in paths for f in (sorted(p.rglob("*.tex")) if p.is_dir() else [p])]
+    if not files or not all(f.is_file() for f in files):
+        sys.exit("there is no .tex file:  " + "  ".join(map(str, paths)))
     wrong = 0
     for file in files:
         for line, message in remarks(file.read_text(encoding="utf-8")):

@@ -10,13 +10,14 @@
 \tntype{brick}      {left, down, up, right}         [tint=green, shape=box, flow={left-up, down-right}]
 \tntype{state}      {up|down}                       [tint=blue, shape=box]
 %   maps between several sites and one site of a coarser lattice: a leg for every column, or row,
-%   that it covers, and one on the other side
-\tntype{isometry}   {up|back, down|front!}          [tint=red, shape=taper-down, wide=2, flow]
-\tntype{coisometry} {up|back!, down|front}          [tint=red, shape=taper-up, wide=2, flow]
-\tntype{fuse}       {left, right!}                  [tint=violet, shape=box, tall=2]
-\tntype{split}      {left!, right}                  [tint=violet, shape=box, tall=2]
-\tntype{vertex}     {up, down!}                     [tint=gray, fan, wide=2, flow]
-\tntype{covertex}   {up!, down}                     [tint=gray, fan, wide=2, flow]
+%   that it covers, and one on the other side;  transpose=coisometry  is the type of  W^\dagger  if only  W
+%   is declared
+\tntype{isometry}   {up|back, down|front!}          [tint=red, shape=taper-down, wide=2, flow, transpose=coisometry]
+\tntype{coisometry} {up|back!, down|front}          [tint=red, shape=taper-up, wide=2, flow, transpose=isometry]
+\tntype{fuse}       {left, right!}                  [tint=violet, shape=box, tall=2, transpose=split]
+\tntype{split}      {left!, right}                  [tint=violet, shape=box, tall=2, transpose=fuse]
+\tntype{vertex}     {up, down!}                     [tint=gray, fan, wide=2, flow, transpose=covertex]
+\tntype{covertex}   {up!, down}                     [tint=gray, fan, wide=2, flow, transpose=vertex]
 %   what stands on the wires that a string crosses
 \tntype{bead}       {}                              [shape=bead]
 % in the plane, seen from above or in perspective

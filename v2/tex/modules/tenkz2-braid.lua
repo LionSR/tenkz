@@ -15,6 +15,7 @@
 --            .first .last              its strands
 --            .begins .ends             they begin or end here
 local S = require_tenkz 'syntax'
+local W = require_tenkz 'world'
 local Language = require_tenkz 'language'
 local Cell = require_tenkz 'cell'
 local Number = require_tenkz 'number'
@@ -32,7 +33,7 @@ local function letter_of(world, x)
   local parts = S.divide(S.unbrace(x.name), ':')
   local text, mods = S.trim(parts[1]), table.concat(parts, ',', 2)
   if x.sup then text = text .. '^{' .. x.sup .. '}' end
-  local declared = S.named(world.names[''], text)
+  local declared = W.named(world, '', text)
   local wide = Cell.said({ world = world, scope = '' }, { text = text, mods = S.options(mods) }).wide
     or declared and 1 or 2
   if not declared then mods = 'gate, wide=' .. wide .. ', ' .. mods end

@@ -1,7 +1,8 @@
 -- One word, one meaning: a word is a type, a shape, an option, ... but not two of them, unless both
 -- are about the same thing.  Those are listed here with what they are about.  Names of themes are no
 -- words, they stand only behind  theme= .
--- One name, one look: what is declared for a name holds wherever it stands.
+-- One name, one look: what is declared for a name holds wherever it stands, for its transpose with the legs
+-- exchanged; and a text that is no tensor has nothing of the tensor with this name.
 loadfile 'tex/tenkz2.lua' 'tex/tenkz2.lua'
 local W, Space = require_tenkz 'world', require_tenkz 'space'
 local Read, Line = require_tenkz 'read', require_tenkz 'line'
@@ -79,6 +80,34 @@ for _, case in ipairs(LEGS) do
   if table.concat(found, ' ') ~= table.concat(case, ' ', 4) then
     bad[#bad + 1] = ('legs  %s  in  %s'):format(table.concat(found, ' '), text)
   end
+end
+local function drawn(text)
+  local picture = Picture.new(N.elaborate(Source.of(text, ''):pictures()[1]))
+  for i in ipairs(picture.texts) do picture:measured(i, 1, .7, .2) end
+  return picture:code()
+end
+-- declarations, a picture, and what it is without them
+local SPELLED = {
+  { '\\tndeclare{W}{isometry}', 'W^\\dagger & \\\\ W_k & ', 'W^\\dagger : coisometry & \\\\ W_k : isometry & ' },
+  { '\\tndeclare{W}{coisometry}', 'W & \\\\ W^T_k & ', 'W : coisometry & \\\\ W^T_k : isometry & ' },
+  { '\\tndeclare{F}{fuse}', 'F & F^\\dagger \\\\ & ', 'F : fuse & F^\\dagger : split \\\\ & ' },
+  { '\\tndeclare{F}{vertex}', 'F & \\\\ F^\\dagger & ', 'F : vertex & \\\\ F^\\dagger : covertex & ' },
+  { '\\tndeclare{v}{gate, down=none}', '\\bar v^\\dagger \\\\ v ', '\\bar v^\\dagger : gate, up=none \\\\ v : gate, down=none ' },
+  { '\\tndeclare{v}{left=none}', 'v & v^\\dagger ', 'v : left=none & v^\\dagger : right=none ' },
+  { '\\tndeclare{C}{gate, wide=3, up*2}', 'C^\\top & & ', 'C^\\top : gate, wide=3, down*2 & & ' },
+  { '\\tndeclare{V}{isometry}\\tndeclare{V^\\dagger}{gate}', 'V^\\dagger ', 'V^\\dagger : gate ' },
+  -- a tensor with legs along and across has no transpose
+  { '\\tndeclare{a}{mps, left=none}', 'a^\\dagger & a ', 'a^\\dagger : mps, left=none & a : mps, left=none ' },
+}
+local TEXTS = { 'x \\\\ a : note, below \\on (1,1)', 'x \\\\ a : region, right \\on (1,1)', '[ x & x ]_a', '{ x & x }^a',
+  'x & x \\\\ x & x \\\\ a \\face (1,1), (2,1), (2,2)', 'x \\\\ a : badge \\on (1,1)', 'a : text & x' }
+for _, text in ipairs(TEXTS) do
+  SPELLED[#SPELLED + 1] = { '\\tndeclare{a}{mps, gray, left=none, size=2}', text, text }
+end
+for _, case in ipairs(SPELLED) do
+  local found, wanted = drawn(case[1] .. '\\tn{ ' .. case[2] .. '}'), drawn('\\tn{ ' .. case[3] .. '}')
+  looks = looks + 1
+  if found ~= wanted then bad[#bad + 1] = ('%s \\tn{ %s}  is not  \\tn{ %s}'):format(case[1], case[2], case[3]) end
 end
 table.sort(bad)
 for _, line in ipairs(bad) do print(line) end

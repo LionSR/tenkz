@@ -74,8 +74,10 @@ leg toward the other; the other legs are open. Nothing is said about coordinates
 ## 2. Types say which legs a tensor has
 
 `\tntype{name}{legs}[look]` declares a type and `\tndeclare{A, B_1, \rho}{type, options}` gives it to
-names; a declared name keeps its type under indices and `\bar`, `\tilde`, `^\dagger`, wherever it stands, and `V_k^\dagger` is a
-`V^\dagger` if this has a declaration of its own. In a cell, `A : mpo` says it on the spot. Names are those of tensors, in `\tn`, `\braid` and `\tree`; gates, objects, vertices and
+names; a declared name keeps its type under indices, `\bar` and `\tilde`, wherever it stands. `V^\dagger` and `V^T` have the
+legs of `V` exchanged (`V : isometry` gives `V^\dagger : coisometry`, and `down=none` becomes `up=none`), if they have no
+declaration of their own and `V` has one input and one output side; `V_k^\dagger` is a `V^\dagger`. The text of a remark or a
+qubit is no tensor and takes nothing from a declaration. In a cell, `A : mpo` says it on the spot. Names are those of tensors, in `\tn`, `\braid` and `\tree`; gates, objects, vertices and
 qubits are declared by `\tndeclare[circuit]{...}{...}`, `[diagram]`, `[graph]` and `[code]`. Legs are directions; `a|b` lets the tensor
 turn to where its neighbour is, `up!` is one leg however wide the tensor, `up*2` two; `down[red]` is a leg with a look and
 `up_2[red]` the second one. What the name says wins over the type, and the cell over both. A picture belongs to the
@@ -102,7 +104,7 @@ gives a warning that names both tensors.
 
 An operator beside a conjugate one is read so that outputs meet inputs: `\bar U` below `U` is turned, and the two are
 `U U^\dagger`. In a type `flow={left-up, down-right}` says which input belongs to which output; plain `flow` is
-`down-up`. `mark=right` draws a small corner inside a tensor on the side of this leg, which shows how it is turned:
+`down-up`; `transpose=coisometry` is the type of the transpose, if it is another one. `mark=right` draws a small corner inside a tensor on the side of this leg, which shows how it is turned:
 
 ```tex
 \[ \tn[diagonal, brick[mark=right, label=none]]{ \ulcorner & U \\ \bar U & \lrcorner } = \tn[diagonal]{ : wires={left-up, down-right} } \]

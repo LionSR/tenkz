@@ -28,7 +28,7 @@ With tenkz in `.deps/tenkz` a blueprint needs four lines:
 The macros in `macros/common.tex` are known in the formulas. The web version needs `pdftocairo` beside LuaLaTeX.
 
 - `typeset_chapter.sh OUT CHAPTER...` sets some chapters as in print, in a minute instead of an hour.
-- `check_pictures.py [FILE...]`, by default for all of `blueprint/src`, finds labels that cannot be cited and a `tnmath` within another.
+- `check_pictures.py [PATH...]`, by default for all of `blueprint/src`, finds labels that cannot be cited and a `tnmath` within another.
 
 ## Writing it
 
