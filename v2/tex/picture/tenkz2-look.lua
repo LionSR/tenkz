@@ -128,8 +128,8 @@ local function wires(net)
     if l.word and not (s and s.acts) then
       local word = l.on and l.on.from.word or l.word
       local class = not n.line and (UPRIGHT[word] and 'physical' or 'bond')
-      local style = chain(class and sty[class], class and sty[l.word], n.sty.wire, class and n.sty[class],
-                          n.sty[l.word], l.sty)
+      local style = chain(class and sty[class], class and sty[l.word], l.typed, n.sty.wire,
+                          class and n.sty[class], n.sty[l.word], l.sty)
       if style then
         seen[style] = seen[style] or {}
         along(l, style, seen[style])

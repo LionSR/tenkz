@@ -32,8 +32,8 @@ local function drawn(net)
   return p:code()
 end
 
-local function trial(w, picture)
-  local net = N.elaborate(w, picture)
+local function trial(picture)
+  local net = N.elaborate(picture)
   local before = photograph(net)
   local first = drawn(net)
   local field = changed(before)
@@ -42,10 +42,10 @@ local function trial(w, picture)
 end
 
 local count, bad = 0, {}
-for title, w, pictures in samples(tonumber(arg[1]), tonumber(arg[2])) do
+for title, pictures in samples(tonumber(arg[1]), tonumber(arg[2])) do
   for _, picture in ipairs(pictures) do
     count = count + 1
-    local ok, why = pcall(trial, w, picture)
+    local ok, why = pcall(trial, picture)
     if not ok or why then
       bad[#bad + 1] = ('%s: %s: %s'):format(title, ok and why or type(why) == 'table' and why.tenkz or why, picture.body)
     end

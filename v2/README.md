@@ -76,7 +76,10 @@ leg toward the other; the other legs are open. Nothing is said about coordinates
 names; a declared name keeps its type under indices and `\bar`, `\tilde`, `^\dagger`, wherever it stands, and `V_k^\dagger` is a
 `V^\dagger` if this has a declaration of its own. In a cell, `A : mpo` says it on the spot. Names are those of tensors, in `\tn`, `\braid` and `\tree`; gates, objects, vertices and
 qubits are declared by `\tndeclare[circuit]{...}{...}`, `[diagram]`, `[graph]` and `[code]`. Legs are directions; `a|b` lets the tensor
-turn to where its neighbour is, `up!` is one leg however wide the tensor, `up*2` two; `down[red]` is a leg with a look.
+turn to where its neighbour is, `up!` is one leg however wide the tensor, `up*2` two; `down[red]` is a leg with a look and
+`up_2[red]` the second one. What the name says wins over the type, and the cell over both. A picture belongs to the
+declarations in front of it: a name that is declared again changes only what comes later, and `to tex`, `to tikz` and `to svg`
+write or use the declarations that a picture needs.
 
 | type | legs | | type | legs |
 |---|---|---|---|---|
@@ -125,8 +128,8 @@ Everywhere (theme, picture, type, name, cell, wire, remark) an option is
     word      word=value      word[style]      word[style]=value
 
 * a **type**, a **shape**, a **colour**: `mpo`, `round`, `red`, `blue!50!green`
-* a word about the look: `label=above` (`below left right upright ... inside none`), `note=x` (small,
-  above), `badge=1` (a small number), `size=2`, `rotate=30`, `name=q`, `hidden`, `wide tall link`
+* a word about the look: `label=above` (`below left right upright ... inside none`; a sign that is drawn as a mark,
+  such as `\bullet` or `\oplus`, has no label without this word), `note=x` (small, above), `badge=1` (a small number), `size=2`, `rotate=30`, `name=q`, `hidden`, `wide tall link`
 * a **part with a style**: `bond[red]` (left and right legs), `physical[wavy]` (up and down legs),
   `up[blue]=i`, `label[scale=.8]`, `tensor[...]`, `wire[...]`
 * how much of its colour is in a thing: `hollow`, `pale` (as without a word), `strong`, `full`; `bare` takes its outline
@@ -439,7 +442,7 @@ the mirror image of `U` above `A`.
 ```
 
 A wire runs from the first cell to the last, starts at a ket and ends at a bra or a `right=none`; after a
-`\meter` it is classical. `\bullet` and `\circ` join the nearest gate of their column, `\oplus` first;
+`\meter` it is classical. `\bullet` and `\circ` join the nearest gate of their column, `\oplus` first, or `\ominus`, which subtracts;
 `\times` joins the other `\times`; two `\bullet` join each other. `link=2` names a gate two rows below,
 `link=none` none. `U : tall=2` covers two wires, `left=/n` draws a bundle, `t : cut \on (3.5,1)..(3.5,3)`
 a slice through three wires, `q_1 : qubit` names a wire, and at `: none` there is none.

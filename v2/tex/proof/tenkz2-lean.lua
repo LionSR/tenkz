@@ -31,10 +31,10 @@ Theorem.__index = Theorem
 function Theorem:say(...) self.lines[#self.lines + 1] = string.format(...) end
 
 -- ---------------------------------------------------------------- laws
-local function derivations(w, equations, proof, copies)
+local function derivations(equations, proof, copies)
   local out = {}
   for k, step in ipairs(proof.steps) do
-    local result = C.step(w, equations, step)
+    local result = C.step(equations, step)
     if result.status ~= 'ok' then S.fail('step %s is not verified: %s', k, result.why) end
     local d = (result.paths[copies] or result.paths[0])[1]
     if not (d and d.plain) then S.fail('there is no translation of the sums and factors in step %s', k) end
@@ -225,8 +225,8 @@ function Theorem:write(title)
   return table.concat(out, '\n')
 end
 
-local function theorem(w, equations, proof, copies)
-  local t = setmetatable({ derivations = derivations(w, equations, proof, copies), laws = {}, law = {},
+local function theorem(equations, proof, copies)
+  local t = setmetatable({ derivations = derivations(equations, proof, copies), laws = {}, law = {},
                            signature = Formula.signature(), hypotheses = {}, lines = {}, count = 0,
                            chain = {} }, Theorem)
   t:refuse_braids()
@@ -254,7 +254,7 @@ set_option maxHeartbeats 0]]
 function L.document(source, copies)
   local equations, out = source:equations(), { HEAD }
   for _, proof in ipairs(source:proofs()) do
-    local ok, e = pcall(theorem, source.world, equations, proof, copies)
+    local ok, e = pcall(theorem, equations, proof, copies)
     if not ok then
       local why = S.reason(e)
       e = '-- the proof at line ' .. proof.line .. ' was not translated: ' .. why

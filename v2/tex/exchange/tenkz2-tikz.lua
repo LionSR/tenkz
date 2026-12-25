@@ -37,10 +37,10 @@ local function lines(code)
   return (code:gsub('%s*(\\tn%a+%s*%[)', '\n  %1'):gsub('%s*\\end{tnpicture}', '\n\\end{tnpicture}'))
 end
 
--- for  source  see press
-function Tikz.render(pictures, source)
+-- for  from  see press
+function Tikz.render(pictures, from)
   local strokes = Press.read(Files.find('strokes', 'tex')):gsub('\\endinput%s*$', '')
-  return Press.run(pictures, source, function(folder, why)
+  return Press.run(pictures, from, function(folder, why)
     local out = { '\\documentclass{article}\n\\usepackage{amsmath,tikz}\n', strokes,
       Press.read(folder .. '/shapes') or S.fail('no picture: %s', why), '\\begin{document}\n' }
     for k in ipairs(pictures) do

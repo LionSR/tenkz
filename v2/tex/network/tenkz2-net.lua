@@ -185,10 +185,10 @@ local function level(net)
 end
 
 -- ---------------------------------------------------------------- the passes in order
--- a picture is what stands in the source, see source
-function N.elaborate(world, picture, copies)
-  local given = Language.parse(world, picture, copies)
-  local net, cells = new(world, given), given.cells
+-- a picture is what stands in the source, with the world in which it stands, see source
+function N.elaborate(picture, copies)
+  local given = Language.parse(picture.world, picture, copies)
+  local net, cells = new(picture.world, given), given.cells
   run('read', net, cells)
   read_cells(net, cells)
   Pose.choose(net)

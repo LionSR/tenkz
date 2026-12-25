@@ -31,10 +31,10 @@ local function connections(net)
 end
 
 -- the pictures of a sample in one line
-local function meaning(w, pictures)
+local function meaning(pictures)
   local sum, all = { 0, 0, 0 }, {}
   for i, picture in ipairs(pictures) do
-    local found = { connections(N.elaborate(w, picture)) }
+    local found = { connections(N.elaborate(picture)) }
     all[i] = found[1]
     for k = 1, 3 do sum[k] = sum[k] + found[k + 1] end
   end
@@ -43,8 +43,8 @@ local function meaning(w, pictures)
 end
 
 local now = {}
-for title, w, pictures in samples() do
-  local ok, line = pcall(meaning, w, pictures)
+for title, pictures in samples() do
+  local ok, line = pcall(meaning, pictures)
   now[#now + 1] = title .. ': ' .. (ok and line or 'no network, ' .. (line.tenkz or line):gsub('%s+', ' '))
 end
 table.sort(now)
@@ -72,7 +72,7 @@ print(('networks: %d samples, %d mean something else than in %s'):format(#now, #
 local function seconds(size)
   collectgarbage()
   local start = os.clock()
-  N.elaborate(Declare.world '', { command = '\\tn', opt = 'peps', body = ('T \\for x=1..%d, y=1..%d'):format(size, size) })
+  N.elaborate({ world = Declare.world '', command = '\\tn', opt = 'peps', body = ('T \\for x=1..%d, y=1..%d'):format(size, size) })
   return os.clock() - start
 end
 local growth = seconds(16) / seconds(8)

@@ -8,6 +8,7 @@
 --
 -- What tenkz2.sty calls are the functions of this module, as  tenkz.read ,  tenkz.size ...
 local S = require_tenkz 'syntax'
+local W = require_tenkz 'world'
 local Declare = require_tenkz 'declare'
 local N = require_tenkz 'net'
 local Picture = require_tenkz 'picture'
@@ -73,7 +74,8 @@ world.is_tikz = is_tikz
 --                       begin to the left of their own origin
 --           .rows       what stands where in the rows above it                     (see rows)
 local MARK = luatexbase.registernumber 'tnmark'    -- of the box of a picture
-local main, equations, proof     -- the path of the main file, its equations, and the proof under way
+local start, main                -- { path of the main file, the world when the document begins };  its source
+local equations, proof           -- its equations, and the proof under way
 
 -- how far the picture stands behind the left end of a box; nothing if there is none
 local function find_picture(box)
@@ -88,11 +90,17 @@ local function find_picture(box)
   end
 end
 
--- the document has this main file
-function Tex.main_file(path) main = path end
+-- the document begins, in this file; before it packages may have declared something, too
+function Tex.main_file(path) start = { path, W.copy(world) } end
+
+-- the source of the document, which is read when it is needed first
+local function document()
+  main = main or Source.open(table.unpack(start))
+  return main
+end
 
 local function check(text)
-  equations = equations or Source.open(main, world):equations()
+  equations = equations or document():equations()
   return Check.proof(world, equations, text)
 end
 
@@ -112,7 +120,7 @@ end
 
 -- the steps in displays, which TeX does not pass to Lua, at the end of the document
 function Tex.check_displays()
-  local ok, report = pcall(function() return (Check.check(Source.open(main), true)) end)
+  local ok, report = pcall(function() return (Check.check(document(), true)) end)
   if not ok then return warn('the displays are not checked: ' .. S.reason(report)) end
   for _, checked in ipairs(report) do for _, r in ipairs(checked.steps) do
     if r.status == 'wrong' then warn_of('the step in line ' .. r.line, r) end
@@ -172,7 +180,7 @@ function Tex.listen(f) listeners[#listeners + 1] = f end
 function Tex.read(command, options, body)
   local change = #stack == 0 and proof and table.remove(proof.changes, 1)
   local ok, e = pcall(function()
-    local net = N.elaborate(world, { command = command, opt = options, body = body })
+    local net = N.elaborate { command = command, opt = options, body = body, world = world }
     if net.unanswered then warn(net.unanswered) end
     local picture = Picture.new(net, change and Change.remarks(net, change))
     stack[#stack + 1] = { net = net, picture = picture }

@@ -182,6 +182,12 @@ function Pen.spot(p, d, m, off)
   return box
 end
 
+-- how much further on its side d a text has to be from a sloping line than from a point
+function Pen.slope(d, m)
+  local a, b = abs(d[1]), abs(d[2])
+  return a * (1 - a) * m.w / 2 + b * (1 - b) * (m.h + m.d) / 2
+end
+
 -- a direction close to an axis becomes the axis
 function Pen.straighten(d)
   for _, e in ipairs { Pen.SIDE.above, Pen.SIDE.below, Pen.SIDE.left, Pen.SIDE.right } do

@@ -18,8 +18,8 @@ local Exchange = {}
 --   network .from    .picture  as it is written
 
 -- The network of a picture; a circuit is read as one if it is one.
-local function network(w, picture, copies)
-  local net, why = N.elaborate(w, picture, copies), nil
+local function network(picture, copies)
+  local net, why = N.elaborate(picture, copies), nil
   if net.scope == 'circuit' then
     local ok, program = pcall(History.of, net)
     if ok then return Format.of_program(program) end
@@ -30,33 +30,37 @@ local function network(w, picture, copies)
   return out
 end
 
--- The pictures of a source, and the chains of its proofs.  In place of dots there are some  copies  more
--- of what stands beside them.  Returns the document, and the pictures that are no network.
+-- the pictures on the sides of a proof
+local function pictures_of(proof)
+  local out = Source.pictures_in(proof.steps[1].before)
+  for _, step in ipairs(proof.steps) do
+    for _, picture in ipairs(Source.pictures_in(step.after)) do out[#out + 1] = picture end
+  end
+  return out
+end
+
+-- The pictures of a source in their order, and the chains of its proofs.  In place of dots there are some
+-- copies  more of what stands beside them.  Returns the document, and the pictures that are no network.
 local function open_tex(path, copies)
   local source, networks, chains, skipped = Source.open(path), {}, {}, {}
-  local function add(picture, line)
-    local ok, result = pcall(network, source.world, picture, copies)
-    if ok then
-      result.line, result.from, networks[#networks + 1] = line, { picture = picture }, result
-      return #networks
-    end
-    skipped[#skipped + 1] = { line = line, why = S.reason(result) }
-  end
-  local proofs = source:proofs()
+  local proofs, all = source:proofs(), {}
   for _, picture in ipairs(source:pictures()) do
     local inside = false
     for _, p in ipairs(proofs) do inside = inside or p.first <= picture.at and picture.at <= p.last end
-    if not inside then add(picture, picture.line) end
+    if not inside then all[#all + 1] = { picture, picture.line } end
   end
   for i, proof in ipairs(proofs) do
     chains[i] = {}
-    local function add_all(formula)
-      for _, picture in ipairs(Source.pictures_in(formula)) do
-        chains[i][#chains[i] + 1] = add(picture, proof.line)       -- nothing for one that is left out
-      end
-    end
-    add_all(proof.steps[1].before)
-    for _, step in ipairs(proof.steps) do add_all(step.after) end
+    for _, picture in ipairs(pictures_of(proof)) do all[#all + 1] = { picture, proof.line, chains[i] } end
+  end
+  table.sort(all, function(a, b) return a[1].at < b[1].at end)
+  for _, one in ipairs(all) do
+    local picture, line, chain = table.unpack(one)
+    local ok, result = pcall(network, picture, copies)
+    if ok then
+      result.line, result.from, networks[#networks + 1] = line, { picture = picture }, result
+      if chain then chain[#chain + 1] = #networks end
+    else skipped[#skipped + 1] = { line = line, why = S.reason(result) } end
   end
   local document = Format.document(networks, #chains > 0 and chains or nil)
   document.from = { source = source, copies = copies }
@@ -124,31 +128,44 @@ function Exchange.picture(network)
   return (Format.program(network) or require_tenkz('draft').of(network)):picture()
 end
 
--- the source of a picture for every network
-local function codes(document)
+-- For every network the declarations that it needs and none before it, and the source of its picture;
+-- known  of them stand somewhere else.
+local function codes(document, known)
   local out = {}
   for k, n in ipairs(document.networks) do
     local p = n.from and n.from.picture or Exchange.picture(n)
-    out[k] = ('%s[%s]{\n  %s }'):format(p.command, p.opt, S.trim(p.body))
+    local said = p.world and p.world.said or {}
+    local code = ('%s[%s]{\n  %s }'):format(p.command, p.opt, S.trim(p.body))
+    out[k] = { table.concat(said, '\n', known + 1), code }
+    known = math.max(known, #said)
   end
   return out
 end
 
-local function write_tex(document) return table.concat(codes(document), '\n\n') .. '\n' end
+local function write_tex(document)
+  local out = {}
+  for k, code in ipairs(codes(document, 0)) do
+    out[k] = code[1] ~= '' and table.concat(code, '\n') or code[2]
+  end
+  return table.concat(out, '\n\n') .. '\n'
+end
 
--- the source whose declarations its pictures need; nothing if it is no TeX file
-local function source_of(document) return document.from and document.from.source end
+-- the same for TeX, and the document that they are from, see press
+local function pages(document)
+  local source = document.from and document.from.source
+  if not source then return codes(document, 0), { folder = '' } end
+  local world, preamble = source:preamble()
+  return codes(document, #world.said), { folder = world.folder, preamble = preamble }
+end
 
 -- one image for every network
 local function write_svg(document)
-  local Svg, told = require_tenkz 'svg', {}
+  local Svg, told, pictures, from = require_tenkz 'svg', {}, pages(document)
   for k, n in ipairs(document.networks) do told[k] = Svg.tell(n) end
-  return Svg.render(codes(document), told, source_of(document))
+  return Svg.render(pictures, told, from)
 end
 
-local function write_tikz(document)
-  return require_tenkz('tikz').render(codes(document), source_of(document))
-end
+local function write_tikz(document) return require_tenkz('tikz').render(pages(document)) end
 
 local WRITE = {
   tex = write_tex, json = Format.write, svg = write_svg, tikz = write_tikz, lean = write_lean,

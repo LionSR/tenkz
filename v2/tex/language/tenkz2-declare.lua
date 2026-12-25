@@ -43,20 +43,24 @@ local COMMANDS = {
 -- Runs one of them, with its arguments in order; an optional one that is not there is nil.
 function Declare.run(w, command, ...) COMMANDS[command][2](w, ...) end
 
--- Runs all that stand in a text.  One in the body of a macro, with #1 , says nothing before it is used.
-function Declare.read(w, text)
-  local i = 1
+-- All that stand in a text, in order:  .name  .args[1] ... .args[.count]  .text  and the place  .behind  it.
+-- One in the body of a macro, with #1 , says nothing before it is used.
+function Declare.list(text)
+  local out, i = {}, 1
   while true do
-    local _, last, name = text:find('\\(tn%a+)', i)
-    if not last then return end
+    local first, last, name = text:find('\\(tn%a+)', i)
+    if not last then return out end
     i = last + 1
     local form = COMMANDS[name] and COMMANDS[name][1]
     if form then
-      local args, after = S.arguments(text, i, form)
+      local args, behind = S.arguments(text, i, form)
       if args then
         local waits = name ~= 'tndefine' and table.concat(args, ' ', 2, #form):find '#%d'
-        if not waits then Declare.run(w, name, table.unpack(args, 1, #form)) end
-        i = after
+        if not waits then
+          out[#out + 1] = { name = name, args = args, count = #form, behind = behind,
+                            text = S.trim(text:sub(first, behind - 1)) }
+        end
+        i = behind
       end
     end
   end
@@ -91,6 +95,21 @@ local function modules(text)
 end
 
 -- ---------------------------------------------------------------- worlds
+local use
+-- Declares it in a world, one of  Declare.list ; a module is read with all that it declares.
+local function perform(w, d)
+  if d.name ~= 'tnuse' then return Declare.run(w, d.name, table.unpack(d.args, 1, d.count)) end
+  for _, name in ipairs(S.list(d.args[2])) do use(w, name) end
+end
+
+-- read a module or a theme, once
+function use(w, name)
+  if w.used[name] then return end
+  w.used[name] = true
+  Declare.run(w, 'tnuse', nil, name)
+  for _, d in ipairs(Declare.list(vocabulary(name))) do perform(w, d) end
+end
+
 -- the types of the modules that are not loaded
 local function elsewhere(type)
   for _, name in ipairs(all_modules()) do
@@ -98,26 +117,38 @@ local function elsewhere(type)
   end
 end
 
+-- read the sheet of a theme into a world, if there is one
+local function sheet(w, name)
+  if Files.find('theme-' .. name, 'tex') then use(w, 'theme-' .. name) end
+end
+
 -- a world without any declaration, which TeX fills
 function Declare.empty()
   local w = W.new()
-  w.sheets, w.elsewhere = Files.themes, elsewhere
+  w.sheet, w.sheets, w.elsewhere = sheet, Files.themes, elsewhere
   return w
 end
 
--- the world of a document: the library and the declarations in its text
-function Declare.world(text)
+-- the world in which a document with this text begins, whose files are in this folder: the library
+function Declare.library(text, folder)
   local w = Declare.empty()
-  local function use(name)
-    Declare.run(w, 'tnuse', nil, name)
-    Declare.read(w, vocabulary(name))
-  end
-  function w.sheet(name) if Files.find('theme-' .. name, 'tex') then use('theme-' .. name) end end
-  for _, name in ipairs(modules(text)) do use(name) end
-  for list in text:gmatch '\\tnuse%s*{([^}]*)}' do
-    for _, name in ipairs(S.list(list)) do use(name) end
-  end
-  Declare.read(w, text)
+  w.folder = folder
+  for _, name in ipairs(modules(text)) do use(w, name) end
+  return w
+end
+
+-- the world behind one more declaration of the document
+function Declare.after(w, d)
+  local out = W.copy(w)
+  perform(out, d)
+  out.said[#out.said + 1] = d.text
+  return out
+end
+
+-- the world of a document at its end
+function Declare.world(text)
+  local w = Declare.library(text, '')
+  for _, d in ipairs(Declare.list(text)) do w = Declare.after(w, d) end
   return w
 end
 

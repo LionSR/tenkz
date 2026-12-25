@@ -47,7 +47,7 @@ end
 function Graph:add(label, bar, ports, braid)
   self.n = self.n + 1
   self.label[self.n], self.ports[self.n], self.braid[self.n] = label, ports, braid
-  self.bar[self.n] = bar and not S.is_real(label)
+  self.bar[self.n] = bar and not S.is_sign(label)
   return self.n
 end
 

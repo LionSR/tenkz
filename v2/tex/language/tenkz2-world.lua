@@ -15,11 +15,30 @@ local W = {}
 --   .words .variables        what \tndefine and \tnvar declare
 --   .languages[command]      the name of the language in which the body of a command is written
 --   .is_tikz(key)   does TikZ know this option?  Set where TikZ is at hand.
---   .sheet(name) .sheets()   reads the file of a theme; the names of the files there are.  See  theme .
+--   .sheet(w, name)          reads the file of a theme in the world w, see  theme
+--   .sheets()                the names of the files there are
 --   .elsewhere(type)         is this a type of a module that is not loaded?
+--   .used[name]              the modules and sheets that are read
+--   .said                    the text of every declaration of the document, in order
+--   .folder                  of the document, as it stands in front of the names of its files
 function W.new()
   return { types = {}, names = { [''] = {} }, shapes = {}, layouts = {}, themes = {}, colours = {},
-    variables = {}, options = {}, words = {}, languages = {}, is_tikz = function() return true end }
+    variables = {}, options = {}, words = {}, languages = {}, used = {}, said = {}, folder = '',
+    is_tikz = function() return true end }
+end
+
+-- A world with the same declarations; what is declared in one of them later is not known in the other.
+function W.copy(w)
+  local function shallow(x)
+    if type(x) ~= 'table' then return x end
+    local out = {}
+    for k, v in pairs(x) do out[k] = v end
+    return out
+  end
+  local out = {}
+  for k, v in pairs(w) do out[k] = shallow(v) end
+  for scope, names in pairs(w.names) do out.names[scope] = shallow(names) end
+  return out
 end
 
 -- options with those of a layout in its place, behind the list  out  if there is one
@@ -35,13 +54,13 @@ end
 -- the options of a picture behind those of all pictures
 function W.options(w, given) return W.unfold(w, given, W.unfold(w, w.options)) end
 
--- legs:  left|up, right|down, up*2, up!, out>, up[red]  -- alternatives (poses), multiplicity and look
+-- legs:  left|up, right|down, up*2, up!, up_2, out>, up[red]  : alternatives (poses), how many, which, look
 local function read_port(o)
-  local p, s = { alt = {}, count = '*', style = o.style }, o.key
+  local p, s = { alt = {}, style = o.style }, o.key
   local body, mark = s:match('^(.-)%s*([<>])$')
   if body then s, p.arrow = body, mark end
-  local a, n = s:match('^(.-)%s*%*%s*(%d+)$')
-  if a then s, p.count = a, tonumber(n) end
+  local side, count, which = S.leg(s)
+  s, p.count, p.which = side, count or '*', which
   if s:sub(-1) == '!' then s, p.count = S.trim(s:sub(1, -2)), 1 end
   for _, d in ipairs(S.split(s, '|')) do p.alt[#p.alt + 1] = S.trim(d) end
   p.name = p.alt[1]
@@ -49,6 +68,7 @@ local function read_port(o)
 end
 -- \tntype :  .ports  the legs,  .poses  how many ways to turn it they have,  .look  its options
 --   port   .name .count      its first direction, and how many legs it has:  *  is one on every line
+--          .which            only these of them,  up_2 : nothing if it is about all
 --          .alt              its directions in all poses
 --          .arrow .style     how its legs look
 function W.declare_type(w, name, legs, look)
@@ -140,7 +160,11 @@ function W.apply(w, n, list, own)
     local inside, style = false, o.style
     --  in[inside]=x  is a name in the tensor
     if way and style then inside, style = S.take(style, 'inside') end
-    if style then n.sty[k] = chain(n.sty[k], style) end
+    if style then
+      local side, _, which = S.leg(k)              -- up*2[red]  is a look of all legs there
+      local whose = way and not which and side or k
+      n.sty[whose] = chain(n.sty[whose], style)
+    end
     if way and (own or not o.style) then
       n.asked[#n.asked + 1] = { dir = k, value = v, inside = inside, style = style }
     elseif way then -- the style of a leg the tensor may have, kept in n.sty

@@ -324,14 +324,16 @@ end
 local function wire_name(pen, line)
   if not (line.joint or line.how) or line.text == '' then return end
   local how, size = line.how or { off = 0, style = line.label_style }, pen:size(line.text)
-  local places, loose = places_beside(line), nil
+  local places, tight, loose = places_beside(line), nil, nil
   for _, c in ipairs(places) do
-    local box = Pen.spot(c[1], c[2], size, how.off)
-    if pen:is_free(G.around(box, c[1]), 0, line) then return pen:text(c[1], c[2], line.text, how) end
+    c.off = how.off + Pen.slope(c[2], size)
+    local box = Pen.spot(c[1], c[2], size, c.off)
+    tight = tight or pen:is_free(G.around(box, c[1]), 0, line) and c
     loose = loose or pen:is_free(box, 0, line) and c
+    if tight then break end
   end
-  local c = loose or places[1]
-  if c then pen:text(c[1], c[2], line.text, how) end
+  local c = tight or loose or places[1]
+  if c then pen:text(c[1], c[2], line.text, { off = c.off, style = how.style }) end
 end
 
 -- the text at the end of a wire that is at a point: beyond it, where it meets nothing

@@ -52,12 +52,33 @@ local LOOKS = {
 local looks = 0
 for colour, names in pairs(LOOKS) do for _, name in ipairs(names) do for _, place in ipairs(PLACES) do
   local text, found = place:gsub('%%s', function() return name end), 'nothing'
-  for _, n in ipairs(N.elaborate(world, Source.pictures_in(Source.formula(world, text))[1]).nodes) do
+  for _, n in ipairs(N.elaborate(Source.pictures_in(Source.formula(world, text))[1]).nodes) do
     if n.text == name then found = n.look.tint end
   end
   looks = looks + 1
   if found ~= colour then bad[#bad + 1] = ('%s  is %s in  %s'):format(name, found, text) end
 end end end
+-- What is said about a leg by the type, for the name and in the cell: the later wins, for one leg as for all.
+local LEGS = {
+  { 'up![red]', '', '', 'red' }, { 'up![red]', 'up[blue]', '', 'red,blue' }, { 'up![red]', '', 'up[green]', 'red,green' },
+  { 'up[red]', '', 'up_1[green]', 'red,green', 'red' }, { 'up![red]', 'up[blue]', 'up[green]', 'red,blue,green' },
+  { 'up*2', '', 'up_2[green]', '', 'green' }, { 'up', 'up_1[blue]', '', 'blue', '' },
+  { 'up*2, up_2[red]', '', '', '', 'red' }, { 'up*2, up_1[red]', 'up_2[blue]', '', 'red', 'blue' },
+  { 'up*2[red]', 'up_2[blue]', 'up_2[green]', 'red', 'red,blue,green' }, { 'up_2', 'up_2[blue]', '', 'blue' },
+  { 'up_{1,2}[red]', 'up[blue]', 'up_1[green]', 'red,blue,green', 'red,blue' }, { 'up', '', 'up*2[green]', 'green', 'green' },
+}
+local Picture = require_tenkz 'picture'
+for _, case in ipairs(LEGS) do
+  local text = ('\\tntype{t}{%s}\\tndeclare{X}{t, %s} \\tn{ X : wide=2, %s }'):format(table.unpack(case))
+  local picture = Picture.new(N.elaborate(Source.of(text, ''):pictures()[1]))
+  for i in ipairs(picture.texts) do picture:measured(i, 1, .7, .2) end
+  local found = {}
+  for style in picture:code():gmatch '\\tnwire%[(.-)%]' do found[#found + 1] = style:gsub('^tnhue,', '') end
+  looks = looks + 1
+  if table.concat(found, ' ') ~= table.concat(case, ' ', 4) then
+    bad[#bad + 1] = ('legs  %s  in  %s'):format(table.concat(found, ' '), text)
+  end
+end
 table.sort(bad)
 for _, line in ipairs(bad) do print(line) end
 print(('words: %d words and %d names in their places, %d with two meanings'):format(count, looks, #bad))

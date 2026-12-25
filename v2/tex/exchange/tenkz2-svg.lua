@@ -45,9 +45,9 @@ local function escape(text)
   return (text:gsub('[&<>"]', { ['&'] = '&amp;', ['<'] = '&lt;', ['>'] = '&gt;', ['"'] = '&quot;' }))
 end
 
--- the images of some pictures, which  told[k]  describes; for  source  see press
-function Svg.render(pictures, told, source)
-  return Press.run(pictures, source, function(folder, why)
+-- the images of some pictures, which  told[k]  describes; for  from  see press
+function Svg.render(pictures, told, from)
+  return Press.run(pictures, from, function(folder, why)
     local out = {}
     for k in ipairs(pictures) do
       Press.shell(('cd %s && pdftocairo -svg -f %d -l %d p.pdf %d.svg'):format(Press.quote(folder), k, k, k))

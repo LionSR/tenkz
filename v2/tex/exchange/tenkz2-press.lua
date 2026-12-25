@@ -4,16 +4,13 @@ local Files = require_tenkz 'files'
 local Press = {}
 
 local PAGE = [[
+%s
 \begingroup \setbox0\hbox{$\displaystyle %s $}
   \pagewidth=\dimexpr\wd0+2bp \pageheight=\dimexpr\ht0+\dp0+2bp
   \hoffset=\dimexpr-1in+1bp \voffset=\hoffset \shipout\box0 \endgroup
 ]]
 
--- what a source says before its pictures
-local function preamble(source)
-  return source and source.text:match '^(.-)\\begin%s*{document}'
-    or '\\documentclass{article}\n\\usepackage{tenkz2}\n'
-end
+local PREAMBLE = '\\documentclass{article}\n\\usepackage{tenkz2}\n'
 
 -- a path as a word of the shell
 function Press.quote(path) return "'" .. path:gsub("'", "'\\''") .. "'" end
@@ -37,20 +34,21 @@ end
 local function absolute(path) return path:match '^/' and path or lfs.currentdir() .. '/' .. path end
 
 -- What  take(folder, why)  makes of the folder with  p.pdf ;  why  is the first error of TeX, if any.
---   source   that the pictures are from, for its preamble, if there is one
+--   pictures { code in front of the page, code of the picture }
+--   from     the document that they are from:  .folder  of its files, and  .preamble  if it has one
 --   first    code before the first page
-function Press.run(pictures, source, take, first)
+function Press.run(pictures, from, take, first)
   local folder = os.tmpname()
   os.remove(folder)
   lfs.mkdir(folder)
   local f = io.open(folder .. '/p.tex', 'w')
-  f:write(preamble(source), '\\begin{document}\n', first or '')
-  for _, s in ipairs(pictures) do f:write((PAGE:gsub('%%s', function() return s end))) end
+  f:write(from.preamble or PREAMBLE, '\\begin{document}\n', first or '')
+  for _, picture in ipairs(pictures) do f:write(PAGE:format(table.unpack(picture))) end
   f:write '\\end{document}\n'
   f:close()
   local here = quote(absolute(Files.here))
   Press.shell(('cd %s && TEXINPUTS=%s:%s: LUAINPUTS=%s: lualatex -interaction=nonstopmode p.tex')
-    :format(quote(folder), here, quote(lfs.currentdir()), here))
+    :format(quote(folder), here, quote(absolute(from.folder)), here))
   local log = Press.read(folder .. '/p.log')
   local ok, out = pcall(take, folder, log and log:match '\n! ([^\n]*)' or 'TeX made no pages')
   for name in lfs.dir(folder) do os.remove(folder .. '/' .. name) end

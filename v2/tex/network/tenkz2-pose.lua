@@ -11,15 +11,9 @@ local Pose = {}
 local EPS, place = Space.EPS, Space.place
 
 local function legs_in_pose(n, pose)
-  local legs = {}
-  for _, p in ipairs(n.type.ports) do
-    local word = n.time:word(p.alt[math.min(pose, #p.alt)])
-    for _, l in ipairs(Space.face(n, p.name, Space.direction(word, n.V), p.count)) do
-      l.word, l.arrow, l.sty, l.of_each = word, p.arrow, p.style, p.count == '*'
-      legs[#legs + 1] = l
-    end
-  end
-  return legs
+  n.legs = {}
+  for _, p in ipairs(n.type.ports) do Ports.give(n, p, n.time:word(p.alt[math.min(pose, #p.alt)])) end
+  return n.legs
 end
 
 -- The poses that a cell allows: the one of  pose=2 , or those with the most of the legs it names.

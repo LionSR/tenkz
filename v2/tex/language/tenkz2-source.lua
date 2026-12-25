@@ -1,14 +1,17 @@
 -- tenkz2, sources: the pictures, equations and proofs of a TeX document, read without TeX.
 --
---   source    .text .world     its text without comments, and what it declares
+--   source    .text .world     its text without comments and verbatim, and what it declares
+--             .worlds[k]       { world, from the character }: what is declared up to there, as TeX reads it
 --             :pictures() :equations() :proofs()
 --   picture   .command .opt .body    \tn[opt]{body} , \braid[opt]{body} , ...  (see language)
---             .at          where it begins in the text it was read from
+--             .world       what was declared before it
+--             .at          where it begins in the text of the source
 --             .line        its line in the document, only from source:pictures()
 --   formula   { text, picture, text, ... , text }: texts at odd places, pictures at even ones
 --   chain     formulas with an equality sign between each and the next one
 --   equations the picture equations with a label, in order;  .named[label]  is one of them
 --             .label .number   its label and its place among them
+--             .world           what was declared before it
 --             [i]              a pair { formula, formula } that it says are equal
 --   proof     .line .steps      .first .last  its first and last character
 --             .checked         a tnproof, which LuaLaTeX checks where it stands
@@ -42,15 +45,15 @@ local function open(path)
   return found and io.open(found) or io.open(path .. '.tex')
 end
 
--- The text of a file with its \input and \include files, without comments; each of them is read once.  In
--- the count of lines a whole \input is one line.  Files beside it get its folder.
-local function load_text(path)
+-- The text of a file in a folder with its \input and \include files, without comments; each of them is read
+-- once.  In the count of lines a whole \input is one line.
+local function load_text(folder, path)
   local seen, text = {}, nil
-  local dir = path:match('^(.*/)') or ''
   local function included(name)
     if seen[name] or name:match('^tenkz2') then return '' end
     seen[name] = true
-    local s = text(dir .. (name:match('%.%a+$') and name or name .. '.tex'))
+    name = name:match('%.%a+$') and name or name .. '.tex'
+    local s = text(folder .. name) or text(name)
     return s and s:gsub('\n', '\r') or ''
   end
   function text(file)
@@ -58,19 +61,50 @@ local function load_text(path)
     if not f then return nil end
     local s = strip_comments(f:read('a')):gsub('(\\begin) +{', '%1{'):gsub('(\\end) +{', '%1{')
     f:close()
-    s = s:gsub('\\input%s*{([^}]*)}', included):gsub('\\include%s*{([^}]*)}', included)
-    return (s:gsub('(\\tninput%s*%b[]%s*{)', '%1' .. dir):gsub('(\\tninput%s*{)', '%1' .. dir))
+    return (s:gsub('\\input%s*{([^}]*)}', included):gsub('\\include%s*{([^}]*)}', included))
   end
   return text(path) or S.fail('there is no file %s', path)
 end
 
--- The source with this text, in the world of its own declarations or in another one.
-function Source.of(text, world)
-  return setmetatable({ text = text, world = world or Declare.world(text) }, Source)
+-- What stands in verbatim is not typeset.  Its place is kept, so that lines keep their numbers.
+local function blank_verbatim(src)
+  local function blank(text) return (text:gsub('[^\n]', ' ')) end
+  return (src:gsub('\\begin{verbatim}.-\\end{verbatim}', blank)
+             :gsub('\\begin{verbatim%*}.-\\end{verbatim%*}', blank))
+end
+
+-- The source with this text and files in this folder.  Somebody who has read all in front of
+-- \begin{document}  gives the world there.
+function Source.of(text, folder, world)
+  text = blank_verbatim(text)
+  local body = world and text:match '\\begin%s*{document}()' or 1
+  world = world or Declare.library(text, folder)
+  local worlds = { { world, 1 } }
+  for _, d in ipairs(Declare.list(text)) do if d.behind > body then
+    world = Declare.after(world, d)
+    worlds[#worlds + 1] = { world, d.behind }
+  end end
+  return setmetatable({ text = text, worlds = worlds, world = world }, Source)
+end
+
+-- what is declared before the i-th character
+local function world_at(source, i)
+  local k = #source.worlds
+  while source.worlds[k][2] > i do k = k - 1 end
+  return source.worlds[k][1]
+end
+
+-- the world of the document where its body begins, and the text in front of it if there is one
+function Source:preamble()
+  local text, i = self.text:match '^(.-)()\\begin%s*{document}'
+  return world_at(self, i or 1), text
 end
 
 -- the source in a file
-function Source.open(path, world) return Source.of(load_text(path), world) end
+function Source.open(path, world)
+  local folder = path:match '^(.*/)' or ''
+  return Source.of(load_text(folder, path), folder, world)
+end
 
 -- ---------------------------------------------------------------- pictures
 -- the next command of a language of the world w from i on, and the place behind it
@@ -80,8 +114,8 @@ local function next_command(w, s, i)
   end
 end
 
--- a text as a formula
-function Source.formula(w, s)
+-- a text as a formula, in a world; it stands behind so many characters of the source
+function Source.formula(w, s, behind)
   local out, from = {}, 1
   while true do
     local a, command, b = next_command(w, s, from)
@@ -91,7 +125,7 @@ function Source.formula(w, s)
     body, i = S.mandatory(s, i)
     if not body then S.fail('%s without a body', command) end
     out[#out + 1] = s:sub(from, a - 1)
-    out[#out + 1] = { command = command, opt = opt or '', body = body, at = a }
+    out[#out + 1] = { command = command, opt = opt or '', body = body, at = (behind or 0) + a, world = w }
     from = i
   end
   out[#out + 1] = s:sub(from)
@@ -105,18 +139,12 @@ function Source.pictures_in(formula)
   return out
 end
 
--- What stands in verbatim is not typeset.  Its place is kept, so that lines keep their numbers.
-local function blank_verbatim(src)
-  local function blank(text) return (text:gsub('[^\n]', ' ')) end
-  return (src:gsub('\\begin{verbatim}.-\\end{verbatim}', blank)
-             :gsub('\\begin{verbatim%*}.-\\end{verbatim%*}', blank))
-end
-
--- every picture of a document that is typeset
+-- every picture of a document
 function Source:pictures()
-  local src = blank_verbatim(self.text)
-  local out = Source.pictures_in(Source.formula(self.world, src))
-  for _, picture in ipairs(out) do picture.line = line_at(src, picture.at) end
+  local out = Source.pictures_in(Source.formula(self.world, self.text))
+  for _, picture in ipairs(out) do
+    picture.line, picture.world = line_at(self.text, picture.at), world_at(self, picture.at)
+  end
   return out
 end
 
@@ -258,15 +286,16 @@ end
 
 -- the picture equations with a label
 function Source:equations()
-  local w, src, equations = self.world, self.text, { named = {} }
+  local src, equations = self.text, { named = {} }
   for env, first in src:gmatch('\\begin%s*{(%a+)}()') do if DISPLAY[env] then
+    local w = world_at(self, first)
     local stop = src:find('\\end{' .. env .. '}', first, true) or S.fail('\\begin{%s} is not closed', env)
     local body = without_matrices(src:sub(first, stop - 1))
     for _, line in ipairs(ONE_EQUATION[env] and { { own = body, all = body } } or lines_of(body)) do
       local label = line.own:match('\\label%s*{([^}]*)}')
       local equation = label and equal_pairs(Source.formula(w, line.all))
       if equation and #equation > 0 then
-        equation.label, equation.number = label, #equations + 1
+        equation.label, equation.number, equation.world = label, #equations + 1, w
         equations[equation.number], equations.named[label] = equation, equation
       end
     end
@@ -275,14 +304,14 @@ function Source:equations()
 end
 
 -- ---------------------------------------------------------------- proofs
--- the texts between the \by of a chain; .by is the place of the \by in front of a text
+-- the texts between the \by of a chain; one begins at .first , behind the \by at .by
 local function links(body)
   local out, from, by = {}, 1, nil
   for a, after in body:gmatch('()\\by%f[%A]()') do
-    out[#out + 1] = { text = body:sub(from, a - 1), by = by }
+    out[#out + 1] = { text = body:sub(from, a - 1), first = from, by = by }
     from, by = after, a
   end
-  out[#out + 1] = { text = body:sub(from), by = by }
+  out[#out + 1] = { text = body:sub(from), first = from, by = by }
   return out
 end
 
@@ -300,13 +329,17 @@ local function read_proof(w, src, first, last)
   local options, from = S.optional(src, first)
   local chain = links(src:sub(from, last))
   if #chain == 1 then return nil end
-  local steps, before = {}, with_options(Source.formula(w, chain[1].text), options)
+  -- what stands in a text of the chain from its i-th character on
+  local function formula(text, i)
+    return with_options(Source.formula(w, text.text:sub(i), from + text.first + i - 3), options)
+  end
+  local steps, before = {}, formula(chain[1], 1)
   for k = 2, #chain do
     local text, by = chain[k].text, chain[k].by
     local rel, reason, i
     rel, i = S.optional(text, 1)
     reason, i = S.mandatory(text, i)
-    local after = with_options(Source.formula(w, text:sub(i)), options)
+    local after = formula(chain[k], i)
     local chains, next_ones = chains_of(before), chains_of(after)
     steps[#steps + 1] = { before = chains[#chains][#chains[#chains]], after = next_ones[1][1],
                           line_of = before, rel = S.trim(rel or '='), reason = S.trim(reason or ''),
@@ -342,7 +375,7 @@ function Source:proofs()
   local signs = hide_newlines(src)
   local display = next_display(signs, 1)
   while display do
-    local ok, proof = pcall(read_proof, self.world, src, display.first, display.last)
+    local ok, proof = pcall(read_proof, world_at(self, display.first), src, display.first, display.last)
     if not ok then S.fail('proof at line %d: %s', line_at(src, display.first - 1), S.reason(proof)) end
     if proof then
       proof.checked, proof.first, proof.last = display.env == 'tnproof', display.first, display.last

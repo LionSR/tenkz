@@ -25,7 +25,9 @@ local function choose_shape(net, n)
   if n.class == 'label' then
     if where == 'none' then n.text = '' end
     if where and where ~= 'none' and where ~= 'inside' then n.beside = where end
-  elseif n.text ~= '' and where ~= 'none' then n.beside = where or 'auto' end
+  elseif n.text ~= '' and where ~= 'none' and (where or not S.is_sign(S.label(n.text))) then
+    n.beside = where or 'auto'
+  end
 end
 
 -- ---------------------------------------------------------------- texts to measure
@@ -78,14 +80,20 @@ local function corners(n, m, nucleus)
   return { { -a, .7 * up }, { -a, -.7 * down }, { b, right_up }, { b, -right_down } }
 end
 
+-- The sizes { w, h } that a polygon may have, the best one first: it grows on all sides, but one on several
+-- sites keeps the height of its row for as long as it can.
+local GROWING, WIDENING = {}, {}
+for w = 1.2, 6.01, .05 do GROWING[#GROWING + 1] = { w, min(w, 1.5) } end
+for h = 1, 1.51, .1 do for w = 1.2, 6.01, .1 do WIDENING[#WIDENING + 1] = { w, h } end end
+
 -- a polygon grows until its label fits;  .ink  is the label
 local function grow_polygon(n, sizes, size)
   local m = sizes['T' .. n.text]
   n.ink = m and corners(n, m, sizes['T' .. S.nucleus(n.text)] or m) or {}
-  if n.wide > 1 or n.tall > 1 then return size, size end
+  if n.tall > 1 then return size, size end
   local w, h
-  for step = 0, 56 do
-    w, h = (1.2 + .05 * step) * size, min(1.2 + .05 * step, 1.5) * size
+  for _, s in ipairs(n.wide > 1 and WIDENING or GROWING) do
+    w, h = s[1] * size, s[2] * size
     local _, _, fits = G.place(G.polygon(n.def, w, h), n.ink)
     if fits then break end
   end

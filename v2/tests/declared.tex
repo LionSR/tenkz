@@ -1,0 +1,27 @@
+% What a document declares holds for the pictures behind it, and a name may be declared again: see declared.py
+\documentclass{article}
+\usepackage[gates]{tenkz2}
+\tntype{site}{left, right, up[orange]}
+\tndeclare{A, B}{site}
+\begin{document}
+\[ \tn{ A & B } \]
+\tndeclare{A}{site, up[blue]}
+\[ \tn{ A & B & A : up[red] } \]
+\begin{verbatim}
+\tndeclare{A, B}{matrix}
+\end{verbatim}
+\tntype{site}{left, right, up*2, up_2[blue], down_1}
+\[ \tn{ A & B & C } \]
+\tndeclare{B}{site, up_1[red]}
+\[ \tn{ A & B & B : up*2[green] } \]
+\tnset{theme=rmp}
+\[ \tn{ A & B } \quad \gates{ G(1,2) } \]
+\tnuse{tree} \tndeclare{G}{round}
+\[ \tree{ (a b)_c \to d } \quad \gates{ G(1,2) } \]
+\tnset{theme=soft}
+\begin{tnproof}
+  \tn{ A & B } \by{} \tn{ A & B }
+\end{tnproof}
+\tndeclare{A, B}{matrix}
+\[ \tn{ A & B } \]
+\end{document}

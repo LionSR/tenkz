@@ -83,10 +83,11 @@ end
 
 function Text:place(node) return ('(%g,%g)'):format(self.turn.place(node.x, node.y)) end
 
--- beside the vertex, away from its lines
-function Text:side(split)
-  local along, beside = self.turn[split and 2 or 1], self.turn[3]
-  return beside == 'right' and along .. beside or beside .. along
+-- beside the vertex, away from its lines: on the side from which the line to the next vertex leans away
+function Text:side(node, split, to)
+  local along, beside = self.turn[split and 2 or 1], self.turn[to and to.x > node.x and 4 or 3]
+  local upright = along == 'up' or along == 'down'
+  return upright and along .. beside or beside .. along
 end
 
 -- A line through some points.  `text' is its label with options; it stands at the start or the
@@ -100,17 +101,18 @@ function Text:wire(text, points, open)
   self[#self + 1] = label .. ' \\wire ' .. table.concat(at, ', ') .. ' : ' .. table.concat(options, ',')
 end
 
-function Text:vertex(node, split)
-  local look = node.mark and 'point, label=' .. self:side(split) or 'joint'
+function Text:vertex(node, split, to)
+  local look = node.mark and 'point, label=' .. self:side(node, split, to) or 'joint'
   self[#self + 1] = ('%s : %s \\at %s'):format(node.mark or '', look, self:place(node))
 end
 
 -- The vertices of a tree and the lines between them.  The leaves are open ends, or  meet(leaf, node)
--- says what becomes of the line between a leaf and its vertex.
-function Text:draw(node, split, meet)
-  if #node > 0 then self:vertex(node, split) end
+-- says what becomes of the line between a leaf and its vertex.  A tree within another one hangs at its
+-- vertex  to .
+function Text:draw(node, split, meet, to)
+  if #node > 0 then self:vertex(node, split, to) end
   for _, b in ipairs(node) do
-    self:draw(b, split, meet)
+    self:draw(b, split, meet, node)
     if #b == 0 and meet then meet(b, node)
     elseif split then self:wire(b.label, { node, b }, #b == 0 and 'end')
     else self:wire(b.label, { b, node }, #b == 0 and 'start') end

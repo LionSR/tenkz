@@ -51,6 +51,7 @@ def test_inverse(rng):
 # ---------------------------------------------------------------- what is written by hand
 WRITTEN = [
     (r"\gates{ \bullet(a) \oplus(b) \oplus(c) }", "cx q[0], q[1]; cx q[0], q[2];"),
+    (r"\gates{ \bullet(a) \ominus(b) }", "cx q[0], q[1];"),
     (r"\gates{ \bullet(a) X(b) Z(c) }", "cx q[0], q[1]; cz q[0], q[2];"),
     (r"\gates[wires={a,b,c}]{ \bullet(b) X(a) X(c) }", "cx q[1], q[0]; cx q[1], q[2];"),
     (r"\gates{ \circ(a) \bullet(b) \oplus(c) }", "x q[0]; ccx q[0], q[1], q[2]; x q[0];"),

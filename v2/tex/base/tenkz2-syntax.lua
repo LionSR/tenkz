@@ -299,9 +299,10 @@ function S.transposed(l)
   return { table.unpack(l, 1, n - 2) }, true, sign == '{\\dagger}'
 end
 
-local REAL = S.set [[\bullet \circ \oplus \times \otimes]]
--- dots and signs are real tensors: they have no conjugate
-function S.is_real(l) return REAL[l[1]] == true end
+local SIGN = S.set [[\bullet \circ \oplus \ominus \times \otimes]]
+-- Is the label a sign?  Signs are real tensors, which have no conjugate, and one that is drawn as a mark
+-- needs no name beside it.
+function S.is_sign(l) return SIGN[l[1]] == true end
 
 -- The nucleus of \bar{A}_i^{[k]} is A, that of \mathcal{E}_1 is \mathcal{E}.
 local ACCENT = S.set [[\bar \overline \tilde \widetilde \hat \widehat \check \breve \dot \ddot \vec

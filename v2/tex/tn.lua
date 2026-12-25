@@ -48,8 +48,8 @@ end
 -- ---------------------------------------------------------------- code
 -- the parameters of a stabilizer code, if a picture shows one, and its logical operators; false if two
 -- checks do not commute or if an operator is not what its name says
-local function print_code(w, file, picture)
-  local ok, net = pcall(N.elaborate, w, picture)
+local function print_code(file, picture)
+  local ok, net = pcall(N.elaborate, picture)
   if not ok then return true end                   -- not every \tn in a source is a picture
   local c = require_tenkz('code').read(net)
   if not c then return true end
@@ -65,7 +65,7 @@ local function code(files)
   local good = true
   for _, file in ipairs(files) do
     local source = Source.open(file)
-    for _, picture in ipairs(source:pictures()) do good = print_code(source.world, file, picture) and good end
+    for _, picture in ipairs(source:pictures()) do good = print_code(file, picture) and good end
   end
   return good
 end
@@ -108,17 +108,16 @@ end
 -- ---------------------------------------------------------------- show and text
 -- the pictures of a formula on the command line; without a command it is the text of a  \tn
 local function pictures(args)
-  local source = Source.of(args[1])
+  local source = Source.of(args[1], '')
   local list = source:pictures()
-  if #list == 0 then list[1] = { command = '\\tn', opt = '', body = args[1] } end
-  return list, source.world
+  if #list == 0 then list[1] = { command = '\\tn', opt = '', body = args[1], world = source.world } end
+  return list
 end
 
 -- what a picture means: its tensors and wires
 local function show(args)
-  local list, w = pictures(args)
-  for _, picture in ipairs(list) do
-    local G = C.build(w, picture)
+  for _, picture in ipairs(pictures(args)) do
+    local G = C.build(picture)
     for v = 1, G.n do print(('tensor %d  %s'):format(v, G:tensor(v))) end
     for _, wire in ipairs(G:wires()) do print(('wire  %s -- %s'):format(wire[1], wire[2])) end
   end
@@ -126,9 +125,8 @@ end
 
 -- the text that the compiler reads
 local function text(args)
-  local list, w = pictures(args)
-  for _, picture in ipairs(list) do
-    print(('\\tn[%s]{\n  %s }'):format(Language.translate(w, picture)))
+  for _, picture in ipairs(pictures(args)) do
+    print(('\\tn[%s]{\n  %s }'):format(Language.translate(picture.world, picture)))
   end
 end
 

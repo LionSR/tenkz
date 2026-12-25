@@ -27,14 +27,20 @@ function Ports.write(l, text)
   l.label = text ~= '' and text or nil
 end
 
+-- its legs with a word by their lines
+local function by_line(n, word)
+  local by = {}
+  for _, l in ipairs(Ports.with(n, word)) do by[Space.line_of(l)] = l end
+  return by
+end
+
 -- The legs of  n  that  up  or  up_{1,4}  calls; the first and the fourth are added if they are not there.
 function Ports.called(n, text)
   local word, _, which = S.leg(text)
   local there = Ports.with(n, word)
   if not which then return there end
   local port = there[1] and there[1].port or word
-  local by, lines, chosen = {}, Space.face(n, port, Space.direction(word, n.V), '*'), {}
-  for _, l in ipairs(there) do by[Space.line_of(l)] = l end
+  local by, lines, chosen = by_line(n, word), Space.face(n, port, Space.direction(word, n.V), '*'), {}
   for i, k in ipairs(Number.values(which)) do
     chosen[i] = by[k] or lines[k] or S.fail('%s  of  %s:  there is no line %g', text, n.text, k)
     if not by[k] then Space.attach(n, { chosen[i] }, word) end
@@ -61,7 +67,8 @@ function Ports.replace(n, word, legs)
   Ports.remove(n, word)
   for i, l in ipairs(legs) do
     local like = old[i] or old[1]
-    l.port, l.index, l.arrow, l.sty, l.of_each = like.port, i, like.arrow, like.sty, true
+    l.port, l.index, l.arrow, l.of_each = like.port, i, like.arrow, true
+    l.typed, l.sty = like.typed, like.sty
     l.label, l.inner, l.tie = table.unpack(said[i] or {}, 1, 3)
     n.legs[#n.legs + 1] = l
   end
@@ -78,20 +85,53 @@ local function number(n, word)
   for i, l in ipairs(legs) do l.index = i end
 end
 
+-- Gives a tensor the legs of one port of its type, see world, with this word:  .typed  is the look they have
+-- by it.
+function Ports.give(n, port, word)
+  local legs
+  if port.which then legs = Ports.called(n, word .. '_{' .. port.which .. '}')
+  else
+    legs = Space.attach(n, Space.face(n, port.name, Space.direction(word, n.V), port.count), word)
+    for _, l in ipairs(legs) do l.of_each = port.count == '*' end
+  end
+  for _, l in ipairs(legs) do
+    l.arrow, l.typed = port.arrow or l.arrow, W.chain(l.typed, port.style)
+  end
+  if port.which then number(n, word) end
+end
+
+-- up_2[red]  in the cell or where a name is declared: the look of one leg, if it is there
+local function dress(n)
+  for _, k in ipairs(S.sorted(n.sty)) do
+    local word, _, which = S.leg(k)
+    local by = which and by_line(n, word)
+    for _, line in ipairs(which and Number.values(which) or {}) do
+      if by[line] then by[line].sty = W.chain(by[line].sty, n.sty[k]) end
+    end
+  end
+end
+
+-- the names in  up={i,j}  for the legs there
+local function names_in(n, q, legs)
+  local list = S.list(q.value or '')
+  if #list > #legs then
+    S.fail('%s={%s}  of  %s:  more names than legs;  %s*%d  makes as many legs, and  %s=%s  is one name',
+      q.dir, q.value, n.text, S.leg(q.dir), #list, q.dir, table.concat(list))
+  end
+  return list
+end
+
 -- up=i  names a leg,  up=none  removes it, and  up=@x  ties it to the other  @x .  A name  inside  stands in
 -- the tensor and says nothing about the wire.
 function Ports.ask(n)
   local some = {}                                  -- the sides of which only some legs are called
   for _, q in ipairs(n.asked) do
     local legs, side = legs_asked(n, q), S.leg(q.dir)
-    if side ~= q.dir then
-      some[side] = true
-      for _, l in ipairs(q.style and legs or {}) do l.sty = W.chain(l.sty, q.style) end
-    end
+    if side ~= q.dir then some[side] = true end
     if q.value == 'none' then
       for _, l in ipairs(legs) do Ports.remove(n, l) end
     else
-      for i, text in ipairs(S.list(q.value or '')) do
+      for i, text in ipairs(names_in(n, q, legs)) do
         local l = legs[i]
         if l and q.inside then l.inner = text ~= '' and text or nil
         elseif l and text:sub(1, 1) == '@' then l.tie = text
@@ -99,6 +139,7 @@ function Ports.ask(n)
       end
     end
   end
+  dress(n)
   for side in pairs(some) do number(n, side) end
 end
 

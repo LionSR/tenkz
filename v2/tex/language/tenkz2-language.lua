@@ -24,8 +24,8 @@ function Language.reader(name, words, read, between)
   languages[name] = { words = S.set(words), read = read, between = between or ' ' }
 end
 
--- A language whose text is no picture but says where one is:  find(body, given)  returns this picture, as
--- its command, options and body.
+-- A language whose text is no picture but says where one is:  find(body, given, world)  returns this picture,
+-- as its command, options and body.
 function Language.finder(name, words, find)
   Language.reader(name, words)
   languages[name].find = find
@@ -53,7 +53,7 @@ function Language.translate(w, picture)
   if not language then return W.chain(name, picture.opt), picture.body end
   local given, others = sort_out(w, picture.opt, language.words)
   if language.find then
-    local found = language.find(picture.body, given)
+    local found = language.find(picture.body, given, w)
     found.opt = table.concat({ found.opt, table.unpack(others) }, ', ')
     return Language.translate(w, found)
   end

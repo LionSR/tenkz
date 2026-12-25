@@ -23,9 +23,9 @@ local function drawn(net, theme)
 end
 
 local count, step = 0, arg[3] == 'all' and 1 or 3
-for title, w, pictures in samples(tonumber(arg[1]), tonumber(arg[2])) do
+for title, pictures in samples(tonumber(arg[1]), tonumber(arg[2])) do
   for _, picture in ipairs(pictures) do if not picture.opt:find 'theme' then
-    local net = N.elaborate(w, picture)
+    local net = N.elaborate(picture)
     count = count + 1
     for i = 1 + count % step, #themes, step do
       local ok, e = pcall(drawn, net, themes[i])

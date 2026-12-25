@@ -54,7 +54,7 @@ end
 
 -- ---------------------------------------------------------------- themes
 function Theme.find(w, name)
-  if not w.themes[name] and w.sheet then w.sheet(name) end
+  if not w.themes[name] and w.sheet then w.sheet(w, name) end
   return w.themes[name] or S.unknown('theme', name, w.themes, w.sheets and w.sheets() or {})
 end
 
