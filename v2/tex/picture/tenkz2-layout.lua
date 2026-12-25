@@ -48,7 +48,7 @@ end
 local function shape(frame, n)
   if n.def.points then
     n.points = G.polygon(n.def, n.w, n.h)
-    n.tx, n.ty = G.middle(n.points)
+    n.tx, n.ty = G.place(n.points, n.ink or {})
   end
   local r = math.rad(n.look.rotate or 0)
   if r ~= 0 then n.turn = { math.cos(r), math.sin(r), -math.sin(r), math.cos(r) } end

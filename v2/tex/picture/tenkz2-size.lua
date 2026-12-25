@@ -68,24 +68,28 @@ local function raise_label(n, sizes)
   return 2 * (max(m.h - n.rise, m.d + n.rise) + M.cell.lid)
 end
 
--- the corners of a text are mostly empty: from its middle to where there is ink
-local function to_corner(m) return .42 * m.w, .3 * (m.h + m.d) end
+-- The four corners of a label, seen from its middle, as far as there is ink: the corners of a letter are
+-- mostly empty, but an index fills its own.  An accent does not, so  \bar A  is as large as  A .
+local function corners(n, m, nucleus)
+  local a, b = .5 * m.w + M.cell.ink, .45 * m.w + M.cell.ink
+  local up, down = nucleus.h - n.rise, nucleus.d + n.rise
+  local right_up = n.text:find "[%^']" and .85 * m.h - n.rise or .7 * up
+  local right_down = m.d > nucleus.d and .85 * m.d + n.rise or .7 * down
+  return { { -a, .7 * up }, { -a, -.7 * down }, { b, right_up }, { b, -right_down } }
+end
 
--- a polygon grows until its label fits
-local function grow_polygon(n, m, size)
+-- a polygon grows until its label fits;  .ink  is the label
+local function grow_polygon(n, sizes, size)
+  local m = sizes['T' .. n.text]
+  n.ink = m and corners(n, m, sizes['T' .. S.nucleus(n.text)] or m) or {}
   if n.wide > 1 or n.tall > 1 then return size, size end
-  local a, b = to_corner(m)
+  local w, h
   for step = 0, 56 do
-    local w, h = (1.2 + .05 * step) * size, min(1.2 + .05 * step, 1.35) * size
-    local q = G.polygon(n.def, w, h)
-    local x, y = G.middle(q)
-    local fits = true
-    for _, c in ipairs { { a, b }, { -a, b }, { a, -b }, { -a, -b } } do
-      fits = fits and G.inside_polygon(q, x + c[1], y + c[2])
-    end
-    if fits then return w, h end
+    w, h = (1.2 + .05 * step) * size, min(1.2 + .05 * step, 1.5) * size
+    local _, _, fits = G.place(G.polygon(n.def, w, h), n.ink)
+    if fits then break end
   end
-  return 4 * size, 1.35 * size
+  return w, h
 end
 
 -- the air beside a label; between half circles the corners of a high one need more
@@ -97,7 +101,7 @@ end
 
 -- does a text fit into a circle with this radius?
 local function in_circle(m, r)
-  local a, b = to_corner(m)
+  local a, b = .42 * m.w, .3 * (m.h + m.d)         -- the corners of a letter are mostly empty
   r = r - M.cell.round
   return m.w / 2 <= r and a * a + b * b <= r * r
 end
@@ -111,7 +115,7 @@ local function room_of_label(n, sizes, size)
   if n.beside then return size, size end
   local m = sizes['T' .. n.text] or { w = 0, h = 0, d = 0 }
   if n.kind == 'text' then return m.w + M.cell.text, max(size, m.h + m.d + M.cell.line) end
-  if n.def.points then return grow_polygon(n, m, size) end
+  if n.def.points then return grow_polygon(n, sizes, size) end
   local high = S.is_words(n.text) and max(size, m.h + m.d + M.cell.words) or size
   if n.def.text then return m.w + M.cell.text, high end
   local wide = m.w + air_beside(n, m, high)
@@ -170,6 +174,22 @@ local function room_for_names(n, sizes)
   n.shift = beside and (wide.left - wide.right) / 2 or 0
 end
 
+-- Polygons with equally many corners have one height, and one width too, except those that need far more.
+local function level_polygons(nodes)
+  local kinds = {}
+  for _, n in ipairs(nodes) do if n.ink and n.wide == 1 and n.tall == 1 then
+    local corners = #n.def.points
+    local kind = kinds[corners] or { high = 0, least = n.w }
+    kinds[corners], kind[#kind + 1] = kind, n
+    kind.high, kind.least = max(kind.high, n.h), min(kind.least, n.w)
+  end end
+  for _, kind in pairs(kinds) do
+    local wide = 0
+    for _, n in ipairs(kind) do if n.w < M.cell.far * kind.least then wide = max(wide, n.w) end end
+    for _, n in ipairs(kind) do n.w, n.h = max(n.w, wide), kind.high end
+  end
+end
+
 -- .w .h .rise  of every tensor.  The cells become large enough for all labels; words make only
 -- their own cell larger.
 function Size.tensors(net, sizes)
@@ -182,8 +202,9 @@ function Size.tensors(net, sizes)
     elseif n.class == 'label' and not n.beside then size = max(size, raise_label(n, sizes)) end
   end
   st.size = size
+  for _, n in ipairs(net.nodes) do n.w, n.h = room(n, sizes, st) end
+  level_polygons(net.nodes)
   for _, n in ipairs(net.nodes) do
-    n.w, n.h = room(n, sizes, st)
     if n.class == 'label' then room_for_names(n, sizes) end
     if n.look.size and n.class then given_size(n) end
   end

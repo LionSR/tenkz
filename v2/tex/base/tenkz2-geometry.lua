@@ -56,6 +56,27 @@ function G.middle(q)
   return x / (3 * area), y / (3 * area)
 end
 
+-- Where some points, seen from their middle, stand in a polygon: in its middle, but moved to the left or to
+-- the right if one of them would be outside.  Returns x, y and whether all are inside.
+function G.place(q, points)
+  local x, y = G.middle(q)
+  local least, most = -math.huge, math.huge
+  for _, p in ipairs(points) do
+    local left, right, a = -math.huge, math.huge, q[#q]
+    for _, b in ipairs(q) do                       -- the sides that this height crosses
+      if (a[2] > y + p[2]) ~= (b[2] > y + p[2]) then
+        local side = a[1] + (b[1] - a[1]) * (y + p[2] - a[2]) / (b[2] - a[2])
+        if side < x then left = math.max(left, side) else right = math.min(right, side) end
+      end
+      a = b
+    end
+    if left == -math.huge or right == math.huge then return x, y, false end
+    least, most = math.max(least, left - p[1]), math.min(most, right - p[1])
+  end
+  if least > most then return (least + most) / 2, y, false end
+  return math.min(math.max(x, least), most), y, true
+end
+
 -- twice the area, positive if the corners run against the clock
 local function turning(q)
   local area, a = 0, q[#q]

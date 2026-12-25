@@ -31,13 +31,15 @@ return {
     air = .72,                 -- beside a label in its tensor, on both sides together
     corner = .3,               -- the same where a high label reaches into the corners of a round one
     round = .13,               -- between a label and the circle in which it stands
+    ink = .06,                 -- and between it and the sides of a polygon
     lid = .1,                  -- above and below it, each
     raise = .4,                -- a line of labels stands on their nuclei, moved this far to the middle
                                -- of the whole label
     words = .7,                -- above and below words in a tensor, together
     text = .3, line = .2,      -- beside and above a text of its own
     name = .3, names = .5,     -- between a leg and its name in the tensor, and between two such names
-    usual = 1.2,               -- a tensor that would be wider by less than this factor has the usual size
+    usual = 1.2,               -- a tensor that would be wider by less than this factor has the usual size,
+    far = 1.7,                 -- and polygons whose widths differ by less than this one are equally wide
     dots = .45, vdots = 1.2,   -- the height of a cell with dots
     drop = .25, vdrop = .45,   -- how far below its middle the dots stand
     curved = .8,               -- a cell with bent wires, a fraction of the size of a tensor
