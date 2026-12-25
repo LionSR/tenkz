@@ -10,6 +10,9 @@ $ENV{'TEXINPUTS'} = join($windows ? ';' : ':', "$tenkz/blueprint", "$tenkz/tex//
 add_cus_dep('tnm', 'pdf', 0, 'tnmath');
 sub tnmath {
   my ($name, $folder) = fileparse($_[0]);
+  # An interrupted run of the text leaves a formula file without its end; the next run writes it again.
+  open(my $source, '<', "$_[0].tnm") or return 1;
+  return !open(my $page, '>>', "$_[0].pdf") unless grep(/\\end \{document\}/, <$source>);
   my @lualatex = ('lualatex', '-interaction=nonstopmode', '-halt-on-error', "-output-directory=$folder", "$_[0].tnm");
   my $failed = system(@lualatex);
   return $failed if $failed || !open(my $log, '<', "$_[0].log");

@@ -89,6 +89,15 @@ has chapter-tn2.aux '\newlabel{eq:third}{{{2.3}}' 'an equation in a formula has 
 has chapter-tn3.tnm '\tnknown{eq:second}{2.2}' 'a formula does not know the number of an equation in another one'
 has chapter-tn3.tnm '\tnknown{eq:fourth}{2.4}' 'a formula does not know the number of an equation in the text'
 "$here/blueprint/typeset_chapter.sh" out wrong 2>&1 | grep -q 'tenkz2 Warning' || fail 'a wrong step is not reported'
+# the whole text with latexmk, once more after a run that was interrupted while it wrote a formula
+sed 's/\\blueprintcontent/content/' blueprint/src/print.tex >blueprint/src/whole.tex
+printf '%s\n' '$pdf_mode = 5;' "do '$here/blueprint/latexmkrc' or die;" >blueprint/src/latexmkrc
+whole() { (cd blueprint/src && latexmk -interaction=nonstopmode whole.tex) >said 2>&1 || { tail -30 said; fail "$1"; }; }
+whole 'latexmk does not set the print version'
+(cd blueprint/src; : >whole-tn2.tnm; rm whole-tn1.pdf; echo '\input{macros/common}' >whole-tn1.tnm; echo 'More.' >>chapter/one.tex)
+whole 'an interrupted run stops the next one'
+grep -q 'end {document}' blueprint/src/whole-tn2.tnm && grep -q '^%PDF' blueprint/src/whole-tn1.pdf ||
+  fail 'a formula file that an interruption cut off is not written again'
 
 $python -c 'import plasTeX' 2>said || { [ "$1" = web ] && fail 'there is no plasTeX'; echo 'blueprint: print; no plasTeX for the web'; exit 0; }
 cat >web.py <<EOT
