@@ -1,5 +1,5 @@
 -- A leg begins on the side of its tensor, wherever its wire goes, and the names of legs that end side by side
--- do not touch.  The sizes of the texts are invented, so no TeX is needed.
+-- do not touch, nor do those of tensors.  The sizes of the texts are invented, so no TeX is needed.
 --   \tn{ T : gate, wide=2, down! & \\ & & A \\ \wire T.down, A.left }
 loadfile 'tex/tenkz2.lua' 'tex/tenkz2.lua'
 local N, Source, Picture = require_tenkz 'net', require_tenkz 'source', require_tenkz 'picture'
@@ -29,6 +29,8 @@ for _, text in ipairs {
   '\\tn{ A : up*3={abc,,def} }',
   '\\tn{ A : right*4={a,b,c,d} }',
   '\\circuit[upward, down={abcdefgh,abcdefgh}]{ U & \\\\ & U }',
+  '\\tn{ abcdefgh : dot, label=below & bcdefghi : dot, label=below & c : dot, label=below }',
+  '\\graph{ abcdefgh : dot, label=above \\at (0,0) \\\\ bcdefghi : dot, label=above \\at (1,0) }',
 } do
   local boxes = {}
   for x, y, name in drawn(text):gmatch '\\tntext%b[]{([-.%d]+)}{([-.%d]+)}(%b{})' do

@@ -8,10 +8,12 @@
 --   thing   .x .y        its place with steps of one
 --           .off         what lies between this place and its middle, in em
 --           .w .h        its size
---           .on_wire     it is moved along its wire if something is in the way
+--           .beside      it is the name of a wire or of a tensor, beside it: it keeps clear of other
+--                        texts, but tensors do not move for it
 local Space = require_tenkz 'space'
 local G = require_tenkz 'geometry'
 local M = require_tenkz 'measure'
+local Pen = require_tenkz 'pen'
 local Room = {}
 local max, min, abs, huge = math.max, math.min, math.abs, math.huge
 local CLOSE = .2                                   -- things closer than this, in steps, are meant to touch
@@ -36,20 +38,32 @@ local function step_between(a, b, air)
              clear(y, b.off[2] - a.off[2], (a.h + b.h) / 2 + air))
 end
 
--- The names of open legs that end side by side, above or below one row.  Returns a list of { x, y, far }: the
--- columns x and y must be at least this far apart.
-function Room.beside_names(nodes, V, sizes)
-  local rows, needs = {}, {}
-  for _, n in ipairs(nodes) do for _, l in ipairs(n.legs) do
-    local m = not l.to and abs(l.dir[V]) > Space.EPS and sizes['S' .. (l.label or '')]
-    if m then
-      local at, row = Space.place(l)[1], l.dir[V] > 0 and 'above ' .. n.hi[V] or 'below ' .. n.lo[V]
-      local x = n.lo[1] == n.hi[1] and n.lo[1] or at
-      rows[row] = rows[row] or {}
-      table.insert(rows[row], { x = x, off = (at - x) * n.w, w = m.w })
+-- The names that stand side by side above or below one row, those of open legs and those of tensors apart:
+-- { x, off, w } is a name of the width w that is  off  beside the middle of the column x.
+local function rows_of_names(nodes, V, sizes)
+  local rows = {}
+  local function add(kind, n, up, at, m)
+    local row = ('%s %s %g'):format(kind, up and 'above' or 'below', up and n.hi[V] or n.lo[V])
+    local x = n.lo[1] == n.hi[1] and n.lo[1] or at
+    rows[row] = rows[row] or {}
+    table.insert(rows[row], { x = x, off = (at - x) * n.w, w = m.w })
+  end
+  for _, n in ipairs(nodes) do
+    for _, l in ipairs(n.legs) do
+      local m = not l.to and abs(l.dir[V]) > Space.EPS and sizes['S' .. (l.label or '')]
+      if m then add('leg', n, l.dir[V] > 0, Space.place(l)[1], m) end
     end
-  end end
-  for _, row in pairs(rows) do
+    if n.beside == 'above' or n.beside == 'below' then
+      add('tensor', n, n.beside == 'above', Space.middle(n)[1], sizes['T' .. n.text])
+    end
+  end
+  return rows
+end
+
+-- Returns a list of { x, y, far }: the columns x and y must be at least this far apart for their names.
+function Room.beside_names(nodes, V, sizes)
+  local needs = {}
+  for _, row in pairs(rows_of_names(nodes, V, sizes)) do
     table.sort(row, function(a, b) return a.x < b.x or a.x == b.x and a.off < b.off end)
     for i = 2, #row do
       local a, b = row[i - 1], row[i]
@@ -130,11 +144,20 @@ local function of_wire(line, on_paper, measured, texts)
   local p, q = on_paper(a.p), on_paper(b.p)
   local name = measured('S', line.text, { (p[1] + q[1]) / 2, (p[2] + q[2]) / 2 })
   if not name then return 0 end
-  texts[#texts + 1], name.on_wire = name, true
+  texts[#texts + 1], name.beside = name, true
   local x, y = abs(p[1] - q[1]), abs(p[2] - q[2])
   local far = math.sqrt(x ^ 2 + y ^ 2)
   if far < Space.EPS or not (a.node and b.node) then return 0 end
   return ((a.node.w + b.node.w) / 2 + (x * name.w + y * name.h) / far) / far
+end
+
+-- the name of a tensor that stands on a given side of it
+local function of_tensor(n, p, measured, texts)
+  local name = n.beside and n.beside ~= 'auto' and measured('T', n.text, p)
+  if not name then return end
+  local side = Pen.side(n.beside)
+  name.off = { side[1] * ((n.w + name.w) / 2 + M.text.label), side[2] * ((n.h + name.h) / 2 + M.text.label) }
+  texts[#texts + 1], name.beside = name, true
 end
 
 -- The least step for a network whose texts are measured;  on_paper  is where a site is with steps
@@ -157,12 +180,13 @@ function Room.least_step(net, sizes, on_paper, solid)
     local p = on_paper(n.middle)
     local thing = { x = p[1], y = p[2], off = { 0, 0 }, w = n.w, h = n.h }
     points[#points + 1] = thing
+    of_tensor(n, p, measured, texts)
     local one_site = n.kind == 'tensor' and Space.same(n.lo, n.hi)
     if one_site and n.class == 'label' then tensors[#tensors + 1] = thing end
   end end
   for i, a in ipairs(texts) do
     for j = i + 1, #texts do least = max(least, step_between(a, texts[j], M.text.air)) end
-    for _, b in ipairs(a.on_wire and {} or points) do least = max(least, step_between(a, b, M.text.air)) end
+    for _, b in ipairs(a.beside and {} or points) do least = max(least, step_between(a, b, M.text.air)) end
   end
   for i, a in ipairs(tensors) do
     for j = i + 1, #tensors do least = max(least, step_between(a, tensors[j], M.text.apart)) end
