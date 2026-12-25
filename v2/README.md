@@ -26,6 +26,7 @@ Six commands for six kinds of pictures, with one grammar:
 **Installation.** Copy the folder `tex` to `tex/latex/tenkz2` in your own texmf tree, which `kpsewhich -var-value TEXMFHOME`
 names, or put it on `TEXINPUTS`. It runs in TeX Live 2023 and later, and needs nothing but LaTeX and TikZ. The first run is with
 LuaLaTeX; pdfLaTeX and XeLaTeX then read `JOB.tn`. This is version 0.9, a preview: names may still change before 1.0.
+`blueprint/` does all this for a [Lean blueprint](blueprint/README.md), in print and on the web.
 
 In all of them text before a colon is what one reads and words after it are options; `\\` ends a line,
 `\for` and `\where` repeat it, `{x : red}` gives options to a letter, and lines with `\wire`, `\at`, `\on`,
@@ -383,7 +384,7 @@ equal height. `\by{reason}` is an equality sign with its reason above, `\by[\sim
 
 Every step is a line, its reason stands beside it. LuaLaTeX checks the step while it typesets it: the part of
 a picture that the next step replaces gets a coloured ground, a tensor keeps its column from one line to the next,
-and a step that does not follow gives a warning.
+and a step that does not follow gives a warning. One that the compiler cannot decide is named in the log.
 `\begin{tnproof}[gap=.5]` gives options to all pictures of a proof; `change=none` leaves the ground white,
 `change[fill=red!10]` colours it. The command line reads the same source:
 

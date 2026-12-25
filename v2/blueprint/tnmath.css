@@ -1,0 +1,10 @@
+/* A formula with tensor networks is as wide as the text. */
+.tnmath {
+	margin: .8rem 0;
+}
+
+.tnmath img {
+	display: block;
+	width: 100%;
+	height: auto;
+}

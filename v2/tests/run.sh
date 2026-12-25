@@ -46,6 +46,7 @@ for k in 1 2 3; do
   job "whole-$k" texlua tests/whole.lua $k 3
 done
 job module  tests/module.sh
+job blueprint tests/blueprint.sh
 job tikz    tests/tikz.sh
 job warnings tests/warnings.sh
 job time    python3 tests/time.py

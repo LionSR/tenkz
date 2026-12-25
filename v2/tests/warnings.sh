@@ -9,13 +9,14 @@ cat >"$dir/legs.tex" <<'EOT'
 \tn{ A : gate & \\ \bullet & \bullet } \circuit{ H & : none } \tn{ B : mps, left=none & A : mps }
 \end{document}
 EOT
-count() {
-  TEXINPUTS=../tex: LUAINPUTS=../tex: lualatex -interaction=nonstopmode -output-directory="$dir" "$1" >/dev/null
-  tr -d '\n' <"$dir/$(basename "$1" .tex).log" | grep -o "tenkz2 Warning: $2" | wc -l
-}
-right=$(($(count ../tests/right.tex '\(the \)\?step') + $(count ../tests/braids.tex '\(the \)\?step'))) wrong=$(count ../tests/wrong.tex '\(the \)\?step')
-legs=$(count "$dir/legs.tex" 'the leg')
-# the command line finds as many wrong steps in the same file
-want=$(texlua ../tex/tn.lua check ../tests/wrong.tex | sed -n 's/^0 verified, \([0-9]*\) wrong.*/\1/p')
-echo "warnings: $right in right.tex and braids.tex, $wrong of $want in wrong.tex, $legs of 1 for legs"
+typeset() { TEXINPUTS=../tex: LUAINPUTS=../tex: lualatex -interaction=nonstopmode -output-directory="$dir" "$1" >/dev/null; }
+said() { tr -d '\n' <"$dir/$1.log" | grep -o "tenkz2 $2" | wc -l; }
+typeset ../tests/right.tex; typeset ../tests/braids.tex; typeset ../tests/wrong.tex; typeset "$dir/legs.tex"
+step='\(the \)\?step'
+right=$(($(said right "Warning: $step") + $(said braids "Warning: $step")))
+wrong="$(said wrong "Warning: $step") wrong, $(said wrong "Info: $step") not checked"
+legs=$(said legs 'Warning: the leg')
+# the command line finds as many in the same file
+want=$(texlua ../tex/tn.lua check ../tests/wrong.tex | sed -n 's/^0 verified, //p')
+echo "warnings: $right in right.tex and braids.tex; $wrong in wrong.tex; $legs of 1 for legs"
 [ "$right" = 0 ] && [ "$wrong" = "$want" ] && [ "$legs" = 1 ] && [ -s "$dir/right.tn" ] && [ ! -e right.tn ]

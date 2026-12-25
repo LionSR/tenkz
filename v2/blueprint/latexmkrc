@@ -1,0 +1,16 @@
+# For the latexmkrc of a blueprint that uses tnmath.sty :   do '../../.deps/tenkz/v2/blueprint/latexmkrc';
+use Cwd qw(abs_path);
+use File::Basename qw(dirname fileparse);
+my $tenkz = dirname(dirname(abs_path(__FILE__)));
+my $windows = ($^O =~ /^(MSWin32|msys|cygwin)$/);
+# MiKTeX needs a Windows path, and perl gives a Unix one under MSYS and Cygwin.
+chomp($tenkz = `cygpath -m "$tenkz"`) if $windows && $^O ne 'MSWin32';
+$ENV{'TEXINPUTS'} = join($windows ? ';' : ':', "$tenkz/blueprint", "$tenkz/tex//", $ENV{'TEXINPUTS'} // '');
+# Every tntensors is a document of its own; it is set twice, for the numbers of the equations.
+add_cus_dep('tnm', 'pdf', 0, 'tnmath');
+sub tnmath {
+  my ($name, $folder) = fileparse($_[0]);
+  my @lualatex = ('lualatex', '-interaction=nonstopmode', '-halt-on-error', "-output-directory=$folder", "$_[0].tnm");
+  return system(@lualatex) || system(@lualatex);
+}
+1;

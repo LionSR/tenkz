@@ -1,0 +1,5 @@
+name: tnmath
+<div class="tnmath">{{ obj.image }}</div>
+
+name: tntensors
+

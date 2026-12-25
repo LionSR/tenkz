@@ -1,0 +1,122 @@
+r"""plasTeX side of ``tnmath.sty``: formulas with tensor networks in the web version of a blueprint.
+
+The formulas that follow a ``tntensors`` are one document with a page for each ``tnmath``, as in print.
+LuaLaTeX sets it, draws the networks and checks the steps of the proofs; every page becomes an SVG.  The
+names of the files are a hash of the document and of everything that sets it, so an unchanged document is
+not set again.
+"""
+import hashlib
+import os
+import subprocess
+from functools import lru_cache
+from html import escape
+from pathlib import Path
+
+from plasTeX import VerbatimEnvironment
+from plasTeX.PackageResource import PackageCss, PackageTemplateDir
+
+HERE = Path(__file__).resolve().parent
+TEX = HERE.parent / "tex"
+PICTURES = "tnmath"                              # the folder of the pictures in the site
+WORK = ".tnmath"                                 # and that of the documents, beside the blueprint
+
+
+def ProcessOptions(options, document):  # plasTeX calls it when the package is loaded
+    document.addPackageResource([PackageTemplateDir(path=HERE / "templates"), PackageCss(path=HERE / "tnmath.css")])
+    document.userdata["tnmath"] = Formulas("", blueprint(document))
+
+
+def blueprint(document) -> Path:
+    """The folder of the blueprint's sources."""
+    return Path(document.userdata.get("working-dir", ".")).resolve()
+
+
+@lru_cache
+def setting(source: Path) -> bytes:
+    """A hash of the files that decide how a document looks."""
+    digest = hashlib.sha256((HERE / "tnmath-document.tex").read_bytes())
+    for file in [source / "macros/common.tex", *sorted(f for f in TEX.rglob("*") if f.is_file())]:
+        digest.update(file.read_bytes())
+    return digest.digest()
+
+
+class Formulas:
+    """The formulas after one ``tntensors``, and the document that they are."""
+
+    def __init__(self, tensors: str, source: Path) -> None:
+        self.tensors, self.source = tensors, source
+        self.formulas: list[str] = []
+
+    def text(self) -> str:
+        pages = "\n".join(rf"\begin{{tnmath}}{f}\end{{tnmath}}" for f in self.formulas)
+        return "\n".join([r"\input{tnmath-document}", self.tensors, r"\begin{document}", pages, r"\end{document}", ""])
+
+    def pictures(self, folder: Path) -> list[Path]:
+        """The SVG files of the formulas in this folder; they are made if one is missing."""
+        name = hashlib.sha256(setting(self.source) + self.text().encode()).hexdigest()[:16]
+        files = [folder / f"{name}-{page}.svg" for page in range(1, len(self.formulas) + 1)]
+        if not all(file.is_file() for file in files):
+            folder.mkdir(parents=True, exist_ok=True)
+            pdf = self.typeset(name)
+            for page, file in enumerate(files, 1):
+                self.run("pdftocairo", "-svg", "-f", str(page), "-l", str(page), str(pdf), str(file))
+        return files
+
+    def typeset(self, name: str) -> Path:
+        work = self.source / WORK
+        work.mkdir(exist_ok=True)
+        document = work / f"{name}.tex"
+        document.write_text(self.text(), encoding="utf-8")
+        for _ in range(2):  # the second time the numbers of the equations are known
+            self.run("lualatex", "-interaction=nonstopmode", "-halt-on-error", f"-output-directory={work}", str(document))
+        log = document.with_suffix(".log").read_text(encoding="utf-8", errors="replace")
+        for sign, what in (("Package tenkz2 Warning", "a step of a proof does not follow, or a leg ends in front of a tensor"),
+                           ("Overfull \\hbox", "a formula is wider than the text")):
+            if sign in log:
+                raise RuntimeError(f"{what}, see {document.with_suffix('.log')}")
+        return document.with_suffix(".pdf")
+
+    def run(self, *command: str) -> None:
+        inputs = os.pathsep.join([str(self.source), str(HERE), f"{TEX}//", os.environ.get("TEXINPUTS", "")])
+        done = subprocess.run(command, cwd=self.source, env=os.environ | {"TEXINPUTS": inputs}, text=True,
+                              errors="replace", timeout=600, stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
+        if done.returncode:
+            raise RuntimeError(f"{' '.join(command)} failed:\n{done.stdout[-3000:]}")
+
+
+class Verbatim(VerbatimEnvironment):
+    """An environment that is not read by plasTeX; ``read`` gets its text."""
+
+    def invoke(self, tex):
+        tokens = super().invoke(tex)
+        if tokens:  # nothing at the end of the environment, and itself before its text at the beginning
+            self.read("".join(tokens[1:]))
+        return tokens
+
+
+class tntensors(Verbatim):
+    """The tensors of the formulas that follow."""
+
+    def read(self, text: str) -> None:
+        self.ownerDocument.userdata["tnmath"] = Formulas(text, blueprint(self.ownerDocument))
+
+
+class tnmath(Verbatim):
+    """A display or a proof."""
+
+    def read(self, text: str) -> None:
+        self.formula, self.all = text.strip(), self.ownerDocument.userdata["tnmath"]
+        self.all.formulas.append(text)
+        self.page = len(self.all.formulas)
+
+    @property
+    def image(self) -> str:
+        """The picture in the page that is being written, which tells its source to those who do not see it."""
+        site = blueprint(self.ownerDocument) / self.ownerDocument.config["files"]["directory"]
+        file = self.all.pictures(site / PICTURES)[self.page - 1]
+        node = self
+        while node is not None and not getattr(node, "filename", None):
+            node = node.parentNode
+        page = site / (node.filename if node is not None else "")
+        address = Path(os.path.relpath(file, page.parent if node is not None else site)).as_posix()
+        return f'<img src="{escape(address)}" alt="{escape(self.formula)}">'
