@@ -19,7 +19,7 @@ local Route = require_tenkz 'route'
 local OnWire = require_tenkz 'onwire'
 local M = require_tenkz 'measure'
 local String = {}
-W.word 'loop'
+W.text 'loop'
 
 Read.clause('along', 'around')
 

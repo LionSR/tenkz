@@ -171,9 +171,21 @@ function Remark.faces(net)
   end
 end
 
+-- A text, a note and a small number may stand at a point, a face has corners, all others are  \on  something.
+local AT_A_POINT = S.set 'text note badge'
+local function has_place(mark)
+  local kind, cell = mark.look.remark, mark.cell or {}
+  if kind == 'face' then return mark.corners end
+  return mark.boxes or mark.corners or cell.area or cell.site and AT_A_POINT[kind]
+end
+
 -- what every remark is about:  .on  its targets, or the range that it covers
 function Remark.targets(net)
   for _, mark in ipairs(net.remarks) do
+    if not has_place(mark) then
+      S.fail(mark.look.remark == 'face' and 'the %s  %s  has no corners, as in  \\face A, B, C'
+        or 'the %s  %s  is about nothing, as in  \\on A..C', mark.look.remark, mark.text)
+    end
     if mark.cell and mark.cell.area then
       targets(net, mark)
       covered(net, mark)

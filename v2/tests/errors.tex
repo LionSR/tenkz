@@ -83,4 +83,13 @@
 \tn[up={i,j,k}]{ A : mps & B : mps }  % up={i,j,k}: more names than open legs; there are 2
 \tn{ A \at (a,b) \for (a,b)={1,2} }    % (a,b) needs points with 2 coordinates, not 1,2
 \tn{ : face \face (1,1)..(3,1) }      % p..q in a \face are two opposite corners of a rectangle
+\tn{ A : label & B }                 % label needs a value: label=...
+\tn{ A & B \\ \wire A, B : start }    % start needs a value: start=...
+\tn{ A : region & B }                % the region A is about nothing, as in \on A..C
+\tn[lattice]{ x : brace \at (1,1) }  % the brace x is about nothing, as in \on A..C
+\tn{ A & B \\ f : face \on A }       % the face f has no corners, as in \face A, B, C
+\code{ : surface \at (1,1) }          % surface needs \face
+\tn{ X : matrix, pose=4 }            % X has no pose 4
+\tn[map=x]{ A }                      % map=x is no point, as in map={x+y,y}
+\tn{ A & B \\ x : remark=blob \on A } % there is no remark blob
 \end{document}

@@ -124,7 +124,7 @@ with layers some parts hang:
 A matrix that joins two rows is read along the upper one, from left to right: in `A & X) \\ \bar A &` the first index of
 $X$ is above, in `(X & A \\ & \bar A` the second. The pictures are $\sum_iA^iXA^{i\dagger}$ and $\sum_iA^{i\dagger}XA^i$.
 
-In a type `flow={left-up, down-right}` says which input belongs to which output, if not `down` to `up`;
+In a type `flow={left-up, down-right}` says which input belongs to which output; `flow` alone is `flow=down-up`;
 `transpose=coisometry` is the type of the transpose, if it is another one. `mark=right` draws a small corner inside a
 tensor on the side of this leg, which shows how it is turned:
 

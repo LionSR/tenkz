@@ -1,5 +1,6 @@
 -- A leg begins on the side of its tensor, wherever its wire goes, and the names of legs that end side by side
--- do not touch, nor do those of tensors.  The sizes of the texts are invented, so no TeX is needed.
+-- do not touch, nor do those of tensors;  flow  alone is  down-up .  The sizes of the texts are invented, so no
+-- TeX is needed.
 --   \tn{ T : gate, wide=2, down! & \\ & & A \\ \wire T.down, A.left }
 loadfile 'tex/tenkz2.lua' 'tex/tenkz2.lua'
 local N, Source, Picture = require_tenkz 'net', require_tenkz 'source', require_tenkz 'picture'
@@ -55,6 +56,13 @@ for _, text in ipairs {
     local on_side = math.abs(l.p[1] - n.x) < n.w / 2 + EPS and math.abs(l.p[2] - n.y) < n.h / 2 + EPS
     expect(on_side, text, ('the leg %s begins beside %s'):format(l.word, n.text))
   end end
+end
+
+-- ---------------------------------------------------------------- the way through an operator
+do
+  local text = '\\tn{ A : mpo, %s \\\\ B : mps }'
+  local alone, written = drawn(text:format 'flow'), drawn(text:format 'flow=down-up')
+  expect(alone == written, text:format 'flow', 'is not the same as flow=down-up')
 end
 
 print(table.concat(bad, '\n') .. (#bad > 0 and '\n' or '') .. ('legs: %d checks, %d wrong'):format(count, #bad))

@@ -372,6 +372,7 @@ local function axes(frame)
   for a, v in ipairs(S.list(opt.view or '')) do E[a] = Number.point(v) end
   if opt.map then
     local f = S.list(opt.map)
+    if #f ~= 2 then S.fail('map=%s  is no point, as in  map={x+y,y}', opt.map) end
     local function whole(x) return math.floor(x + EPS) end         -- what stands on a wire is no column
     frame.map = function(p)
       local env = { x = p[1], y = p[frame.V], z = p[frame.O],

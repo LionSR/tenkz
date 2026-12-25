@@ -53,9 +53,8 @@ local function rows_of_names(nodes, V, sizes)
       local m = not l.to and abs(l.dir[V]) > Space.EPS and sizes['S' .. (l.label or '')]
       if m then add('leg', n, l.dir[V] > 0, Space.place(l)[1], m) end
     end
-    if n.beside == 'above' or n.beside == 'below' then
-      add('tensor', n, n.beside == 'above', Space.middle(n)[1], sizes['T' .. n.text])
-    end
+    local m = (n.beside == 'above' or n.beside == 'below') and sizes['T' .. n.text]
+    if m then add('tensor', n, n.beside == 'above', Space.middle(n)[1], m) end
   end
   return rows
 end

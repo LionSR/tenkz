@@ -28,7 +28,8 @@ local Line = {}
 local EPS, abs = Space.EPS, math.abs
 
 -- the words that only lines know
-Line.WORDS = S.set 'over under alternate smooth bend paint start end > < /'
+Line.WORDS = S.set 'over under alternate smooth bend paint > < /'
+Line.WORDS.start, Line.WORDS['end'] = 'text', 'text'
 
 -- ---------------------------------------------------------------- stops
 -- The stops of a list of references.  Between two of them may stand  over  or  under ; a line

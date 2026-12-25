@@ -3,7 +3,8 @@ local S = require_tenkz 'syntax'
 local W = require_tenkz 'world'
 local Space = require_tenkz 'space'
 local N = require_tenkz 'net'
-W.word('controls', 'target', 'link', 'bit', 'noise')
+W.word('controls', 'target', 'link')
+W.text('bit', 'noise')
 
 -- ---------------------------------------------------------------- control lines
 -- A control joins the nearest gate of its time, a target first, else the one on the wires after

@@ -383,7 +383,10 @@ function Notes.write(pen)
   for _, n in ipairs(net.remarks) do
     if n.look.label == 'none' then n.text = '' end
     if n.look.remark == 'note' then pointing[#pointing + 1] = n
-    elseif not n.look.hidden then write[n.look.remark](pen, n) end
+    elseif not n.look.hidden then
+      local how = write[n.look.remark] or S.unknown('remark', n.look.remark, write)
+      how(pen, n)
+    end
   end
   for _, line in ipairs(net.drawn) do (line.acts and string_name or wire_name)(pen, line) end
   for _, n in ipairs(net.nodes) do

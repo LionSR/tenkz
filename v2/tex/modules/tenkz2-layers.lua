@@ -30,7 +30,8 @@ end
 
 -- the ways through an operator:  { from, to } .  On an upright wire a matrix is one.
 local function ways_through(n, outer)
-  if n.look.flow then return Cell.pairing('flow', n.look.flow) end
+  local flow = n.look.flow                         -- the word alone:  down-up
+  if flow then return Cell.pairing('flow', flow == true and 'down-up' or flow) end
   if outer.up and outer.down then return { { 'down', 'up' } } end
   if outer.left and outer.right then
     return outer.left.dir[3] > 0 and { { 'right', 'left' } } or { { 'left', 'right' } }

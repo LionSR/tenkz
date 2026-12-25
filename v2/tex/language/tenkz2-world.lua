@@ -172,13 +172,13 @@ local LOOK, NUMBER = {}, S.set 'wide tall'
 local TONE = S.set 'hollow pale strong full'       -- how much colour is in a thing
 local SHORT = S.set 'mid trace above below inside'
 W.PART, W.LOOK, W.NUMBER, W.SHORT, W.TONE = PART, LOOK, NUMBER, SHORT, TONE
--- A module adds words of its own, which are found in  look .
-function W.word(...) for _, k in ipairs { ... } do LOOK[k] = 'text' end end
--- the same for words whose value is a number
+-- A module adds words of its own, which are found in  look : words that may stand alone, words with a
+-- text and words with a number.
+function W.word(...) for _, k in ipairs { ... } do LOOK[k] = 'word' end end
+function W.text(...) for _, k in ipairs { ... } do LOOK[k] = 'text' end end
 function W.quantity(...) for _, k in ipairs { ... } do LOOK[k] = 'number' end end
-W.word('tint', 'shape', 'label', 'note', 'badge', 'name', 'auto', 'fan', 'coarse', 'lying', 'remark',
-  'transpose')
-W.word('reach', 'passes', 'hidden', 'bare', 'clear', 'legs', 'mark')
+W.word('auto', 'fan', 'lying', 'transpose', 'reach', 'passes', 'hidden', 'bare', 'clear')
+W.text('tint', 'shape', 'label', 'note', 'badge', 'name', 'coarse', 'remark', 'legs', 'mark')
 W.quantity('size', 'rotate', 'pad', 'extend', 'pose')
 local COLOURS = { 'red', 'blue', 'green', 'violet', 'orange' }
 -- a colour, or a number that chooses one:  tint=mod(x-y,3) ;  red!50  is mixed with white
@@ -209,7 +209,11 @@ local function unknown(w, n, o)
     SHORT, TONE, DIR, DIAGONAL, n.words or {})
 end
 
-local function number(k, v) return tonumber(v or '') or S.fail('%s=%s is not a number', k, v or '') end
+-- the value of a word of some kind
+local function value(kind, k, v)
+  if kind == 'number' then return tonumber(v or '') or S.fail('%s=%s is not a number', k, v or '') end
+  return v or kind == 'text' and S.fail('%s  needs a value:  %s=...', k, k) or true
+end
 
 -- Give the options to a thing:  .look[word]  .sty[part]  .asked  the legs that it names, and its numbers.
 -- own : the options stand at the thing itself, not in its type, so a leg with a style is asked for.
@@ -230,16 +234,15 @@ function W.apply(w, n, list, own)
     if way and (own or count or not o.style) then
       n.asked[#n.asked + 1] = { dir = k, value = v, inside = inside, style = style }
     elseif way then -- the style of a leg the tensor may have, kept in n.sty
-    elseif mine then n.look[k] = v or true
-    elseif NUMBER[k] then n[k] = number(k, v)
+    elseif mine then n.look[k] = value(mine, k, v)
+    elseif NUMBER[k] then n[k] = value('number', k, v)
     elseif k == 'mid' then n.tall = 2; n.centred = true
     elseif k == 'trace' then n.trace = true
     elseif not v and SHORT[k] then n.look.label = k       -- short for label=above
     elseif not v and TONE[k] and not n.untyped then n.look.tone = k
-    elseif LOOK[k] == 'number' then n.look[k] = number(k, v)
-    elseif LOOK[k] then if v or not o.style then n.look[k] = v or true end
-    elseif PART[k] then if v then n.sty[k] = chain(n.sty[k], v) end
     elseif not v and w.types[k] and not n.untyped then -- read before
+    elseif LOOK[k] then if v or not o.style then n.look[k] = value(LOOK[k], k, v) end
+    elseif PART[k] then if v then n.sty[k] = chain(n.sty[k], v) end
     elseif not v and w.shapes[k] then n.look.shape = k
     elseif not v and (w.colours[k] or k:find('!')) then n.look.tint = k
     elseif not w.is_tikz(k) then unknown(w, n, o)

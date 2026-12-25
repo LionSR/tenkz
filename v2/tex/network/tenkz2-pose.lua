@@ -19,7 +19,9 @@ end
 -- The poses that a cell allows: the one of  pose=2 , or those with the most of the legs it names.
 -- Two that are the same, as  out  and  right  may be, count once.
 local function allowed_poses(n)
-  if n.look.pose then return { n.look.pose } end
+  if n.look.pose then
+    return { n.poses[n.look.pose] and n.look.pose or S.fail('%s  has no pose  %g', n.text, n.look.pose) }
+  end
   local best, most, seen = {}, 0, {}
   for pose = 1, n.type.poses do
     local has, count, words = {}, 0, {}

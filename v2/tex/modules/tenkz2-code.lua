@@ -12,7 +12,8 @@ local W = require_tenkz 'world'
 local N = require_tenkz 'net'
 require_tenkz 'tiling'
 local Q = {}
-W.word('checks', 'letters')
+W.word 'letters'
+W.text 'checks'
 W.quantity 'least'
 
 -- checks={X,Z}  is two checks,  checks=XZZX  one with a letter for each corner
