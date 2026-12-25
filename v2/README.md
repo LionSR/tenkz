@@ -376,7 +376,7 @@ A remark is a text, the thing it is about, and perhaps a side. The compiler find
 | `"text" : region \on A..C` | a coloured background; also `\face A, B, C` for a polygon |
 | `: region \past A`, `\future A` | the light cone of `A`: what it depends on, what depends on it |
 | `"text" : brace \on A..C`, `: span` | a brace, a double arrow |
-| `D : cut \on A.right`, `: arrow \on (1,2)..(4,2)` | a line across the wires, an arrow |
+| `D : cut \on A.right`, `: arrow \on (1,2)..(4,2)` | a line across the wires, an arrow; `left` or `right` puts the name of an upright arrow beside its middle |
 | `1 : badge \on A` | a small number |
 | `: paint, red \on A..C`, `: band, blue \on A..C` | other colours for what is there, a wide line behind it |
 | `: band \on A--B--C` | the same along a way, from tensor to tensor or from point to point; a text stands at its end |

@@ -154,7 +154,12 @@ local function line(pen, n)
   for _, s in ipairs(arrow and { { a, b } } or G.segment_outside(a, b, pen.names, M.text.air / 2)) do
     pen:line(line_style(pen, n), G.polyline(s))
   end
-  local p = (a[2] > b[2]) == up and a or b         -- the text stands at one end, or along the line
+  local side = Pen.side(n.look.label or 'below')
+  if arrow and not wide and side[1] ~= 0 and side[2] == 0 then
+    local middle = { (a[1] + b[1]) / 2, (a[2] + b[2]) / 2 }
+    return beside(pen, middle, side, n.text, { style = text_style(n) })
+  end
+  local p = (a[2] > b[2]) == up and a or b         -- the text stands at an end, or along the line
   if wide then p = { (a[1] + b[1]) / 2, a[2] } end
   pen:text(p, up and SIDE.above or SIDE.below, n.text, { style = text_style(n) })
 end

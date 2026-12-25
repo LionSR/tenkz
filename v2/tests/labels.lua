@@ -13,7 +13,7 @@ local LABELS = {
 }
 local world = require_tenkz 'declare'.world ''
 
--- the code of a picture, and the tensor in it
+-- the code of a picture, and the tensor in it with this label, if there is one
 local function drawn(text, label)
   local p = Picture.new(N.elaborate(Source.pictures_in(Source.formula(world, text))[1]))
   for i, t in ipairs(p.texts) do
@@ -21,6 +21,7 @@ local function drawn(text, label)
   end
   local code = p:code()
   for _, n in ipairs(p.net.nodes) do if n.text == label[1] then return code, n end end
+  return code
 end
 
 local function tensor(shape, label)
@@ -71,6 +72,16 @@ for _, label in ipairs(LABELS) do
   for _, ends in ipairs { '(2,.4)..(2,1.6)', '(.5,1)..(3.5,1)', '(1.5,.5)..(2.5,1.5)' } do
     count = count + 1
     if not is_spared(label, ends) then bad[#bad + 1] = ('the cut  %s  runs over  %s'):format(ends, label[1]) end
+  end
+end
+-- a name on the left or right of an upright arrow stands beside its middle
+for _, side in ipairs { 'left', 'right' } do
+  local code = drawn('\\tn[lattice]{ N : arrow, ' .. side .. ' \\on (1,1)..(1,5) }', { 'N', .8, .7, 0 })
+  local x, y1, y2 = code:match '\\tnline%b[]{%(([-.%d]+),([-.%d]+)%)%-%-%([-.%d]+,([-.%d]+)%)}'
+  local tx, ty = code:match '\\tntext%[[^]]*%]{([-.%d]+)}{([-.%d]+)}'
+  count = count + 1
+  if (tonumber(tx) < tonumber(x)) ~= (side == 'left') or math.abs(ty - (y1 + y2) / 2) > .5 then
+    bad[#bad + 1] = 'the name on the ' .. side .. ' of an arrow is not beside its middle'
   end
 end
 local function box(n) return { n.x - n.w / 2, n.y - n.h / 2, n.x + n.w / 2, n.y + n.h / 2 } end
