@@ -5,7 +5,8 @@ those that it inputs, so far as they are among the paths.
 
 A label  eq:...  in a  tnmath  is an equation of the text, which both can cite.  Any other label is a letter that is
 known only in the formulas of its  tntensors ,  \tninline  among them.  Within another one a  tnmath  would take a
-page too many, and every later formula of its  tntensors  would be a wrong one.
+page too many, and every later formula of its  tntensors  would be a wrong one.  Outside of both nothing reads a
+picture, and TeX stops at its first word.
 """
 import bisect
 import itertools
@@ -22,6 +23,8 @@ BRACED = r"(?:[^{}\\]|\\.)*"
 for _ in range(9):                                                             # braces within braces
     BRACED = rf"(?:[^{{}}\\]|\\.|\{{{BRACED}\}})*"
 FORMULA = re.compile(rf"\\begin\{{tnmath\}}(.*?)\\end\{{tnmath\}}|\\tninline\s*\{{({BRACED})\}}", re.S)
+DECLARED = re.compile(r"\\begin\{tntensors\}.*?\\end\{tntensors\}", re.S)
+PICTURE = re.compile(r"\\(?:tn|braid|circuit|code|diagram|gates|graph|tree|zx)(?![a-zA-Z])\s*[\[{]")
 LABEL = re.compile(r"\\label\s*\{([^}]*)\}")
 CITED = re.compile(r"\\(eq|c|C)?ref\s*\{([^}]*)\}")
 
@@ -55,6 +58,11 @@ class Sources:
             yield line[done:] + "\n", place
 
 
+def blank(m):
+    """The same number of characters in the same lines, with nothing in them"""
+    return re.sub(r"[^\n]", " ", m[0])
+
+
 def labels(text):
     """The labels that a text sets:  (offset, label)"""
     return [(m.start(1), m[1]) for m in LABEL.finditer(text)]
@@ -75,7 +83,7 @@ def letters(find, formulas):
 
 def remarks(text):
     """What is wrong in a document:  (offset, message)"""
-    around = FORMULA.sub(lambda m: re.sub(r"[^\n]", " ", m[0]), text)
+    around = FORMULA.sub(blank, text)
     known, start = {}, 0
     for scope in TENSORS.split(text):
         formulas = [(start + m.start(m.lastindex), m[m.lastindex]) for m in FORMULA.finditer(scope)]
@@ -87,6 +95,7 @@ def remarks(text):
                     for label, at in own.items() if label not in cited)
         known |= own
         start += len(scope)
+    yield from ((m.start(), "a picture outside of a tnmath") for m in PICTURE.finditer(DECLARED.sub(blank, around)))
     of_the_text = {label for _, label in labels(around)}
     yield from ((at, f"the text cites {label}, a letter within a tnmath: call it eq:{label}")
                 for at, label in citations(around) if label in known and label not in of_the_text)
