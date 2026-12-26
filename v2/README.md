@@ -110,7 +110,8 @@ and `texlua tex/tn.lua check --strict FILE` fails:
 * a row with a leg at one end only stays open in a picture with `trace`;
 * a dot with one leg before it and one behind it is only a piece of wire; `up` or `down` behind it gives it a third;
 * a name without a declaration, beside the same letter with another index that has one: `C_y` beside `C_x`;
-* a ket above a bra and joined to it is a number; `: up` and `: down` behind them make it an operator.
+* a ket above a bra and joined to it is a number; `: up` and `: down` behind them make it an operator;
+* an `\oplus` to which no control is joined is the gate $X$; with `link=none` behind it that is meant.
 
 An operator is read as it is drawn, with its output above and its input below: two gates `u \\ v` are the
 product $uv$. `\bar u` is the complex conjugate and nothing else; the mirror image of `u` is `u^\dagger`. In a picture
@@ -468,7 +469,8 @@ How an operator is read between a ket and a bra, and what `\bar U` means, is in 
 ```
 
 A wire runs from the first cell to the last, starts at a ket and ends at a bra or a `right=none`; after a
-`\meter` it is classical. `\bullet` and `\circ` join the nearest gate of their column, `\oplus` first, or `\ominus`, which subtracts;
+`\meter` it is classical. `\bullet` and `\circ` join the nearest gate of their column, `\oplus` first, or `\ominus`, which subtracts.
+Of two gates that are as near they take the one that has no control yet, else the one below;
 `\times` joins the other `\times`; two `\bullet` join each other. `link=2` names a gate two rows below,
 `link=none` none. `U : tall=2` covers two wires, `left=/n` draws a bundle, `t : cut \on (3.5,1)..(3.5,3)`
 a slice through three wires, `q_1 : qubit` names a wire, and at `: none` there is none.

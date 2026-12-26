@@ -73,6 +73,19 @@ local function vectors_in_a_column(net, say)
   end end
 end
 
+local function is_joined(n)
+  for _, l in ipairs(n.legs) do if l.link then return true end end
+end
+
+-- A circle with a cross is one half of a controlled gate, and without a line to its control it is an  X .
+local function targets_without_control(net, say)
+  for _, n in ipairs(net.nodes) do
+    if n.look.target and n.look.link ~= 'none' and not is_joined(n) then
+      say('%s  has no control at its time;  link=none  behind it says that it needs none', n.text)
+    end
+  end
+end
+
 -- the doubts about a network, in no order that means something, each once
 function Doubt.about(net)
   local out, seen = {}, {}
@@ -86,6 +99,7 @@ function Doubt.about(net)
   forgotten_names(net, say)
   half_closed(net, say)
   vectors_in_a_column(net, say)
+  targets_without_control(net, say)
   return out
 end
 
