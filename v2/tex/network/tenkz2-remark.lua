@@ -145,6 +145,18 @@ local function targets(net, mark)
   mark.lo, mark.hi = all.lo, all.hi
 end
 
+-- A band and an arrow run from one end to another.  Only a stretch of a longer way may be of no length.
+local RUNS = S.set 'band arrow'
+local function goes_somewhere(mark)
+  for i, b in ipairs(mark.boxes) do
+    local t, behind = mark.on[i], mark.on[i + 1]
+    local stretch = t.goes_on or behind and behind.goes_on
+    if not stretch and not t.leg and Space.same(b.lo, b.hi) then
+      S.fail('the %s needs two ends, as in  \\on A..C', mark.look.remark)
+    end
+  end
+end
+
 -- What a remark covers: the tensors in its boxes, the wires it names and those between two of
 -- its tensors.
 local function covered(net, mark)
@@ -188,6 +200,7 @@ function Remark.targets(net)
     end
     if mark.cell and mark.cell.area then
       targets(net, mark)
+      if RUNS[mark.look.remark] then goes_somewhere(mark) end
       covered(net, mark)
     elseif mark.cell and mark.cell.site then mark.on = { Refer.target(net, mark.cell.site) } end
   end

@@ -265,12 +265,21 @@ local function through_sites(stops)
   return out
 end
 
+-- A line from a point back to the same point is nothing; at a tensor it is a loop.
+local function goes_nowhere(stops)
+  for _, t in ipairs(stops) do
+    if t.node or not Space.same(t.p, stops[1].p) then return false end
+  end
+  return true
+end
+
 local function draw(net, line, bundles)
   read(net, Line.new(net, line))
   line.stops = Line.stops(net, line.path, Line.pass_of(line))
   if net.opt.map and not line.look.smooth then line.stops = through_sites(line.stops) end
   if line.look.shape == 'ellipse' then around_ellipse(net, line) end
   if #line.stops < 2 then S.fail('a wire needs two ends') end
+  if goes_nowhere(line.stops) then S.fail('a wire from a point to the same point needs a tensor there') end
   for i, c in ipairs(line.stops) do if c.node then Line.anchor(net, line.stops, i) end end
   Line.thread(net, line)
   write_ends(line)
