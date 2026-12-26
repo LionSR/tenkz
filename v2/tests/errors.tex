@@ -60,6 +60,10 @@
 \tn{A : dashed, line width=1pt, draw=teal, opacity=.5, rounded corners, red!50}
 \tn{A : red!50 & \bullet : red!50 & B : bond[->, teal], label[scale=.8]=below}
 \tn[trace=up]{ A }                    % the option trace of a picture has no value up
+\tn[trace=yo]{ A }                    % trace=yo: there is no axis o
+\tn[trace=y_3]{ \rho : gate, wide=2 }  % trace=y_3: column 3 has no two open ends
+\tn[trace={x_1, y_1}]{ \rho : gate }    % trace=x_1: row 1 has no two open ends
+\braid[trace=y_1]{ s_1 s_2 }          % trace=y_1: only the last strands of a braid can be closed, like trace=y_3
 \tn[closed=3]{ A }                    % the option closed of a picture has no value 3
 \tn{ A : rotate=left }                 % rotate=left is not a number
 \tn{ \pair B \at (1,1) }             % only options stand between a word and \at: B
@@ -71,7 +75,21 @@
 \tn{ T & A & B \\ \wire T.up_1, A.up_1 \\ \wire T.up_1, B.up }  % the leg T.up_1 has a wire
 \tn{ A & B \\ \circ : end \at A--B }  % \circ: end has one leg, but the wire A--B goes on
 \tn{ A & B & C \\ \wire A--B, C }    % C is no wire; A--B, B--C are two, and A, B, C is one
+\tn{ A & B \\ \wire (1,2), A--B }     % (1,2) is no wire; A--B, B--C are two, and A, B, C is one
+\tn{ A & B \\ \wire A, A+(1--2,1) }   % there is no tensor A+(1--2,1)
 \tn{ A : copy=2 }                    % copy says what a thing is and has no value: copy=2
 \code{ : check \face (2,3)..(3,4) }  % there are no qubits at the corners of : check
 \tn{ A & B : up={i,j} }              % up={i,j} of B: more names than legs; up*2 makes as many legs, and up=ij is one name
+\tn[up={i,j,k}]{ A : mps & B : mps }  % up={i,j,k}: more names than open legs; there are 2
+\tn{ A \at (a,b) \for (a,b)={1,2} }    % (a,b) needs points with 2 coordinates, not 1,2
+\tn{ : face \face (1,1)..(3,1) }      % p..q in a \face are two opposite corners of a rectangle
+\tn{ A : label & B }                 % label needs a value: label=...
+\tn{ A & B \\ \wire A, B : start }    % start needs a value: start=...
+\tn{ A : region & B }                % the region A is about nothing, as in \on A..C
+\tn[lattice]{ x : brace \at (1,1) }  % the brace x is about nothing, as in \on A..C
+\tn{ A & B \\ f : face \on A }       % the face f has no corners, as in \face A, B, C
+\code{ : surface \at (1,1) }          % surface needs \face
+\tn{ X : matrix, pose=4 }            % X has no pose 4
+\tn[map=x]{ A }                      % map=x is no point, as in map={x+y,y}
+\tn{ A & B \\ x : remark=blob \on A } % there is no remark blob
 \end{document}

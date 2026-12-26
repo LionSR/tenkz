@@ -16,7 +16,7 @@ local Options = {}
 
 -- The words and the pattern of their values.  The numbers of a theme and the sides, with the labels of the
 -- open legs there, are options too.
-local AXES = '^[xyz]+$'
+local AXES = '^[xyz]'                              -- and what lines there, see  net
 local PICTURE = { plane = '^xy$', empty = '^wire$', closed = '^$', change = '^none$',
                   trace = AXES, periodic = AXES }
 local FREE = 'type shape scope axis view map time draw theme title caption let coarse legs bits'

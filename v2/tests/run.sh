@@ -31,8 +31,12 @@ job style   python3 tests/style.py
 job plain   python3 tests/plain.py
 job names   python3 tests/names.py
 job words   texlua tests/words.lua
+job told    texlua tests/told.lua
 job labels  texlua tests/labels.lua
+job legs    texlua tests/legs.lua
+job order   texlua tests/order.lua
 job declared python3 tests/declared.py
+job poses   texlua tests/poses.lua
 job angles  texlua tests/angles.lua
 job networks texlua tests/networks.lua
 job grammar python3 tests/grammar.py
@@ -46,6 +50,7 @@ for k in 1 2 3; do
   job "whole-$k" texlua tests/whole.lua $k 3
 done
 job module  tests/module.sh
+job blueprint tests/blueprint.sh
 job tikz    tests/tikz.sh
 job warnings tests/warnings.sh
 job time    python3 tests/time.py

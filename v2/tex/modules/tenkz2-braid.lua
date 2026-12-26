@@ -15,8 +15,10 @@
 --            .first .last              its strands
 --            .begins .ends             they begin or end here
 local S = require_tenkz 'syntax'
+local W = require_tenkz 'world'
 local Language = require_tenkz 'language'
 local Cell = require_tenkz 'cell'
+local Number = require_tenkz 'number'
 
 local LETTERS = {
   s = { cell = '\\times : over', inverse = '\\times : under', wide = 2 },
@@ -31,7 +33,7 @@ local function letter_of(world, x)
   local parts = S.divide(S.unbrace(x.name), ':')
   local text, mods = S.trim(parts[1]), table.concat(parts, ',', 2)
   if x.sup then text = text .. '^{' .. x.sup .. '}' end
-  local declared = S.named(world.names[''], text)
+  local declared = W.named(world, '', text)
   local wide = Cell.said({ world = world, scope = '' }, { text = text, mods = S.options(mods) }).wide
     or declared and 1 or 2
   if not declared then mods = 'gate, wide=' .. wide .. ', ' .. mods end
@@ -126,12 +128,29 @@ local function cells(row, there, count)
   return table.concat(out, ' & ')
 end
 
--- the strands closed around the right side, one loop in the other
-local function close(rows, count)
-  local back = (' & |'):rep(count)
-  for i, row in ipairs(rows) do rows[i] = row .. back end
-  table.insert(rows, 1, '\\cap : wide=' .. 2 * count .. (' &'):rep(2 * count - 1))
-  rows[#rows + 1] = '\\cup : wide=' .. 2 * count .. (' &'):rep(2 * count - 1)
+-- the first strand that  trace  closes:  trace  closes all,  trace=y_{2,3}  the second and the third of three
+local function first_closed(trace, count)
+  local axis, _, which = S.leg(trace == true and 'y' or trace)
+  if not which then return 1 end
+  local list = Number.values(which)
+  table.sort(list)
+  for i, k in ipairs(list) do
+    if axis ~= 'y' or k ~= count - #list + i then
+      S.fail('trace=%s:  only the last strands of a braid can be closed, like  trace=y_%d', trace, count)
+    end
+  end
+  return list[1]
+end
+
+-- the strands from the first one on closed around the right side, one loop in the other
+local function close(rows, first, count)
+  local n = count - first + 1
+  for i, row in ipairs(rows) do rows[i] = row .. (' & |'):rep(n) end
+  local function turn(word)
+    return ('| & '):rep(first - 1) .. word .. ' : wide=' .. 2 * n .. (' &'):rep(2 * n - 1)
+  end
+  table.insert(rows, 1, turn '\\cap')
+  rows[#rows + 1] = turn '\\cup'
 end
 
 -- strands=4 , or their looks at the upper end:  strands={red,,blue}
@@ -152,6 +171,6 @@ Language.reader('braid', 'strands trace time', function(lines, given, world)
     out = { table.concat(out, ' & ') }
   end
   for _, row in ipairs(rows) do out[#out + 1] = cells(row, there, count) end
-  if given.trace then close(out, count) end
+  if given.trace then close(out, first_closed(given.trace, count), count) end
   return out
 end)

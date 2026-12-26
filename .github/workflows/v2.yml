@@ -41,6 +41,13 @@ jobs:
     container: ${{ matrix.image }}
     steps:
       - uses: actions/checkout@v6
+      # tests/blueprint.sh sets the web version of a blueprint where it finds plasTeX.
+      - name: Install plasTeX
+        if: matrix.texlive == 'latest'
+        run: |
+          apt-get update
+          apt-get install --yes --no-install-recommends poppler-utils python3-pip
+          python3 -m pip install --break-system-packages plasTeX==3.1
       - name: Run every check
         run: v2/tests/run.sh
 

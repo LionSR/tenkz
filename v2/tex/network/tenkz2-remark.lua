@@ -84,7 +84,9 @@ end
 -- the corners of a face, the tensors that stand there and the middle of them all
 local function corners(net, mark, period)
   mark.corners, mark.at, mark.aim = {}, {}, { 0, 0, 0 }
-  local stops = Refer.stops(net, mark.cell.corners)
+  local list = mark.cell.corners
+  local stops = Refer.stops(net, list)
+  if #list == 1 and #stops < 4 then S.fail('p..q  in a \\face are two opposite corners of a rectangle') end
   mark.round = mark.look.shape == 'ellipse'
   if mark.round then stops = Refer.ellipse(net, stops) end
   for i, t in ipairs(stops) do
@@ -116,7 +118,7 @@ end
 local function stretches(area)
   local out = {}
   for _, part in ipairs(area) do
-    local stops = #part == 1 and type(part[1]) == 'string' and S.split(part[1], '--') or {}
+    local stops = #part == 1 and type(part[1]) == 'string' and S.divide(part[1], '--') or {}
     for i = 2, #stops do
       out[#out + 1] = { S.trim(stops[i - 1]) .. '--' .. S.trim(stops[i]), goes_on = i > 2 }
     end
@@ -169,9 +171,21 @@ function Remark.faces(net)
   end
 end
 
+-- A text, a note and a small number may stand at a point, a face has corners, all others are  \on  something.
+local AT_A_POINT = S.set 'text note badge'
+local function has_place(mark)
+  local kind, cell = mark.look.remark, mark.cell or {}
+  if kind == 'face' then return mark.corners end
+  return mark.boxes or mark.corners or cell.area or cell.site and AT_A_POINT[kind]
+end
+
 -- what every remark is about:  .on  its targets, or the range that it covers
 function Remark.targets(net)
   for _, mark in ipairs(net.remarks) do
+    if not has_place(mark) then
+      S.fail(mark.look.remark == 'face' and 'the %s  %s  has no corners, as in  \\face A, B, C'
+        or 'the %s  %s  is about nothing, as in  \\on A..C', mark.look.remark, mark.text)
+    end
     if mark.cell and mark.cell.area then
       targets(net, mark)
       covered(net, mark)

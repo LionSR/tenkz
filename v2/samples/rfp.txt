@@ -22,7 +22,7 @@
 \diagram{ \tn{ \mathcal K & \mathcal K } & \tn{ \mathcal K & \mathcal K & \mathcal K } \\ \mathcal T \wire (1,1), (2,1) \\ \mathcal S \wire (2,1), (1,1) }
 ## 1606.00608 | The two channels of a pure state: a site is added and turned, or turned and traced out
 \mathcal T(X) = \tn[upward]{ U : gate, wide=2 & \\ X : gate & e : state \\ & \bar e : state \\ U^\dagger : gate, wide=2 & } \qquad
-\mathcal S(Y) = \tn[upward]{ & \cap & \\ U^\dagger : gate, wide=2 & & \\ Y : gate, wide=2 & & \\ U : gate, wide=2 & & \\ & \cup & }
+\mathcal S(Y) = \tn[upward, trace=y_2]{ U^\dagger : gate, wide=2 & \\ Y : gate, wide=2 & \\ U : gate, wide=2 & }
 ## 1606.00608 | The structure of a fixed point: a sum of products, up to an isometry
 \tn{ \mathcal K } = \bigoplus_k \; \tn{ U^\dagger & \\ l_k & r_k \\ U & } \qquad \eta_{k,h} = \tn{ r_h & l_k } \ge 0
 ## 1606.00608 | The channels act in the middle: a pair of factors is traced out, others are prepared

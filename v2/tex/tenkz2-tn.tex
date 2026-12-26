@@ -1,22 +1,22 @@
 % tenkz2, tensor networks: types of tensors and layouts of lattices.
 
-%   flow  an operator: between a ket and a bra it acts from the ket to the bra;  flow={left-up, down-right}
-%         says from which leg to which, if not from  down  to  up
+%   flow  which input of an operator belongs to which output, if not  down  to  up :  flow={left-up, down-right}
 %   mark  a small corner inside the tensor on the side of one of its legs, which shows how it is turned
 \tntype{mps}        {left, right, up|down}          [tint=blue]
-\tntype{mpo}        {left, right, up|back, down|front}[tint=green, flow]
-\tntype{gate}       {up|back, down|front}           [tint=orange, shape=box, flow]
+\tntype{mpo}        {left, right, up|back, down|front}[tint=green]
+\tntype{gate}       {up|back, down|front}           [tint=orange, shape=box]
 %   a gate on two neighbours in a wall of bricks, which stands on its corner
 \tntype{brick}      {left, down, up, right}         [tint=green, shape=box, flow={left-up, down-right}]
 \tntype{state}      {up|down}                       [tint=blue, shape=box]
 %   maps between several sites and one site of a coarser lattice: a leg for every column, or row,
-%   that it covers, and one on the other side
-\tntype{isometry}   {up|back, down|front!}          [tint=red, shape=taper-down, wide=2, flow]
-\tntype{coisometry} {up|back!, down|front}          [tint=red, shape=taper-up, wide=2, flow]
-\tntype{fuse}       {left, right!}                  [tint=violet, shape=box, tall=2]
-\tntype{split}      {left!, right}                  [tint=violet, shape=box, tall=2]
-\tntype{vertex}     {up, down!}                     [tint=gray, fan, wide=2, flow]
-\tntype{covertex}   {up!, down}                     [tint=gray, fan, wide=2, flow]
+%   that it covers, and one on the other side;  transpose=coisometry  is the type of  W^\dagger  if only  W
+%   is declared
+\tntype{isometry}   {up|back, down|front!}          [tint=red, shape=taper-down, wide=2, transpose=coisometry]
+\tntype{coisometry} {up|back!, down|front}          [tint=red, shape=taper-up, wide=2, transpose=isometry]
+\tntype{fuse}       {left, right!}                  [tint=violet, shape=box, tall=2, transpose=split]
+\tntype{split}      {left!, right}                  [tint=violet, shape=box, tall=2, transpose=fuse]
+\tntype{vertex}     {up, down!}                     [tint=gray, fan, wide=2, transpose=covertex]
+\tntype{covertex}   {up!, down}                     [tint=gray, fan, wide=2, transpose=vertex]
 %   what stands on the wires that a string crosses
 \tntype{bead}       {}                              [shape=bead]
 % in the plane, seen from above or in perspective

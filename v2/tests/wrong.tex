@@ -37,10 +37,10 @@
 % what a line over a tensor does is not said by any equation
 \begin{tnproof} \tn{ A & B \\ a : over \along (.5,1), (2.5,1) } \by{isotopy} \tn{ A & B } \end{tnproof}
 % an isometry has an inverse on one side only, whichever of the two is drawn on top
-\tndeclare{W}{isometry}\tndeclare{\bar W}{coisometry}
-\begin{align} \tn{ \bar W & \\ W & } &= \tn{ | } \label{isometry} \end{align}
-\begin{tnproof} \tn{ W & \\ \bar W & } \by{\eqref{isometry}} \tn{ | & | } \end{tnproof}
-\begin{tnproof} \tn{ \bar W : isometry & \\ W : coisometry & } \by{\eqref{isometry}} \tn{ | } \end{tnproof}
+\tndeclare{W}{isometry}
+\begin{align} \tn{ W^\dagger & \\ W & } &= \tn{ | } \label{isometry} \end{align}
+\begin{tnproof} \tn{ W & \\ W^\dagger & } \by{\eqref{isometry}} \tn{ | & | } \end{tnproof}
+\begin{tnproof} \tn{ W^\dagger : isometry & \\ W : coisometry & } \by{\eqref{isometry}} \tn{ | } \end{tnproof}
 % sums of pictures with factors
 \tndeclare{C,D}{mps}\tnvar{s,t}
 \begin{align}
@@ -84,4 +84,12 @@
 \end{equation}
 \begin{tnproof} \tn{F} \by{\eqref{entries}} 0 \end{tnproof}
 \begin{align} \tn{E} &\by{\eqref{entries}} \tn{L} \\ \tn{H} &\by{\eqref{entries}} \tn{K} \end{align}
+% an operator on a cup is read as it is drawn, and a bar alone is no mirror image
+\tndeclare{e,f}{gate}
+\begin{tnproof} \tn{ e & f \\ \cup & } \by{} \tn{ e & | \\ f & | \\ \cup & } \end{tnproof}
+\begin{tnproof} \tn{ e \\ \bar f } \by{} \tn{ e \\ f^\dagger } \end{tnproof}
+\begin{tnproof} \tn{ A : mps \\ e \\ f \\ \bar A : mps } \by{} \tn{ A : mps \\ f \\ e \\ \bar A : mps } \end{tnproof}
+% a gate that is unitary towards the right need not be so towards the left
+\begin{align} \tn[diagonal]{ U : brick & \urcorner \\ \llcorner & \bar U : brick } &= \tn[diagonal]{ : wires={left-down, up-right} } \label{space} \end{align}
+\begin{tnproof}[diagonal] \tn{ \bar U : brick & \urcorner \\ \llcorner & U : brick } \by{\eqref{space}} \tn{ : wires={left-down, up-right} } \end{tnproof}
 \end{document}

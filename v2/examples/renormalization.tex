@@ -4,8 +4,7 @@
 \documentclass{article}
 \usepackage{tnexample}
 \tndeclare{A,B}{mps}\tndeclare{M}{mpo}
-\tndeclare{U,w}{isometry}\tndeclare{\bar U,\bar w}{coisometry}
-\tndeclare{u,\bar u}{gate, wide=2, green}
+\tndeclare{U,w}{isometry}\tndeclare{u}{gate, wide=2, green}
 \tndeclare{T}{site}\tndeclare{C}{corner}\tndeclare{E}{edge}
 \tndeclare{S_1,S_2,S_3,S_4}{half}
 \begin{document}
@@ -16,12 +15,12 @@
 \textbf{A fixed point: two sites are one site and an isometry}
 \begin{align}
   \tn{ A & A } &= \tn{ U & \\ \coarse{2} A } \label{eq:fix} \\
-  \tn{ \bar U & \\ U & } &= \tn{ | } \label{eq:iso}
+  \tn{ U^\dagger & \\ U & } &= \tn{ | } \label{eq:iso}
 \end{align}
 Its transfer matrix is a projector:
 \begin{tnproof}
   \tn{ \bar A & \bar A \\ A & A }
-  \by{\eqref{eq:fix}, twice} \tn{ \coarse{2} \bar A \\ \bar U & \\ U & \\ \coarse{2} A }
+  \by{\eqref{eq:fix}, twice} \tn{ \coarse{2} \bar A \\ U^\dagger & \\ U & \\ \coarse{2} A }
   \by{\eqref{eq:iso}}        \tn{ \bar A \\ A }
 \end{tnproof}
 \hrule\vskip 7pt
@@ -40,12 +39,12 @@ Its transfer matrix is a projector:
 
 \textbf{A layer of a MERA is an isometry}
 \begin{align}
-  \tn{ \bar u & \\ u & } &= \tn{ | & | } \label{eq:u} \\
-  \tn{ \bar w & \\ w & } &= \tn{ | } \label{eq:w}
+  \tn{ u^\dagger & \\ u & } &= \tn{ | & | } \label{eq:u} \\
+  \tn{ w^\dagger & \\ w & } &= \tn{ | } \label{eq:w}
 \end{align}
 \begin{tnproof}
-  \tn[gap=.6]{ \bar w & & \bar w & \\ | & \bar u & & | \\ | & u & & | \\ w & & w & }
-  \by{\eqref{eq:u}} \tn[gap=.6]{ \bar w & & \bar w & \\ w & & w & }
+  \tn[gap=.6]{ w^\dagger & & w^\dagger & \\ | & u^\dagger & & | \\ | & u & & | \\ w & & w & }
+  \by{\eqref{eq:u}} \tn[gap=.6]{ w^\dagger & & w^\dagger & \\ w & & w & }
   \by{\eqref{eq:w}} \tn{ | & | }
 \end{tnproof}
 \hrule\vskip 7pt
@@ -63,11 +62,11 @@ Its transfer matrix is a projector:
   : half, dot \at (2*x-1,2*y), (2*x,2*y-1) \for x=1..4, y=1..4 \where mod(x+y,2)=1 }
 \end{example}
 \begin{example}{HOTRG: two rows become one}
-\tn{ V : split & M & \bar V : fuse \\ & M & } = \tn{ \coarse{1x2} M' }
+\tn{ V : split & M & V^\dagger \\ & M & } = \tn{ \coarse{1x2} M' }
 \end{example}
 \begin{example}{CTMRG: the environment absorbs a column, projectors truncate its bonds}
 \tn[lattice]{ : region \on (1,1)..(2,3) \\ C & E & E & C \\ E & T & T & E \\ C & E & E & C } \to
-\tn[lattice]{ C & E \\ w & \\ \bar w & \\ E & T \\ w & \\ \bar w & \\ C & E }
+\tn[lattice]{ C & E \\ w & \\ w^\dagger & \\ E & T \\ w & \\ w^\dagger & \\ C & E }
 = \tn[lattice]{ C' : corner, right \\ E' : edge, right \\ C' : corner, right }
 \end{example}
 \end{document}

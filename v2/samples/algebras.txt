@@ -36,7 +36,7 @@
 ## 2203.12563 (5) | The F symbol relates two ways to split one string into three
 \tn[bond[red]]{ & \nu : split, right={a,b} \\ \mu : split, left=e, right=d & \\ & - : right=c } = \sum_{f\chi\eta} \bigl(F^{abc}_e\bigr)^{d\mu\nu}_{f\chi\eta}\; \tn[bond[red]]{ \eta : split, left=e, right={a,f} & - \\ & \chi : split, right={b,c} \\ & }
 ## 2203.12563 (16) | A symmetry acts on a state: the block g x is all that is left of the product
-\tn[bond[red]]{ O_g & \\ A_x : bond[ink] & } = \tn[bond[red]]{ V : fuse, left={g,x}, left_2[ink], right[ink] & A_{gx} : mps, mid, bond[ink] & \bar V : split, left[ink], right={g,x}, right_2[ink] \\ & & }
+\tn[bond[red]]{ O_g & \\ A_x : bond[ink] & } = \tn[bond[red]]{ V : fuse, left={g,x}, left_2[ink], right[ink] & A_{gx} : mps, mid, bond[ink] & V^\dagger : split, left[ink], right={g,x}, right_2[ink] \\ & & }
 ## 2203.12563 (17) | The L symbol: two symmetries act one after the other, or fused into one
 \tn[bond[red]]{ - : left=g & V : fuse, left_2[ink], right[ink]=ghx \\ V : fuse, left={h,x}, left_2[ink], right[ink] & \\ & } = L^x_{g,h}\; \tn[bond[red]]{ W : fuse, left={g,h} & \\ & V : fuse, left_2[ink], right[ink]=ghx \\ - : left=x, bond[ink] & }
 ## 1611.08519 Fig. 16 | Fusion of three operators does not depend on the order

@@ -18,6 +18,7 @@
 --          .routed               its partner was given, not found
 --          .tie                  the name  @x  that it shares with its partner
 --          .wrap                 the axis along which it meets its partner behind the end of the picture
+--          .looped               and this wire is a loop, that of a trace
 --          .way                  what is known of the way of a wire that was drawn, see way
 --          .link                 the wire joins two gates of a circuit and carries no qubit
 --          .on                   its wire, if tensors stand on it;  .along  if it looks along it
@@ -133,6 +134,9 @@ Space.DIR = {
 }
 -- the same between two axes of the paper
 Space.DIAGONAL = { upleft = { -1, 1 }, upright = { 1, 1 }, downleft = { -1, -1 }, downright = { 1, -1 } }
+-- the word of the other direction
+Space.OPPOSITE = { left = 'right', right = 'left', up = 'down', down = 'up', back = 'front', front = 'back',
+  out = 'in', ['in'] = 'out' }
 local DIR, DIAGONAL = Space.DIR, Space.DIAGONAL
 
 -- is it the word of one,  up  or  upleft , or a vector,  (1,-1) ?
@@ -350,14 +354,20 @@ function Space.contract(net)
   for _, c in ipairs(candidates) do if not c.L.to and not c.M.to then Space.join(c.L, c.M) end end
 end
 
--- the ends of a periodic direction are neighbours, also with tensors on the wire between them
-function Space.wrap(net, a)
+-- The ends of a periodic direction are neighbours, also with tensors on the wire between them;  line  is
+-- the number of the only row or column for which this holds.  Gives the number of the joined wires.
+function Space.wrap(net, a, line, looped)
   local sites = {}
   for _, n in ipairs(net.nodes) do if not n.floating then sites[#sites + 1] = n end end
   local all = Space.hull(sites)
-  local first, last = {}, {}
+  local across = a == 1 and net.V or 1
+  local function chosen(l)
+    local p = place(l)[across]
+    return not line or floor((across == 1 and p - all.lo[1] or all.hi[across] - p) + .5) + 1 == line
+  end
+  local first, last, count = {}, {}, 0
   for _, n in ipairs(net.nodes) do for _, l in ipairs(n.legs) do
-    if not l.to and Space.axis(l.dir) == a then
+    if not l.to and Space.axis(l.dir) == a and chosen(l) then
       local from = l.on and l.on.from or l
       if l.dir[a] < 0 and from.lo[a] < all.lo[a] + EPS then first[#first + 1] = l
       elseif l.dir[a] > 0 and from.hi[a] > all.hi[a] - EPS then last[#last + 1] = l end
@@ -369,10 +379,12 @@ function Space.wrap(net, a)
       shifted.lo[a], shifted.hi[a] = all.hi[a] + 1, all.hi[a] + 1
       if Space.meets(L, shifted) then
         Space.join(L, M)
-        L.wrap, M.wrap = a, a
+        L.wrap, M.wrap, L.looped, M.looped = a, a, looped, looped
+        count = count + 1
       end
     end
   end end
+  return count
 end
 
 -- the site one step along a leg

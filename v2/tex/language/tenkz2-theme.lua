@@ -92,7 +92,7 @@ end
 -- name, and what stands at the thing itself.  Gives it  .look  and  .sty , see world.  A colour that a type
 -- has as a word,  red , means something and is shown in every theme like one that was asked for;
 -- tint=red  is only how it looks by default.
---   said   .kind .own .mods    its type, the options of its name, and those at the thing itself
+--   said   .kind .own .mods    its type, the options of its name or false, and those at the thing itself
 function Theme.dress(w, thing, said, looks)
   local type = w.types[said.kind] or S.unknown('type', said.kind, w.types)
   W.apply(w, thing, type.look)
@@ -100,8 +100,8 @@ function Theme.dress(w, thing, said, looks)
   for _, o in ipairs(type.look) do meant = meant or w.colours[o.key] and not o.value and not o.style end
   thing.look.tint = nil
   W.apply(w, thing, looks.of[said.kind] or {})
-  W.apply(w, thing, said.own)
-  W.apply(w, thing, S.named(looks.called, thing.text) or {})
+  W.apply(w, thing, said.own or {})
+  W.apply(w, thing, said.own and S.named(looks.called, thing.text) or {})
   W.apply(w, thing, said.mods, true)
   thing.tinted = meant or thing.look.tint ~= nil   -- was a colour asked for?
   thing.look.tint = thing.look.tint or tint

@@ -185,9 +185,11 @@ function S.take(list, word)
 end
 
 -- ---------------------------------------------------------------- legs
--- up  is a side,  up*3  three legs there,  up*  one for every line and  up_{1,4}  the first and the fourth:
--- the word, how many, and which.
+-- up  is a side,  up*3  three legs there,  up*  one for every line,  up!  one in all and  up_{1,4}  the first
+-- and the fourth: the word, how many, and which.
 function S.leg(text)
+  local alone = text:match '^(.-)%s*!$'
+  if alone then return alone, 1 end
   local word, count = text:match '^(.-)%s*%*%s*(.*)$'
   if word then return word, count == '' and '*' or tonumber(count) or S.fail(
     '%s*%s:  %s*3  is three legs, and  %s_{3}  the third one', word, count, word, word) end
@@ -208,6 +210,15 @@ end
 -- A text is mathematics;  "words"  in it are words, and  \\  breaks their line.
 function S.is_words(s) return s:sub(1, 1) == '"' or s:match('^\\text%s*{') ~= nil end
 function S.is_vector(s) return s:sub(1, 1) == '|' or s:match('^\\langle%A') ~= nil end
+-- the text with args[1] for  #1  and so on.  A space keeps a control word from a letter:  \langle#1|
+function S.fill(text, args)
+  return (text:gsub('()#(%d)()', function(i, k, j)
+    local arg, before, after = args[tonumber(k)], text:sub(1, i - 1), text:sub(j, j)
+    if not arg then return nil end
+    local first = before:match '\\%a+$' and arg:match '^%a' and ' ' or ''
+    return first .. arg .. (arg:match '\\%a+$' and after:match '[%a#]' and ' ' or '')
+  end))
+end
 -- the text as TeX reads it, with  "words"  as words
 function S.tex(s)
   if not s:find('"', 1, true) then return s end
@@ -356,22 +367,42 @@ local function without(l, sign)
   return out
 end
 
+-- what stands between the parentheses of a label that has nothing else but indices behind them
+local function in_parentheses(l)
+  local depth, n = 0, #l
+  while n >= 3 and (l[n - 1] == '^' or l[n - 1] == '_') do n = n - 2 end
+  for i, x in ipairs(l) do
+    depth = depth + (x == '(' and 1 or x == ')' and -1 or 0)
+    if depth == 0 then return i > 2 and i == n and { table.unpack(l, 2, i - 1) } or nil end
+  end
+end
+
 -- what a name loses, one after the other, until a list has it
 local LESS = { {}, { upper = true }, { bar = true }, { lower = true }, { bar = true, upper = true },
   { upper = true, lower = true }, { bar = true, lower = true }, { bar = true, upper = true, lower = true } }
--- What a list has for a name.  \bar F^<_g  is looked for as it is, then with less and less of the bar, the
--- upper and the lower indices, then as  F .
-function S.named(list, text)
-  if not list then return end
-  local whole = S.label(text)
+local function find_label(list, whole)
+  local _, transposed = S.transposed(whole)
   for _, less in ipairs(LESS) do
     local l = less.bar and S.bar(whole) or whole
     if less.upper then l = without(l, '^') end
     if less.lower then l = without(l, '_') end
     local found = list[S.key(l)]
-    if found then return found end
+    if found then return found, less.upper and transposed or false end
   end
-  return list[S.key(S.label(S.nucleus(text)))]
+  local inner = in_parentheses(whole)
+  if not inner then return end
+  local found, turned = find_label(list, inner)
+  return found, turned ~= transposed
+end
+-- What a list has for a name.  \bar F^<_g  is looked for as it is, then with less and less of the bar, the
+-- upper and the lower indices, and  (XY)^T  as  XY ; then as  F .  Gives also whether the name is a transpose
+-- of the one it found:  V^\dagger , found as  V .
+function S.named(list, text)
+  if not list then return end
+  local whole = S.label(text)
+  local found, turned = find_label(list, whole)
+  if found then return found, turned end
+  return list[S.key(S.label(S.nucleus(text)))], select(2, S.transposed(whole))
 end
 
 -- the symbol at i with its accent, its scripts and its primes, and the place behind it

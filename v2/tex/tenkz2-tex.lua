@@ -30,6 +30,7 @@ local function message(kind, text, rest)
 end
 local function report(e) message('Error', type(e) == 'table' and e.tenkz or tostring(e), '{}') end
 local function warn(text) message('Warning', text, '') end
+local function note(text) message('Info', text, '') end
 
 -- ---------------------------------------------------------------- pictures already drawn
 local saved, order = {}, {}
@@ -105,8 +106,13 @@ local function check(text)
   return Check.proof(world, equations, text)
 end
 
-local function warn_of(place, step)
-  warn(('%s, by  %s , does not follow: %s'):format(place, step.reason, step.why))
+-- what is to be said about a step
+local function say(place, step)
+  if step.status == 'wrong' then
+    warn(('%s, by  %s , does not follow: %s'):format(place, step.reason, step.why))
+  elseif step.status == 'unchecked' then
+    note(('%s, by  %s , is not checked: %s'):format(place, step.reason, step.why))
+  end
 end
 
 -- a proof with this text begins
@@ -114,18 +120,16 @@ function Tex.proof(text)
   local ok, results, changes, kept = pcall(check, text)
   if not ok then warn('the proof is not checked: ' .. S.reason(results)) end
   proof = { changes = ok and changes or {}, kept = ok and kept or {}, pictures = {}, rows = {} }
-  for k, r in ipairs(ok and results or {}) do
-    if r.status == 'wrong' then warn_of(('step %d of the proof'):format(k), r) end
-  end
+  for k, step in ipairs(ok and results or {}) do say(('step %d of the proof'):format(k), step) end
 end
 
 -- the steps in displays, which TeX does not pass to Lua, at the end of the document
 function Tex.check_displays()
   local ok, report = pcall(function() return (Check.check(document(), true)) end)
   if not ok then return warn('the displays are not checked: ' .. S.reason(report)) end
-  for _, checked in ipairs(report) do for _, r in ipairs(checked.steps) do
-    if r.status == 'wrong' then warn_of('the step in line ' .. r.line, r) end
-  end end
+  for _, checked in ipairs(report) do
+    for _, step in ipairs(checked.steps) do say('the step in line ' .. step.line, step) end
+  end
 end
 
 -- the picture that was drawn last begins at x = left
@@ -182,7 +186,7 @@ function Tex.read(command, options, body)
   local change = #stack == 0 and proof and table.remove(proof.changes, 1)
   local ok, e = pcall(function()
     local net = N.elaborate { command = command, opt = options, body = body, world = world }
-    if net.unanswered then warn(net.unanswered) end
+    for _, doubt in ipairs(net.doubts) do warn(doubt) end
     local picture = Picture.new(net, change and Change.remarks(net, change))
     stack[#stack + 1] = { net = net, picture = picture }
     for i, t in ipairs(picture.texts) do

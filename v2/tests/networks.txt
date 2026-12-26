@@ -7,7 +7,7 @@ algebras | 2008.11187 (26) | A closed operator grows until it covers the torus a
 algebras | 2008.11187 (6) | The pentagon: five trees and the moves between them: 5 things, 5 wires, 0 ends, 19c04290
 algebras | 2008.11187 Fig. 1 | Two representations of one ground state, and the operator between them: 28 things, 45 wires, 22 ends, 7fbb6cb5
 algebras | 2008.11187 Fig. 5 | The evaluation of a graph on a sphere: 4 things, 6 wires, 0 ends, da927ae8
-algebras | 2203.12563 (16) | A symmetry acts on a state: the block g x is all that is left of the product: 5 things, 3 wires, 10 ends, 89acb920
+algebras | 2203.12563 (16) | A symmetry acts on a state: the block g x is all that is left of the product: 5 things, 3 wires, 10 ends, 15f44591
 algebras | 2203.12563 (17) | The L symbol: two symmetries act one after the other, or fused into one: 6 things, 4 wires, 8 ends, 1e12d2f6
 algebras | 2203.12563 (5) | The F symbol relates two ways to split one string into three: 6 things, 4 wires, 8 ends, c13d6c59
 algebras | 2204.05940 (5.12) | Two representations are fused in one order and split in the other: 10 things, 9 wires, 8 ends, d963cc48
@@ -74,6 +74,7 @@ braiding | 1511.08090 | One string above the other: a pair of anyons on a cylind
 braiding | 1511.08090 | Two strings of operators cross at a tensor of their own: 25 things, 40 wires, 20 ends, 6b18a1d7
 braiding | 1905.02167 | A braid on a torus: a line around each of the two cycles: 36 things, 70 wires, 2 ends, 400e6e91
 braiding | 2-category | A ribbon is twisted by a full turn, and two ribbons are braided: 3 things, 2 wires, 6 ends, 8a50554a
+braiding | Markov trace | The last strand is closed: the crossing becomes a kink, which is a factor: 26 things, 27 wires, 12 ends, b5885745
 braiding | Temperley--Lieb | The relations of the generators: 11 things, 8 wires, 20 ends, 219dfb2a
 braiding | category | The snake identities: 9 things, 6 wires, 6 ends, 06faecee
 braiding | cond-mat/0010440 | A swap gate for fermions where two lines cross: 3 things, 0 wires, 8 ends, a00fa81f
@@ -174,7 +175,7 @@ dmrg | 1603.03039 fixed points | A state made of pairs, and two rounds of commut
 dmrg | 1603.03039 graphs | A graph without triangles that needs four colours: 11 things, 20 wires, 0 ends, 8068cd63
 dmrg | 1603.03039 phases | The Cauchy--Schwarz inequality: a network is cut into two vectors: 33 things, 36 wires, 0 ends, 7846cdd7
 dmrg | 1603.03039 phases | The swap of two replicas: the trace of the square of a reduced state, every column is closed: 44 things, 62 wires, 0 ends, 45d47580
-dmrg | 1603.03039 teleportation | Teleportation: the state runs along one wire that is bent twice: 18 things, 14 wires, 4 ends, 2c7632a2
+dmrg | 1603.03039 teleportation | Teleportation: the state runs along one wire that is bent twice: 18 things, 14 wires, 2 ends, 2094278b
 dmrg | 1603.03039 toric code | Closed loops on the edges of a lattice, a star where the next move acts: 26 things, 0 wires, 52 ends, c225723a
 dmrg | 1603.03039 toric code | Four sites on one tensor: the bonds carry sums of neighbours: 1 things, 0 wires, 8 ends, b9f7948f
 dmrg | 1611.08519 Fig. 11 | An R-matrix moves through a column and exchanges two tensors: 6 things, 6 wires, 12 ends, 960444c9
@@ -182,7 +183,7 @@ dmrg | 1611.08519 Fig. 18 | An operator is a staircase of gates: 30 things, 28 w
 dmrg | 1708.00006 Boolean tensors | De Morgan's law with logic gates: 5 things, 3 wires, 6 ends, ed836bc9
 dmrg | 1708.00006 determinant | A matrix slides off an antisymmetric tensor: 13 things, 6 wires, 16 ends, cc5ba6d4
 dmrg | 1708.00006 graph colourings | A graph with three kinds of edges: the contraction counts colourings with signs: 6 things, 9 wires, 0 ends, 7f1d0c87
-dmrg | 1711.05881 CTMRG | A move to the left: a column is absorbed, projectors truncate the bonds: 25 things, 32 wires, 6 ends, 4ef9a4d9
+dmrg | 1711.05881 CTMRG | A move to the left: a column is absorbed, projectors truncate the bonds: 25 things, 30 wires, 12 ends, ac0e70de
 dmrg | 1810.07006 (176) | A particle: one tensor is changed, and its place is summed with a momentum: 7 things, 6 wires, 5 ends, 5a135e00
 dmrg | 1810.07006 (194) | A geometric series of transfer matrices is an inverse: 14 things, 16 wires, 6 ends, 6befa2a8
 dmrg | 1810.07006 (197) | The effective Hamiltonian acts on a particle: many positions of the same tensors: 44 things, 44 wires, 24 ends, 8dc5b510
@@ -560,7 +561,7 @@ rfp | 1606.00608 | The structure of a fixed point: a sum of products, up to an i
 rfp | 1606.00608 | The tensor of a plane and the state it makes: 13 things, 17 wires, 31 ends, 2c365d50
 rfp | 1606.00608 | The tensor of the boundary: ket over bra, and their bonds on one side joined: 2 things, 2 wires, 6 ends, 123f2119
 rfp | 1606.00608 | The transfer operator of a column, ket above bra: 8 things, 10 wires, 20 ends, 5e0de803
-rfp | 1606.00608 | The two channels of a pure state: a site is added and turned, or turned and traced out: 16 things, 17 wires, 6 ends, b4c00e14
+rfp | 1606.00608 | The two channels of a pure state: a site is added and turned, or turned and traced out: 9 things, 10 wires, 6 ends, 208d66f9
 rfp | 1606.00608 | Zero correlation length: the trace over one site leaves the transfer matrix as it was: 3 things, 4 wires, 4 ends, 9eadf725
 rmp | 2011.12127 (1) | A matrix product state with open ends: 5 things, 4 wires, 4 ends, d641d1a7
 rmp | 2011.12127 (2) | A uniform state on a ring, and with a boundary matrix: 9 things, 9 wires, 6 ends, f17a062d
@@ -699,7 +700,7 @@ trees | MERA | Three layers of a scale invariant network: 15 things, 18 wires, 8
 trees | Yang--Baxter | Three lines cross in two ways: 12 things, 12 wires, 12 ends, 38ec9e39
 trees | braid | A braid relation: 12 things, 12 wires, 12 ends, 78fe61cd
 trees | category | Three-leg vertices around a ring: 6 things, 6 wires, 6 ends, 7831f447
-trees | partial trace | Reduced state of two parties: 1 things, 0 wires, 4 ends, bcb62f26
+trees | partial trace | Reduced state of two parties: 2 things, 2 wires, 4 ends, a94587cd
 trees | snake | The snake identity: 3 things, 1 wires, 4 ends, 4f97c327
 trees | swap | A permutation of tensor factors: 7 things, 3 wires, 12 ends, 06eef13d
 trees | tree tensor network | A binary tree without labels: 15 things, 14 wires, 17 ends, 601f2fc6

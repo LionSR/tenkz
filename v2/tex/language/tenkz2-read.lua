@@ -36,7 +36,7 @@ local function definition_at(words, s, i)
     local arg, next_one = S.token(s, j)
     args[k], j = S.unbrace(arg), next_one
   end
-  return def.body:gsub('#(%d)', function(k) return args[tonumber(k)] end), j
+  return S.fill(def.body, args), j
 end
 
 -- \coarse{2}  before a line:  its places are blocks of 2 sites, in a plane of 2 by 2;
@@ -362,7 +362,7 @@ local function ranges(s, env) return list_of(range, s, env) end
 local function ways(list)
   local out, several = {}, false
   for i, r in ipairs(list) do
-    local stops = #r == 1 and type(r[1]) == 'string' and S.split(r[1], '--') or {}
+    local stops = #r == 1 and type(r[1]) == 'string' and S.divide(r[1], '--') or {}
     if #stops > 1 then
       several, out[i] = true, {}
       for k, x in ipairs(stops) do out[i][k] = { reference(x) } end
@@ -370,7 +370,10 @@ local function ways(list)
   end
   if not several then return { list } end
   for i, r in ipairs(list) do
-    if not out[i] then S.fail('%s  is no wire;  A--B, B--C  are two, and  A, B, C  is one', r[1]) end
+    if not out[i] then
+      local end_ = type(r[1]) == 'table' and Number.text(r[1]) or r[1]
+      S.fail('%s  is no wire;  A--B, B--C  are two, and  A, B, C  is one', end_)
+    end
   end
   return out
 end
@@ -387,7 +390,7 @@ end
 local AXIS = { x = 1, y = 2, z = 3 }
 local function site_of(vars, env)
   local site = {}
-  for k, v in ipairs(vars) do site[AXIS[v.key] or k] = env[v.key] end
+  for k, name in ipairs(vars) do site[AXIS[name] or k] = env[name] end
   if site[2] or site[3] then site[1], site[2] = site[1] or 1, site[2] or 1 end
   return site
 end

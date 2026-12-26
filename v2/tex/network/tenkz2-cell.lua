@@ -95,24 +95,34 @@ local function wire_of(net, cell)
   return WIRE[cell.text]
 end
 
--- ( without ) bends the wire on the left, ) without ( on the right; a matrix may stand there
+-- A ( that is not closed bends the wire on the left, a ) that is not opened on the right.  A matrix may stand
+-- there, and its name may have parentheses of its own:  (f(x)
 local function cup_of(text)
-  if text:sub(1, 1) == '(' and not text:find(')', 1, true) then return 'left', S.trim(text:sub(2)) end
-  if text:sub(-1) == ')' and not text:find('(', 1, true) then return 'right', S.trim(text:sub(1, -2)) end
+  local _, opened = text:gsub('%(', '')
+  local _, closed = text:gsub('%)', '')
+  if opened == closed + 1 and text:sub(1, 1) == '(' then return 'left', S.trim(text:sub(2)) end
+  if closed == opened + 1 and text:sub(-1) == ')' then return 'right', S.trim(text:sub(1, -2)) end
 end
 
 -- ---------------------------------------------------------------- types
--- the type of a cell and the options that belong to its name
+-- Does a type only write its text, as a remark or beside a wire?
+local function only_writes(w, kind)
+  return W.value_of(w, kind, 'remark') ~= nil or W.value_of(w, kind, 'shape') == 'plain'
+end
+
+-- The type of a cell and the options that belong to its name;  false  if it is not the thing of this name:
+-- with  \tndeclare{a}{mps, gray}  the text of  a : note  or  a : qubit  is no tensor.
 function Cell.kind(net, cell)
   local w, text = net.world, cell.text
-  local own = S.named(w.names[net.scope], text) or {}
-  local kind = cell.rim and 'end' or net.type or 'matrix'      -- what closes a leg has one
-  if S.is_vector(text) then own = w.names[''][S.key { 'end' }] or own; kind = 'end'
-  elseif S.is_words(text) then kind = cell.area and 'note' or 'text'
-  elseif cell.corners then kind = 'face' end
-  for _, list in ipairs { own, cell.mods } do for _, o in ipairs(list) do
-    if not o.value and not o.style and w.types[o.key] then kind = o.key end
-  end end
+  local usual = cell.rim and 'end' or net.type or 'matrix'      -- what closes a leg has one
+  local own = W.named(w, net.scope, text, usual) or {}
+  if S.is_vector(text) then own = w.names[''][S.key { 'end' }] or own; usual = 'end'
+  elseif S.is_words(text) then usual = cell.area and 'note' or 'text'
+  elseif cell.corners then usual = 'face' end
+  local declared = W.type_of(w, own)
+  local writes = only_writes(w, declared)
+  local kind = W.type_of(w, cell.mods) or (writes or not cell.corners) and declared or usual
+  if only_writes(w, kind) and not writes then return kind, false end
   return kind, own
 end
 
@@ -260,8 +270,6 @@ function Cell.place(net, n, rows)
 end
 
 -- ---------------------------------------------------------------- legs of wires
-local OPPOSITE = { left = 'right', right = 'left' }
-
 -- wires from the first leg of a side to its last one, from the second to the last but one, ...
 local function arch(n, legs)
   if #legs % 2 ~= 0 then S.fail('an even number of columns is needed for %s', n.text) end
@@ -282,7 +290,7 @@ function Cell.wire_legs(net, n)
   n.pairs = {}
   if n.cup then
     n.bend = n.cup
-    local side = OPPOSITE[n.cup]
+    local side = Space.OPPOSITE[n.cup]
     local l = legs(side)
     if n.kind == 'wire' then n.pairs[1] = { l[1], l[2] }; return end
     l[1].index, l[2].index = 1, 1                  -- a matrix is read along the upper row

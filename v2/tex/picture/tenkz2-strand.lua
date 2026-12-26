@@ -8,7 +8,7 @@
 --
 --   leg     .curve              the path of its wire
 --   piece   .path .style .depth
---           .starts .ends       does it start, or end, at a tensor?
+--           .starts .ends       does it start, or end, at the outline of a tensor?
 --           .of .loop .cuts     see  weave
 --           .matrix             the matrix in its middle, if one stands on a bent wire
 --   stroke  the same, for neighbours that look the same
@@ -79,6 +79,9 @@ local function stubs(pen, l, m, style)
   write_on(pen, l, m, nil, style)
 end
 
+-- a tensor that is only text has no outline, and a wire ends before it as at an open end
+local function outlined(node) return node.kind == 'tensor' and node.look.shape ~= 'plain' end
+
 local function between(pen, l, m)
   local style = chain(l.style, m.style ~= l.style and m.style or nil)
   local loop = Course.is_loop(pen.frame, l)
@@ -89,7 +92,7 @@ local function between(pen, l, m)
   write_at_end(pen, l, path)
   write_at_end(pen, m, path:reversed())
   return { path = path, style = style, depth = loop and Pen.WIRE - .5 or depth_of(pen, l), of = l.piece,
-           loop = loop, starts = l.node.kind == 'tensor', ends = m.node.kind == 'tensor' }
+           loop = loop, starts = outlined(l.node), ends = outlined(m.node) }
 end
 
 -- The direction in which a wire goes at its open end.  A piece without a length goes on from
@@ -114,7 +117,7 @@ local function open_end(pen, l)
     local by = l.written_by or {}
     pen:text(l.e, Pen.straighten(outward(pen, l, path)), l.label, { style = by.label_style })
   end
-  return { path = path, style = l.style, depth = depth, of = l.piece, starts = l.node.kind == 'tensor' }
+  return { path = path, style = l.style, depth = depth, of = l.piece, starts = outlined(l.node) }
 end
 
 local function inward(l) return { -l.d[1], -l.d[2] } end
@@ -256,15 +259,21 @@ local function draw(pen, pieces)
 end
 
 -- ---------------------------------------------------------------- all wires
--- every strand as a list of pieces
+-- Every strand as a list of pieces.  The wires between tensors come first, then the lines as they are
+-- written, so that of two lines on the same way one sees the later one.
 local function strands_of(pen)
-  local done, strands = {}, {}
-  local function add(pieces, against)
-    strands[#strands + 1] = against and backwards(pieces) or pieces
+  local done, strands, place = {}, {}, {}
+  local function add(pieces, against, l)
+    local strand, line = against and backwards(pieces) or pieces, Way.line(l)
+    strands[#strands + 1] = strand
+    place[strand] = { line and line.number or 0, #strands }
   end
   local function begin_at(fits)
     for _, n in ipairs(pen.net.nodes) do for _, l in ipairs(n.legs) do
-      if not done[l] and fits(l) then add(follow(pen, l, done)) end
+      if not done[l] and fits(l) then
+        local pieces, against = follow(pen, l, done)
+        add(pieces, against, l)
+      end
     end end
   end
   begin_at(function(l) return not Way.across(l) end)   -- at tensors,
@@ -277,10 +286,14 @@ local function strands_of(pen)
       pieces[#pieces + 1] = inside(pen, n, l, next)
       local rest, against = follow(pen, next, done)
       table.move(rest, 1, #rest, #pieces + 1, pieces)
-      add(pieces, against and not comes_in(pen, l))
+      add(pieces, against and not comes_in(pen, l), l)
     end
   end end
   begin_at(function() return true end)             -- and anywhere on closed ones
+  table.sort(strands, function(a, b)
+    local p, q = place[a], place[b]
+    return p[1] < q[1] or p[1] == q[1] and p[2] < q[2]
+  end)
   return strands
 end
 

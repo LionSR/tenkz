@@ -1,0 +1,21 @@
+# For the latexmkrc of a blueprint that uses tnmath.sty :   do '../../.deps/tenkz/v2/blueprint/latexmkrc';
+use Cwd qw(abs_path);
+use File::Basename qw(dirname fileparse);
+my $tenkz = dirname(dirname(abs_path(__FILE__)));
+my $windows = ($^O =~ /^(MSWin32|msys|cygwin)$/);
+# MiKTeX needs a Windows path, and perl gives a Unix one under MSYS and Cygwin.
+chomp($tenkz = `cygpath -m "$tenkz"`) if $windows && $^O ne 'MSWin32';
+$ENV{'TEXINPUTS'} = join($windows ? ';' : ':', "$tenkz/blueprint", "$tenkz/tex//", $ENV{'TEXINPUTS'} // '');
+# Every tntensors is a document of its own; it is set twice if it cites the numbers of equations.
+add_cus_dep('tnm', 'pdf', 0, 'tnmath');
+sub tnmath {
+  my ($name, $folder) = fileparse($_[0]);
+  # An interrupted run of the text leaves a formula file without its end; the next run writes it again.
+  open(my $source, '<', "$_[0].tnm") or return 1;
+  return !open(my $page, '>>', "$_[0].pdf") unless grep(/\\end \{document\}/, <$source>);
+  my @lualatex = ('lualatex', '-interaction=nonstopmode', '-halt-on-error', "-output-directory=$folder", "$_[0].tnm");
+  my $failed = system(@lualatex);
+  return $failed if $failed || !open(my $log, '<', "$_[0].log");
+  return grep(/Rerun to get|undefined references/, <$log>) ? system(@lualatex) : 0;
+}
+1;

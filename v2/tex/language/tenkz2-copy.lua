@@ -41,7 +41,7 @@ local function with_places(item, names)
     whole.whole = true
     return whole
   end
-  for i, part in ipairs(S.split(item, '--')) do
+  for i, part in ipairs(S.divide(item, '--')) do
     part = S.trim(part)
     local who, word = S.leg_of(part)
     local place = place_of(part)

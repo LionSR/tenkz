@@ -26,6 +26,7 @@ Six commands for six kinds of pictures, with one grammar:
 **Installation.** Copy the folder `tex` to `tex/latex/tenkz2` in your own texmf tree, which `kpsewhich -var-value TEXMFHOME`
 names, or put it on `TEXINPUTS`. It runs in TeX Live 2023 and later, and needs nothing but LaTeX and TikZ. The first run is with
 LuaLaTeX; pdfLaTeX and XeLaTeX then read `JOB.tn`. This is version 0.9, a preview: names may still change before 1.0.
+`blueprint/` does all this for a [Lean blueprint](blueprint/README.md), in print and on the web.
 
 In all of them text before a colon is what one reads and words after it are options; `\\` ends a line,
 `\for` and `\where` repeat it, `{x : red}` gives options to a letter, and lines with `\wire`, `\at`, `\on`,
@@ -57,7 +58,7 @@ leg toward the other; the other legs are open. Nothing is said about coordinates
 | *empty* | nothing; in a circuit, and in a network that is read `upward` or `downward`, the wire goes on |
 | `-` `\|` `+` | a wire across, along, both |
 | `\ulcorner \urcorner \llcorner \lrcorner` | a wire around a corner |
-| `(` `)` | a wire bent from this row down to the next one that can take it; `(l`, `r)` put a matrix on it, which looks as its name says |
+| `(` `)` | a wire bent from this row down to the next one that can take it; `(l`, `r)` put a matrix on it, which looks as its name says; `(f(x)` puts `f(x)` there |
 | `\cap` `\cup` | a wire bent over two columns, open below / above; `: wide=6` three of them, one in the other |
 | `\asymp` | a `\cup` above a `\cap` in one cell |
 | `\times`, `: perm={2,3,1}` | crossing of two wires, permutation; `: tall=2` lets them cross sideways |
@@ -73,8 +74,10 @@ leg toward the other; the other legs are open. Nothing is said about coordinates
 ## 2. Types say which legs a tensor has
 
 `\tntype{name}{legs}[look]` declares a type and `\tndeclare{A, B_1, \rho}{type, options}` gives it to
-names; a declared name keeps its type under indices and `\bar`, `\tilde`, `^\dagger`, wherever it stands, and `V_k^\dagger` is a
-`V^\dagger` if this has a declaration of its own. In a cell, `A : mpo` says it on the spot. Names are those of tensors, in `\tn`, `\braid` and `\tree`; gates, objects, vertices and
+names; a declared name keeps its type under indices, `\bar` and `\tilde` and in parentheses, wherever it stands. `V^\dagger` and `V^T` have the
+legs of `V` exchanged (`V : isometry` gives `V^\dagger : coisometry`, and `down=none` becomes `up=none`), if they have no
+declaration of their own and `V` has one input and one output side; `V_k^\dagger` is a `V^\dagger`. The text of a remark or a
+qubit is no tensor and takes nothing from a declaration. In a cell, `A : mpo` says it on the spot. Names are those of tensors, in `\tn`, `\braid` and `\tree`; gates, objects, vertices and
 qubits are declared by `\tndeclare[circuit]{...}{...}`, `[diagram]`, `[graph]` and `[code]`. Legs are directions; `a|b` lets the tensor
 turn to where its neighbour is, `up!` is one leg however wide the tensor, `up*2` two; `down[red]` is a leg with a look and
 `up_2[red]` the second one. What the name says wins over the type, and the cell over both. A picture belongs to the
@@ -89,19 +92,41 @@ write or use the declarations that a picture needs.
 | `gate` | up, down under every column; in a plane also back, front | | `site` `peps` `pepo` | plane; with one / two physical legs |
 | `state` | up or down | | `corner` `edge` `half` | the environment of a plane; a site cut along a diagonal |
 | `brick` | a gate on two neighbours that stands on its corner: left, down are its inputs, up, right its outputs | | | |
-| `end` | one | | `block` | wherever a neighbour points at it |
+| `end` | one | | `block` | wherever a neighbour points at it, but not at a side with `none` |
 | `op` (default in circuits) | left, right | | `node` `point` | only those of `\wire` |
 | `copy` | left, right, or turned, and wherever a neighbour points at it | | | |
 
 `fuse`, `split`, `isometry` and the like join the legs of one side. They have one for every row or column there, and if the
 neighbours send fewer, as another `fuse` two rows high does, they have those: `V : fuse & W : fuse, tall=3 \\ & \\ - &`.
 
-A leg that ends in front of a tensor without a leg there looks like a contraction and is none. The compiler
-gives a warning that names both tensors.
+A matrix is on a line: on that of its row or on that of its column, whichever ends at more tensors. Other matrices and dots
+are parts of the line and no ends. So `V` stands on the leg of `A` in `A & A \\ V & V`, in `A & \cdots & A \\ V & \cdots & V` and with
+the rows exchanged, and it lies in `A & V & A \\ \bar A & \bar V & \bar A` and in `V & V`. `V : left, right` puts it in its row.
 
-An operator beside a conjugate one is read so that outputs meet inputs: `\bar U` below `U` is turned, and the two are
-`U U^\dagger`. In a type `flow={left-up, down-right}` says which input belongs to which output; plain `flow` is
-`down-up`. `mark=right` draws a small corner inside a tensor on the side of this leg, which shows how it is turned:
+Some pictures are drawn as they are written and can hardly mean what they show. The compiler gives a warning for each,
+and `texlua tex/tn.lua check --strict FILE` fails:
+
+* a leg that ends in front of a tensor without a leg there looks like a contraction and is none;
+* a row with a leg at one end only stays open in a picture with `trace`;
+* a dot with one leg before it and one behind it is only a piece of wire; `up` or `down` behind it gives it a third;
+* a name without a declaration, beside the same letter with another index that has one: `C_y` beside `C_x`;
+* a ket above a bra and joined to it is a number; `: up` and `: down` behind them make it an operator.
+
+An operator is read as it is drawn, with its output above and its input below: two gates `u \\ v` are the
+product $uv$. `\bar u` is the complex conjugate and nothing else; the mirror image of `u` is `u^\dagger`. In a picture
+with layers some parts hang:
+
+* An operator between a ket and a bra takes the ket to the bra: `A : mps \\ u \\ \bar A : mps` is
+  $\sum_{ij}u_{ji}\,A^i\otimes\bar A^j$, whichever of the two is drawn on top.
+* `\bar T` on a wire with `T` is the mirror image of `T` if it has bonds, as a tensor of an MPO or a brick has. For these
+  there is no transpose to write. A brick beside its conjugate is reflected from left to right.
+
+A matrix that joins two rows is read along the upper one, from left to right: in `A & X) \\ \bar A &` the first index of
+$X$ is above, in `(X & A \\ & \bar A` the second. The pictures are $\sum_iA^iXA^{i\dagger}$ and $\sum_iA^{i\dagger}XA^i$.
+
+In a type `flow={left-up, down-right}` says which input belongs to which output; `flow` alone is `flow=down-up`;
+`transpose=coisometry` is the type of the transpose, if it is another one. `mark=right` draws a small corner inside a
+tensor on the side of this leg, which shows how it is turned:
 
 ```tex
 \[ \tn[diagonal, brick[mark=right, label=none]]{ \ulcorner & U \\ \bar U & \lrcorner } = \tn[diagonal]{ : wires={left-up, down-right} } \]
@@ -179,11 +204,12 @@ picture has the same network, and a proof the same meaning, under every sheet.
 | option | meaning |
 |---|---|
 | `trace`, `trace=y`, `trace=xy` | close the rows, the columns, both |
-| `periodic=xy` | the ends are neighbours too, drawn as stubs |
+| `trace=y_2`, `trace={x_1, y_{2,3}}` | close the second column alone, a partial trace; the first row and two columns |
+| `periodic=xy`, `periodic=x_2` | the ends are neighbours too, drawn as stubs |
 | `time=up` | the way in which the sides `in` and `out` of a type point: `right` `left` `up` `down` |
 | `empty=wire` | wires run on through empty cells, along the time |
 | `left=none`, `closed` | hide the open legs of one side, of all sides but above and below |
-| `left={i,j}`, `up={...}` | labels of the open legs, in order |
+| `left={i,j}`, `up={...}` | labels of the open legs, in order; each needs its leg |
 | `title="..."`, `caption="..."` | a text above, below |
 | `axis=A`, `axis=middle` | what stands on the axis of the formula |
 | `bits={a,b}` | bits of a circuit that come from outside: `X^{a}` waits for one |
@@ -292,6 +318,7 @@ right, y up (back in space) and z up. Loops, conditions and arithmetic are ordin
 | `p+(0,1)`, `(p+q)/2`, `(4,4)+(30:1.7)` | points are values: sums, multiples, the middle of two |
 | `let={p(k)=(60*k:2), f(x,y)=x+y}` | functions of your own, for points and numbers |
 | `1..9..2`, `x=1,3, s=-1,1`, `{(45*k:2) \for k=0..7}` | ranges with a step, lists, a list made by a loop |
+| `\for (a,b)={(0,0),(1,2),(3,1)}` | a loop over points; `a` and `b` are their coordinates |
 
 On one place stands one tensor or text. One that is written for that place takes it from one of a `\for`, and of two
 with a `\for` the later one counts: `T \for x=1..5, y=1..3 \\ E \at (3,2)` is a plane with one other tensor.
@@ -349,7 +376,7 @@ A remark is a text, the thing it is about, and perhaps a side. The compiler find
 | `"text" : region \on A..C` | a coloured background; also `\face A, B, C` for a polygon |
 | `: region \past A`, `\future A` | the light cone of `A`: what it depends on, what depends on it |
 | `"text" : brace \on A..C`, `: span` | a brace, a double arrow |
-| `D : cut \on A.right`, `: arrow \on (1,2)..(4,2)` | a line across the wires, an arrow |
+| `D : cut \on A.right`, `: arrow \on (1,2)..(4,2)` | a line across the wires, an arrow; `left` or `right` puts the name of an upright arrow beside its middle |
 | `1 : badge \on A` | a small number |
 | `: paint, red \on A..C`, `: band, blue \on A..C` | other colours for what is there, a wide line behind it |
 | `: band \on A--B--C` | the same along a way, from tensor to tensor or from point to point; a text stands at its end |
@@ -383,13 +410,13 @@ equal height. `\by{reason}` is an equality sign with its reason above, `\by[\sim
 
 Every step is a line, its reason stands beside it. LuaLaTeX checks the step while it typesets it: the part of
 a picture that the next step replaces gets a coloured ground, a tensor keeps its column from one line to the next,
-and a step that does not follow gives a warning.
+and a step that does not follow gives a warning. One that the compiler cannot decide is named in the log.
 `\begin{tnproof}[gap=.5]` gives options to all pictures of a proof; `change=none` leaves the ground white,
 `change[fill=red!10]` colours it. The command line reads the same source:
 
 | `texlua tex/tn.lua` | |
 |---|---|
-| `check FILE.tex` | does every step follow from the labelled equations it cites? A column of dots is checked with 0, 1 and 2 more copies |
+| `check FILE.tex` | does every step follow from the labelled equations it cites? A column of dots is checked with 0, 1 and 2 more copies. Pictures that can hardly mean what they show are named; with `--strict` they are errors |
 | `to json FILE.tex` | their networks; also `tex tikz svg qasm stim lean`, see section 12 |
 | `show 'A & B'` | the network of one picture |
 | `code FILE.tex` | the parameters of the stabilizer codes |
@@ -431,8 +458,7 @@ curl is not removed, since it may twist the line (`examples/braiding.tex`).
 
 `V^\dagger` is the conjugate of `V` with its two ends exchanged, `\bar V` the conjugate, `V^T` the transpose. A
 tensor with legs both sideways and up or down has no two ends; there `^\dagger` is a part of its name.
-Operators and isometries act from the ket to the bra, whichever of the two is on top: `\bar U` below `\bar A` is
-the mirror image of `U` above `A`.
+How an operator is read between a ket and a bra, and what `\bar U` means, is in section 2.
 
 ## 10. Circuits
 
@@ -634,7 +660,7 @@ A **braid** is a word: `s_i` crosses the strands i and i+1, `t_i` too, without s
 and joins them, `\cap_i` begins two strands and `\cup_i` ends them; any other letter is a gate that begins at strand
 i, as wide as it is declared (else 2). Powers and inverses are what they say, also of `( ... )`. Letters that do not meet
 stand beside each other, `\\` begins a new row. `strands=4` or `strands={red,,blue}` says how many there are and how
-they look, `trace` closes them.
+they look, `trace` closes them and `trace=y_{2,3}` the last two of three.
 
 A **tree** is a formula with brackets: `(a b)^\mu_c` joins a and b to c in the vertex mu, and there may be more than
 two in a bracket. After `\to` it is split again into a tree with the same root, then fused from the same leaves, and so

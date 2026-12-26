@@ -6,8 +6,9 @@
 --         .crossings         where one wire passes over another                   (see cross)
 --         .veiled            a tensor over which a line passes, if there is one
 --         .divided           wires with tensors on them, { .from .to and stops .tensor .near .far }
---         .traced            the axes along which the picture is closed by loops
---         .periodic          the axes along which its ends are neighbours, these and others
+--         .closed            how its ends are joined: { .axis, .line the only row or column, .text as it was
+--                            written, .looped is it a trace? }
+--         .periodic          the axes along which all ends are joined
 --         .world .env        what the document declares; the variables of  let=
 --         .opt .looks        options of the picture; what they say about its looks    (see options)
 --         .V                 the axis of the rows: 3 seen from the side, 2 from above
@@ -16,7 +17,7 @@
 --         .labelled          legs of the wires with a label
 --         .open .signature   the open legs in order, and what a proof compares
 --         .grid              .grid[row][column]  is the cell that covers this place
---         .unanswered        a text about legs that found no partner, for a warning
+--         .doubts            what its author can hardly mean, a sentence for each         (see doubt)
 --         .leveled           the tensor that  axis=A  puts on the axis of the formula
 --
 -- Modules take part at four stages, through  N.hook(stage, f)  with  f(net) :
@@ -26,6 +27,7 @@
 --   done   everything is contracted: read off a meaning
 local S = require_tenkz 'syntax'
 local Space = require_tenkz 'space'
+local Number = require_tenkz 'number'
 local Cell = require_tenkz 'cell'
 local Ports = require_tenkz 'ports'
 local Pose = require_tenkz 'pose'
@@ -34,6 +36,7 @@ local Empty = require_tenkz 'empty'
 local Refer = require_tenkz 'refer'
 local Line = require_tenkz 'line'
 local Remark = require_tenkz 'remark'
+local Doubt = require_tenkz 'doubt'
 local Rim = require_tenkz 'rim'
 local Cross = require_tenkz 'cross'
 local Language = require_tenkz 'language'
@@ -49,11 +52,20 @@ local function run(stage, net, cells)
 end
 
 -- ---------------------------------------------------------------- a new network
--- the axes that an option names
-local function axes(net, word)
-  local given, out = net.opt[word] or '', {}
-  for a in given:gmatch '.' do out[a == 'x' and 1 or a == 'y' and net.V or 3] = true end
-  return out
+-- trace, trace=y, periodic=xy:  the last tensors are joined to the first ones; y is the axis of
+-- the rows, and  trace=y_2  joins those of the second column alone
+local function closings(net, word)
+  for _, item in ipairs(S.list(net.opt[word] or '')) do
+    local axes, _, which = S.leg(item)
+    for name in axes:gmatch '.' do
+      local a = name == 'x' and 1 or name == 'y' and net.V or name == 'z' and 3
+        or S.fail('%s=%s:  there is no axis  %s', word, item, name)
+      if not which then net.periodic[a] = true end
+      for _, k in ipairs(which and Number.values(which) or { false }) do
+        table.insert(net.closed, { axis = a, line = k, looped = word == 'trace', text = word .. '=' .. item })
+      end
+    end
+  end
 end
 
 -- one with the options of a picture and nothing in it
@@ -61,8 +73,9 @@ local function new(world, given)
   local net = { world = world, opt = given.opt, looks = given.looks, V = given.V, time = given.time,
                 env = given.env, nodes = {}, remarks = {}, drawn = {}, divided = {} }
   net.names, net.wires, net.labelled = {}, {}, {}
-  net.traced, net.periodic = axes(net, 'trace'), axes(net, 'periodic')
-  for a in pairs(net.traced) do net.periodic[a] = true end
+  net.closed, net.periodic = {}, {}
+  closings(net, 'trace')
+  closings(net, 'periodic')
   net.type, net.scope = net.opt.type, net.opt.scope or ''
   return net
 end
@@ -170,11 +183,14 @@ local function ties(net)
   for name, l in pairs(seen) do if l ~= 'closed' then S.fail('the wire  %s  has only one end', name) end end
 end
 
--- trace, trace=y, periodic=xy:  the last tensors are joined to the first ones; y is the axis of
--- the rows.  A trace is drawn as a loop, a periodic wire as two ends.
-local function periodic(net)
+-- the ends of the picture, in the order of the axes
+local function close(net)
   if #net.nodes == 0 then return end
-  for a = 1, 3 do if net.periodic[a] then Space.wrap(net, a) end end
+  for a = 1, 3 do for _, c in ipairs(net.closed) do if c.axis == a then
+    if Space.wrap(net, a, c.line, c.looped) == 0 and c.line then
+      S.fail('%s:  %s %g has no two open ends', c.text, a == 1 and 'row' or 'column', c.line)
+    end
+  end end end
 end
 
 -- axis=A  names a tensor,  axis=2  and  axis=middle  do not
@@ -202,7 +218,7 @@ function N.elaborate(picture, copies)
   Space.contract(net)
   Rim.close(net, cells.caps)
   run('cross', net)
-  periodic(net)
+  close(net)
   Cross.find(net)
   Remark.targets(net)
   Line.name_ends(net)
@@ -210,7 +226,7 @@ function N.elaborate(picture, copies)
   level(net)
   run('done', net)
   Rim.name(net)
-  net.unanswered = Neighbour.unanswered(net)
+  net.doubts = Doubt.about(net)
   return net
 end
 

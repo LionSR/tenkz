@@ -15,7 +15,7 @@ E = \frac{ \tn{ A_i : state, wide=3 & & \\ \mathcal H_i : gate, wide=3, violet &
 ## two-site DMRG | Merge two tensors, optimize, cut, move on
 \tn{ A & M & B } \xrightarrow{\text{merge}} \tn{ A & \Theta : state, wide=2, left, right & } \xrightarrow{\min E} \tn{ A & \Theta' : state, wide=2, left, right & \\ : cut \on (2.5,1) } \xrightarrow{\text{SVD}} \tn{ A & U : mps & \Sigma & V^\dagger : mps } \xrightarrow{\text{absorb}} \tn{ A & A' : mps & M' : mps }
 ## 1008.3477 Fig. 7 | The superblock of the first DMRG
-\tn{ \{ \text{block }A : block, gray, wide=3 & & & \bullet \}^{\text{system}} & \{ \bullet & \text{block }B : block, gray, wide=3 & & \}^{\text{environment}} } \to \tn{ \text{block }A' : block, gray, wide=4 & & & & \bullet & \bullet & \text{block }B' : block, gray, wide=4 & & & }
+\tn{ \{ \text{block }A : block, gray, wide=3 & & & \bullet : matrix, dot \}^{\text{system}} & \{ \bullet : matrix, dot & \text{block }B : block, gray, wide=3 & & \}^{\text{environment}} } \to \tn{ \text{block }A' : block, gray, wide=4 & & & & \bullet : matrix, dot & \bullet : matrix, dot & \text{block }B' : block, gray, wide=4 & & & }
 ## 1603.03039 SVD | A tensor of many legs is split between two groups of them
 \tn{ F : node, (-1,.5)=a, (-1,-.5)=b, (1,.6)=c, (1,0)=d, (1,-.6)=e \\ : cut \on F } = \tn{ U : node, (-1,.5)=a, (-1,-.5)=b, right & \Sigma & V^\dagger : node, left, (1,.6)=c, (1,0)=d, (1,-.6)=e }
 ## 1603.03039 contraction order | Two orders: along the rows, along the columns; the contracted part is red
@@ -30,7 +30,7 @@ E = \frac{ \tn{ A_i : state, wide=3 & & \\ \mathcal H_i : gate, wide=3, violet &
 ## 1603.03039 colouring | The number of colourings is a network: a tensor on every vertex and one on every edge
 \graph[type=node]{ & & e : green & & \\ & n : red & & n : red & \\ e : green & & n : red & & e : green \\ & n : red & & n : red & \\ & & e : green & & \\ \wire (1,3), (2,4), (3,5), (4,4), (5,3), (4,2), (3,1), (2,2), (1,3) \\ \wire (3,5), (3,3), (3,1) }
 ## 1603.03039 teleportation | Teleportation: the state runs along one wire that is bent twice
-\tn{ ( & p^\dagger & - & \psi : end & & \text{Alice} \\ & - & V^T & - & ) & \\ - & X_p & - & - & & \text{Bob} \\ : cut \on (1,1.5)..(6,1.5) } = \tn{ X_p & V & p^\dagger & \psi : end }
+\tn{ ( & p^\dagger & - & \psi : end & & \text{Alice} \\ & - & V^T & - & ) & \\ - & X_p : matrix & - & - & & \text{Bob} \\ : cut \on (1,1.5)..(6,1.5) } = \tn{ X_p : matrix & V & p^\dagger & \psi : end }
 ## 1603.03039 channels | A channel is a tensor with a hole; Kraus operators; a unitary with an environment
 \tn{ \mathcal E : block \on (1,1)..(1,2), (2,2), (3,1)..(3,2) \\ \rho : matrix \at (2,1) \\ - \at (0,1) \\ - \at (4,1) } = \tn{ \ulcorner & - & \urcorner \\ K & \rho & \bar K } = \tn{ ( & - & - & - & - & ) \\ & V : block, tall=2 & |0\rangle & \langle 0| & V^\dagger : block, tall=2 & \\ - & & \rho : wide=2 & & & - }
 ## 1603.03039 toric code | Closed loops on the edges of a lattice, a star where the next move acts
@@ -64,7 +64,7 @@ A = \tn{ : node, dashes, hollow, size=1.6 \at (0,0) \\ \wire (s,.2*t), (.2*s,.2*
 ## HOTRG | Two tensors are joined by a pair of isometries
 \tn{ U : split & W & U^\dagger : fuse \\ & W & } = \tn{ \coarse{1x2} W' : mpo } \qquad \tn{ W & W & W & W \\ W & W & W & W } \to \tn{ \coarse{1x2} W' : mpo & W' : mpo & W' : mpo & W' : mpo }
 ## 1711.05881 CTMRG | A move to the left: a column is absorbed, projectors truncate the bonds
-\tn[lattice]{ : region \on (1,1)..(2,3) \\ C & E & E & C \\ E & T & T & E \\ C & E & E & C } \to \tn[lattice]{ C & E \\ P : isometry & \\ \bar P : coisometry & \\ E & T \\ P : isometry & \\ \bar P : coisometry & \\ C & E } = \tn[lattice]{ C' : corner, right \\ E' : edge, right \\ C' : corner, right }
+\tn[lattice]{ : region \on (1,1)..(2,3) \\ C & E & E & C \\ E & T & T & E \\ C & E & E & C } \to \tn[lattice]{ C & E \\ P : isometry & \\ P^\dagger & \\ E & T \\ P : isometry & \\ P^\dagger & \\ C & E } = \tn[lattice]{ C' : corner, right \\ E' : edge, right \\ C' : corner, right }
 ## CTMRG projectors | The projectors come from two halves of the plane
 \tn[lattice]{ C & E & E & C \\ E & T & T & E \\ E & T & T & E \\ C & E & E & C \\ : region, blue \on (1,3)..(4,4) \\ : region, green \on (1,1)..(4,2) } \quad \tn[lattice]{ C & E & E & C \\ E & T & T & E } = \tn{ Q : gate, wide=2, blue, up=none, right & & R : gate, wide=2, blue, up=none, left & }, \quad R\,\tilde R^{T} = U\Sigma V^\dagger
 ## 1903.09650 Fig. 3 | Two layers of a projected entangled pair state in an environment of corners and edges

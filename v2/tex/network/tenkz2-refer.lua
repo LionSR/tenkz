@@ -86,8 +86,8 @@ function Refer.target(net, item)
   local key = Refer.key(item)
   local l = net.wires[key] or not Refer.named(net, item) and net.labelled[key]
   if l then return wire(item, l.node.middle, l.to and l.to.node.middle or l.way.end_at, l) end
-  local a, b = item:match '^(.-)%-%-(.*)$'
-  if a then return between(net, S.trim(a), S.trim(b)) end
+  local ends = S.divide(item, '--')
+  if #ends > 1 then return between(net, S.trim(ends[1]), S.trim(table.concat(ends, '--', 2))) end
   local who, word = S.leg_of(item)
   who = who or S.trim(item)
   local t
@@ -146,18 +146,18 @@ function Refer.toward(d, V)
 end
 
 -- ---------------------------------------------------------------- ways
--- the four corners of the rectangle from p to q, once around
+-- the four corners of the rectangle from p to q, once around; it may be so thin that it is a segment
 local function rectangle(p, q)
   local a, b
   for k = 1, 3 do if math.abs(p[k] - q[k]) > Space.EPS then a, b = a or k, a and k end end
-  if not b then S.fail('p..q  in a \\face are two opposite corners of a rectangle') end
+  if not b then return { p, q } end
   local r, s = Space.copy(p), Space.copy(q)
   r[a], s[a] = q[a], p[a]
   return { p, r, q, s }
 end
 
 -- what a list of references means where a line goes from one to the next; a range is a way
--- around a rectangle
+-- around a rectangle, or along the segment that is left of it
 function Refer.stops(net, list)
   local out = {}
   for _, part in ipairs(list) do

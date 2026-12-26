@@ -31,7 +31,8 @@ return {
     air = .72,                 -- beside a label in its tensor, on both sides together
     corner = .3,               -- the same where a high label reaches into the corners of a round one
     round = .13,               -- between a label and the circle in which it stands
-    ink = .06,                 -- and between it and the sides of a polygon
+    ink = .1,                 -- and between it and the sides of a polygon
+    script = .05,              -- what TeX leaves empty behind an index
     lid = .1,                  -- above and below it, each
     raise = .4,                -- a line of labels stands on their nuclei, moved this far to the middle
                                -- of the whole label

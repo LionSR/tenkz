@@ -252,14 +252,15 @@ local function rows(frame)
   frame.R[V] = ruler(round(frame.lo[V]), round(frame.hi[V]), room, gaps, frame.rowgap)
 end
 
--- a cup is a half circle beside its rows, with room for a matrix at the turn
+-- a cup is a half circle beside its rows, with room for a matrix at the turn;  .inside  is how far the matrix
+-- reaches over the ends of the half circle
 local function cups(frame)
   local rows = frame.R[frame.V]
   for _, n in ipairs(frame.nodes) do if n.bend == 'left' or n.bend == 'right' then
     local text = frame.sizes['T' .. n.text]
     n.lw = n.kind == 'tensor' and max(frame.size, (text and text.w or 0) + M.grid.matrix) or 0
     n.arc = min((rows.at(n.hi[frame.V]) - rows.at(n.lo[frame.V])) / 2, M.grid.turn)
-    n.w = n.arc + n.lw / 2
+    n.w, n.inside = n.arc + n.lw / 2, max(n.lw / 2 - n.arc, 0)
   end end
 end
 
@@ -272,8 +273,8 @@ local function column_gaps(frame)
     if m then gaps[x] = max(gaps[x] or frame.gap, m.w + M.grid.label) end
   end
   for _, n in ipairs(frame.nodes) do
-    if n.bend == 'left' then gaps[n.hi[1]] = M.grid.cup
-    elseif n.bend == 'right' then gaps[n.lo[1] - 1] = M.grid.cup end
+    if n.bend == 'left' then gaps[n.hi[1]] = M.grid.cup + n.inside
+    elseif n.bend == 'right' then gaps[n.lo[1] - 1] = M.grid.cup + n.inside end
     for _, l in ipairs(n.legs) do if l.word == 'right' and l.to and not l.wrap then
       text_behind(n.hi[1], l.label or l.to.label)
     end end
@@ -285,6 +286,29 @@ local function column_gaps(frame)
     end
   end
   return gaps
+end
+
+-- How far apart two columns are, from middle to middle.
+local function between(x, y, room, gaps, gap)
+  local far = (room[x] + room[y]) / 2 + (gaps[x] or gap)
+  for i = x + 1, y - 1 do far = far + room[i] + (gaps[i] or gap) end
+  return far
+end
+
+-- Names of legs that end side by side need room.  The same is added behind all columns of a row of names, so
+-- that they are equally far apart.
+local function spread_names(frame, room, gaps)
+  local first, last, more = nil, nil, 0
+  for _, pair in ipairs(Room.beside_names(frame.nodes, frame.V, frame.sizes)) do
+    local x, y, far = table.unpack(pair)
+    if Space.is_integer(x) and Space.is_integer(y) then
+      x, y = round(x), round(y)
+      first, last = min(first or x, x), max(last or y, y)
+      more = max(more, (far - between(x, y, room, gaps, frame.gap)) / (y - x))
+    end
+  end
+  if more <= EPS then return end
+  for x = first, last - 1 do gaps[x] = (gaps[x] or frame.gap) + more end
 end
 
 -- a tensor wider than its columns widens them all alike
@@ -317,6 +341,7 @@ local function columns(frame)
     for x = first, last do same = max(same, room[x]) end
     for x = first, last do room[x] = same end
   end
+  spread_names(frame, room, gaps)
   frame.R[1] = ruler(first, last, room, gaps, frame.gap)
 end
 
@@ -347,6 +372,7 @@ local function axes(frame)
   for a, v in ipairs(S.list(opt.view or '')) do E[a] = Number.point(v) end
   if opt.map then
     local f = S.list(opt.map)
+    if #f ~= 2 then S.fail('map=%s  is no point, as in  map={x+y,y}', opt.map) end
     local function whole(x) return math.floor(x + EPS) end         -- what stands on a wire is no column
     frame.map = function(p)
       local env = { x = p[1], y = p[frame.V], z = p[frame.O],
@@ -383,11 +409,28 @@ function Frame:is_table() return self.flat and not self.free[1] and not self.fre
 local function loops(frame)
   frame.looped, frame.loop_side = {}, frame:free_side(frame.net.nodes, 1)
   if not frame.flat then return end
-  for a in pairs(frame.net.traced) do
-    for _, n in ipairs(frame.net.nodes) do for _, l in ipairs(n.legs) do
-      if l.wrap == a then frame.looped[a] = true end
-    end end
+  for _, n in ipairs(frame.net.nodes) do for _, l in ipairs(n.legs) do
+    if l.looped then frame.looped[l.wrap] = true end
+  end end
+end
+
+-- The side on which the loop of the column at x goes: where it passes behind fewer tensors, then where
+-- fewer columns are open, and else on the right.  So the trace over the first of two systems leaves the
+-- second alone.
+function Frame:side_of_column(x)
+  local behind, open = 0, 0                        -- how many more there are on the right than on the left
+  for _, n in ipairs(self.net.nodes) do
+    if n.lo[1] < x + EPS and n.hi[1] > x - EPS then
+      behind = behind + (n.hi[1] >= x + 1 - EPS and 1 or 0) - (n.lo[1] <= x - 1 + EPS and 1 or 0)
+    end
+    for _, l in ipairs(n.legs) do
+      if not (l.to or l.hidden) and Space.axis(l.dir) == self.V then
+        local at = Space.place(l)[1] - x
+        open = open + (at > EPS and 1 or at < -EPS and -1 or 0)
+      end
+    end
   end
+  return (behind > 0 or behind == 0 and open > 0) and -1 or 1
 end
 
 -- The side on which a loop along an axis goes past some tensors: where fewer of their legs are.

@@ -159,7 +159,7 @@ local function read_area(net, cell, said)
   end
   local sides = area.cuts
   if sides and not sides:match '^[XZ]+$' then S.fail('sides=%s has letters other than X and Z', sides) end
-  if cell.site then area.site = cell.site; return area end
+  if cell.site and area.tiling == 'none' then area.site = cell.site; return area end   -- a hole at one check
   area.corners, area.letters = read_corners(cell.corners or S.fail('%s needs  \\face', said.type.name)), {}
   for i, a in ipairs(sides and area.corners or {}) do
     local b, k = area.corners[i % #area.corners + 1], (i - 1) % #sides + 1

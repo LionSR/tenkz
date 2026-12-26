@@ -61,7 +61,6 @@ local function read_port(o)
   if body then s, p.arrow = body, mark end
   local side, count, which = S.leg(s)
   s, p.count, p.which = side, count or '*', which
-  if s:sub(-1) == '!' then s, p.count = S.trim(s:sub(1, -2)), 1 end
   for _, d in ipairs(S.split(s, '|')) do p.alt[#p.alt + 1] = S.trim(d) end
   p.name = p.alt[1]
   return p
@@ -83,6 +82,69 @@ end
 function W.declare_names(w, scope, names, options)
   w.names[scope] = w.names[scope] or {}
   for _, x in ipairs(S.list(names)) do w.names[scope][S.key(S.label(x))] = S.options(options) end
+end
+
+-- the last of these options that is a type
+function W.type_of(w, options)
+  local kind
+  for _, o in ipairs(options) do
+    if not o.value and not o.style and w.types[o.key] then kind = o.key end
+  end
+  return kind
+end
+-- the value that a type has for a word, or nothing
+function W.value_of(w, kind, word)
+  for _, o in ipairs(w.types[kind] and w.types[kind].look or {}) do
+    if o.key == word then return o.value or true end
+  end
+end
+
+-- ---------------------------------------------------------------- transposes
+local ACROSS = S.set 'left right in out'
+-- Has a tensor of this type, with these options, only an input and an output, one opposite to the other?  In
+-- one of its poses then all its legs are on opposite sides.
+local function has_two_ends(w, kind, options)
+  local function agree(sides)
+    local seen = {}
+    for _, side in ipairs(sides) do
+      if not Space.OPPOSITE[side] then return false end
+      seen[ACROSS[side] and 'across' or 'along'] = true
+    end
+    return not (seen.across and seen.along)
+  end
+  local asked, type = {}, w.types[kind]
+  for _, o in ipairs(options) do
+    local side = S.leg(o.key)
+    if DIR[side] or Space.OPPOSITE[side] then asked[#asked + 1] = side end
+  end
+  for pose = 1, type and type.poses or 1 do
+    local sides = { table.unpack(asked) }
+    for _, p in ipairs(type and type.ports or {}) do sides[#sides + 1] = p.alt[pose] or p.alt[1] end
+    if agree(sides) then return true end
+  end
+  return false
+end
+
+-- The options of the transpose: what was said about a leg holds for the opposite one, and a type of maps in
+-- one direction becomes the one that it calls its  transpose .
+local function transposed(w, kind, options)
+  if not has_two_ends(w, kind, options) then return options end
+  local out = {}
+  for i, o in ipairs(options) do
+    local word, rest = o.key:match '^(%a+)(.*)$'
+    local key = Space.OPPOSITE[word] and Space.OPPOSITE[word] .. rest
+      or o.key == kind and W.value_of(w, kind, 'transpose') or o.key
+    out[i] = { key = key, value = o.value, style = o.style, text = o.text }
+  end
+  return out
+end
+
+-- What is declared for a tensor with this name in the languages of a scope, or nothing.  A  V^\dagger  or
+-- V^T  without a declaration of its own is the transpose of  V .
+--   usual    the type of a tensor whose name has none
+function W.named(w, scope, text, usual)
+  local own, turned = S.named(w.names[scope], text)
+  return own and turned and transposed(w, W.type_of(w, own) or usual, own) or own
 end
 
 -- What the compiler knows about a shape: the size of its box and its outline, which is a
@@ -110,12 +172,13 @@ local LOOK, NUMBER = {}, S.set 'wide tall'
 local TONE = S.set 'hollow pale strong full'       -- how much colour is in a thing
 local SHORT = S.set 'mid trace above below inside'
 W.PART, W.LOOK, W.NUMBER, W.SHORT, W.TONE = PART, LOOK, NUMBER, SHORT, TONE
--- A module adds words of its own, which are found in  look .
-function W.word(...) for _, k in ipairs { ... } do LOOK[k] = 'text' end end
--- the same for words whose value is a number
+-- A module adds words of its own, which are found in  look : words that may stand alone, words with a
+-- text and words with a number.
+function W.word(...) for _, k in ipairs { ... } do LOOK[k] = 'word' end end
+function W.text(...) for _, k in ipairs { ... } do LOOK[k] = 'text' end end
 function W.quantity(...) for _, k in ipairs { ... } do LOOK[k] = 'number' end end
-W.word('tint', 'shape', 'label', 'note', 'badge', 'name', 'auto', 'fan', 'coarse', 'lying', 'remark')
-W.word('reach', 'passes', 'hidden', 'bare', 'clear', 'legs', 'mark')
+W.word('auto', 'fan', 'lying', 'transpose', 'reach', 'passes', 'hidden', 'bare', 'clear')
+W.text('tint', 'shape', 'label', 'note', 'badge', 'name', 'coarse', 'remark', 'legs', 'mark')
 W.quantity('size', 'rotate', 'pad', 'extend', 'pose')
 local COLOURS = { 'red', 'blue', 'green', 'violet', 'orange' }
 -- a colour, or a number that chooses one:  tint=mod(x-y,3) ;  red!50  is mixed with white
@@ -146,7 +209,11 @@ local function unknown(w, n, o)
     SHORT, TONE, DIR, DIAGONAL, n.words or {})
 end
 
-local function number(k, v) return tonumber(v or '') or S.fail('%s=%s is not a number', k, v or '') end
+-- the value of a word of some kind
+local function value(kind, k, v)
+  if kind == 'number' then return tonumber(v or '') or S.fail('%s=%s is not a number', k, v or '') end
+  return v or kind == 'text' and S.fail('%s  needs a value:  %s=...', k, k) or true
+end
 
 -- Give the options to a thing:  .look[word]  .sty[part]  .asked  the legs that it names, and its numbers.
 -- own : the options stand at the thing itself, not in its type, so a leg with a style is asked for.
@@ -157,27 +224,25 @@ function W.apply(w, n, list, own)
     local way = Space.is_direction(word or k)
     local mine = n.words and n.words[k]            -- a word only things of this kind know
     if o.style and not (way or PART[k] or LOOK[k]) then unknown(w, n, o) end
-    local inside, style = false, o.style
+    local inside, style, side, count, which = false, o.style, S.leg(k)
     --  in[inside]=x  is a name in the tensor
     if way and style then inside, style = S.take(style, 'inside') end
     if style then
-      local side, _, which = S.leg(k)              -- up*2[red]  is a look of all legs there
-      local whose = way and not which and side or k
+      local whose = way and not which and side or k     -- up*2[red]  is a look of all legs there
       n.sty[whose] = chain(n.sty[whose], style)
     end
-    if way and (own or not o.style) then
+    if way and (own or count or not o.style) then
       n.asked[#n.asked + 1] = { dir = k, value = v, inside = inside, style = style }
     elseif way then -- the style of a leg the tensor may have, kept in n.sty
-    elseif mine then n.look[k] = v or true
-    elseif NUMBER[k] then n[k] = number(k, v)
+    elseif mine then n.look[k] = value(mine, k, v)
+    elseif NUMBER[k] then n[k] = value('number', k, v)
     elseif k == 'mid' then n.tall = 2; n.centred = true
     elseif k == 'trace' then n.trace = true
     elseif not v and SHORT[k] then n.look.label = k       -- short for label=above
     elseif not v and TONE[k] and not n.untyped then n.look.tone = k
-    elseif LOOK[k] == 'number' then n.look[k] = number(k, v)
-    elseif LOOK[k] then if v or not o.style then n.look[k] = v or true end
-    elseif PART[k] then if v then n.sty[k] = chain(n.sty[k], v) end
     elseif not v and w.types[k] and not n.untyped then -- read before
+    elseif LOOK[k] then if v or not o.style then n.look[k] = value(LOOK[k], k, v) end
+    elseif PART[k] then if v then n.sty[k] = chain(n.sty[k], v) end
     elseif not v and w.shapes[k] then n.look.shape = k
     elseif not v and (w.colours[k] or k:find('!')) then n.look.tint = k
     elseif not w.is_tikz(k) then unknown(w, n, o)
