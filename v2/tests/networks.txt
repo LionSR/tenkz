@@ -131,11 +131,12 @@ circuits | fault propagation | An error spreads through two gates: 10 things, 10
 circuits | light cone | The past of one qubit: 10 things, 12 wires, 12 ends, dbcb524d
 circuits | magic states | Injection of a T gate: 8 things, 8 wires, 2 ends, 8a66c686
 circuits | phase estimation | A register and controlled powers: 26 things, 27 wires, 4 ends, 29990762
-circuits | repetition code | Two rounds of syndrome extraction: 40 things, 41 wires, 5 ends, 032a5578
+circuits | repetition code | Two rounds of syndrome extraction: 40 things, 43 wires, 5 ends, 25f4f329
 circuits | surface code | A patch with two kinds of checks: 25 things, 0 wires, 0 ends, 809ce340
 circuits | surface code | Logical operators: 25 things, 2 wires, 0 ends, 0750d2ab
 circuits | syndrome extraction | Measuring one check of weight four: 35 things, 34 wires, 5 ends, 6aaa2237
 circuits | teleportation | Teleportation, corrections controlled by classical bits: 18 things, 18 wires, 0 ends, 95dee7c2
+circuits | zero test | Are four qubits zero? A tree of controls: 35 things, 34 wires, 6 ends, 0dd5b647
 codes | 1202.0082 | Defects of two kinds in a large patch, drawn without the lattice: 1 things, 0 wires, 2 ends, 1cadfd0a
 codes | 2009.07851 | The XZZX surface code: every check has the same four letters; [[9,1]]: 9 things, 0 wires, 0 ends, b31eeda0
 codes | 4.8.8 colour code | Squares and octagons: 48 things, 0 wires, 0 ends, 8560d284

@@ -11,6 +11,7 @@ cat >"$dir/doubts.tex" <<'EOT'
 \tn{ C_x & \\ C_y & }
 \tn{ |x\rangle \\ \langle x| }
 \tn[trace]{ A : mps & \bullet : up, down }
+\circuit{ & \oplus & \\ & H & }
 $ \tn{ A : mps & B : mps } \tn{ A : mps, right=none & B : mps, left=none } \tn{ A & \bullet : down \\ B & \bullet }
 \tndefine{\tree}{ A : mps } \tn{ \tree } \tn{ C_x & \\ C_x^\dagger & } \tn{ |x\rangle : up \\ \langle x| : down } \tn{ \langle x| \\ |x\rangle }
 \tn[downward]{ |x\rangle \\ \langle x| } \tn{ - & \bullet : right=none \\ & } $
@@ -24,8 +25,8 @@ step='\(the \)\?step'
 right=$(($(said right "Warning: $step") + $(said braids "Warning: $step")))
 wrong="$(said wrong "Warning: $step") wrong, $(said wrong "Info: $step") not checked"
 doubts=$(said doubts Warning:)
-printed=$(texlua ../tex/tn.lua check "$dir/doubts.tex" | grep -c 'doubts.tex:[3-7]  ')
+printed=$(texlua ../tex/tn.lua check "$dir/doubts.tex" | grep -c 'doubts.tex:[3-8]  ')
 # the command line finds as many in the same file
 want=$(texlua ../tex/tn.lua check ../tests/wrong.tex | sed -n 's/^0 verified, //p')
-echo "warnings: $right in right.tex and braids.tex; $wrong in wrong.tex; $doubts of 5 doubts, $printed on the command line"
-[ "$right" = 0 ] && [ "$wrong" = "$want" ] && [ "$doubts" = 5 ] && [ "$printed" = 5 ] && [ -s "$dir/right.tn" ] && [ ! -e right.tn ]
+echo "warnings: $right in right.tex and braids.tex; $wrong in wrong.tex; $doubts of 6 doubts, $printed on the command line"
+[ "$right" = 0 ] && [ "$wrong" = "$want" ] && [ "$doubts" = 6 ] && [ "$printed" = 6 ] && [ -s "$dir/right.tn" ] && [ ! -e right.tn ]

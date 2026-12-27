@@ -90,6 +90,11 @@ python3 "$here/blueprint/check_pictures.py" around.tex part.tex >said && fail 'a
 [ "$(cat said)" = "part.tex:1: nobody cites a : without a number the formula is easier to read
 around.tex:1: the text cites a, a letter within a tnmath: call it eq:a
 2 files, 2 remarks" ] || { cat said; fail 'a place in or behind an \input is wrong'; }
+# only a tnmath is typeset with tenkz 2; what a tntensors declares may hold pictures
+printf '%s\n' '\begin{tntensors}\tndefine{\one}{ \tn{ A } }\end{tntensors}' 'Here \tn[trace]{ A } is' '\tninline{ \tn{ A } }.' >apart.tex
+python3 "$here/blueprint/check_pictures.py" apart.tex >said && fail 'a picture outside of a tnmath is not found'
+[ "$(cat said)" = "apart.tex:2: a picture outside of a tnmath
+1 files, 1 remarks" ] || { cat said; fail 'a picture in a tnmath or a tntensors is a wrong one'; }
 "$here/blueprint/typeset_chapter.sh" out one two >said 2>&1 || { cat said; fail 'the print version is not set'; }
 grep -q 'chapter.pdf (2 pages)' said && ! grep -q 'Warning\|^!' said || { cat said; fail 'the print version is wrong'; }
 has() { grep -qF "$2" "out/$1" || fail "$3"; }

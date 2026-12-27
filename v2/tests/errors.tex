@@ -92,4 +92,6 @@
 \tn{ X : matrix, pose=4 }            % X has no pose 4
 \tn[map=x]{ A }                      % map=x is no point, as in map={x+y,y}
 \tn{ A & B \\ x : remark=blob \on A } % there is no remark blob
+\tn{ A & B \\ : band, blue \on A }    % the band needs two ends, as in \on A..C
+\graph{ \wire (0,0), (0,0) }        % a wire from a point to the same point needs a tensor there
 \end{document}

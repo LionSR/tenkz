@@ -32,7 +32,8 @@ The macros in `macros/common.tex` are known in the formulas. The web version nee
 `pdftoppm` beside LuaLaTeX. There a formula is as large as those of MathJax; one that is much wider than the text scrolls in its box.
 
 - `typeset_chapter.sh OUT CHAPTER...` sets some chapters as in print, in a minute instead of an hour.
-- `check_pictures.py [PATH...]`, by default for all of `blueprint/src`, finds labels that cannot be cited and a `tnmath` within another.
+- `check_pictures.py [PATH...]`, by default for all of `blueprint/src`, finds labels that cannot be cited, a `tnmath` within another, and
+  pictures outside of one.
 
 ## Writing it
 

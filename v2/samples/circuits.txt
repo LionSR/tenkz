@@ -12,8 +12,10 @@
 \circuit{ & \bullet & \\ & \bullet & \\ & \oplus & } = \circuit{ & & \bullet & & \bullet & \bullet & \\ & \bullet & \oplus & \bullet & \oplus & & \\ & V & & V^\dagger & & V & }
 ## syndrome extraction | Measuring one check of weight four
 \circuit{ |+\rangle & \bullet & \bullet & \bullet & \bullet & H & \meter \\ d_1 : qubit & \oplus & & & & & \\ d_2 : qubit & & \oplus & & & & \\ d_3 : qubit & & & \oplus & & & \\ d_4 : qubit & & & & \oplus & & }
+## zero test | Are four qubits zero? A tree of controls
+\circuit{ x_0 : qubit & & \circ & & \\ |0\rangle & X & \oplus & \circ & \\ x_1 : qubit & & \circ & & \\ |0\rangle & X & & \oplus & c : qubit \\ x_2 : qubit & & \circ & & \\ |0\rangle & X & \oplus & \circ & \\ x_3 : qubit & & \circ & & }
 ## repetition code | Two rounds of syndrome extraction
-\circuit{ d_1 : qubit & \bullet & & & \bullet & & & \\ a_1 : qubit & \oplus & \oplus & \meter & \oplus & \oplus & \meter \\ d_2 : qubit & & \bullet & \bullet & & \bullet & \bullet \\ a_2 : qubit & \oplus & & \oplus & \meter & & \oplus \\ d_3 : qubit & & & & & & }
+\circuit{ d_1 : qubit & \bullet & & & \bullet & & & \\ a_1 : qubit & \oplus & \oplus & \meter & \oplus & \oplus & \meter \\ d_2 : qubit & & \bullet & \bullet & & \bullet & \bullet \\ a_2 : qubit & \oplus & & \oplus & \meter & \oplus & \oplus \\ d_3 : qubit & \bullet & & & & \bullet & }
 ## Steane | Transversal gates on two code blocks
 \circuit{ |\bar\psi\rangle : right=/7 & \bar H & \bullet & \\ |\bar 0\rangle : right=/7 & & \oplus & \meter }
 ## magic states | Injection of a T gate

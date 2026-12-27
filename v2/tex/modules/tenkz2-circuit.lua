@@ -7,9 +7,10 @@ W.word('controls', 'target', 'link')
 W.text('bit', 'noise')
 
 -- ---------------------------------------------------------------- control lines
--- A control joins the nearest gate of its time, a target first, else the one on the wires after
--- it; two controls or two swaps with nothing else at this time join each other.  link=2 names the
--- tensor two wires on, link=none none.  Time may run any way, see time.
+-- A control joins the nearest gate of its time, a target first.  Of two that are as near it takes the one
+-- without a control, else the one on the wires after it.  Two controls or two swaps with nothing else at
+-- this time join each other.  link=2 names the tensor two wires on, link=none none.  Time may run any
+-- way, see time.
 local function gate_at(net, t, s)                  -- at the time t on the wire s
   local a, b = net.time.axis, net.time.across
   for _, n in ipairs(net.nodes) do
@@ -46,7 +47,7 @@ local function draw_line(net, n, m)
   Space.join(leg_for(n, d, n.hi), leg_for(m, Space.neg(d), m.lo))
 end
 
--- the first gate on the wires in one direction, and the first control of the same kind
+-- the first gate on the wires in one direction, the first control of the same kind, and how far the gate is
 local function look(net, n, step)
   local a, b, twin = net.time.axis, net.time.across, nil
   for s = n.lo[b] + step, net.span[step], step do
@@ -54,33 +55,49 @@ local function look(net, n, step)
     if m and m.type then
       if m.look.controls == n.look.controls then twin = twin or m
       elseif m.look.controls then return nil, twin
-      elseif #m.type.ports > 1 then return m, twin end       -- else a vector, which it passes
+      elseif #m.type.ports > 1 then return m, twin, math.abs(s - n.lo[b])
+      end                                                    -- else a vector, which it passes
     end
   end
   return nil, twin
 end
 
+-- the gate of a control, or two gates between which only the other controls can decide
 local function gate_of(net, n)
-  local after, twin = look(net, n, net.time.next)
+  local after, twin, far = look(net, n, net.time.next)
   if n.look.controls == 'equal' then return twin end
-  local before = look(net, n, -net.time.next)
-  if after and before then return before.look.target and not after.look.target and before or after end
-  return after or before or twin
+  local before, _, near = look(net, n, -net.time.next)
+  if not (after and before) then return after or before or twin end
+  local target = after.look.target
+  if not target ~= not before.look.target then return target and after or before end
+  if far ~= near then return far < near and after or before end
+  return after, before
+end
+
+-- the gate that a tensor names with  link=2
+local function named_gate(net, n)
+  local on = tonumber(n.look.link or '')
+  if not on then return end
+  return gate_at(net, n.lo[net.time.axis], n.lo[net.time.across] + net.time.next * on)
+    or S.fail('link=%s leads to no gate', n.look.link)
 end
 
 N.hook('join', function(net)
   if #net.nodes == 0 then return end
-  local all, a, b = Space.hull(net.nodes), net.time.axis, net.time.across
+  local all, b = Space.hull(net.nodes), net.time.across
   net.span = { [-1] = all.lo[b], [1] = all.hi[b] }
+  local gate, other, controlled = {}, {}, {}
   for _, n in ipairs(net.nodes) do
-    local link, controls = n.look.link, n.look.controls
+    local controls = n.look.controls
     n.look.note = n.look.note or n.look.bit or n.look.noise    -- what it writes, and how often it errs
-    if tonumber(link or '') then
-      local m = gate_at(net, n.lo[a], n.lo[b] + net.time.next * tonumber(link))
-      draw_line(net, n, m or S.fail('link=%s leads to no gate', link))
-    elseif controls and controls ~= 'none' and link ~= 'none' then
-      local m = gate_of(net, n)
-      if m then draw_line(net, n, m) end
+    gate[n] = named_gate(net, n)
+    if not gate[n] and controls and controls ~= 'none' and n.look.link ~= 'none' then
+      gate[n], other[n] = gate_of(net, n)
     end
+    if gate[n] and not other[n] then controlled[gate[n]] = true end
+  end
+  for _, n in ipairs(net.nodes) do                 -- a gate has its own controls before others choose it
+    if other[n] and controlled[gate[n]] and not controlled[other[n]] then gate[n] = other[n] end
+    if gate[n] then controlled[gate[n]] = true; draw_line(net, n, gate[n]) end
   end
 end)
