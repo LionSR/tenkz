@@ -1677,16 +1677,6 @@ def check_determinism(release: Release) -> Report:
     return report
 
 
-def recorded_inputs(record: Path) -> list[str]:
-    """Every file the engine opened, from its input record."""
-
-    return [
-        line[len("INPUT ") :].strip()
-        for line in record.read_text(encoding="utf-8", errors="replace").splitlines()
-        if line.startswith("INPUT ")
-    ]
-
-
 def resolved_runtime_files(record: Path) -> list[str]:
     """The runtime files the engine actually opened, from its input record.
 
@@ -1701,7 +1691,7 @@ def resolved_runtime_files(record: Path) -> list[str]:
 
     return [
         path
-        for path in recorded_inputs(record)
+        for path in manual_build.recorded_inputs(record)
         if Path(path).name.startswith((PACKAGE, "tenkz"))
     ]
 
@@ -2120,7 +2110,7 @@ def _offline_case(
     if not record.is_file():
         report.failures.append(f"{case.name} wrote no input record to read")
         return
-    opened = recorded_inputs(record)
+    opened = manual_build.recorded_inputs(record)
     flat = room.resolve()
     strangers = repository_inputs(opened, room, flat)
     report.require(
@@ -2169,13 +2159,6 @@ def _offline_case(
         report.failures.append(f"{case.name} failed the event audit:\n{tail}")
 
 
-def executed_tex(source: str, source_dir: Path) -> str:
-    """`source` with comments and everything TeX never executes blanked."""
-    from tenkz_manual_doctest import _mask_inert_tex
-
-    return _mask_inert_tex(strip_comments(source), source_dir)
-
-
 def release_sync(release: Release) -> list[tuple[str, str]]:
     """What each release artifact currently says about its version and date.
 
@@ -2192,31 +2175,27 @@ def release_sync(release: Release) -> list[tuple[str, str]]:
             path.read_text(encoding="utf-8", errors="replace") if path.is_file() else ""
         )
 
-    # Inert source blanked, exactly as `tenkz_manual_build.py` does it: a line
-    # that is commented, or in a branch TeX never takes, reaches no page and is
-    # not the release metadata the manual carries (LionSR/tenkz#8 review).
-    manual = executed_tex(text("docs/tenkz/manual2.tex"), ROOT / "docs" / "tenkz")
+    # Reuse `tenkz_manual_build`'s inert-source blanking and title-page
+    # readers so the packaging report and the release gate stay in lockstep.
+    manual_text = text("docs/tenkz/manual2.tex")
+    try:
+        dateline = manual_build.manual_dateline(manual_text)
+    except ValueError:
+        dateline = None
+    try:
+        manual_version = manual_build.manual_version(manual_text)
+    except ValueError:
+        manual_version = None
     changes = text("docs/tenkz/CHANGES.md")
     tnlog = text("docs/tenkz/TNLOG.md")
-    dateline = re.search(
-        r"(?:The TNLean project\s*\\quad---\\quad\s*)?"
-        r"((?:January|February|March|April|May|June|July|August|September|October|November|December)\s+\d{4})\s*\\par",
-        manual,
-    )
-    # prefix match would report `0.7-beta` as agreeing with `v0.7`.
-    manual_version = re.search(r"manual for \\pkg\{\} version ([^\\}]*)", manual)
-    if manual_version and not re.fullmatch(
-        r"[0-9]+(?:\.[0-9]+)*", manual_version.group(1).strip()
-    ):
-        manual_version = None
     event = re.search(r'^version = "([0-9.]+)"', tnlog, re.MULTILINE)
     heading = changes.splitlines()[0].lstrip("# ").strip() if changes else "absent"
     return [
         ("tex/tenkz/tikz-tensor-networks.sty", f"v{release.version} of {release.date}"),
         (
             "docs/tenkz/manual2.tex",
-            f"{'v' + manual_version.group(1) if manual_version else 'no version'} of "
-            f"{dateline.group(1).strip() if dateline else 'no date line'}",
+            f"{'v' + manual_version if manual_version else 'no version'} of "
+            f"{dateline if dateline else 'no date line'}",
         ),
         ("docs/tenkz/CHANGES.md", heading),
         (

@@ -183,9 +183,7 @@ def requested_inputs(manual_dir: Path | None = None) -> set[str]:
 def recorded_inputs(record: Path) -> list[str]:
     """Every file the engine opened, from its `-recorder` input record.
 
-    The same reading `tenkz_ctan.py` does of an archive's smoke build, kept
-    here rather than imported so the release build carries no dependency on
-    the packaging tool.
+    Shared by the release build and `tenkz_ctan.py`'s archive smoke build.
     """
     return [
         line[len("INPUT ") :].strip()
